@@ -155,3 +155,78 @@ read data
 g gone
 line 4: d: Is a directory
 status 1
+=== nameref loops
+refloop.sh: line 2: warning: a: circular name reference
+next 1
+refloop.sh: line 4: warning: a: circular name reference
+refloop.sh: line 5: warning: a: circular name reference
+prefix 0
+refloop.sh: line 6: warning: a: circular name reference
+read unset
+refloop.sh: line 8: warning: x1: maximum nameref depth (8) exceeded
+refloop.sh: line 9: warning: x1: maximum nameref depth (8) exceeded
+read deep: unset
+eight 0 y9=hi
+refloop.sh: line 12: declare: c: nameref variable self references not allowed
+self 0
+refloop.sh: line 14: local: warning: r: circular name reference
+refloop.sh: line 14: warning: r: circular name reference
+refloop.sh: line 14: warning: r: maximum nameref depth (8) exceeded
+refloop.sh: line 14: warning: r: circular name reference
+r=5 0
+refarray.sh: line 2: warning: a: circular name reference
+refarray.sh: line 2: warning: a: circular name reference
+element 0
+refarray.sh: line 3: warning: c: circular name reference
+array 0
+declare -a a=([1]="x")
+declare -n b="a"
+declare -a c=([0]="p" [1]="q")
+declare -n d="c"
+=== empty subscripts
+bash: line 1: ((: `a[]': not a valid identifier
+status 0 0
+bash: line 1: b[]: bad array subscript
+bash: line 1: b[]: bad array subscript
+status 1
+bash: line 1: `c[]': not a valid identifier
+2
+bash: line 1: let: `d[]': not a valid identifier
+let 0
+bash: line 1: `c[]': not a valid identifier
+bash: line 1: c[]: bad array subscript
+bash: line 1: c[]: bad array subscript
+bash: line 1: `c[]': not a valid identifier
+bash: line 1: c[]: bad array subscript
+bash: line 1: c[]: bad array subscript
+bash: line 1: `c[]': not a valid identifier
+5 3 0
+bash: line 1: let: `c[]': not a valid identifier
+let 0 1
+=== indirect $@ without positionals
+1 <> <>
+1 <x> <>
+1 <> <>
+1 <xy> <>
+0 <> <>
+2 <> <>
+1 <val>
+=== CHLD traps count every child, with job control or without
+external
+chld
+comsub
+chld
+funsub
+pipeline
+chld
+chld
+lastpipe
+chld
+subshell
+chld
+builtin
+background
+chld
+monitor
+chld
+end

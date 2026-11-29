@@ -83,6 +83,7 @@ namespace wbsh {
 		bool backquoted = false;      ///< A CmdSubst written with backquotes.
 		bool unterminated = false;    ///< The input ended before its closing `)`.
 		bool aliased = false;         ///< Aliases in the body went into finding its end.
+		bool funsub = false;          ///< A ParamExp holding bash 5.3's `${ list; }` commands.
 		std::size_t carried_heredocs = 0;  ///< Documents left open, read after the command.
 	};
 
@@ -214,6 +215,8 @@ namespace wbsh {
 		bool atExtglobOpen(bool word_start) const;
 		bool inCasePattern() const;
 		bool afterPatternBar() const;
+		bool atPatternlessCaseParen() const;
+		bool atEmptySubshellClose() const;
 		void trackCaseWord(const Token& word, bool command_start);
 		void trackCaseOperator(TokKind kind);
 		void markHeredocDelimiter(Token& word) const;
@@ -237,6 +240,7 @@ namespace wbsh {
 		void readSimpleDollarVar(char n1, std::vector<WordSegment>& out);
 		WordSegment readBacktick(bool in_double_quotes);
 		void readDollarParen(std::vector<WordSegment>& out);
+		void readDollarBrace(std::vector<WordSegment>& out);
 
 		// `$((` and `((` are arithmetic only when the parenthesis that
 		// closes the second `(` is directly followed by `)`; otherwise,

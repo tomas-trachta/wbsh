@@ -574,11 +574,6 @@ namespace wbsh {
 				keep_subscript_quotes_ = true;
 			}
 
-			// `a[]` assigned: in `$((...))` bash reports it and goes on.
-			bool emptySubscriptAssigned() const {
-				return empty_subscript_assigned_;
-			}
-
 			const std::string& error() const {
 				return error_;
 			}
@@ -713,6 +708,8 @@ namespace wbsh {
 				skipWs();
 				const std::size_t rhs_at = pos_;
 				const long long rhs = parseAssign();
+
+				if (op.length != 1) readBeforeAssigning(ref);
 
 				Slot slot;
 				const bool resolved = resolveSlot(ref, /*for_write=*/true, slot);
@@ -922,6 +919,7 @@ namespace wbsh {
 					return 0;
 				}
 
+				readBeforeAssigning(ref);
 				Slot slot;
 				if (!resolveSlot(ref, /*for_write=*/true, slot)) return 0;
 
@@ -931,6 +929,7 @@ namespace wbsh {
 			}
 
 			long long postfixStep(const VarRef& ref, long long delta) {
+				readBeforeAssigning(ref);
 				Slot slot;
 				if (!resolveSlot(ref, /*for_write=*/true, slot)) return 0;
 
@@ -1022,17 +1021,30 @@ namespace wbsh {
 			}
 
 			// bash reads `a[]` twice, complaining each time, and refuses to
-			// assign it.
+			// assign it, which it reports as it evaluates on.
 			bool rejectEmptySubscript(const VarRef& ref, bool for_write) {
 				if (for_write) {
-					adoptError("`" + ref.name + "[]': not a valid identifier");
-					empty_subscript_assigned_ = true;
+					warnUnassignableElement(ref.name);
 					return false;
 				}
 
 				warnBadSubscript(ref.name + "[]");
 				warnBadSubscript(ref.name + "[]");
 				return false;
+			}
+
+			void warnUnassignableElement(const std::string& name) const {
+				const std::string& command = env_.assigningCommand();
+				const bool labelled = command == "((" || command == "let";
+				const std::string label = labelled ? command + ": " : std::string();
+				shellErrorf("%s`%s[]': not a valid identifier\n", label.c_str(), name.c_str());
+			}
+
+			// `a[] += 1` and `a[]++` read the element before assigning it.
+			void readBeforeAssigning(const VarRef& ref) {
+				const bool empty_index = ref.has_subscript && ref.subscript.empty()
+					&& !env_.isAssocArray(ref.name);
+				if (empty_index && !skipping() && !failed()) rejectEmptySubscript(ref, false);
 			}
 
 			// The subscript is expanded with quote removal: a["1"] is a[1],
@@ -1272,7 +1284,6 @@ namespace wbsh {
 			bool unbound_ = false;
 			bool readonly_ = false;
 			bool subscript_error_ = false;
-			bool empty_subscript_assigned_ = false;
 			bool keep_subscript_quotes_ = false;
 			bool rejects_expansions_ = false;
 			SubscriptExpander subscript_expander_ = nullptr;
@@ -1361,7 +1372,6 @@ namespace wbsh {
 
 	long long Expander::finishArith(arith_detail::ArithEval& evaluator) {
 		const long long value = evaluator.run();
-		arith_soft_error_ = evaluator.emptySubscriptAssigned();
 		arith_subscript_error_ = evaluator.subscriptError();
 		if (evaluator.unbound()) failFatal(evaluator.error());
 		else if (evaluator.readonlyAssignment() || evaluator.subscriptError()) {
@@ -1372,11 +1382,7 @@ namespace wbsh {
 	}
 
 	long long Expander::evalArithExpansion(const std::string& body) {
-		const long long value = evalArith(Lexer::withoutArithmeticDoubleQuotes(body));
-		if (!failed() || !std::exchange(arith_soft_error_, false)) return value;
-
-		shellErrorf("%s\n", takeError().c_str());
-		return value;
+		return evalArith(Lexer::withoutArithmeticDoubleQuotes(body));
 	}
 
 	static bool heredocEscapes(char c) {
@@ -2396,7 +2402,7 @@ namespace wbsh {
 		std::string dynamic;
 		if (lookupDynamicSpecial(name, dynamic)) return dynamic;
 		if (env_.isNameref(name) && env_.isCyclicRef(name)) {
-			shellErrorf("warning: %s: circular name reference\n", name.c_str());
+			env_.warnRefLoop(name);
 			std::string global;
 			env_.readThroughCycle(name, global);
 			return global;
@@ -3567,7 +3573,8 @@ namespace wbsh {
 
 	// bash 5.3 refuses to expand through an unset variable, whatever
 	// operator follows it and even under `set -u`. An unset element or
-	// special parameter leaves its own (unset) spelling as the subject.
+	// special parameter leaves its own (unset) spelling as the subject;
+	// `$@` is read as one string there, which makes it `$*`.
 	bool Expander::resolveUnsetIndirect(const std::string& spec, const std::string& rest,
 			const std::string& label, bool named, std::string& out_body) {
 		if (named) {
@@ -3586,6 +3593,7 @@ namespace wbsh {
 		}
 
 		out_body = spec;
+		if (spec[0] == '@') out_body[0] = '*';
 		return true;
 	}
 

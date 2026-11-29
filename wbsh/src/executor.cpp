@@ -1695,10 +1695,17 @@ namespace wbsh {
 			nodeSourceSlice(pipeline, source_text_), statuses);
 		if (foreground == kStatusStopped) return foreground;
 
+		noteStagesExited(count, local);
 		placeChildStatuses(statuses, process_stage, stage_status);
 		setPipeStatus(stage_status);
 		status_judged_ = false;
 		return pipelineStatus(stage_status, env_.pipefail());
+	}
+
+	// bash forks every element but one it runs here under lastpipe.
+	void Executor::noteStagesExited(std::size_t count, PipelineLocalStage local) {
+		const std::size_t forked = local == PipelineLocalStage::LastHere ? count - 1 : count;
+		for (std::size_t i = 0; i < forked; ++i) noteChildExited();
 	}
 
 	// With lastpipe and no job control, bash runs the last element in this
@@ -3668,8 +3675,18 @@ namespace wbsh {
 	}
 
 	// Even `a+=()` gives a declared array a value.
+	// bash gives up on a circular chain of references and makes the name
+	// itself the array, warning once, or twice for an element.
+	static void breakRefLoop(Environment& env, const std::string& name, int warnings) {
+		if (!env.isNameref(name) || !env.refusesThroughRefLoop(name)) return;
+
+		for (int i = 0; i < warnings; ++i) env.warnRefLoop(name);
+		env.unsetNameref(name);
+	}
+
 	static void applyArrayAssignToEnv(Environment& env, Expander& expander,
 	                                  const Executor::ArrayAssign& array) {
+		breakRefLoop(env, array.name, 1);
 		if (env.rejectsArrayThroughElement(array.name)) return;
 
 		env.markValued(array.name);
@@ -3725,6 +3742,7 @@ namespace wbsh {
 
 	static void applyElemAssignToEnv(Environment& env, Expander& expander,
 	                                 const Executor::ElemAssign& elem) {
+		breakRefLoop(env, elem.name, 2);
 		if (env.rejectsArrayThroughElement(elem.name)) return;
 
 		if (!env.isAssocArray(elem.name) && rejectWholeArraySubscript(expander, elem)) return;
@@ -3914,6 +3932,15 @@ namespace wbsh {
 		return false;
 	}
 
+	static bool assignsThroughRefLoop(const Environment& env,
+	                                  const Executor::SimpleCmdAssigns& assigns) {
+		for (const auto& scalar : assigns.scalar) {
+			if (env.refusesThroughRefLoop(scalar.name)) return true;
+		}
+
+		return false;
+	}
+
 	// A readonly prefix assignment is reported as it expands, before the
 	// command's redirections, and the command runs without it.
 	static bool dropReadonlyPrefix(const Environment& env, Executor::SimpleCmdAssigns& one) {
@@ -3922,6 +3949,15 @@ namespace wbsh {
 		shellErrorf("%s: readonly variable\n", env.resolveRef(one.scalar.back().name).c_str());
 		one.scalar.pop_back();
 		return true;
+	}
+
+	// bash warns once, leaves the references as they are and runs the
+	// command without the variable.
+	static void dropRefLoopPrefix(const Environment& env, Executor::SimpleCmdAssigns& one) {
+		if (one.scalar.empty() || !env.refusesThroughRefLoop(one.scalar.back().name)) return;
+
+		env.warnRefLoop(one.scalar.back().name);
+		one.scalar.pop_back();
 	}
 
 	bool Executor::expandOneAssign(const Assignment& assignment, SimpleCmdAssigns& out, bool bare,
@@ -3939,13 +3975,14 @@ namespace wbsh {
 		}
 
 		if (bare) {
-			const bool readonly = assignsReadonly(env_, one);
+			const bool refused = assignsReadonly(env_, one) || assignsThroughRefLoop(env_, one);
 			applyAssignNow(env_, expander_, one);
-			if (readonly) expander_.dropRestOfLine();
-			return !readonly && !expander_.dropLinePending();
+			if (refused) expander_.dropRestOfLine();
+			return !refused && !expander_.dropLinePending();
 		}
 
 		if (dropReadonlyPrefix(env_, one)) prefix_assign_failed_ = true;
+		dropRefLoopPrefix(env_, one);
 		if (!one.scalar.empty()) setPrefixTemporarily(env_, one.scalar.back(), prior);
 		for (auto& scalar : one.scalar) out.scalar.push_back(std::move(scalar));
 		for (auto& elem : one.elem)     out.elem.push_back(std::move(elem));
@@ -5467,6 +5504,7 @@ namespace wbsh {
 		if (subshell.body != nullptr) status = execNode(*subshell.body);
 		status = endSubshell(status);
 		leaveSubshell(snap);
+		noteChildExited();
 		showHiddenFds(hidden);
 
 		undoRedirections(state);
@@ -7263,6 +7301,7 @@ namespace wbsh {
 		parsed.splices = lexer.aliasSplices();
 		parsed.root = parser.parseProgram();
 		parsed.diagnostics = formatSourceError(origin, source_text, first_line, lexer, parser);
+		parsed.substitution_error = firstErrorInSubstitution(lexer.errors(), parser.errors());
 		if (parsed.root == nullptr) return parsed;
 
 		truncateAtSyntaxError(*parsed.root, parser,
@@ -7291,7 +7330,22 @@ namespace wbsh {
 
 		std::fputs(parsed.diagnostics.c_str(), stderr);
 		special_builtin_failed_ = true;
+		if (parsed.substitution_error && nested_input_depth_ > 0) return abandonAllInput();
 		return kSyntaxErrorStatus;
+	}
+
+	// An interactive shell drops the line; any other one exits, a `-c`
+	// shell with bash's status for a command string it could not finish.
+	int Executor::abandonAllInput() {
+		if (env_.interactive()) {
+			raiseDiscard();
+			return 1;
+		}
+
+		const bool command_string = env_.invocationLetter() == 'c' && env_.subshellLevel() == 0;
+		const int status = command_string ? kStatusCommandNotFound : 1;
+		raiseExit(status);
+		return status;
 	}
 
 	int Executor::executeText(const std::string& source_text, const std::string& origin,
@@ -7321,6 +7375,14 @@ namespace wbsh {
 		}
 
 		return resumeAfterDiscardedCommand(parsed, source_text, origin, first_line);
+	}
+
+	int Executor::executeNestedInputText(const std::string& source_text,
+			const std::string& origin, std::size_t first_line) {
+		++nested_input_depth_;
+		const int status = executeInputText(source_text, origin, first_line);
+		--nested_input_depth_;
+		return status;
 	}
 
 	// bash reports the error, fails the command it discarded and reads on.
@@ -7522,6 +7584,7 @@ namespace wbsh {
 		const std::size_t line = static_cast<std::size_t>(parseBaseLine());
 		const int status = endSubshell(executeSubstitutionText(body, line));
 		leaveSubshell(snap);
+		noteChildExited();
 		return status;
 	}
 

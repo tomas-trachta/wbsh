@@ -233,6 +233,10 @@ namespace wbsh {
 		}
 		/// The namerefs from @p name lead back to one already followed.
 		bool isCyclicRef(const std::string& name) const;
+		/// bash's warning for such a chain: circular, or too deep to follow.
+		void warnRefLoop(const std::string& name) const;
+		/// An assignment through the loop fails: no function's local takes it.
+		bool refusesThroughRefLoop(const std::string& name) const;
 		bool refersToOwnElement(const std::string& name) const;
 		/// Whether @p name is a local of a running function; with the cycle
 		/// reader, what the global variable of that name holds.

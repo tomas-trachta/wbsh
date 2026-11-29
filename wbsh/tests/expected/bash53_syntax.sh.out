@@ -367,3 +367,42 @@ case.sh: command substitution: line 1: `case x in x) done;; esac'
 
 backquotes run late
 status 0
+=== syntax errors in substitutions
+bash: -c: line 1: syntax error near unexpected token `)'
+bash: -c: line 1: `echo $(if); echo not reached'
+status 127
+bash: -c: line 1: syntax error near unexpected token `)'
+bash: -c: line 1: `x=$(case); echo not reached'
+status 127
+bash: -c: line 1: syntax error near unexpected token `)'
+bash: -c: line 1: `echo $(case x in); echo not reached'
+status 127
+bash: -c: line 1: syntax error near unexpected token `)'
+bash: -c: line 1: `echo $( ( ); echo not reached'
+status 127
+bash: -c: line 1: syntax error near unexpected token `;' while looking for matching `}'
+bash: -c: line 1: `echo ${ if; }; echo not reached'
+status 127
+bash: -c: line 1: syntax error near unexpected token `;' while looking for matching `}'
+bash: -c: line 1: `echo ${| if; }; echo not reached'
+status 127
+bash: -c: line 1: syntax error near unexpected token `)'
+bash: -c: line 1: `echo $(echo $(if))'
+status 127
+ok ok2
+bash: eval: line 1: syntax error near unexpected token `)'
+bash: eval: line 1: `echo $(if)'
+status 127
+bash: eval: line 1: syntax error near unexpected token `)'
+bash: eval: line 1: `echo $(if)'
+subshell 1
+bash: eval: line 2: syntax error: unexpected end of file from `if' command on line 1
+plain error 2
+before
+abandon.sh: eval: line 2: syntax error near unexpected token `)'
+abandon.sh: eval: line 2: `x=$(case)'
+status 1
+sourced
+sourced.sh: line 2: syntax error near unexpected token `)'
+sourced.sh: line 2: `echo $(if)'
+status 127

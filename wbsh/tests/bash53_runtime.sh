@@ -193,4 +193,57 @@ read -u 3 line; echo "read $line"; exec 3<&-
 exec 4>g; rm g; echo more >&4; exec 4>&-; [ -e g ] || echo "g gone"
 mkdir d; echo x > d; echo "status $?"' 2>&1 | sed 's/^.*: line/line/')
 
+echo "=== nameref loops"
+cat > "$T/refloop.sh" <<'EOF'
+declare -n a=b b=a
+a=1; echo "same line $?"
+echo "next $?"
+a+=x; echo "append $?"
+a=1 true; echo "prefix $?"
+echo "read ${a-unset}"
+declare -n x1=x2 x2=x3 x3=x4 x4=x5 x5=x6 x6=x7 x7=x8 x8=x9 x9=x10
+x1=hi; echo "deep $?"
+echo "read deep: ${x1-unset}"
+declare -n y1=y2 y2=y3 y3=y4 y4=y5 y5=y6 y6=y7 y7=y8 y8=y9
+y1=hi; echo "eight $? y9=$y9"
+declare -n s=c c=c
+s=1; echo "self $?"
+f() { local -n r=r; r=5; echo "r=$r $?"; }
+f
+EOF
+"$W" "$T/refloop.sh" 2>&1 | sed "s|^.*refloop.sh|refloop.sh|"
+cat > "$T/refarray.sh" <<'EOF'
+declare -n a=b b=a c=d d=c
+a[1]=x; echo "element $?"
+c=(p q); echo "array $?"
+declare -p a b c d
+EOF
+"$W" "$T/refarray.sh" 2>&1 | sed "s|^.*refarray.sh|refarray.sh|"
+
+echo "=== empty subscripts"
+"$W" -c '(( a[] = 1 )); echo "status $? ${#a[@]}"; (( b[] )); echo "status $?"' bash 2>&1
+"$W" -c 'echo $(( c[] = 2 )); let "d[] = 3"; echo "let $?"' bash 2>&1
+"$W" -c 'echo $(( c[] = 2, 5 )) $(( c[] += 3 )) $(( c[]++ )); let "c[] = 0" "z = 1"; echo "let $? $z"' bash 2>&1
+
+echo "=== indirect \$@ without positionals"
+"$W" -c 'pr() { echo "$# <$1> <$2>"; }; pr "${!@}"; pr "${!@-x}"; pr "${!@+z}"; pr x"${!@}"y; pr ${!@}; pr "${!@}" "${!@}"'
+"$W" -c 'pr() { echo "$# <$1>"; }; a=val; pr "${!@}"' bash a
+
+echo "=== CHLD traps count every child, with job control or without"
+cat > "$T/chld.sh" <<'EOF'
+trap 'echo chld' CHLD
+echo external; cat </dev/null
+echo comsub; x=$(echo sub)
+echo funsub; x=${ echo sub; }
+echo pipeline; true | true
+echo lastpipe; shopt -s lastpipe; true | true; shopt -u lastpipe
+echo subshell; (true)
+echo builtin; true
+echo background; true & wait
+set -m
+echo monitor; cat </dev/null
+echo end
+EOF
+"$W" "$T/chld.sh" 2>&1
+
 rm -rf "$T"

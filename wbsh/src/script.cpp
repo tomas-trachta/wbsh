@@ -411,6 +411,10 @@ namespace wbsh {
 			follow_up.message);
 	}
 
+	// bash's status for a `-c` string it gave up on at a substitution's
+	// syntax error.
+	static const int kCommandStringAbandoned = 127;
+
 	static bool hasSyntaxErrors(const Lexer& lex, const Parser& parser) {
 		return !lex.errors().empty() || !parser.errors().empty();
 	}
@@ -457,6 +461,9 @@ namespace wbsh {
 		if (exec.flowPending() || !hasSyntaxErrors(lex, parser)) return status;
 
 		printRunSyntaxErrors(lex, parser, run);
+		const bool abandoned = firstErrorInSubstitution(lex.errors(), parser.errors());
+		if (run.command_string && abandoned) return kCommandStringAbandoned;
+
 		const std::size_t resume = discardResumeOffset(run.source, lex.errors(), parser.errors());
 		if (resume == std::string::npos || exec.env().options().posix) return kSyntaxErrorStatus;
 

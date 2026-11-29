@@ -343,21 +343,30 @@ namespace wbsh {
 		return word;
 	}
 
-	// bash parses a `$(...)` body along with the command around it, so a
-	// syntax error inside stops that command before it runs. Backquotes
-	// are parsed only when they run, and so is a body with aliases in it,
-	// which only the lexer had the alias table for.
+	// bash parses a `$(...)` or `${ ...; }` body along with the command
+	// around it, so a syntax error inside stops that command before it
+	// runs. Backquotes are parsed only when they run, and so is a body with
+	// aliases in it, which only the lexer had the alias table for.
+	static bool isParsedEarly(const WordSegment& segment) {
+		if (segment.unterminated || segment.aliased) return false;
+		if (segment.kind == WordSegment::Kind::CmdSubst) return !segment.backquoted;
+		return segment.kind == WordSegment::Kind::ParamExp && segment.funsub;
+	}
+
+	static std::string substitutionCommands(const WordSegment& segment) {
+		const bool value_sub = segment.funsub && !segment.text.empty() && segment.text[0] == '|';
+		return value_sub ? segment.text.substr(1) : segment.text;
+	}
+
 	void Parser::checkSubstitutions(const Token& t, const std::vector<WordSegment>& segments) {
 		for (const WordSegment& segment : segments) {
 			if (segment.kind == WordSegment::Kind::DoubleQuoted) checkSubstitutions(t, segment.nested);
-
-			const bool parsed_early = segment.kind == WordSegment::Kind::CmdSubst
-				&& !segment.backquoted && !segment.unterminated && !segment.aliased;
-			if (parsed_early) checkSubstitutionBody(t, segment.text);
+			if (isParsedEarly(segment)) checkSubstitutionBody(t, segment);
 		}
 	}
 
-	void Parser::checkSubstitutionBody(const Token& t, const std::string& body) {
+	void Parser::checkSubstitutionBody(const Token& t, const WordSegment& segment) {
+		const std::string body = substitutionCommands(segment);
 		Lexer lexer(body);
 		lexer.lexSubstitutionBody();
 		std::vector<Token> tokens = lexer.tokenize();
@@ -365,27 +374,35 @@ namespace wbsh {
 
 		Parser inner(std::move(tokens), body);
 		inner.parseProgram();
-		if (!inner.errors().empty()) reportSubstitutionError(t, body, inner.errors().front());
+		if (!inner.errors().empty()) reportSubstitutionError(t, segment, inner.errors().front());
 	}
 
-	// The body ending inside a command is the `)` coming too early; a
-	// stray token is reported with the `)' bash was looking for.
-	void Parser::reportSubstitutionError(const Token& t, const std::string& body,
+	// The body ending inside a command is the closing `)` or `}` coming too
+	// early; a stray token is reported with the closer bash was looking
+	// for. An error from a substitution nested deeper keeps its wording.
+	void Parser::reportSubstitutionError(const Token& t, const WordSegment& segment,
 			const ParseError& inner) {
-		SourceLoc at = t.loc;
-		if (inner.message.rfind("syntax error: unexpected end of file", 0) == 0) {
-			at.line += static_cast<std::size_t>(std::count(body.begin(), body.end(), '\n'));
-			errors_.push_back({ at, "syntax error near unexpected token `)'" });
+		const std::string closer = segment.funsub ? "}" : ")";
+		const std::string& body = segment.text;
+		ParseError error;
+		error.loc = t.loc;
+		error.in_substitution = true;
+		if (!inner.in_substitution
+				&& inner.message.rfind("syntax error: unexpected end of file", 0) == 0) {
+			error.loc.line += static_cast<std::size_t>(std::count(body.begin(), body.end(), '\n'));
+			error.message = "syntax error near unexpected token `" + closer + "'";
+			errors_.push_back(error);
 			return;
 		}
 
-		at.line += inner.loc.line - 1;
-		std::string message = inner.message;
-		if (message.rfind("syntax error near unexpected token", 0) == 0) {
-			message += " while looking for matching `)'";
+		error.loc.line += inner.loc.line - 1;
+		error.message = inner.message;
+		const bool stray_token = error.message.rfind("syntax error near unexpected token", 0) == 0;
+		if (stray_token && !inner.in_substitution) {
+			error.message += " while looking for matching `" + closer + "'";
 		}
 
-		errors_.push_back({ at, message });
+		errors_.push_back(error);
 	}
 
 	void Parser::parseTrailingRedirections(std::vector<Redirection>& redirs) {
@@ -489,6 +506,12 @@ namespace wbsh {
 		}
 
 		return false;
+	}
+
+	bool firstErrorInSubstitution(const std::vector<LexError>& lex_errors,
+	                              const std::vector<ParseError>& parse_errors) {
+		ParseError error;
+		return firstSyntaxError(lex_errors, parse_errors, error) && error.in_substitution;
 	}
 
 	bool followUpSyntaxError(const std::vector<ParseError>& parse_errors, const ParseError& first,
@@ -1462,6 +1485,7 @@ namespace wbsh {
 		Assignment assignment;
 		if (!tryExtractAssignment(peek(), assignment)) return false;
 
+		checkSubstitutions(peek(), peek().segments);
 		advance();
 		const bool empty_slot = assignment.value.segments.empty();
 		if (empty_slot && peek().kind == TokKind::LParen) {

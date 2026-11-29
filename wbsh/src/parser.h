@@ -30,6 +30,9 @@ namespace wbsh {
 		bool discards_command = false;
 		/// bash reports this one too, right after the error before it.
 		bool follows_previous = false;
+		/// Found in a `$(...)` or `${ ...; }` body, which makes bash give up
+		/// on all the input it is reading, not just this command.
+		bool in_substitution = false;
 	};
 
 	/**
@@ -117,8 +120,9 @@ namespace wbsh {
 		bool atFunctionNameParens() const;
 		Word tokenToWord(const Token& t);
 		void checkSubstitutions(const Token& t, const std::vector<WordSegment>& segments);
-		void checkSubstitutionBody(const Token& t, const std::string& body);
-		void reportSubstitutionError(const Token& t, const std::string& body, const ParseError& inner);
+		void checkSubstitutionBody(const Token& t, const WordSegment& segment);
+		void reportSubstitutionError(const Token& t, const WordSegment& segment,
+			const ParseError& inner);
 		bool tokenIsReservedTerminator(const Token& t) const;
 
 		// Byte offset just before the next-to-be-consumed token; stamps
@@ -233,6 +237,9 @@ namespace wbsh {
 	/// when there is none.
 	bool firstSyntaxError(const std::vector<LexError>& lex_errors,
 	                      const std::vector<ParseError>& parse_errors, ParseError& out_error);
+
+	bool firstErrorInSubstitution(const std::vector<LexError>& lex_errors,
+	                              const std::vector<ParseError>& parse_errors);
 
 	/// The error bash reports right after @p first, if there is one.
 	bool followUpSyntaxError(const std::vector<ParseError>& parse_errors, const ParseError& first,

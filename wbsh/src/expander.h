@@ -535,7 +535,6 @@ namespace wbsh {
 		bool showsAttributesOf(const std::string& body, std::size_t i, const std::string& name) const;
 		std::string declaredOnlyText(const std::string& name) const;
 		std::string declarationOnly(const std::string& name) const;
-		bool arith_soft_error_ = false;
 		bool arith_subscript_error_ = false;
 
 		// Helpers for expandHeredoc — one per `$X` / backquote shape.

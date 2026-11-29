@@ -213,4 +213,36 @@ for c in "${script_cases[@]}"; do
 	echo "status ${PIPESTATUS[0]}"
 done
 
+echo "=== syntax errors in substitutions"
+"$W" -c 'echo $(if); echo not reached' bash 2>&1
+echo "status $?"
+"$W" -c 'x=$(case); echo not reached' bash 2>&1
+echo "status $?"
+"$W" -c 'echo $(case x in); echo not reached' bash 2>&1
+echo "status $?"
+"$W" -c 'echo $( ( ); echo not reached' bash 2>&1
+echo "status $?"
+"$W" -c 'echo ${ if; }; echo not reached' bash 2>&1
+echo "status $?"
+"$W" -c 'echo ${| if; }; echo not reached' bash 2>&1
+echo "status $?"
+"$W" -c 'echo $(echo $(if))' bash 2>&1
+echo "status $?"
+"$W" -c 'echo $(case x in x) echo ok;; esac) ${ case y in (y) echo ok2;; esac; }'
+"$W" -c 'eval "echo \$(if)"; echo not reached' bash 2>&1
+echo "status $?"
+"$W" -c '(eval "echo \$(if)"; echo not reached); echo "subshell $?"' bash 2>&1
+"$W" -c 'eval "if"; echo "plain error $?"' bash 2>&1
+cat > "$T/abandon.sh" <<'EOF'
+echo before
+f() { eval 'x=$(case)'; }
+f
+echo not reached
+EOF
+"$W" "$T/abandon.sh" 2>&1 | sed "s|^.*abandon.sh|abandon.sh|"
+echo "status ${PIPESTATUS[0]}"
+printf 'echo sourced\necho $(if)\necho not reached\n' > "$T/sourced.sh"
+"$W" -c '. "$1"; echo not reached' bash "$T/sourced.sh" 2>&1 | sed "s|^.*sourced.sh|sourced.sh|"
+echo "status ${PIPESTATUS[0]}"
+
 rm -rf "$T"

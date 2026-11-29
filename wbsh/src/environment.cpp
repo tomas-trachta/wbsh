@@ -316,6 +316,38 @@ namespace wbsh {
 		return true;
 	}
 
+	// bash calls a chain circular only where a reference leads back to the
+	// name it started from or to itself; any other one is too deep.
+	static bool chainReturns(const std::unordered_map<std::string, std::string>& namerefs,
+			const std::string& name) {
+		std::string current = name;
+		for (int depth = 0; depth <= kMaxNamerefDepth; ++depth) {
+			const auto found = namerefs.find(current);
+			if (found == namerefs.end() || found->second.empty()) return false;
+			if (found->second == name || found->second == current) return true;
+
+			current = found->second;
+		}
+
+		return false;
+	}
+
+	void Environment::warnRefLoop(const std::string& name) const {
+		if (chainReturns(namerefs_, name)) {
+			shellErrorf("warning: %s: circular name reference\n", name.c_str());
+			return;
+		}
+
+		shellErrorf("warning: %s: maximum nameref depth (%d) exceeded\n", name.c_str(),
+			kMaxNamerefDepth);
+	}
+
+	bool Environment::refusesThroughRefLoop(const std::string& name) const {
+		if (!isCyclicRef(name)) return false;
+
+		return local_query_ == nullptr || !local_query_(cycle_context_, name);
+	}
+
 	// A local nameref to an element of itself, `local -n a='a[0]'`.
 	bool Environment::refersToOwnElement(const std::string& name) const {
 		const std::string& target = resolveRef(name);
@@ -497,7 +529,7 @@ namespace wbsh {
 
 		if (isCyclicRef(name)) {
 			const bool global = cycle_assigner_ != nullptr && cycle_assigner_(cycle_context_, name, value);
-			if (!global) shellErrorf("warning: %s: circular name reference\n", name.c_str());
+			if (!global) warnRefLoop(name);
 			return;
 		}
 

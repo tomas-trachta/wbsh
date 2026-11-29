@@ -407,8 +407,8 @@ namespace wbsh {
 		/// default action means. Called at the shell's safe points.
 		void handlePendingSignals();
 
-		/// With job control on and a CHLD trap set, bash runs the trap once
-		/// for every child that exits; this counts one such exit.
+		/// With a CHLD trap set, bash runs the trap once for every child it
+		/// reaps; this counts one such exit.
 		void noteChildExited();
 
 		/// `ulimit -n`: from this descriptor up none can be made, as on
@@ -535,6 +535,10 @@ namespace wbsh {
 		// reads it, before the command on it runs.
 		int executeInputText(const std::string& source_text, const std::string& origin,
 		                     std::size_t first_line = 1);
+		// `eval` and `source`: a syntax error in a substitution in the text
+		// makes the shell give up all its input, as bash jumps to its top level.
+		int executeNestedInputText(const std::string& source_text, const std::string& origin,
+		                           std::size_t first_line = 1);
 		int executeInput(const Node& root, const std::string& source_text);
 
 		// bash parses input a line at a time, so a line read after the
@@ -910,6 +914,7 @@ namespace wbsh {
 			std::string diagnostics;
 			Arena arena;
 			std::size_t resume_offset = std::string::npos;
+			bool substitution_error = false;
 			std::string lexed_source;
 			std::vector<AliasSplice> splices;
 		};
@@ -1009,6 +1014,7 @@ namespace wbsh {
 		ParsedText parseText(const std::string& source_text, const std::string& origin,
 		                     std::size_t first_line = 1);
 		int finishParsedText(const ParsedText& parsed, int status);
+		int abandonAllInput();
 		int resumeAfterDiscardedCommand(const ParsedText& parsed, const std::string& source_text,
 		                                const std::string& origin, std::size_t first_line);
 		void keepArenaIfDefined(ParsedText& parsed, std::size_t definitions_before);
@@ -1301,6 +1307,7 @@ namespace wbsh {
 		int runLastStageHere(const Node& stage, HANDLE input);
 		bool runsFirstStageInSubshell() const;
 		PipelineLocalStage chooseLocalStage() const;
+		void noteStagesExited(std::size_t count, PipelineLocalStage local);
 		int runFirstStageInSubshell(const Node& stage, HANDLE output, bool merge_stderr);
 		int runLocalStage(const Pipeline& pipeline, PipelineLocalStage local, HANDLE pipe_end);
 
@@ -1520,6 +1527,7 @@ namespace wbsh {
 		std::vector<SuspendedTrap> source_debug_traps_;
 		int  command_end_line_ = 0;
 		bool special_builtin_failed_ = false;
+		int nested_input_depth_ = 0;
 		bool prefix_assign_failed_ = false;
 		bool call_set_err_trap_ = false;
 		InputEcho input_echo_;

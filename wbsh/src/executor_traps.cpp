@@ -212,9 +212,11 @@ namespace wbsh {
 		if (!ignoredByDefault(signum, env_.interactive())) raiseExit(kSignalStatusBase + signum);
 	}
 
+	// bash runs the trap once for every child it reaps, with or without
+	// job control; children forked by the trap itself do not count.
 	void Executor::noteChildExited() {
 		std::string action;
-		if (!env_.options().monitor || !trapActionFor("CHLD", action)) return;
+		if (running_child_traps_ || !trapActionFor("CHLD", action)) return;
 
 		++exited_children_;
 	}

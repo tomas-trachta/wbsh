@@ -1140,7 +1140,7 @@ namespace wbsh {
 		case '{':
 			advance();
 			advance();
-			out.push_back(segmentOf(WordSegment::Kind::ParamExp, readBalancedBraces()));
+			readDollarBrace(out);
 			return;
 		case '(':
 			advance();
@@ -1218,6 +1218,17 @@ namespace wbsh {
 		endHeredocLine(segment.text);
 		advance();
 		return segment;
+	}
+
+	void Lexer::readDollarBrace(std::vector<WordSegment>& out) {
+		const bool funsub = atFunsubStart();
+		const std::size_t errors_before = errors_.size();
+		out.push_back(segmentOf(WordSegment::Kind::ParamExp, readBalancedBraces()));
+		if (!funsub) return;
+
+		out.back().funsub = true;
+		out.back().unterminated = errors_.size() > errors_before;
+		out.back().aliased = body_had_aliases_;
 	}
 
 	void Lexer::readDollarParen(std::vector<WordSegment>& out) {
@@ -1358,8 +1369,38 @@ namespace wbsh {
 		return false;
 	}
 
+	// bash parses the body as it goes: a `)` with no case pattern before it
+	// or closing an empty subshell is the syntax error that ends it.
 	bool Lexer::atUnmatchedCloseParen() const {
-		return peek() == ')' && nested_paren_depth_ == 0 && !inCasePattern();
+		if (peek() != ')') return false;
+		if (atEmptySubshellClose()) return true;
+		if (inCasePattern()) return atPatternlessCaseParen();
+
+		return nested_paren_depth_ == 0;
+	}
+
+	static bool endsCasePatternList(TokKind kind) {
+		return kind == TokKind::DSemi || kind == TokKind::SemiAmp || kind == TokKind::DSemiAmp
+			|| kind == TokKind::Pipe || kind == TokKind::LParen;
+	}
+
+	bool Lexer::atPatternlessCaseParen() const {
+		std::size_t i = tokens_.size();
+		while (i > 0 && tokens_[i - 1].kind == TokKind::Newline) --i;
+		if (i == 0) return false;
+
+		const Token& previous = tokens_[i - 1];
+		if (endsCasePatternList(previous.kind)) return true;
+
+		return i >= 3 && isWordSpelled(previous, "in") && isWordSpelled(tokens_[i - 3], "case");
+	}
+
+	bool Lexer::atEmptySubshellClose() const {
+		if (tokens_.empty() || tokens_.back().kind != TokKind::LParen || inCasePattern()) return false;
+		if (tokens_.size() == 1) return true;
+
+		const Token& before_open = tokens_[tokens_.size() - 2];
+		return isCommandSeparator(before_open.kind) || isCommandPrefixWord(before_open);
 	}
 
 	Lexer::OuterScanState Lexer::enterNestedScan() {
@@ -1684,6 +1725,7 @@ namespace wbsh {
 		const bool closed = scanToUnmatchedBrace();
 		--nested_scan_depth_;
 		leaveNestedScan(outer);
+		body_had_aliases_ = splices_.size() > splices_before;
 		restoreAliasNames(body_start, splices_before);
 
 		if (!closed) {

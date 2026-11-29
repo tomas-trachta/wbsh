@@ -1910,7 +1910,7 @@ namespace wbsh {
 
 		const int line = (std::max)(exec.env().currentLineno(), exec.commandEndLine());
 		exec.enterTraceLevel();
-		const int status = exec.executeInputText(joined, "eval",
+		const int status = exec.executeNestedInputText(joined, "eval",
 			static_cast<std::size_t>(line > 0 ? line : 1));
 		exec.leaveTraceLevel();
 		return status;
@@ -2119,7 +2119,7 @@ namespace wbsh {
 		if (!args.empty()) exec.env().setPositional(args);
 
 		exec.beginSource(file);
-		int status = exec.executeInputText(body, file);
+		int status = exec.executeNestedInputText(body, file);
 		exec.consumeFlow(FlowSignal::Kind::Return, &status);
 		exec.endSource();
 		restoreSourcedPositionals(exec, args, std::move(saved));
