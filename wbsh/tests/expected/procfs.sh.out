@@ -53,7 +53,7 @@ status 1
 wbsh: cat: /proc: Is a directory
 status 1
 status 1
-wbsh: ls: /proc/no-such: No such file or directory
+wbsh: ls: cannot access '/proc/no-such': No such file or directory
 status 1
 === listing and globs
 cpuinfo
