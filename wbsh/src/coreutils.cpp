@@ -965,6 +965,14 @@ namespace wbsh {
 	}
 #endif
 
+	static void reportLsCannotAccess(const std::string& path, const std::string& reason) {
+		perr("ls", "cannot access '" + path + "': " + reason);
+	}
+
+	static void reportLsCannotOpenDirectory(const std::string& path, const std::error_code& ec) {
+		perr("ls", "cannot open directory '" + path + "': " + posixErrorText(ec));
+	}
+
 	static bool collectLsDirectoryEntries(const fs::path& target, const LsOpts& opts,
 	                                      const std::string& source_path,
 	                                      std::vector<LsEntry>& items) {
@@ -974,7 +982,7 @@ namespace wbsh {
 		std::error_code ec;
 		fs::directory_iterator it(target, ec);
 		if (ec) {
-			perr("ls", source_path, ec);
+			reportLsCannotOpenDirectory(source_path, ec);
 			return false;
 		}
 
@@ -1040,7 +1048,7 @@ namespace wbsh {
 		const ProcNode node = lookupProcPath(exec.pathConv(), path, follow);
 		if (node.type == ProcType::Outside) return listOnePath(exec, opts, node.target, header);
 		if (node.type == ProcType::Missing) {
-			perr("ls", path + ": No such file or directory");
+			reportLsCannotAccess(path, "No such file or directory");
 			return 1;
 		}
 
@@ -1063,7 +1071,7 @@ namespace wbsh {
 		std::error_code ec;
 		const fs::file_status status = fs::symlink_status(target, ec);
 		if (ec) {
-			perr("ls", path, ec);
+			reportLsCannotAccess(path, posixErrorText(ec));
 			return 1;
 		}
 
@@ -1118,7 +1126,7 @@ namespace wbsh {
 		std::error_code ec;
 		const fs::file_status status = fs::symlink_status(target, ec);
 		if (ec) {
-			perr("ls", path, ec);
+			reportLsCannotAccess(path, posixErrorText(ec));
 			operands.status = 1;
 			return;
 		}
