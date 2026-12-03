@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/environment.h File Reference</title>
+<title>wbsh: wbsh/src/environment.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -124,22 +124,55 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('environment_8h
 <p>Shell variable, array, and parameter store.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;chrono&gt;</code><br />
+<code>#include &lt;ctime&gt;</code><br />
 <code>#include &lt;map&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
 <code>#include &lt;unordered_map&gt;</code><br />
 <code>#include &lt;unordered_set&gt;</code><br />
+<code>#include &lt;utility&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
+<code>#include &quot;<a class="el" href="assocmap_8h_source.html">assocmap.h</a>&quot;</code><br />
 </div>
 <p><a href="environment_8h_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
+<tr class="memitem:wbsh_3A_3ASetOptions" id="r_wbsh_3A_3ASetOptions"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_set_options.html">wbsh::SetOptions</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <span class="tt">set -o</span> options.  <a href="structwbsh_1_1_set_options.html#details">More...</a><br /></td></tr>
+<tr class="memitem:wbsh_3A_3AShoptFlags" id="r_wbsh_3A_3AShoptFlags"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_shopt_flags.html">wbsh::ShoptFlags</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Every <span class="tt">shopt</span> flag bash 5.3 has, so rc files written for bash load without errors; not all of them change behaviour yet.  <a href="structwbsh_1_1_shopt_flags.html#details">More...</a><br /></td></tr>
+<tr class="memitem:wbsh_3A_3AShoptSpec" id="r_wbsh_3A_3AShoptSpec"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_shopt_spec.html">wbsh::ShoptSpec</a></td></tr>
+<tr class="memitem:wbsh_3A_3ASetOptionSpec" id="r_wbsh_3A_3ASetOptionSpec"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_set_option_spec.html">wbsh::SetOptionSpec</a></td></tr>
 <tr class="memitem:wbsh_3A_3AEnvironment" id="r_wbsh_3A_3AEnvironment"><td class="memItemLeft">class &#160;</td><td class="memItemRight"><a class="el" href="classwbsh_1_1_environment.html">wbsh::Environment</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shell variable &amp; parameter store.  <a href="classwbsh_1_1_environment.html#details">More...</a><br /></td></tr>
+<tr class="memitem:wbsh_3A_3AEnvironment_3A_3AVarState" id="r_wbsh_3A_3AEnvironment_3A_3AVarState"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_environment_1_1_var_state.html">wbsh::Environment::VarState</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Everything a function's <span class="tt">local</span> shadows, so the return can put it back.  <a href="structwbsh_1_1_environment_1_1_var_state.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
 <tr class="memitem:wbsh" id="r_wbsh"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html">wbsh</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+Enumerations</h2></td></tr>
+<tr class="memitem:aff38cb9a32983d8c51af43c6108bb315" id="r_aff38cb9a32983d8c51af43c6108bb315"><td class="memItemLeft">enum &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aff38cb9a32983d8c51af43c6108bb315">wbsh::VarAttribute</a> : unsigned { <a class="el" href="namespacewbsh.html#aff38cb9a32983d8c51af43c6108bb315a0afdc974e2a8474e5b3523fdf751e614">wbsh::kAttrInteger</a> = 1u &lt;&lt; 0
+, <a class="el" href="namespacewbsh.html#aff38cb9a32983d8c51af43c6108bb315ab487517fceb53c0a2c60a2e4af70bb76">wbsh::kAttrLowercase</a> = 1u &lt;&lt; 1
+, <a class="el" href="namespacewbsh.html#aff38cb9a32983d8c51af43c6108bb315a2b6d2977b99419e9d0aebd9d3604ef8a">wbsh::kAttrUppercase</a> = 1u &lt;&lt; 2
+, <a class="el" href="namespacewbsh.html#aff38cb9a32983d8c51af43c6108bb315aa2633e76627077e0725a0a3d6f6c63ef">wbsh::kAttrCapitalize</a> = 1u &lt;&lt; 3
+ }</td></tr>
+<tr class="memdesc:aff38cb9a32983d8c51af43c6108bb315"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <span class="tt">declare</span> attributes that transform a value as it is stored.  <a href="namespacewbsh.html#aff38cb9a32983d8c51af43c6108bb315">More...</a><br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+Functions</h2></td></tr>
+<tr class="memitem:adf74e3b72c2f2f70d5f3e642c4cb2289" id="r_adf74e3b72c2f2f70d5f3e642c4cb2289"><td class="memItemLeft">const std::vector&lt; <a class="el" href="structwbsh_1_1_shopt_spec.html">ShoptSpec</a> &gt; &amp;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#adf74e3b72c2f2f70d5f3e642c4cb2289">wbsh::shoptTable</a> ()</td></tr>
+<tr class="memdesc:adf74e3b72c2f2f70d5f3e642c4cb2289"><td class="mdescLeft">&#160;</td><td class="mdescRight">Every <span class="tt">shopt</span> flag, in the order <span class="tt">shopt</span> lists them.  <br /></td></tr>
+<tr class="memitem:a18ab3936460a3c496b8d48885b84e9f5" id="r_a18ab3936460a3c496b8d48885b84e9f5"><td class="memItemLeft">const <a class="el" href="structwbsh_1_1_shopt_spec.html">ShoptSpec</a> *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a18ab3936460a3c496b8d48885b84e9f5">wbsh::findShopt</a> (const std::string &amp;name)</td></tr>
+<tr class="memitem:af061c99c74fe37a2dbc2688a0817fc91" id="r_af061c99c74fe37a2dbc2688a0817fc91"><td class="memItemLeft">const std::vector&lt; <a class="el" href="structwbsh_1_1_set_option_spec.html">SetOptionSpec</a> &gt; &amp;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af061c99c74fe37a2dbc2688a0817fc91">wbsh::setOptionTable</a> ()</td></tr>
+<tr class="memdesc:af061c99c74fe37a2dbc2688a0817fc91"><td class="mdescLeft">&#160;</td><td class="mdescRight">Every <span class="tt">set -o</span> option, sorted by name; <span class="tt">letter</span> is 0 for long-only ones.  <br /></td></tr>
+<tr class="memitem:ac7cadfaa80d89ef53716618f66151857" id="r_ac7cadfaa80d89ef53716618f66151857"><td class="memItemLeft">const <a class="el" href="structwbsh_1_1_set_option_spec.html">SetOptionSpec</a> *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac7cadfaa80d89ef53716618f66151857">wbsh::findSetOption</a> (const std::string &amp;name)</td></tr>
+<tr class="memitem:a74b6574f7b0162c10e4677357b689575" id="r_a74b6574f7b0162c10e4677357b689575"><td class="memItemLeft">const <a class="el" href="structwbsh_1_1_set_option_spec.html">SetOptionSpec</a> *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a74b6574f7b0162c10e4677357b689575">wbsh::findSetFlag</a> (char letter)</td></tr>
+<tr class="memitem:a1321723bcdaee70d7d36847034d7f354" id="r_a1321723bcdaee70d7d36847034d7f354"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a1321723bcdaee70d7d36847034d7f354">wbsh::subscriptEnd</a> (const std::string &amp;text, std::size_t open, bool skips_quotes)</td></tr>
+<tr class="memdesc:a1321723bcdaee70d7d36847034d7f354"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <span class="tt">]</span> that closes the subscript opened at <code class="param">open</code>, as bash's skipsubscript finds it: nested brackets balance, and unless the subscript is taken as it is, quoted text hides brackets.  <br /></td></tr>
+<tr class="memitem:a148d553e2b5a6de7475c53d6143119c8" id="r_a148d553e2b5a6de7475c53d6143119c8"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a148d553e2b5a6de7475c53d6143119c8">wbsh::isAssocKeyReference</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const std::string &amp;text)</td></tr>
+<tr class="memdesc:a148d553e2b5a6de7475c53d6143119c8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Under assoc_expand_once, <span class="tt">name[key]</span> names an element of the associative array <span class="tt">name</span> whatever brackets the key holds: it runs to the <span class="tt">]</span> that ends <code class="param">text</code>, as in bash.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Shell variable, array, and parameter store. </p>
@@ -160,7 +193,7 @@ Namespaces</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="environment_8h.html">environment.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="environment_8h.html">environment.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

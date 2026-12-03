@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -130,28 +130,23 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('classwbsh_1_1_
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a6e60fb66509d516c74498167f77ffc07" id="r_a6e60fb66509d516c74498167f77ffc07"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a6e60fb66509d516c74498167f77ffc07">PathConv</a> ()</td></tr>
 <tr class="memitem:a138bef772d90af8d08f04bf328153327" id="r_a138bef772d90af8d08f04bf328153327"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a138bef772d90af8d08f04bf328153327">toWin32</a> (const std::string &amp;p) const</td></tr>
-<tr class="memdesc:a138bef772d90af8d08f04bf328153327"><td class="mdescLeft">&#160;</td><td class="mdescRight">Translate a POSIX-style path to a Windows path.  <br /></td></tr>
+<tr class="memdesc:a138bef772d90af8d08f04bf328153327"><td class="mdescLeft">&#160;</td><td class="mdescRight">Idempotent: already-Windows paths (drive letter, UNC, or backslashes) are returned unchanged.  <br /></td></tr>
 <tr class="memitem:af8f182effcd043e986d07d78685d5405" id="r_af8f182effcd043e986d07d78685d5405"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#af8f182effcd043e986d07d78685d5405">toPosix</a> (const std::string &amp;p) const</td></tr>
-<tr class="memdesc:af8f182effcd043e986d07d78685d5405"><td class="mdescLeft">&#160;</td><td class="mdescRight">Translate a Windows path to POSIX form. Idempotent.  <br /></td></tr>
+<tr class="memdesc:af8f182effcd043e986d07d78685d5405"><td class="mdescLeft">&#160;</td><td class="mdescRight">Idempotent.  <br /></td></tr>
 <tr class="memitem:ae712d87363622f77f53509ae1cda2186" id="r_ae712d87363622f77f53509ae1cda2186"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#ae712d87363622f77f53509ae1cda2186">toWin32Short</a> (const std::string &amp;p) const</td></tr>
 <tr class="memdesc:ae712d87363622f77f53509ae1cda2186"><td class="mdescLeft">&#160;</td><td class="mdescRight">Translate to Win32 form, then collapse to 8.3 short path when possible.  <br /></td></tr>
 <tr class="memitem:adbaa57dff77f8a928679c0141b09f76a" id="r_adbaa57dff77f8a928679c0141b09f76a"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#adbaa57dff77f8a928679c0141b09f76a">pathListWin32ToPosix</a> (const std::string &amp;list) const</td></tr>
-<tr class="memdesc:adbaa57dff77f8a928679c0141b09f76a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Translate every entry of a Windows-style PATH list to POSIX.  <br /></td></tr>
 <tr class="memitem:a9e54752659d544a3f5e7690a9879d0cf" id="r_a9e54752659d544a3f5e7690a9879d0cf"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a9e54752659d544a3f5e7690a9879d0cf">pathListPosixToWin32</a> (const std::string &amp;list) const</td></tr>
-<tr class="memdesc:a9e54752659d544a3f5e7690a9879d0cf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reverse of <a class="el" href="#adbaa57dff77f8a928679c0141b09f76a" title="Translate every entry of a Windows-style PATH list to POSIX.">pathListWin32ToPosix()</a>: POSIX <span class="tt">:</span> list → Windows <span class="tt">;</span> list.  <br /></td></tr>
-<tr class="memitem:a913bea3de7fe6267a3fe2f59fedfb83a" id="r_a913bea3de7fe6267a3fe2f59fedfb83a"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a913bea3de7fe6267a3fe2f59fedfb83a">argLooksTranslatable</a> (const std::string &amp;arg) const</td></tr>
-<tr class="memdesc:a913bea3de7fe6267a3fe2f59fedfb83a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Heuristic: should <code class="param">arg</code> be translated for a native callee?  <br /></td></tr>
 <tr class="memitem:aecd972473f5425d08398be22651a3d6f" id="r_aecd972473f5425d08398be22651a3d6f"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#aecd972473f5425d08398be22651a3d6f">translateArg</a> (const std::string &amp;arg) const</td></tr>
-<tr class="memdesc:aecd972473f5425d08398be22651a3d6f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Translate a single argument for a native Win32 callee.  <br /></td></tr>
+<tr class="memdesc:aecd972473f5425d08398be22651a3d6f"><td class="mdescLeft">&#160;</td><td class="mdescRight">An argument for a native (non-MSYS) program, with its POSIX paths in Win32 form by the rules Git Bash's MSYS runtime applies: <span class="tt">//x</span> unescaped to <span class="tt">/x</span>, <span class="tt">--opt=/c/x</span>, <span class="tt">-I/c/x</span>, <span class="tt">VAR=/c/x</span>, <span class="tt">/c/x:/d/y</span> lists.  <br /></td></tr>
+<tr class="memitem:a14c4f19884ef0b36be563f90bb4bee84" id="r_a14c4f19884ef0b36be563f90bb4bee84"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a14c4f19884ef0b36be563f90bb4bee84">applyMount</a> (const std::string &amp;p, std::string &amp;out) const</td></tr>
+<tr class="memdesc:a14c4f19884ef0b36be563f90bb4bee84"><td class="mdescLeft">&#160;</td><td class="mdescRight">The Win32 form of <code class="param">p</code> through the mount table; false when no mount covers <code class="param">p</code>.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
 <tr class="memitem:a5048daf3be15e40bf3ddb2e712e183ed" id="r_a5048daf3be15e40bf3ddb2e712e183ed"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#a5048daf3be15e40bf3ddb2e712e183ed">isWin32Absolute</a> (const std::string &amp;p)</td></tr>
-<tr class="memdesc:a5048daf3be15e40bf3ddb2e712e183ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">True iff <code class="param">p</code> starts with a drive letter (<span class="tt">X:</span>) or <span class="tt">\\</span> UNC prefix.  <br /></td></tr>
 <tr class="memitem:aa802dc215afbc927f46813d27d1e9126" id="r_aa802dc215afbc927f46813d27d1e9126"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#aa802dc215afbc927f46813d27d1e9126">isPosixAbsolute</a> (const std::string &amp;p)</td></tr>
-<tr class="memdesc:aa802dc215afbc927f46813d27d1e9126"><td class="mdescLeft">&#160;</td><td class="mdescRight">True iff <code class="param">p</code> starts with <span class="tt">/</span>.  <br /></td></tr>
 <tr class="memitem:ae4df991af74766f52e50eb2b95f51aad" id="r_ae4df991af74766f52e50eb2b95f51aad"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="#ae4df991af74766f52e50eb2b95f51aad">looksLikeWin32</a> (const std::string &amp;s)</td></tr>
-<tr class="memdesc:ae4df991af74766f52e50eb2b95f51aad"><td class="mdescLeft">&#160;</td><td class="mdescRight">True iff <code class="param">s</code> contains a backslash or looks like <span class="tt">X:</span>.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Bidirectional POSIX ↔ Win32 path translation. </p>
@@ -159,7 +154,7 @@ Static Public Member Functions</h2></td></tr>
 <p>/a, /b, ..., /z -&gt; A:\, B:\, ..., Z:\ (drive letters) /tmp -&gt; TEMP% /dev/null -&gt; NUL /dev/stdin / stdout / stderr -&gt; CONIN$ / CONOUT$ / CONOUT$ (best-effort)</p>
 <p>The class is cheap to copy; it stores a small table of mount entries. </p>
 
-<p class="definition">Definition at line <a class="el" href="pathconv_8h_source.html#l00079">79</a> of file <a class="el" href="pathconv_8h_source.html">pathconv.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8h_source.html#l00108">108</a> of file <a class="el" href="pathconv_8h_source.html">pathconv.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a6e60fb66509d516c74498167f77ffc07" name="a6e60fb66509d516c74498167f77ffc07"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6e60fb66509d516c74498167f77ffc07">&#9670;&#160;</a></span>PathConv()</h2>
@@ -176,30 +171,33 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00104">104</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00363">363</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="a913bea3de7fe6267a3fe2f59fedfb83a" name="a913bea3de7fe6267a3fe2f59fedfb83a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a913bea3de7fe6267a3fe2f59fedfb83a">&#9670;&#160;</a></span>argLooksTranslatable()</h2>
+<a id="a14c4f19884ef0b36be563f90bb4bee84" name="a14c4f19884ef0b36be563f90bb4bee84"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a14c4f19884ef0b36be563f90bb4bee84">&#9670;&#160;</a></span>applyMount()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">bool wbsh::PathConv::argLooksTranslatable </td>
+          <td class="memname">bool wbsh::PathConv::applyMount </td>
           <td>(</td>
-          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>arg</em></span></td><td>)</td>
-          <td> const</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>p</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;) const</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Heuristic: should <code class="param">arg</code> be translated for a native callee? </p>
-<p>Yes when it looks like a POSIX absolute path (starts with <span class="tt">/</span>), is not a flag (<span class="tt">-...</span>), is not a URL (no <span class="tt">://</span>), and is not a single-char arg like <span class="tt">/</span>. </p>
+<p>The Win32 form of <code class="param">p</code> through the mount table; false when no mount covers <code class="param">p</code>. </p>
 
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00349">349</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00436">436</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
@@ -226,9 +224,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>True iff <code class="param">p</code> starts with <span class="tt">/</span>. </p>
-
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00134">134</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00384">384</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
@@ -255,9 +251,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>True iff <code class="param">p</code> starts with a drive letter (<span class="tt">X:</span>) or <span class="tt">\\</span> UNC prefix. </p>
-
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00138">138</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00388">388</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
@@ -284,9 +278,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>True iff <code class="param">s</code> contains a backslash or looks like <span class="tt">X:</span>. </p>
-
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00144">144</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00392">392</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
@@ -305,9 +297,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Reverse of <a class="el" href="#adbaa57dff77f8a928679c0141b09f76a" title="Translate every entry of a Windows-style PATH list to POSIX.">pathListWin32ToPosix()</a>: POSIX <span class="tt">:</span> list → Windows <span class="tt">;</span> list. </p>
-
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00316">316</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00617">617</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
@@ -326,10 +316,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Translate every entry of a Windows-style PATH list to POSIX. </p>
-<p>Entries are separated by <span class="tt">;</span> on input and <span class="tt">:</span> on output; each is independently translated. </p>
-
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00297">297</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00605">605</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
@@ -348,9 +335,9 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Translate a Windows path to POSIX form. Idempotent. </p>
+<p>Idempotent. </p>
 
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00229">229</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00482">482</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
@@ -369,10 +356,9 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Translate a POSIX-style path to a Windows path. </p>
 <p>Idempotent: already-Windows paths (drive letter, UNC, or backslashes) are returned unchanged. </p>
 
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00189">189</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00449">449</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
@@ -395,7 +381,7 @@ Static Public Member Functions</h2></td></tr>
 <p>Example: <span class="tt">C:\Users\Tomáš</span> → <span class="tt">C:\Users\TOMA~1</span>. Used for <span class="tt">HOME</span> and similar env vars passed to MinGW-built children (Git-for-Windows et al.) whose ANSI <span class="tt">getenv</span> reads the env block through CP_ACP and silently mangles non-ASCII characters that the codepage can't represent. Short paths are pure ASCII, so they survive any transcoding.</p>
 <p>Falls back to the long Win32 form when the path is already ASCII, the path doesn't exist, or short-name generation is disabled on the volume (<span class="tt">fsutil 8dot3name</span>). </p>
 
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00250">250</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00533">533</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 
 </div>
 </div>
@@ -414,16 +400,17 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Translate a single argument for a native Win32 callee. </p>
-<p>Returns the Win32 form when the argument looks translatable, otherwise the input unchanged. Arguments of the form <span class="tt">--opt=PATH</span> or <span class="tt">-X=PATH</span> get only their value side translated. </p>
+<p>An argument for a native (non-MSYS) program, with its POSIX paths in Win32 form by the rules Git Bash's MSYS runtime applies: <span class="tt">//x</span> unescaped to <span class="tt">/x</span>, <span class="tt">--opt=/c/x</span>, <span class="tt">-I/c/x</span>, <span class="tt">VAR=/c/x</span>, <span class="tt">/c/x:/d/y</span> lists. </p>
+<p>URLs, globs and other non-paths stay as they are. </p>
 
-<p class="definition">Definition at line <a class="el" href="pathconv_8cpp_source.html#l00368">368</a> of file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="pathconv__args_8cpp_source.html#l00239">239</a> of file <a class="el" href="pathconv__args_8cpp_source.html">pathconv_args.cpp</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this class was generated from the following files:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="pathconv_8h_source.html">pathconv.h</a></li>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a></li>
+<li>wbsh/src/<a class="el" href="pathconv_8h_source.html">pathconv.h</a></li>
+<li>wbsh/src/<a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a></li>
+<li>wbsh/src/<a class="el" href="pathconv__args_8cpp_source.html">pathconv_args.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

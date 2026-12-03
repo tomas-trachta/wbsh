@@ -1,7 +1,7 @@
 var searchData=
 [
-  ['wbsh_0',['wbsh',['../index.html',1,'wbsh'],['../index.html#autotoc_md2',1,'Why wbsh']]],
-  ['wbshrc_1',['&lt;span class=&quot;tt&quot;&gt;~/.wbshrc&lt;/span&gt;',['../index.html#autotoc_md14',1,'']]],
-  ['why_20wbsh_2',['Why wbsh',['../index.html#autotoc_md2',1,'']]],
-  ['winget_20scoop_3',['winget / scoop',['../index.html#autotoc_md7',1,'']]]
+  ['panel_0',['The startup panel',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md22',1,'']]],
+  ['panes_1',['Panes',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md32',1,'']]],
+  ['party_20utils_2',['Third-party utils',['../index.html#autotoc_md53',1,'']]],
+  ['picker_3',['The picker',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md28',1,'']]]
 ];

@@ -1,0 +1,26 @@
+var selftest__input_8cpp =
+[
+    [ "wbshterm::test::checkCopiedTextIsUtf8", "namespacewbshterm_1_1test.html#a5e1464dccb2f82d567914eca8dd5b9ef", null ],
+    [ "wbshterm::test::checkCopiedWideAndClusteredCells", "namespacewbshterm_1_1test.html#a93c5312cbf0e6894a97f016770be8aa1", null ],
+    [ "wbshterm::test::checkCopiedWrappedLines", "namespacewbshterm_1_1test.html#afdedc93cc49217f15eb4c6c7bd0b0a05", null ],
+    [ "wbshterm::test::checkLegacyMouseReports", "namespacewbshterm_1_1test.html#af74a4c7d8d20eabf37644e767d17db6c", null ],
+    [ "wbshterm::test::checkLoneSurrogatesAreDropped", "namespacewbshterm_1_1test.html#a510497e160048a9dabd82ea3cdeacc1e", null ],
+    [ "wbshterm::test::checkMousePixelsBecomeDips", "namespacewbshterm_1_1test.html#ad0ec53169dd74f2c933552551da4edf7", null ],
+    [ "wbshterm::test::checkPickerTakesNonAscii", "namespacewbshterm_1_1test.html#a7c457c90b0361feeb449c45be0486375", null ],
+    [ "wbshterm::test::checkSgrMouseReports", "namespacewbshterm_1_1test.html#a2c125bbd2bc071cebc8e69d63c5d1d52", null ],
+    [ "wbshterm::test::checkSurrogatePairsJoin", "namespacewbshterm_1_1test.html#abc95c59441ad3425cd25efc19c8d4d02", null ],
+    [ "wbshterm::test::checkTouchpadDeltasAccumulate", "namespacewbshterm_1_1test.html#aca167dbc84ea89407bee267782c7a447", null ],
+    [ "wbshterm::test::checkTrackingModesFilterEvents", "namespacewbshterm_1_1test.html#ac7177fbb3f553f0506ad1df7bb0e230f", null ],
+    [ "wbshterm::test::checkUtf8Encoding", "namespacewbshterm_1_1test.html#a789a0f78f0a21fefb9995fea5634b42d", null ],
+    [ "wbshterm::test::checkWheelNotchesScrollWholeLines", "namespacewbshterm_1_1test.html#a4ce10a900cba4a9518a9e9532b47386a", null ],
+    [ "wbshterm::test::checkWholeStringsNarrowAsOne", "namespacewbshterm_1_1test.html#ab890d503c6ec5c6d1c31e8beaf71d960", null ],
+    [ "wbshterm::test::checkWin32ControlState", "namespacewbshterm_1_1test.html#a2af2bceba56372ee92ead08d082479c0", null ],
+    [ "wbshterm::test::checkWin32KeyRecords", "namespacewbshterm_1_1test.html#a3c4892e7f1ad6633363ae062210c5370", null ],
+    [ "wbshterm::test::encoded", "namespacewbshterm_1_1test.html#a322acbabab394107179bedcd20a0240b", null ],
+    [ "wbshterm::test::modesOf", "namespacewbshterm_1_1test.html#aaf7a89bf26991ed1850499a10067a032", null ],
+    [ "wbshterm::test::mouseAt", "namespacewbshterm_1_1test.html#a510a97ab5f475c3e7fec97d36bc4a844", null ],
+    [ "wbshterm::runInputChecks", "namespacewbshterm.html#a308dc7acc3d390ded0f1d25d7bc2a880", null ],
+    [ "wbshterm::test::selectRows", "namespacewbshterm_1_1test.html#a2f258d620a8a364056f94c48d83a3ad7", null ],
+    [ "wbshterm::test::kGrinningHigh", "namespacewbshterm_1_1test.html#a65e30ad937085a11c34cf3f02411476f", null ],
+    [ "wbshterm::test::kGrinningLow", "namespacewbshterm_1_1test.html#a23288149413fa97123ffd16f22ae9818", null ]
+];

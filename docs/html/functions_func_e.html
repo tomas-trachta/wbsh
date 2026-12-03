@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -118,31 +118,78 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('functions_func
 
 <div class="contents">
 <div class="textblock">Here is a list of all functions with links to the classes they belong to:</div><br/>
-<div class="qindex"><a class="qindex" href="functions_func.html#index_a">A</a><div class="alphasepar"></div><a class="qindex" href="functions_func_b.html#index_b">B</a><div class="alphasepar"></div><a class="qindex" href="functions_func_c.html#index_c">C</a><div class="alphasepar"></div><a class="qindex" href="functions_func_d.html#index_d">D</a><div class="alphasepar"></div><a class="qindex" href="functions_func_e.html#index_e">E</a><div class="alphasepar"></div><a class="qindex" href="functions_func_f.html#index_f">F</a><div class="alphasepar"></div><a class="qindex" href="functions_func_g.html#index_g">G</a><div class="alphasepar"></div><a class="qindex" href="functions_func_h.html#index_h">H</a><div class="alphasepar"></div><a class="qindex" href="functions_func_i.html#index_i">I</a><div class="alphasepar"></div><a class="qindex" href="functions_func_j.html#index_j">J</a><div class="alphasepar"></div><a class="qindex" href="functions_func_l.html#index_l">L</a><div class="alphasepar"></div><a class="qindex" href="functions_func_m.html#index_m">M</a><div class="alphasepar"></div><a class="qindex" href="functions_func_n.html#index_n">N</a><div class="alphasepar"></div><a class="qindex" href="functions_func_o.html#index_o">O</a><div class="alphasepar"></div><a class="qindex" href="functions_func_p.html#index_p">P</a><div class="alphasepar"></div><a class="qindex" href="functions_func_r.html#index_r">R</a><div class="alphasepar"></div><a class="qindex" href="functions_func_s.html#index_s">S</a><div class="alphasepar"></div><a class="qindex" href="functions_func_t.html#index_t">T</a><div class="alphasepar"></div><a class="qindex" href="functions_func_u.html#index_u">U</a><div class="alphasepar"></div><a class="qindex" href="functions_func_v.html#index_v">V</a><div class="alphasepar"></div><a class="qindex" href="functions_func_w.html#index_w">W</a><div class="alphasepar"></div><a class="qindex" href="functions_func_x.html#index_x">X</a><div class="alphasepar"></div><a class="qindex" href="functions_func_~.html#index_~">~</a></div>
+<div class="qindex"><a class="qindex" href="functions_func.html#index_a">A</a><div class="alphasepar"></div><a class="qindex" href="functions_func_b.html#index_b">B</a><div class="alphasepar"></div><a class="qindex" href="functions_func_c.html#index_c">C</a><div class="alphasepar"></div><a class="qindex" href="functions_func_d.html#index_d">D</a><div class="alphasepar"></div><a class="qindex" href="functions_func_e.html#index_e">E</a><div class="alphasepar"></div><a class="qindex" href="functions_func_f.html#index_f">F</a><div class="alphasepar"></div><a class="qindex" href="functions_func_g.html#index_g">G</a><div class="alphasepar"></div><a class="qindex" href="functions_func_h.html#index_h">H</a><div class="alphasepar"></div><a class="qindex" href="functions_func_i.html#index_i">I</a><div class="alphasepar"></div><a class="qindex" href="functions_func_j.html#index_j">J</a><div class="alphasepar"></div><a class="qindex" href="functions_func_k.html#index_k">K</a><div class="alphasepar"></div><a class="qindex" href="functions_func_l.html#index_l">L</a><div class="alphasepar"></div><a class="qindex" href="functions_func_m.html#index_m">M</a><div class="alphasepar"></div><a class="qindex" href="functions_func_n.html#index_n">N</a><div class="alphasepar"></div><a class="qindex" href="functions_func_o.html#index_o">O</a><div class="alphasepar"></div><a class="qindex" href="functions_func_p.html#index_p">P</a><div class="alphasepar"></div><a class="qindex" href="functions_func_q.html#index_q">Q</a><div class="alphasepar"></div><a class="qindex" href="functions_func_r.html#index_r">R</a><div class="alphasepar"></div><a class="qindex" href="functions_func_s.html#index_s">S</a><div class="alphasepar"></div><a class="qindex" href="functions_func_t.html#index_t">T</a><div class="alphasepar"></div><a class="qindex" href="functions_func_u.html#index_u">U</a><div class="alphasepar"></div><a class="qindex" href="functions_func_v.html#index_v">V</a><div class="alphasepar"></div><a class="qindex" href="functions_func_w.html#index_w">W</a><div class="alphasepar"></div><a class="qindex" href="functions_func_x.html#index_x">X</a><div class="alphasepar"></div><a class="qindex" href="functions_func_z.html#index_z">Z</a><div class="alphasepar"></div><a class="qindex" href="functions_func_~.html#index_~">~</a></div>
 
 
 <h3 class="doxsection"><a id="index_e" name="index_e"></a>- e -</h3><ul>
-<li>emit()&#160;:&#160;<a class="el" href="structwbsh_1_1_awk_interp.html#a593ec1199de46e3e5048cff349ebf169">wbsh::AwkInterp</a></li>
+<li>emit()&#160;:&#160;<a class="el" href="structwbsh_1_1awk__detail_1_1_interpreter.html#a90c55b2595aea8438bb3a8062b7aafb7">wbsh::awk_detail::Interpreter</a></li>
+<li>emitToStdout()&#160;:&#160;<a class="el" href="structwbsh_1_1awk__detail_1_1_interpreter.html#a89d9faffad1cf2b90dfb440eee327174">wbsh::awk_detail::Interpreter</a></li>
+<li>empty()&#160;:&#160;<a class="el" href="classwbsh_1_1_bash_assoc_map.html#a7c6f34917106073bc64aab94a89ddb5d">wbsh::BashAssocMap</a>, <a class="el" href="classwbshterm_1_1_tab_list.html#ac4258c5df9d7af996b0884c42f19a846">wbshterm::TabList</a></li>
+<li>enabledSetOptionNames()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#adf65980159a5219a641b25ec71bf0cb5">wbsh::Environment</a></li>
+<li>enabledShoptNames()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#ae89cc6e2d2cb82f4b00a014c5566208c">wbsh::Environment</a></li>
+<li>end()&#160;:&#160;<a class="el" href="classwbsh_1_1_bash_assoc_map.html#a7e79f48b543251077cf82d77a2570723">wbsh::BashAssocMap</a>, <a class="el" href="structwbsh_1_1_regex_match.html#a64e28842a51d9e574607cafc2d2d30ff">wbsh::RegexMatch</a>, <a class="el" href="classwbshterm_1_1_text_model.html#a0c09ab6f9d3676e3b01e45b4aec9745a">wbshterm::TextModel</a></li>
+<li>endField()&#160;:&#160;<a class="el" href="structwbsh_1_1_expander_1_1_tagged.html#a3d7b93eb151b31ff0c06efb7d6a588ee">wbsh::Expander::Tagged</a></li>
+<li>endSelection()&#160;:&#160;<a class="el" href="classwbshterm_1_1_terminal_view.html#a4997c9e5eddc6d36ff17aa917c4603d8">wbshterm::TerminalView</a></li>
+<li>endSession()&#160;:&#160;<a class="el" href="classwbsh_1_1_pseudo_console.html#acaee098c1efa737a48be4609a7373fa7">wbsh::PseudoConsole</a>, <a class="el" href="classwbshterm_1_1_pty_session.html#ad76ebfe7ae2b2b6fc7d4437abad9dd9c">wbshterm::PtySession</a></li>
+<li>endSource()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a740679a64535c59dd4e3f8d6f2482cde">wbsh::Executor</a></li>
+<li>endStoppedJobs()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a3a68cd2e076aa947b57fefe3539d9003">wbsh::Executor</a></li>
+<li>ensureFields()&#160;:&#160;<a class="el" href="structwbsh_1_1awk__detail_1_1_interpreter.html#ac92482bef01471184dd7301d6b8098aa">wbsh::awk_detail::Interpreter</a></li>
+<li>enterInheritedStage()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#ace00c68a18c4f49c5ddc8049eeabf9e4">wbsh::Executor</a></li>
+<li>enterRestrictedMode()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#aa928d0de814085d86d96cbbd387c1f74">wbsh::Environment</a></li>
+<li>enterSubshellPid()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#a27e7e54eaae4e38d8fee246f8c28e7c4">wbsh::Environment</a></li>
+<li>enterTraceLevel()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a6d1b4df9261781300cfbc96b5e2e8cd6">wbsh::Executor</a></li>
 <li>env()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#abf504e7437e65f4f7e154707d948e9fe">wbsh::Executor</a></li>
+<li>EnvAssignsGuard()&#160;:&#160;<a class="el" href="structwbsh_1_1executor__detail_1_1_env_assigns_guard.html#a67c917f849dd7acc81cc624759625337">wbsh::executor_detail::EnvAssignsGuard</a></li>
 <li>Environment()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#acd5cb511e293755e3d028bf96b9678b1">wbsh::Environment</a></li>
-<li>err()&#160;:&#160;<a class="el" href="structwbsh_1_1_awk_parser.html#af21a5316a2ed210dc49233139aaed86d">wbsh::AwkParser</a></li>
+<li>environment()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a24b507bc8d1cca58cece20bbdf5a28d3">wbsh::Expander</a></li>
+<li>erase()&#160;:&#160;<a class="el" href="classwbsh_1_1_bash_assoc_map.html#af677b9da415ef24915fb2cd7db9c75db">wbsh::BashAssocMap</a></li>
+<li>eraseHistoryEntries()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a15922dd8324b34bd5cd62526238c7163">wbsh::Executor</a></li>
+<li>err()&#160;:&#160;<a class="el" href="structwbsh_1_1awk__detail_1_1_parser.html#abcf308ce851960e08e9a7c6c0c1c4cda">wbsh::awk_detail::Parser</a></li>
 <li>errexit()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#a5c6f695890120a8db3c79666bb0a924a">wbsh::Environment</a></li>
 <li>errexitSuppress()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a3ac919b01e9b49b14412865f691c9764">wbsh::Executor</a></li>
+<li>error()&#160;:&#160;<a class="el" href="classwbsh_1_1arith__detail_1_1_arith_eval.html#a9d63be8b6a66c7f66cac3393988b146a">wbsh::arith_detail::ArithEval</a>, <a class="el" href="classwbsh_1_1_byte_source.html#a80633f235264dd3a477c0d11236de01d">wbsh::ByteSource</a>, <a class="el" href="classwbsh_1_1_file_source.html#a23d13bff4e4322c8a17e8a88286e7f9b">wbsh::FileSource</a>, <a class="el" href="classwbsh_1_1_posix_regex.html#a1e599a7b30fb87c9b7d3271be829b507">wbsh::PosixRegex</a>, <a class="el" href="classwbsh_1_1_producer_source.html#a7f28c828cfc8a0d3bd4e9068e7e56433">wbsh::ProducerSource</a></li>
+<li>errorIsLocated()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a2e91eb2a514bf5576d17ab1ee9c5252a">wbsh::Expander</a></li>
+<li>errorLabel()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#ab287d8d3495189ed6b6b05e8de0c4ac0">wbsh::Expander</a></li>
 <li>errors()&#160;:&#160;<a class="el" href="classwbsh_1_1_lexer.html#afbbf76772da7beffa7550732eca1c306">wbsh::Lexer</a>, <a class="el" href="classwbsh_1_1_parser.html#a1799498252c7bf212682ecfaf79df7f1">wbsh::Parser</a></li>
-<li>eval()&#160;:&#160;<a class="el" href="structwbsh_1_1_awk_interp.html#a6a7e212f388ed773bfa23417202b239e">wbsh::AwkInterp</a></li>
+<li>eval()&#160;:&#160;<a class="el" href="structwbsh_1_1awk__detail_1_1_interpreter.html#a927f7bb93b8b5a4990c1a4509a6e4324">wbsh::awk_detail::Interpreter</a></li>
 <li>evalArith()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a3ce300d1985d467bd7318da06e797308">wbsh::Expander</a></li>
-<li>evalAwkPatternExpr()&#160;:&#160;<a class="el" href="structwbsh_1_1_awk_interp.html#a30b31427f4d8162c855d0e1439fbdb25">wbsh::AwkInterp</a></li>
+<li>evalArithExpanded()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a6ccf6cb7fd35dac47ca334fb10e70f1d">wbsh::Expander</a></li>
+<li>evalArithLiteral()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#ae807e626f4bed8d403257bf5932c0682">wbsh::Expander</a></li>
+<li>event()&#160;:&#160;<a class="el" href="classwbsh_1_1_pager_feed.html#aeed325d000cb0bcb960bbdde47371124">wbsh::PagerFeed</a></li>
+<li>exactBinding()&#160;:&#160;<a class="el" href="classwbsh_1_1_keymap.html#acb879c0c423a30901ee668608c6c871b">wbsh::Keymap</a></li>
 <li>execute()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a29ffddfe5a7c19e3af01c9f4df72d55c">wbsh::Executor</a></li>
-<li>executeText()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a0c3bac9f2e27d921ebb496efe4c6db2b">wbsh::Executor</a></li>
+<li>executeInput()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a8efc8e493276b8b06023e28332cb7858">wbsh::Executor</a></li>
+<li>executeInputText()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#aca18628ed0c82dd81530ada930cfd3a2">wbsh::Executor</a></li>
+<li>executeNestedInputText()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#aa0e6309e0b08355ccdd481c2cff13b43">wbsh::Executor</a></li>
+<li>executeText()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a863260682179df38b226f9c2fc9307c4">wbsh::Executor</a></li>
 <li>Executor()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#ab0ec84cda123e5b71377b9b49d38e32f">wbsh::Executor</a></li>
+<li>exhausted()&#160;:&#160;<a class="el" href="structwbsh_1_1_cut_cursor.html#a504a72ad62527272887cbabec030cefb">wbsh::CutCursor</a></li>
 <li>expand_aliases()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#afa63c96b4bad3e1083688a8ada03b252">wbsh::Environment</a></li>
+<li>expandAliases()&#160;:&#160;<a class="el" href="classwbsh_1_1_lexer.html#a52f870cae1a0d60bb6726d6eb2ba4b56">wbsh::Lexer</a></li>
+<li>expandAssignmentValue()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#aa40107b66f60907b829d67d376481a52">wbsh::Expander</a></li>
+<li>expandAssocKeys()&#160;:&#160;<a class="el" href="classwbsh_1_1arith__detail_1_1_arith_eval.html#af30d602068d7fe6eab3d18dd4c7a4fbe">wbsh::arith_detail::ArithEval</a></li>
+<li>expandBraceAlternative()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#abab51bb734346a690e42ac872a81d11b">wbsh::Expander</a></li>
+<li>expandCompound()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#aea5896f7a9abc4b8cebab5695d928fb0">wbsh::Executor</a></li>
 <li>Expander()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a85427f77ee16dbac0fa0fedd45e6b61b">wbsh::Expander</a></li>
 <li>expander()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a02f59016b23787f8e3c5ace162f04e61">wbsh::Executor</a></li>
 <li>expandHeredoc()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a5f0634cf7d59bfb67896b401e58e3011">wbsh::Expander</a></li>
+<li>expandHeredocBody()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a72ecdee0aa1451e91494b4cb5ece4742">wbsh::Expander</a></li>
+<li>expandPattern()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a2cabb5bea1e97b3525c7cfb6a40f2ba1">wbsh::Expander</a></li>
+<li>expandPromptText()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a262eee538d8009e32b0beb25eb5c143a">wbsh::Expander</a></li>
+<li>expandRegex()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a4b5a35774d00504394d69272edd490c1">wbsh::Expander</a></li>
 <li>expandStringValue()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a19e1c99b9f0ac1ebe35df81d8f6e82b8">wbsh::Expander</a></li>
+<li>ExpandToEnclosingUnit()&#160;:&#160;<a class="el" href="classwbshterm_1_1_uia_range.html#a318d22ca94b07fafdb6e0339673f34c3">wbshterm::UiaRange</a></li>
+<li>expandValueSubscripts()&#160;:&#160;<a class="el" href="classwbsh_1_1arith__detail_1_1_arith_eval.html#add8bfc0f5014682b92448f75a713dd19">wbsh::arith_detail::ArithEval</a></li>
 <li>expandWord()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a8afb27634913ead4be3283aede2410a9">wbsh::Expander</a></li>
 <li>expandWordPostBrace()&#160;:&#160;<a class="el" href="classwbsh_1_1_expander.html#a091910f9d04ca3889ba3b69a8874becd">wbsh::Expander</a></li>
+<li>expect()&#160;:&#160;<a class="el" href="structwbsh_1_1awk__detail_1_1_parser.html#a939394c7bb610153eadde13012490812">wbsh::awk_detail::Parser</a>, <a class="el" href="structwbsh_1_1bc__detail_1_1_parser_impl.html#a812afa3c94b14942aaf98418b003a269">wbsh::bc_detail::ParserImpl</a></li>
+<li>expectSemicolon()&#160;:&#160;<a class="el" href="structwbsh_1_1bc__detail_1_1_parser_impl.html#a6ffb0e2ebf8ae201e1d6cd5c9fef95b4">wbsh::bc_detail::ParserImpl</a></li>
+<li>exportedEntry()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#aebc789eaff0bd0700a0edfde8db99a44">wbsh::Environment</a></li>
+<li>exportedSet()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#aeec227f737153248b7892f33ab8ac5f8">wbsh::Environment</a></li>
+<li>exportedValue()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a232f5a41083a13a7d22c2e874dfc2433">wbsh::Executor</a></li>
+<li>exportFunction()&#160;:&#160;<a class="el" href="classwbsh_1_1_executor.html#a44204d07706d31c245f6a09cbf1278d8">wbsh::Executor</a></li>
 <li>exportVar()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#a299ee3a9334d235112e840823144b76e">wbsh::Environment</a></li>
+<li>extendSelection()&#160;:&#160;<a class="el" href="classwbshterm_1_1_terminal_view.html#a806886c24144871446f3e74bd689e987">wbshterm::TerminalView</a></li>
 <li>extglob()&#160;:&#160;<a class="el" href="classwbsh_1_1_environment.html#abe769fcf8fa30eae08560063414b6416">wbsh::Environment</a></li>
 </ul>
 </div><!-- contents -->

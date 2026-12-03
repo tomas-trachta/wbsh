@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -123,9 +123,19 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
 Public Types</h2></td></tr>
-<tr class="memitem:aaa85ecddaa7ef1a0bed3a71266ce9279" id="r_aaa85ecddaa7ef1a0bed3a71266ce9279"><td class="memItemLeft">enum &#160;</td><td class="memItemRight">{ <a class="el" href="#aaa85ecddaa7ef1a0bed3a71266ce9279aa9834ac5bbad3921a3cc6a2a7d59ac01">Auto</a>
-, <a class="el" href="#aaa85ecddaa7ef1a0bed3a71266ce9279afdef8b46036922a48e5917ce58cd246f">Always</a>
-, <a class="el" href="#aaa85ecddaa7ef1a0bed3a71266ce9279a4411c7afdbe425efaedaafe5799a3f23">Never</a>
+<tr class="memitem:a69a45d5635c7f80fdb9e263ca9906f21" id="r_a69a45d5635c7f80fdb9e263ca9906f21"><td class="memItemLeft">enum &#160;</td><td class="memItemRight">{ <a class="el" href="#a69a45d5635c7f80fdb9e263ca9906f21acc583634d3f1623be7d3d26b6d4428ff">LongIso</a>
+, <a class="el" href="#a69a45d5635c7f80fdb9e263ca9906f21a032fdfe5d889ea21cd9b70c4dd9594ab">FullIso</a>
+, <a class="el" href="#a69a45d5635c7f80fdb9e263ca9906f21a7e5cf39e80c26563fba3704a96661611">Iso</a>
+, <a class="el" href="#a69a45d5635c7f80fdb9e263ca9906f21a0407e973656c019cdd6829c2c9f41e7d">CustomStyle</a>
+ }</td></tr>
+<tr class="memitem:a36906eac83f1d25e6c4225f11ab820b6" id="r_a36906eac83f1d25e6c4225f11ab820b6"><td class="memItemLeft">enum &#160;</td><td class="memItemRight">{ <a class="el" href="#a36906eac83f1d25e6c4225f11ab820b6aa9834ac5bbad3921a3cc6a2a7d59ac01">Auto</a>
+, <a class="el" href="#a36906eac83f1d25e6c4225f11ab820b6afdef8b46036922a48e5917ce58cd246f">Always</a>
+, <a class="el" href="#a36906eac83f1d25e6c4225f11ab820b6a4411c7afdbe425efaedaafe5799a3f23">Never</a>
+ }</td></tr>
+<tr class="memitem:aabdd3d1967844e84bb84de073d323e45" id="r_aabdd3d1967844e84bb84de073d323e45"><td class="memItemLeft">enum &#160;</td><td class="memItemRight">{ <a class="el" href="#aabdd3d1967844e84bb84de073d323e45a6510ecc99a6b5dba86c9931d111ccafb">NoIndicator</a>
+, <a class="el" href="#aabdd3d1967844e84bb84de073d323e45a644c160fd96012ee93cf1851a5ca0ed4">SlashIndicator</a>
+, <a class="el" href="#aabdd3d1967844e84bb84de073d323e45aff0cba8e16b7261abef9a323eabe3c55">FileTypeIndicator</a>
+, <a class="el" href="#aabdd3d1967844e84bb84de073d323e45aca15c9f4f7084e891d94c8b27742910a">ClassifyIndicator</a>
  }</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
@@ -137,15 +147,20 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a7a8d68ed329360b8ce8ed6cbf772574d" id="r_a7a8d68ed329360b8ce8ed6cbf772574d"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a7a8d68ed329360b8ce8ed6cbf772574d">reverse</a> = false</td></tr>
 <tr class="memitem:a979b5e9cbb8d2b56e413cb361f35a377" id="r_a979b5e9cbb8d2b56e413cb361f35a377"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a979b5e9cbb8d2b56e413cb361f35a377">sort_mtime</a> = false</td></tr>
 <tr class="memitem:acc42f849a95aa5bcdc87867d27c0f638" id="r_acc42f849a95aa5bcdc87867d27c0f638"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#acc42f849a95aa5bcdc87867d27c0f638">sort_size</a> = false</td></tr>
-<tr class="memitem:a09bc3d85b3fe35585b6f8e470cd7fbf9" id="r_a09bc3d85b3fe35585b6f8e470cd7fbf9"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a09bc3d85b3fe35585b6f8e470cd7fbf9">classify</a> = false</td></tr>
-<tr class="memitem:a4382f3f1237b94430ccb53f4b331f539" id="r_a4382f3f1237b94430ccb53f4b331f539"><td class="memItemLeft">enum wbsh::LsOpts:: { ... } &#160;</td><td class="memItemRight"><a class="el" href="#a4382f3f1237b94430ccb53f4b331f539">color</a> = <a class="el" href="#aaa85ecddaa7ef1a0bed3a71266ce9279aa9834ac5bbad3921a3cc6a2a7d59ac01">Auto</a></td></tr>
+<tr class="memitem:a5ff3e9beb1ca21b399b42d6680052465" id="r_a5ff3e9beb1ca21b399b42d6680052465"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a5ff3e9beb1ca21b399b42d6680052465">recursive</a> = false</td></tr>
+<tr class="memitem:a2ee07bc2d8ef509c6ffba0a01e0ade70" id="r_a2ee07bc2d8ef509c6ffba0a01e0ade70"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a2ee07bc2d8ef509c6ffba0a01e0ade70">directory_itself</a> = false</td></tr>
+<tr class="memitem:a001a493765087ba08d9539627f3c8c9e" id="r_a001a493765087ba08d9539627f3c8c9e"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a001a493765087ba08d9539627f3c8c9e">use_color</a> = false</td></tr>
+<tr class="memitem:a7cb693aa32d340ca7d3d4c41f888f66b" id="r_a7cb693aa32d340ca7d3d4c41f888f66b"><td class="memItemLeft">enum wbsh::LsOpts:: { ... } &#160;</td><td class="memItemRight"><a class="el" href="#a7cb693aa32d340ca7d3d4c41f888f66b">time_style</a> = <a class="el" href="#a69a45d5635c7f80fdb9e263ca9906f21acc583634d3f1623be7d3d26b6d4428ff">LongIso</a></td></tr>
+<tr class="memitem:a06fb8d551b714b09f6afd578298a9057" id="r_a06fb8d551b714b09f6afd578298a9057"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a06fb8d551b714b09f6afd578298a9057">time_format</a></td></tr>
+<tr class="memitem:a594ddb15902a24bb7ad926c66d238c08" id="r_a594ddb15902a24bb7ad926c66d238c08"><td class="memItemLeft">enum wbsh::LsOpts:: { ... } &#160;</td><td class="memItemRight"><a class="el" href="#a594ddb15902a24bb7ad926c66d238c08">color</a> = <a class="el" href="#a36906eac83f1d25e6c4225f11ab820b6aa9834ac5bbad3921a3cc6a2a7d59ac01">Auto</a></td></tr>
+<tr class="memitem:af047920f46e9786c40ce085cfe912fb1" id="r_af047920f46e9786c40ce085cfe912fb1"><td class="memItemLeft">enum wbsh::LsOpts:: { ... } &#160;</td><td class="memItemRight"><a class="el" href="#af047920f46e9786c40ce085cfe912fb1">indicator</a> = <a class="el" href="#aabdd3d1967844e84bb84de073d323e45a6510ecc99a6b5dba86c9931d111ccafb">NoIndicator</a></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00079">79</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00419">419</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
-<a id="aaa85ecddaa7ef1a0bed3a71266ce9279" name="aaa85ecddaa7ef1a0bed3a71266ce9279"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aaa85ecddaa7ef1a0bed3a71266ce9279">&#9670;&#160;</a></span>anonymous enum</h2>
+<a id="a36906eac83f1d25e6c4225f11ab820b6" name="a36906eac83f1d25e6c4225f11ab820b6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a36906eac83f1d25e6c4225f11ab820b6">&#9670;&#160;</a></span>anonymous enum</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -156,12 +171,56 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 <table class="fieldtable">
-<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="aaa85ecddaa7ef1a0bed3a71266ce9279aa9834ac5bbad3921a3cc6a2a7d59ac01" name="aaa85ecddaa7ef1a0bed3a71266ce9279aa9834ac5bbad3921a3cc6a2a7d59ac01"></a>Auto&#160;</td><td class="fielddoc"></td></tr>
-<tr><td class="fieldname"><a id="aaa85ecddaa7ef1a0bed3a71266ce9279afdef8b46036922a48e5917ce58cd246f" name="aaa85ecddaa7ef1a0bed3a71266ce9279afdef8b46036922a48e5917ce58cd246f"></a>Always&#160;</td><td class="fielddoc"></td></tr>
-<tr><td class="fieldname"><a id="aaa85ecddaa7ef1a0bed3a71266ce9279a4411c7afdbe425efaedaafe5799a3f23" name="aaa85ecddaa7ef1a0bed3a71266ce9279a4411c7afdbe425efaedaafe5799a3f23"></a>Never&#160;</td><td class="fielddoc"></td></tr>
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a36906eac83f1d25e6c4225f11ab820b6aa9834ac5bbad3921a3cc6a2a7d59ac01" name="a36906eac83f1d25e6c4225f11ab820b6aa9834ac5bbad3921a3cc6a2a7d59ac01"></a>Auto&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a36906eac83f1d25e6c4225f11ab820b6afdef8b46036922a48e5917ce58cd246f" name="a36906eac83f1d25e6c4225f11ab820b6afdef8b46036922a48e5917ce58cd246f"></a>Always&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a36906eac83f1d25e6c4225f11ab820b6a4411c7afdbe425efaedaafe5799a3f23" name="a36906eac83f1d25e6c4225f11ab820b6a4411c7afdbe425efaedaafe5799a3f23"></a>Never&#160;</td><td class="fielddoc"></td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00088">88</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00432">432</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aabdd3d1967844e84bb84de073d323e45" name="aabdd3d1967844e84bb84de073d323e45"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aabdd3d1967844e84bb84de073d323e45">&#9670;&#160;</a></span>anonymous enum</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">anonymous enum</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="aabdd3d1967844e84bb84de073d323e45a6510ecc99a6b5dba86c9931d111ccafb" name="aabdd3d1967844e84bb84de073d323e45a6510ecc99a6b5dba86c9931d111ccafb"></a>NoIndicator&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="aabdd3d1967844e84bb84de073d323e45a644c160fd96012ee93cf1851a5ca0ed4" name="aabdd3d1967844e84bb84de073d323e45a644c160fd96012ee93cf1851a5ca0ed4"></a>SlashIndicator&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="aabdd3d1967844e84bb84de073d323e45aff0cba8e16b7261abef9a323eabe3c55" name="aabdd3d1967844e84bb84de073d323e45aff0cba8e16b7261abef9a323eabe3c55"></a>FileTypeIndicator&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="aabdd3d1967844e84bb84de073d323e45aca15c9f4f7084e891d94c8b27742910a" name="aabdd3d1967844e84bb84de073d323e45aca15c9f4f7084e891d94c8b27742910a"></a>ClassifyIndicator&#160;</td><td class="fielddoc"></td></tr>
+</table>
+
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00433">433</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a69a45d5635c7f80fdb9e263ca9906f21" name="a69a45d5635c7f80fdb9e263ca9906f21"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a69a45d5635c7f80fdb9e263ca9906f21">&#9670;&#160;</a></span>anonymous enum</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">anonymous enum</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a69a45d5635c7f80fdb9e263ca9906f21acc583634d3f1623be7d3d26b6d4428ff" name="a69a45d5635c7f80fdb9e263ca9906f21acc583634d3f1623be7d3d26b6d4428ff"></a>LongIso&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a69a45d5635c7f80fdb9e263ca9906f21a032fdfe5d889ea21cd9b70c4dd9594ab" name="a69a45d5635c7f80fdb9e263ca9906f21a032fdfe5d889ea21cd9b70c4dd9594ab"></a>FullIso&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a69a45d5635c7f80fdb9e263ca9906f21a7e5cf39e80c26563fba3704a96661611" name="a69a45d5635c7f80fdb9e263ca9906f21a7e5cf39e80c26563fba3704a96661611"></a>Iso&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="a69a45d5635c7f80fdb9e263ca9906f21a0407e973656c019cdd6829c2c9f41e7d" name="a69a45d5635c7f80fdb9e263ca9906f21a0407e973656c019cdd6829c2c9f41e7d"></a>CustomStyle&#160;</td><td class="fielddoc"></td></tr>
+</table>
+
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00430">430</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -178,28 +237,12 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00080">80</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00420">420</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
-<a id="a09bc3d85b3fe35585b6f8e470cd7fbf9" name="a09bc3d85b3fe35585b6f8e470cd7fbf9"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a09bc3d85b3fe35585b6f8e470cd7fbf9">&#9670;&#160;</a></span>classify</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">bool wbsh::LsOpts::classify = false</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00087">87</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
-
-</div>
-</div>
-<a id="a4382f3f1237b94430ccb53f4b331f539" name="a4382f3f1237b94430ccb53f4b331f539"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4382f3f1237b94430ccb53f4b331f539">&#9670;&#160;</a></span>[]</h2>
+<a id="a594ddb15902a24bb7ad926c66d238c08" name="a594ddb15902a24bb7ad926c66d238c08"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a594ddb15902a24bb7ad926c66d238c08">&#9670;&#160;</a></span>[]</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -209,6 +252,22 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
+
+</div>
+</div>
+<a id="a2ee07bc2d8ef509c6ffba0a01e0ade70" name="a2ee07bc2d8ef509c6ffba0a01e0ade70"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2ee07bc2d8ef509c6ffba0a01e0ade70">&#9670;&#160;</a></span>directory_itself</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::LsOpts::directory_itself = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00428">428</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -224,7 +283,21 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00083">83</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00423">423</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+
+</div>
+</div>
+<a id="af047920f46e9786c40ce085cfe912fb1" name="af047920f46e9786c40ce085cfe912fb1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af047920f46e9786c40ce085cfe912fb1">&#9670;&#160;</a></span>[]</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum  { ... }  wbsh::LsOpts::indicator</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
 
 </div>
 </div>
@@ -240,7 +313,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00081">81</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00421">421</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -256,7 +329,23 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00082">82</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00422">422</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a5ff3e9beb1ca21b399b42d6680052465" name="a5ff3e9beb1ca21b399b42d6680052465"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5ff3e9beb1ca21b399b42d6680052465">&#9670;&#160;</a></span>recursive</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::LsOpts::recursive = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00427">427</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -272,7 +361,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00084">84</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00424">424</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -288,7 +377,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00085">85</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00425">425</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -304,12 +393,58 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00086">86</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00426">426</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a06fb8d551b714b09f6afd578298a9057" name="a06fb8d551b714b09f6afd578298a9057"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a06fb8d551b714b09f6afd578298a9057">&#9670;&#160;</a></span>time_format</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::LsOpts::time_format</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00431">431</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a7cb693aa32d340ca7d3d4c41f888f66b" name="a7cb693aa32d340ca7d3d4c41f888f66b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7cb693aa32d340ca7d3d4c41f888f66b">&#9670;&#160;</a></span>[]</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum  { ... }  wbsh::LsOpts::time_style</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a001a493765087ba08d9539627f3c8c9e" name="a001a493765087ba08d9539627f3c8c9e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a001a493765087ba08d9539627f3c8c9e">&#9670;&#160;</a></span>use_color</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::LsOpts::use_color = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00429">429</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a></li>
+<li>wbsh/src/<a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/lineedit.cpp File Reference</title>
+<title>wbsh: wbsh/src/lineedit.cpp File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,31 +121,78 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('lineedit_8cpp.
 </div><!--header-->
 <div class="contents">
 
-<p>Interactive line editor implementation (raw-TTY + cooked fallback paths, history, completion, kill ring, paste).  
+<p>Raw-console line editor: keys, redraw, history, and Tab completion.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="lineedit_8h_source.html">lineedit.h</a>&quot;</code><br />
 <code>#include &lt;algorithm&gt;</code><br />
+<code>#include &lt;atomic&gt;</code><br />
 <code>#include &lt;cctype&gt;</code><br />
+<code>#include &lt;climits&gt;</code><br />
 <code>#include &lt;cstdio&gt;</code><br />
 <code>#include &lt;cstring&gt;</code><br />
+<code>#include &lt;deque&gt;</code><br />
 <code>#include &lt;filesystem&gt;</code><br />
 <code>#include &lt;fstream&gt;</code><br />
+<code>#include &lt;map&gt;</code><br />
 <code>#include &lt;set&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
+<code>#include &quot;<a class="el" href="consolekeys_8h_source.html">consolekeys.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="numparse_8h_source.html">numparse.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="pathconv_8h_source.html">pathconv.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="strscan_8h_source.html">strscan.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="termreq_8h_source.html">termreq.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="textcells_8h_source.html">textcells.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="src_2utils_8h_source.html">utils.h</a>&quot;</code><br />
 </div>
 <p><a href="lineedit_8cpp_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
 <tr class="memitem:wbsh" id="r_wbsh"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html">wbsh</a></td></tr>
+<tr class="memitem:wbsh_3A_3Aprompt_5Fdetail" id="r_wbsh_3A_3Aprompt_5Fdetail"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html">wbsh::prompt_detail</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:af1702b7ef2025e8ff874b895b1743c6a" id="r_af1702b7ef2025e8ff874b895b1743c6a"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af1702b7ef2025e8ff874b895b1743c6a">wbsh::isWordBreak</a> (char c)</td></tr>
+<tr class="memitem:acdaadaa5ba0143244e78ac58ce25d142" id="r_acdaadaa5ba0143244e78ac58ce25d142"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#acdaadaa5ba0143244e78ac58ce25d142">wbsh::prompt_detail::skipCsi</a> (const std::string &amp;text, std::size_t i)</td></tr>
+<tr class="memitem:a6aa225ad26d3b257879e24df6dd0ccf6" id="r_a6aa225ad26d3b257879e24df6dd0ccf6"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#a6aa225ad26d3b257879e24df6dd0ccf6">wbsh::prompt_detail::skipOsc</a> (const std::string &amp;text, std::size_t i)</td></tr>
+<tr class="memitem:a6db2d86f884fc397fc1defe995b17a37" id="r_a6db2d86f884fc397fc1defe995b17a37"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#a6db2d86f884fc397fc1defe995b17a37">wbsh::prompt_detail::skipEscape</a> (const std::string &amp;text, std::size_t i)</td></tr>
+<tr class="memitem:a23402874fa9abb87ff7d1e49f7ac5bba" id="r_a23402874fa9abb87ff7d1e49f7ac5bba"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#a23402874fa9abb87ff7d1e49f7ac5bba">wbsh::prompt_detail::skipIgnored</a> (const std::string &amp;text, std::size_t i)</td></tr>
+<tr class="memitem:ae4a5ae7bbba7727799f8a32d09369f19" id="r_ae4a5ae7bbba7727799f8a32d09369f19"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#ae4a5ae7bbba7727799f8a32d09369f19">wbsh::prompt_detail::takesNoCells</a> (char letter)</td></tr>
+<tr class="memitem:ac93d24cd7e6c14fb5e3cfe9bbcbbd17c" id="r_ac93d24cd7e6c14fb5e3cfe9bbcbbd17c"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#ac93d24cd7e6c14fb5e3cfe9bbcbbd17c">wbsh::prompt_detail::visiblePart</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:a66a7822a902f10a2dd40eef2acdbc3a1" id="r_a66a7822a902f10a2dd40eef2acdbc3a1"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#a66a7822a902f10a2dd40eef2acdbc3a1">wbsh::prompt_detail::withoutMarks</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:a5e4e9799fc8de3bb144fef40a03ac989" id="r_a5e4e9799fc8de3bb144fef40a03ac989"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#a5e4e9799fc8de3bb144fef40a03ac989">wbsh::prompt_detail::lastLineStart</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:a46fc44b9f285c385134c28218bd81e8b" id="r_a46fc44b9f285c385134c28218bd81e8b"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a46fc44b9f285c385134c28218bd81e8b">wbsh::hasPrefix</a> (const std::string &amp;text, const std::string &amp;prefix)</td></tr>
+<tr class="memitem:a53cb0f50ea199c2c2a34f91949050569" id="r_a53cb0f50ea199c2c2a34f91949050569"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a53cb0f50ea199c2c2a34f91949050569">wbsh::findReverseSearchMatch</a> (const std::vector&lt; std::string &gt; &amp;history, const std::string &amp;query, std::size_t start_index, bool forward)</td></tr>
+<tr class="memitem:ad2085e7306e35e6da7181fe4c29b58f7" id="r_ad2085e7306e35e6da7181fe4c29b58f7"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad2085e7306e35e6da7181fe4c29b58f7">wbsh::extendsPrefix</a> (const std::string &amp;entry, const std::string &amp;prefix)</td></tr>
+<tr class="memitem:a58f1cb1a2503b3af1d2daa3ff645163c" id="r_a58f1cb1a2503b3af1d2daa3ff645163c"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a58f1cb1a2503b3af1d2daa3ff645163c">wbsh::findInlinePredictionIndexed</a> (const std::vector&lt; std::string &gt; &amp;history, const std::vector&lt; int &gt; &amp;history_status, const std::string &amp;prefix)</td></tr>
+<tr class="memitem:aaf881e169285dedd3f7d9097f5583356" id="r_aaf881e169285dedd3f7d9097f5583356"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aaf881e169285dedd3f7d9097f5583356">wbsh::findInlinePrediction</a> (const std::vector&lt; std::string &gt; &amp;history, const std::vector&lt; int &gt; &amp;history_status, const std::string &amp;prefix)</td></tr>
+<tr class="memitem:afac8aeaf0c865edb4149db6738610c0b" id="r_afac8aeaf0c865edb4149db6738610c0b"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#afac8aeaf0c865edb4149db6738610c0b">wbsh::stripLineEnding</a> (std::string &amp;line)</td></tr>
+<tr class="memitem:ac8316d56debbb10a7dca199d96da2950" id="r_ac8316d56debbb10a7dca199d96da2950"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac8316d56debbb10a7dca199d96da2950">wbsh::pastedLines</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:a3941d06080666cf211ea890799ba6792" id="r_a3941d06080666cf211ea890799ba6792"><td class="memItemLeft">static fs::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a3941d06080666cf211ea890799ba6792">wbsh::findGitEntry</a> (fs::path &amp;probe)</td></tr>
+<tr class="memitem:a2e2eff8eb9c83d550ac466f66cda5db1" id="r_a2e2eff8eb9c83d550ac466f66cda5db1"><td class="memItemLeft">static fs::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a2e2eff8eb9c83d550ac466f66cda5db1">wbsh::resolveGitDirFile</a> (const fs::path &amp;gitfile, const fs::path &amp;worktree)</td></tr>
+<tr class="memitem:a42c225209be5a4704f0efb27891fe761" id="r_a42c225209be5a4704f0efb27891fe761"><td class="memItemLeft">fs::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a42c225209be5a4704f0efb27891fe761">wbsh::findGitDir</a> ()</td></tr>
+<tr class="memitem:adb21116ca10e1d04f50b999b84ef4243" id="r_adb21116ca10e1d04f50b999b84ef4243"><td class="memItemLeft">fs::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#adb21116ca10e1d04f50b999b84ef4243">wbsh::findGitCommonDir</a> (const fs::path &amp;git_dir)</td></tr>
+<tr class="memitem:a68ff532bce7ac4000beaf9f7e82b686d" id="r_a68ff532bce7ac4000beaf9f7e82b686d"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a68ff532bce7ac4000beaf9f7e82b686d">wbsh::usesRefTable</a> (const fs::path &amp;common_dir)</td></tr>
+<tr class="memitem:a5247790ead96e6f16c61ef5c5008a7cd" id="r_a5247790ead96e6f16c61ef5c5008a7cd"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a5247790ead96e6f16c61ef5c5008a7cd">wbsh::takeReplaySize</a> (const std::string &amp;value, std::size_t &amp;size)</td></tr>
+<tr class="memitem:a5315ee1547559ebf9ec425a298cf6353" id="r_a5315ee1547559ebf9ec425a298cf6353"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a5315ee1547559ebf9ec425a298cf6353">wbsh::takeReplayOptions</a> (const std::vector&lt; std::string &gt; &amp;args, <a class="el" href="structwbsh_1_1_line_editor_1_1_replay_options.html">LineEditor::ReplayOptions</a> &amp;options)</td></tr>
+<tr class="memitem:a788c4d59666a170fd8ed693fc0899583" id="r_a788c4d59666a170fd8ed693fc0899583"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a788c4d59666a170fd8ed693fc0899583">wbsh::lineEditBuiltin</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const std::vector&lt; std::string &gt; &amp;args)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:a90860e9a2f351e8737ac5bd29d3f2d66" id="r_a90860e9a2f351e8737ac5bd29d3f2d66"><td class="memItemLeft">static const std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a90860e9a2f351e8737ac5bd29d3f2d66">wbsh::kDefaultConsoleWidth</a> = 80</td></tr>
+<tr class="memitem:a5ea6f18322cb1e96233491b4a35e7418" id="r_a5ea6f18322cb1e96233491b4a35e7418"><td class="memItemLeft">static const std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a5ea6f18322cb1e96233491b4a35e7418">wbsh::kDefaultConsoleLines</a> = 24</td></tr>
+<tr class="memitem:a18f205ab76a63680912fc3f48b1e3425" id="r_a18f205ab76a63680912fc3f48b1e3425"><td class="memItemLeft">static const std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a18f205ab76a63680912fc3f48b1e3425">wbsh::kNoHistoryIndex</a> = static_cast&lt;std::size_t&gt;(-1)</td></tr>
+<tr class="memitem:aa603e7a240300c8df18a8a82bad2c77b" id="r_aa603e7a240300c8df18a8a82bad2c77b"><td class="memItemLeft">static const char *const&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa603e7a240300c8df18a8a82bad2c77b">wbsh::kDimStyle</a> = &quot;\x1b[90m&quot;</td></tr>
+<tr class="memitem:a8ec02eea02dff68f2f69ca6a76ba371a" id="r_a8ec02eea02dff68f2f69ca6a76ba371a"><td class="memItemLeft">static const char *const&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a8ec02eea02dff68f2f69ca6a76ba371a">wbsh::kResetStyle</a> = &quot;\x1b[0m&quot;</td></tr>
+<tr class="memitem:aec7821dadf04e32ad185d1cf5e2a80ba" id="r_aec7821dadf04e32ad185d1cf5e2a80ba"><td class="memItemLeft">static const char *const&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aec7821dadf04e32ad185d1cf5e2a80ba">wbsh::kEraseToEnd</a> = &quot;\r\x1b[J&quot;</td></tr>
+<tr class="memitem:a112ca3deae045241ea070021c2d1855f" id="r_a112ca3deae045241ea070021c2d1855f"><td class="memItemLeft">static const char&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#a112ca3deae045241ea070021c2d1855f">wbsh::prompt_detail::kStartIgnore</a> = '\x01'</td></tr>
+<tr class="memitem:afb3cf039ac1f4c07e300861bcb5109ec" id="r_afb3cf039ac1f4c07e300861bcb5109ec"><td class="memItemLeft">static const char&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#afb3cf039ac1f4c07e300861bcb5109ec">wbsh::prompt_detail::kEndIgnore</a> = '\x02'</td></tr>
+<tr class="memitem:a11413c19d2eed8526445220dc4c2a0d7" id="r_a11413c19d2eed8526445220dc4c2a0d7"><td class="memItemLeft">static const char&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#a11413c19d2eed8526445220dc4c2a0d7">wbsh::prompt_detail::kEscape</a> = '\x1b'</td></tr>
+<tr class="memitem:a3cfa89f300917955a43835251aa56c5b" id="r_a3cfa89f300917955a43835251aa56c5b"><td class="memItemLeft">static const char&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1prompt__detail.html#a3cfa89f300917955a43835251aa56c5b">wbsh::prompt_detail::kBell</a> = '\x07'</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Interactive line editor implementation (raw-TTY + cooked fallback paths, history, completion, kill ring, paste). </p>
+<div class="textblock"><p>Raw-console line editor: keys, redraw, history, and Tab completion. </p>
 
 <p class="definition">Definition in file <a class="el" href="lineedit_8cpp_source.html">lineedit.cpp</a>.</p>
 </div></div><!-- contents -->
@@ -161,7 +208,7 @@ Functions</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="lineedit_8cpp.html">lineedit.cpp</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="lineedit_8cpp.html">lineedit.cpp</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

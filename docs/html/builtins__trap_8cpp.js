@@ -1,0 +1,27 @@
+var builtins__trap_8cpp =
+[
+    [ "wbsh::trap_detail::Options", "structwbsh_1_1trap__detail_1_1_options.html", "structwbsh_1_1trap__detail_1_1_options" ],
+    [ "wbsh::trap_detail::applyOptionLetters", "namespacewbsh_1_1trap__detail.html#ab9f699aee263606a5b64e8587b3d00bd", null ],
+    [ "wbsh::trap_detail::applyToSignals", "namespacewbsh_1_1trap__detail.html#a715e3ed937fd3587d0fe7612b375079b", null ],
+    [ "wbsh::trap_detail::builtin_trap", "namespacewbsh_1_1trap__detail.html#aa19af633bf12748bf31a2d8a0a56ba17", null ],
+    [ "wbsh::trap_detail::conditionName", "namespacewbsh_1_1trap__detail.html#a1a6caa5909d9c4c2e356a1389ca29f89", null ],
+    [ "wbsh::trap_detail::displayName", "namespacewbsh_1_1trap__detail.html#a678e19040383bdb100f93cdc06d177af", null ],
+    [ "wbsh::trap_detail::isPseudoSignal", "namespacewbsh_1_1trap__detail.html#a938de48cdbee656a336919f72b755546", null ],
+    [ "wbsh::trap_detail::isUnsignedNumber", "namespacewbsh_1_1trap__detail.html#a82bd20e2a4cf2abd03893ccee0f8019e", null ],
+    [ "wbsh::trap_detail::listingOrder", "namespacewbsh_1_1trap__detail.html#a01f278461cc7e018e1389a80bccef4d5", null ],
+    [ "wbsh::trap_detail::listSignals", "namespacewbsh_1_1trap__detail.html#a2eb04739ca0c5218e1edb13a7f0c4b96", null ],
+    [ "wbsh::trap_detail::optionsConflict", "namespacewbsh_1_1trap__detail.html#a6d799db9ea9d261d6c682fe4fe6eb697", null ],
+    [ "wbsh::trap_detail::parseOptions", "namespacewbsh_1_1trap__detail.html#a0a11fc7a6b7e289e863d5270859dd0b9", null ],
+    [ "wbsh::trap_detail::printTrap", "namespacewbsh_1_1trap__detail.html#aecf8e34f02d47a0de761935d0e2dfb6a", null ],
+    [ "wbsh::trap_detail::printTraps", "namespacewbsh_1_1trap__detail.html#a90ced50c94de08304fef8d8276ab8801", null ],
+    [ "wbsh::trap_detail::printUsage", "namespacewbsh_1_1trap__detail.html#a18660f7512216e3a01df2ab4d2781044", null ],
+    [ "wbsh::trap_detail::quoted", "namespacewbsh_1_1trap__detail.html#a6ad6c2f0efda0a4896992064b2c778e0", null ],
+    [ "wbsh::registerTrapBuiltin", "namespacewbsh.html#a9147a4b0350b7c4e9ccec70ae7f9252e", null ],
+    [ "wbsh::trap_detail::reportInvalid", "namespacewbsh_1_1trap__detail.html#acbca022060b5fd26e720c68d159f836d", null ],
+    [ "wbsh::trap_detail::reportInvalidOption", "namespacewbsh_1_1trap__detail.html#a47dbcc78922bf8fca83d77b9ed019ff4", null ],
+    [ "wbsh::trap_detail::resetsAll", "namespacewbsh_1_1trap__detail.html#a00c9a8bedbb6be53017155ddc4ed2a29", null ],
+    [ "wbsh::trap_detail::setOrReset", "namespacewbsh_1_1trap__detail.html#a278d11fe968a8789cc85f2e437e46c4d", null ],
+    [ "wbsh::trap_detail::upper", "namespacewbsh_1_1trap__detail.html#a255ba378ad8780b7034d08368d01d1ec", null ],
+    [ "wbsh::trap_detail::kPseudoSignals", "namespacewbsh_1_1trap__detail.html#ae92afb8c28418f3f45902250d9fe939f", null ],
+    [ "wbsh::trap_detail::kSignalsPerListLine", "namespacewbsh_1_1trap__detail.html#a4b43bd3f8c0e76410b79a0c3552a3cce", null ]
+];

@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,22 +121,18 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 </div><!--header-->
 <div class="contents">
 
-<p>One entry in a <a class="el" href="structwbsh_1_1_list.html" title="Sequence of commands separated by ;, &amp;, or newlines.">List</a> node — a command plus its terminator semantics.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="ast_8h_source.html">ast.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:ad7cc5f50e27220d72aeaf4ded35327e3" id="r_ad7cc5f50e27220d72aeaf4ded35327e3"><td class="memItemLeft"><a class="el" href="namespacewbsh.html#a4aaf228bd1585021b87d60386d4fd2cb">NodePtr</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad7cc5f50e27220d72aeaf4ded35327e3">command</a></td></tr>
-<tr class="memdesc:ad7cc5f50e27220d72aeaf4ded35327e3"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_pipeline.html" title="[!] [time] cmd | cmd | cmd — pipeline of N commands (N &gt;= 1).">Pipeline</a>, <a class="el" href="structwbsh_1_1_and_or.html" title="lhs &amp;&amp; rhs or lhs || rhs.">AndOr</a>, or compound command directly.  <br /></td></tr>
+<tr class="memitem:ad7cc5f50e27220d72aeaf4ded35327e3" id="r_ad7cc5f50e27220d72aeaf4ded35327e3"><td class="memItemLeft"><a class="el" href="namespacewbsh.html#a21527a2343e4abc10540a449a31ebb7d">NodePtr</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad7cc5f50e27220d72aeaf4ded35327e3">command</a> = <a class="el" href="module__nullptr.html">nullptr</a></td></tr>
+<tr class="memdesc:ad7cc5f50e27220d72aeaf4ded35327e3"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_pipeline.html">Pipeline</a>, <a class="el" href="structwbsh_1_1_and_or.html">AndOr</a>, or compound command directly.  <br /></td></tr>
 <tr class="memitem:a260035a61cb2b95b6677f722b81b5059" id="r_a260035a61cb2b95b6677f722b81b5059"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a260035a61cb2b95b6677f722b81b5059">background</a> = false</td></tr>
 <tr class="memdesc:a260035a61cb2b95b6677f722b81b5059"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if terminated with <span class="tt">&amp;</span> instead of <span class="tt">;</span>.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>One entry in a <a class="el" href="structwbsh_1_1_list.html" title="Sequence of commands separated by ;, &amp;, or newlines.">List</a> node — a command plus its terminator semantics. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00195">195</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00171">171</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a260035a61cb2b95b6677f722b81b5059" name="a260035a61cb2b95b6677f722b81b5059"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a260035a61cb2b95b6677f722b81b5059">&#9670;&#160;</a></span>background</h2>
@@ -152,7 +148,7 @@ Public Attributes</h2></td></tr>
 
 <p>True if terminated with <span class="tt">&amp;</span> instead of <span class="tt">;</span>. </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00197">197</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00173">173</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -163,19 +159,19 @@ Public Attributes</h2></td></tr>
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="namespacewbsh.html#a4aaf228bd1585021b87d60386d4fd2cb">NodePtr</a> wbsh::ListItem::command</td>
+          <td class="memname"><a class="el" href="namespacewbsh.html#a21527a2343e4abc10540a449a31ebb7d">NodePtr</a> wbsh::ListItem::command = <a class="el" href="module__nullptr.html">nullptr</a></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p><a class="el" href="structwbsh_1_1_pipeline.html" title="[!] [time] cmd | cmd | cmd — pipeline of N commands (N &gt;= 1).">Pipeline</a>, <a class="el" href="structwbsh_1_1_and_or.html" title="lhs &amp;&amp; rhs or lhs || rhs.">AndOr</a>, or compound command directly. </p>
+<p><a class="el" href="structwbsh_1_1_pipeline.html">Pipeline</a>, <a class="el" href="structwbsh_1_1_and_or.html">AndOr</a>, or compound command directly. </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00196">196</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00172">172</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
+<li>wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

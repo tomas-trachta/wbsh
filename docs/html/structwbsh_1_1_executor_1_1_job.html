@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,16 +121,13 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 </div><!--header-->
 <div class="contents">
 
-<p>Tracked background job entry.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="executor_8h_source.html">executor.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:ad9ca199803a4a9409c97bce07f16749d" id="r_ad9ca199803a4a9409c97bce07f16749d"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ad9ca199803a4a9409c97bce07f16749d">id</a> = 0</td></tr>
-<tr class="memdesc:ad9ca199803a4a9409c97bce07f16749d"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_executor_1_1_job.html" title="Tracked background job entry.">Job</a> ID (<span class="tt">N</span>).  <br /></td></tr>
-<tr class="memitem:aa17a76dfb1895a54e3a63af06b26f525" id="r_aa17a76dfb1895a54e3a63af06b26f525"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#aa17a76dfb1895a54e3a63af06b26f525">handle</a> = nullptr</td></tr>
+<tr class="memdesc:ad9ca199803a4a9409c97bce07f16749d"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_executor_1_1_job.html">Job</a> ID (<span class="tt">N</span>).  <br /></td></tr>
+<tr class="memitem:aa17a76dfb1895a54e3a63af06b26f525" id="r_aa17a76dfb1895a54e3a63af06b26f525"><td class="memItemLeft">void *&#160;</td><td class="memItemRight"><a class="el" href="#aa17a76dfb1895a54e3a63af06b26f525">handle</a> = <a class="el" href="module__nullptr.html">nullptr</a></td></tr>
 <tr class="memdesc:aa17a76dfb1895a54e3a63af06b26f525"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opaque process handle (POSIX placeholder).  <br /></td></tr>
 <tr class="memitem:aef446277508145806d1791b07a1d15d4" id="r_aef446277508145806d1791b07a1d15d4"><td class="memItemLeft">long long&#160;</td><td class="memItemRight"><a class="el" href="#aef446277508145806d1791b07a1d15d4">pid</a> = 0</td></tr>
 <tr class="memdesc:aef446277508145806d1791b07a1d15d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">OS process id.  <br /></td></tr>
@@ -140,11 +137,18 @@ Public Attributes</h2></td></tr>
 <tr class="memdesc:afdbbcd7fbb3342f95ff1c75f6257bd9f"><td class="mdescLeft">&#160;</td><td class="mdescRight">False once the process has exited.  <br /></td></tr>
 <tr class="memitem:ae6da96e6bcca2354c579b98b7737759c" id="r_ae6da96e6bcca2354c579b98b7737759c"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ae6da96e6bcca2354c579b98b7737759c">exit_code</a> = 0</td></tr>
 <tr class="memdesc:ae6da96e6bcca2354c579b98b7737759c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Exit code (valid once <span class="tt"><a class="el" href="#afdbbcd7fbb3342f95ff1c75f6257bd9f" title="False once the process has exited.">running</a> == false</span>).  <br /></td></tr>
+<tr class="memitem:ac05ba3bb004f8f609fcf2955e6120068" id="r_ac05ba3bb004f8f609fcf2955e6120068"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ac05ba3bb004f8f609fcf2955e6120068">stopped</a> = false</td></tr>
+<tr class="memdesc:ac05ba3bb004f8f609fcf2955e6120068"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspended by Ctrl+Z or <span class="tt">kill -STOP</span>.  <br /></td></tr>
+<tr class="memitem:ac0b0eb20a1ce5c8eddedc8c3f49ee971" id="r_ac0b0eb20a1ce5c8eddedc8c3f49ee971"><td class="memItemLeft">unsigned long long&#160;</td><td class="memItemRight"><a class="el" href="#ac0b0eb20a1ce5c8eddedc8c3f49ee971">recency</a> = 0</td></tr>
+<tr class="memdesc:ac0b0eb20a1ce5c8eddedc8c3f49ee971"><td class="mdescLeft">&#160;</td><td class="mdescRight">When last started or stopped: the latest is %+.  <br /></td></tr>
+<tr class="memitem:af2596f2b45016b9e0236db2115ee9ace" id="r_af2596f2b45016b9e0236db2115ee9ace"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#af2596f2b45016b9e0236db2115ee9ace">with_job_control</a> = true</td></tr>
+<tr class="memdesc:af2596f2b45016b9e0236db2115ee9ace"><td class="mdescLeft">&#160;</td><td class="mdescRight">Started while set -m or interactive.  <br /></td></tr>
+<tr class="memitem:a66a59bec6895ab99784d529e0196faad" id="r_a66a59bec6895ab99784d529e0196faad"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a66a59bec6895ab99784d529e0196faad">inherited</a> = false</td></tr>
+<tr class="memdesc:a66a59bec6895ab99784d529e0196faad"><td class="mdescLeft">&#160;</td><td class="mdescRight">The parent shell's, listed but not ours to run.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Tracked background job entry. </p>
-
-<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00114">114</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00306">306</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="ae24d4ed55e5620a6598f927fea40d090" name="ae24d4ed55e5620a6598f927fea40d090"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ae24d4ed55e5620a6598f927fea40d090">&#9670;&#160;</a></span>cmd_text</h2>
@@ -160,7 +164,7 @@ Public Attributes</h2></td></tr>
 
 <p>Original command text for <span class="tt">jobs</span> output. </p>
 
-<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00122">122</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00314">314</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
 
 </div>
 </div>
@@ -178,7 +182,7 @@ Public Attributes</h2></td></tr>
 
 <p>Exit code (valid once <span class="tt"><a class="el" href="#afdbbcd7fbb3342f95ff1c75f6257bd9f" title="False once the process has exited.">running</a> == false</span>). </p>
 
-<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00124">124</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00316">316</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
 
 </div>
 </div>
@@ -189,14 +193,14 @@ Public Attributes</h2></td></tr>
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void* wbsh::Executor::Job::handle = nullptr</td>
+          <td class="memname">void* wbsh::Executor::Job::handle = <a class="el" href="module__nullptr.html">nullptr</a></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>Opaque process handle (POSIX placeholder). </p>
 
-<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00119">119</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00311">311</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
 
 </div>
 </div>
@@ -212,9 +216,27 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p><a class="el" href="structwbsh_1_1_executor_1_1_job.html" title="Tracked background job entry.">Job</a> ID (<span class="tt">N</span>). </p>
+<p><a class="el" href="structwbsh_1_1_executor_1_1_job.html">Job</a> ID (<span class="tt">N</span>). </p>
 
-<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00115">115</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00307">307</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+
+</div>
+</div>
+<a id="a66a59bec6895ab99784d529e0196faad" name="a66a59bec6895ab99784d529e0196faad"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a66a59bec6895ab99784d529e0196faad">&#9670;&#160;</a></span>inherited</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Executor::Job::inherited = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The parent shell's, listed but not ours to run. </p>
+
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00320">320</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
 
 </div>
 </div>
@@ -232,7 +254,25 @@ Public Attributes</h2></td></tr>
 
 <p>OS process id. </p>
 
-<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00121">121</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00313">313</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+
+</div>
+</div>
+<a id="ac0b0eb20a1ce5c8eddedc8c3f49ee971" name="ac0b0eb20a1ce5c8eddedc8c3f49ee971"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac0b0eb20a1ce5c8eddedc8c3f49ee971">&#9670;&#160;</a></span>recency</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned long long wbsh::Executor::Job::recency = 0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>When last started or stopped: the latest is %+. </p>
+
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00318">318</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
 
 </div>
 </div>
@@ -250,12 +290,48 @@ Public Attributes</h2></td></tr>
 
 <p>False once the process has exited. </p>
 
-<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00123">123</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00315">315</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+
+</div>
+</div>
+<a id="ac05ba3bb004f8f609fcf2955e6120068" name="ac05ba3bb004f8f609fcf2955e6120068"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac05ba3bb004f8f609fcf2955e6120068">&#9670;&#160;</a></span>stopped</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Executor::Job::stopped = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Suspended by Ctrl+Z or <span class="tt">kill -STOP</span>. </p>
+
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00317">317</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
+
+</div>
+</div>
+<a id="af2596f2b45016b9e0236db2115ee9ace" name="af2596f2b45016b9e0236db2115ee9ace"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af2596f2b45016b9e0236db2115ee9ace">&#9670;&#160;</a></span>with_job_control</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Executor::Job::with_job_control = true</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Started while set -m or interactive. </p>
+
+<p class="definition">Definition at line <a class="el" href="executor_8h_source.html#l00319">319</a> of file <a class="el" href="executor_8h_source.html">executor.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="executor_8h_source.html">executor.h</a></li>
+<li>wbsh/src/<a class="el" href="executor_8h_source.html">executor.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

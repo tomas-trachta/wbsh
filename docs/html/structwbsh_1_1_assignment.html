@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,41 +121,49 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 </div><!--header-->
 <div class="contents">
 
-<p>A <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55" title="Variable name.">name</a>=<a class="el" href="#a72ddb5104b5ff330b4f8a4e0b8d43379" title="Scalar value; may be empty (foo=).">value</a></span> assignment in a <a class="el" href="structwbsh_1_1_simple_command.html" title="name=val ... cmd arg1 ... [redirs] — a leaf command node.">SimpleCommand</a> prefix.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="ast_8h_source.html">ast.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:Keyed" id="r_Keyed"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_assignment_1_1_keyed.html">Keyed</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_assignment_1_1_keyed.html" title="Keyed array literal item.">Keyed</a> array literal item.  <a href="structwbsh_1_1_assignment_1_1_keyed.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a523f11c815a5b6f31a14e78703cd6f55" id="r_a523f11c815a5b6f31a14e78703cd6f55"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55">name</a></td></tr>
-<tr class="memdesc:a523f11c815a5b6f31a14e78703cd6f55"><td class="mdescLeft">&#160;</td><td class="mdescRight">Variable name.  <br /></td></tr>
 <tr class="memitem:a72ddb5104b5ff330b4f8a4e0b8d43379" id="r_a72ddb5104b5ff330b4f8a4e0b8d43379"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_word.html">Word</a>&#160;</td><td class="memItemRight"><a class="el" href="#a72ddb5104b5ff330b4f8a4e0b8d43379">value</a></td></tr>
 <tr class="memdesc:a72ddb5104b5ff330b4f8a4e0b8d43379"><td class="mdescLeft">&#160;</td><td class="mdescRight">Scalar value; may be empty (<span class="tt">foo=</span>).  <br /></td></tr>
+<tr class="memitem:af3ddde6cd53654d31a0d672e932f9bdd" id="r_af3ddde6cd53654d31a0d672e932f9bdd"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#af3ddde6cd53654d31a0d672e932f9bdd">append</a> = false</td></tr>
 <tr class="memitem:ae39d79824d534ddafa4b401232678cd6" id="r_ae39d79824d534ddafa4b401232678cd6"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ae39d79824d534ddafa4b401232678cd6">has_subscript</a> = false</td></tr>
-<tr class="memdesc:ae39d79824d534ddafa4b401232678cd6"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when written as <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55" title="Variable name.">name</a>[expr]=<a class="el" href="#a72ddb5104b5ff330b4f8a4e0b8d43379" title="Scalar value; may be empty (foo=).">value</a></span>.  <br /></td></tr>
+<tr class="memdesc:ae39d79824d534ddafa4b401232678cd6"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when written as <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55">name</a>[expr]=<a class="el" href="#a72ddb5104b5ff330b4f8a4e0b8d43379" title="Scalar value; may be empty (foo=).">value</a></span>.  <br /></td></tr>
 <tr class="memitem:ad9316e0e45e0bff1e4d987d69456a4ba" id="r_ad9316e0e45e0bff1e4d987d69456a4ba"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_word.html">Word</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad9316e0e45e0bff1e4d987d69456a4ba">subscript</a></td></tr>
 <tr class="memdesc:ad9316e0e45e0bff1e4d987d69456a4ba"><td class="mdescLeft">&#160;</td><td class="mdescRight">Subscript text; expanded at exec time.  <br /></td></tr>
 <tr class="memitem:a822c7a28c914c1298e76448a8b007a8d" id="r_a822c7a28c914c1298e76448a8b007a8d"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a822c7a28c914c1298e76448a8b007a8d">is_array</a> = false</td></tr>
-<tr class="memdesc:a822c7a28c914c1298e76448a8b007a8d"><td class="mdescLeft">&#160;</td><td class="mdescRight">True for <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55" title="Variable name.">name</a>=(...)</span> form.  <br /></td></tr>
+<tr class="memdesc:a822c7a28c914c1298e76448a8b007a8d"><td class="mdescLeft">&#160;</td><td class="mdescRight">True for <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55">name</a>=(...)</span> form.  <br /></td></tr>
 <tr class="memitem:af60f2c69ed00f436cee487aea8ffeee1" id="r_af60f2c69ed00f436cee487aea8ffeee1"><td class="memItemLeft">std::vector&lt; <a class="el" href="structwbsh_1_1_word.html">Word</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#af60f2c69ed00f436cee487aea8ffeee1">array_items</a></td></tr>
 <tr class="memdesc:af60f2c69ed00f436cee487aea8ffeee1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unkeyed array items.  <br /></td></tr>
 <tr class="memitem:aebb2f65082d4193da2b75c9f6e273ca9" id="r_aebb2f65082d4193da2b75c9f6e273ca9"><td class="memItemLeft">std::vector&lt; <a class="el" href="structwbsh_1_1_assignment_1_1_keyed.html">Keyed</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#aebb2f65082d4193da2b75c9f6e273ca9">keyed_items</a></td></tr>
-<tr class="memdesc:aebb2f65082d4193da2b75c9f6e273ca9"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_assignment_1_1_keyed.html" title="Keyed array literal item.">Keyed</a> array items in source order.  <br /></td></tr>
 <tr class="memitem:a432f324383b6e6cf51012022dbc5c0d6" id="r_a432f324383b6e6cf51012022dbc5c0d6"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_source_loc.html">SourceLoc</a>&#160;</td><td class="memItemRight"><a class="el" href="#a432f324383b6e6cf51012022dbc5c0d6">loc</a></td></tr>
-<tr class="memdesc:a432f324383b6e6cf51012022dbc5c0d6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Position of the assignment.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>A <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55" title="Variable name.">name</a>=<a class="el" href="#a72ddb5104b5ff330b4f8a4e0b8d43379" title="Scalar value; may be empty (foo=).">value</a></span> assignment in a <a class="el" href="structwbsh_1_1_simple_command.html" title="name=val ... cmd arg1 ... [redirs] — a leaf command node.">SimpleCommand</a> prefix. </p>
-<p>Supports scalar, indexed-element (<span class="tt">foo[2]=val</span>), and array literal (<span class="tt">foo=(a b c)</span> or <span class="tt">foo=([2]=x)</span>) forms. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00081">81</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00072">72</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="af3ddde6cd53654d31a0d672e932f9bdd" name="af3ddde6cd53654d31a0d672e932f9bdd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af3ddde6cd53654d31a0d672e932f9bdd">&#9670;&#160;</a></span>append</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Assignment::append = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00075">75</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+
+</div>
+</div>
 <a id="af60f2c69ed00f436cee487aea8ffeee1" name="af60f2c69ed00f436cee487aea8ffeee1"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af60f2c69ed00f436cee487aea8ffeee1">&#9670;&#160;</a></span>array_items</h2>
 
@@ -170,7 +178,7 @@ Public Attributes</h2></td></tr>
 
 <p>Unkeyed array items. </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00089">89</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00079">79</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -186,9 +194,9 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>True when written as <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55" title="Variable name.">name</a>[expr]=<a class="el" href="#a72ddb5104b5ff330b4f8a4e0b8d43379" title="Scalar value; may be empty (foo=).">value</a></span>. </p>
+<p>True when written as <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55">name</a>[expr]=<a class="el" href="#a72ddb5104b5ff330b4f8a4e0b8d43379" title="Scalar value; may be empty (foo=).">value</a></span>. </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00085">85</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00076">76</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -204,9 +212,9 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>True for <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55" title="Variable name.">name</a>=(...)</span> form. </p>
+<p>True for <span class="tt"><a class="el" href="#a523f11c815a5b6f31a14e78703cd6f55">name</a>=(...)</span> form. </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00088">88</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00078">78</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -222,9 +230,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p><a class="el" href="structwbsh_1_1_assignment_1_1_keyed.html" title="Keyed array literal item.">Keyed</a> array items in source order. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00103">103</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00089">89</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -240,9 +246,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Position of the assignment. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00104">104</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00090">90</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -258,9 +262,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Variable name. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00082">82</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00073">73</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -278,7 +280,7 @@ Public Attributes</h2></td></tr>
 
 <p>Subscript text; expanded at exec time. </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00086">86</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00077">77</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -296,12 +298,12 @@ Public Attributes</h2></td></tr>
 
 <p>Scalar value; may be empty (<span class="tt">foo=</span>). </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00083">83</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00074">74</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
+<li>wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

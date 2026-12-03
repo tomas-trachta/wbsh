@@ -30,7 +30,7 @@ jobs:
         uses: actions/configure-pages@v5
 
       # Jekyll renders the markdown pages. The Doxygen reference in
-      # docs/html (about 11 MB, ~650 files) is copied in afterwards as-is:
+      # docs/html (about 125 MB, ~5100 files) is copied in afterwards as-is:
       # Jekyll would drop its underscore-prefixed files.
       - name: Stage markdown
         run: |

@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,25 +121,42 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('classwbsh_1_1_
 </div><!--header-->
 <div class="contents">
 
-<p>POSIX shell tokenizer.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="lexer_8h_source.html">lexer.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a51d10ef2001cb5ab5b4848da76b37397" id="r_a51d10ef2001cb5ab5b4848da76b37397"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a51d10ef2001cb5ab5b4848da76b37397">Lexer</a> (std::string input)</td></tr>
-<tr class="memdesc:a51d10ef2001cb5ab5b4848da76b37397"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct a <a class="el" href="classwbsh_1_1_lexer.html" title="POSIX shell tokenizer.">Lexer</a> over <code class="param">input</code> (takes ownership of the buffer).  <br /></td></tr>
-<tr class="memitem:ac5b228239a1a4ac0dc9c92887a4819d0" id="r_ac5b228239a1a4ac0dc9c92887a4819d0"><td class="memItemLeft">std::vector&lt; <a class="el" href="structwbsh_1_1_token.html">Token</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ac5b228239a1a4ac0dc9c92887a4819d0">tokenize</a> ()</td></tr>
-<tr class="memdesc:ac5b228239a1a4ac0dc9c92887a4819d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tokenize the entire input.  <br /></td></tr>
+<tr class="memitem:a9f02fe60f2ded9ea6f07f2f57ce93007" id="r_a9f02fe60f2ded9ea6f07f2f57ce93007"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a9f02fe60f2ded9ea6f07f2f57ce93007">startAtLine</a> (std::size_t line)</td></tr>
+<tr class="memdesc:a9f02fe60f2ded9ea6f07f2f57ce93007"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number lines from <code class="param">line:</code> the text was cut out of a larger script.  <br /></td></tr>
+<tr class="memitem:a1e48cd138168858fbfe4ba88e535c268" id="r_a1e48cd138168858fbfe4ba88e535c268"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a1e48cd138168858fbfe4ba88e535c268">keepLineThrough</a> (std::size_t length)</td></tr>
+<tr class="memdesc:a1e48cd138168858fbfe4ba88e535c268"><td class="mdescLeft">&#160;</td><td class="mdescRight">The first <code class="param">length</code> bytes are an alias value: bash keeps the line number of the command it replaced across the newlines in it.  <br /></td></tr>
+<tr class="memitem:a63d18c456bbc204554a13b739b8debc7" id="r_a63d18c456bbc204554a13b739b8debc7"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a63d18c456bbc204554a13b739b8debc7">acceptHeredocAtEof</a> ()</td></tr>
+<tr class="memdesc:a63d18c456bbc204554a13b739b8debc7"><td class="mdescLeft">&#160;</td><td class="mdescRight">A script, as bash runs it, takes a here-document that the end of the input cuts off as it is; interactive input waits for more.  <br /></td></tr>
+<tr class="memitem:a4315ef8babcd0ba98ec81cddd22834d1" id="r_a4315ef8babcd0ba98ec81cddd22834d1"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a4315ef8babcd0ba98ec81cddd22834d1">lexSubstitutionBody</a> ()</td></tr>
+<tr class="memdesc:a4315ef8babcd0ba98ec81cddd22834d1"><td class="mdescLeft">&#160;</td><td class="mdescRight">The text is the body of a <span class="tt">$(...)</span>: a here-document delimiter on its unterminated last line is where the <span class="tt">)</span> cut the document off.  <br /></td></tr>
+<tr class="memitem:aad0f172d317ca67bc3c7f0f960ca058b" id="r_aad0f172d317ca67bc3c7f0f960ca058b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aad0f172d317ca67bc3c7f0f960ca058b">lexInPosixMode</a> (bool posix)</td></tr>
+<tr class="memdesc:aad0f172d317ca67bc3c7f0f960ca058b"><td class="mdescLeft">&#160;</td><td class="mdescRight">bash parses the word of a double-quoted "${name+word}" by the posix option in force when it reads the line.  <br /></td></tr>
+<tr class="memitem:a52f870cae1a0d60bb6726d6eb2ba4b56" id="r_a52f870cae1a0d60bb6726d6eb2ba4b56"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a52f870cae1a0d60bb6726d6eb2ba4b56">expandAliases</a> (const std::unordered_map&lt; std::string, std::string &gt; *aliases)</td></tr>
+<tr class="memdesc:a52f870cae1a0d60bb6726d6eb2ba4b56"><td class="mdescLeft">&#160;</td><td class="mdescRight">As bash reads it, a word in command position that names an alias gives way to the alias text, which is read on as input.  <br /></td></tr>
+<tr class="memitem:ac1f4bc496d9f596708fb74ba9842c0a7" id="r_ac1f4bc496d9f596708fb74ba9842c0a7"><td class="memItemLeft">const std::string &amp;&#160;</td><td class="memItemRight"><a class="el" href="#ac1f4bc496d9f596708fb74ba9842c0a7">source</a> () const</td></tr>
+<tr class="memdesc:ac1f4bc496d9f596708fb74ba9842c0a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">The text as lexed, aliases expanded; token offsets point into it.  <br /></td></tr>
+<tr class="memitem:ae34946d9328f1fd67184d9eddf084132" id="r_ae34946d9328f1fd67184d9eddf084132"><td class="memItemLeft">const std::vector&lt; <a class="el" href="structwbsh_1_1_alias_splice.html">AliasSplice</a> &gt; &amp;&#160;</td><td class="memItemRight"><a class="el" href="#ae34946d9328f1fd67184d9eddf084132">aliasSplices</a> () const</td></tr>
+<tr class="memitem:ac5b228239a1a4ac0dc9c92887a4819d0" id="r_ac5b228239a1a4ac0dc9c92887a4819d0"><td class="memItemLeft">std::vector&lt; <a class="el" href="structwbsh_1_1deflate__detail_1_1_token.html">Token</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ac5b228239a1a4ac0dc9c92887a4819d0">tokenize</a> ()</td></tr>
+<tr class="memdesc:ac5b228239a1a4ac0dc9c92887a4819d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">The result is always terminated with a <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba571dd25ea11480e6fe93f07a27059fbd">TokKind::EndOfInput</a> token.  <br /></td></tr>
 <tr class="memitem:afbbf76772da7beffa7550732eca1c306" id="r_afbbf76772da7beffa7550732eca1c306"><td class="memItemLeft">const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;&#160;</td><td class="memItemRight"><a class="el" href="#afbbf76772da7beffa7550732eca1c306">errors</a> () const</td></tr>
-<tr class="memdesc:afbbf76772da7beffa7550732eca1c306"><td class="mdescLeft">&#160;</td><td class="mdescRight">Diagnostics accumulated during the last <a class="el" href="#ac5b228239a1a4ac0dc9c92887a4819d0" title="Tokenize the entire input.">tokenize()</a> call.  <br /></td></tr>
+<tr class="memitem:af137253720e5114b570c7cc9a83e8d18" id="r_af137253720e5114b570c7cc9a83e8d18"><td class="memItemLeft">const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;&#160;</td><td class="memItemRight"><a class="el" href="#af137253720e5114b570c7cc9a83e8d18">warnings</a> () const</td></tr>
+<tr class="memdesc:af137253720e5114b570c7cc9a83e8d18"><td class="mdescLeft">&#160;</td><td class="mdescRight">Here-documents the end of the input cut off inside a <span class="tt">$(</span> that never closes: bash warns about them while it reads, before the syntax error.  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a8b0b9c2e428d5e3e636eabac9169b5d2" id="r_a8b0b9c2e428d5e3e636eabac9169b5d2"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="#a8b0b9c2e428d5e3e636eabac9169b5d2">commandSubstitutionEnd</a> (const std::string &amp;text, std::size_t body_start)</td></tr>
+<tr class="memitem:aceda621abe5ac8bcfefb773ca0a04091" id="r_aceda621abe5ac8bcfefb773ca0a04091"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="#aceda621abe5ac8bcfefb773ca0a04091">arithmeticEnd</a> (const std::string &amp;text, std::size_t body_start)</td></tr>
+<tr class="memitem:aaebbba3be7bff479f438fed150a9531e" id="r_aaebbba3be7bff479f438fed150a9531e"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="#aaebbba3be7bff479f438fed150a9531e">withoutArithmeticDoubleQuotes</a> (const std::string &amp;text)</td></tr>
+<tr class="memdesc:aaebbba3be7bff479f438fed150a9531e"><td class="mdescLeft">&#160;</td><td class="mdescRight">bash expands an arithmetic expression as if it were double-quoted and drops the double quotes in it: <span class="tt">(( "i &lt; 3" ))</span> is <span class="tt">(( i &lt; 3 ))</span>.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>POSIX shell tokenizer. </p>
-<p>Constructed with a source string; call <a class="el" href="#ac5b228239a1a4ac0dc9c92887a4819d0" title="Tokenize the entire input.">tokenize()</a> to get the full token vector. Errors are accumulated rather than thrown so the parser can still try to make progress. </p>
-
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00144">144</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00134">134</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a51d10ef2001cb5ab5b4848da76b37397" name="a51d10ef2001cb5ab5b4848da76b37397"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a51d10ef2001cb5ab5b4848da76b37397">&#9670;&#160;</a></span>Lexer()</h2>
@@ -164,13 +181,129 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Construct a <a class="el" href="classwbsh_1_1_lexer.html" title="POSIX shell tokenizer.">Lexer</a> over <code class="param">input</code> (takes ownership of the buffer). </p>
-
-<p class="definition">Definition at line <a class="el" href="lexer_8cpp_source.html#l00122">122</a> of file <a class="el" href="lexer_8cpp_source.html">lexer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8cpp_source.html#l00276">276</a> of file <a class="el" href="lexer_8cpp_source.html">lexer.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a63d18c456bbc204554a13b739b8debc7" name="a63d18c456bbc204554a13b739b8debc7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a63d18c456bbc204554a13b739b8debc7">&#9670;&#160;</a></span>acceptHeredocAtEof()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void wbsh::Lexer::acceptHeredocAtEof </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A script, as bash runs it, takes a here-document that the end of the input cuts off as it is; interactive input waits for more. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00146">146</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="ae34946d9328f1fd67184d9eddf084132" name="ae34946d9328f1fd67184d9eddf084132"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae34946d9328f1fd67184d9eddf084132">&#9670;&#160;</a></span>aliasSplices()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const std::vector&lt; <a class="el" href="structwbsh_1_1_alias_splice.html">AliasSplice</a> &gt; &amp; wbsh::Lexer::aliasSplices </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00164">164</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="aceda621abe5ac8bcfefb773ca0a04091" name="aceda621abe5ac8bcfefb773ca0a04091"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aceda621abe5ac8bcfefb773ca0a04091">&#9670;&#160;</a></span>arithmeticEnd()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t wbsh::Lexer::arithmeticEnd </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>text</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>body_start</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="lexer_8cpp_source.html#l01456">1456</a> of file <a class="el" href="lexer_8cpp_source.html">lexer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a8b0b9c2e428d5e3e636eabac9169b5d2" name="a8b0b9c2e428d5e3e636eabac9169b5d2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8b0b9c2e428d5e3e636eabac9169b5d2">&#9670;&#160;</a></span>commandSubstitutionEnd()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t wbsh::Lexer::commandSubstitutionEnd </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>text</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>body_start</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="lexer_8cpp_source.html#l01447">1447</a> of file <a class="el" href="lexer_8cpp_source.html">lexer.cpp</a>.</p>
+
+</div>
+</div>
 <a id="afbbf76772da7beffa7550732eca1c306" name="afbbf76772da7beffa7550732eca1c306"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#afbbf76772da7beffa7550732eca1c306">&#9670;&#160;</a></span>errors()</h2>
 
@@ -194,9 +327,181 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Diagnostics accumulated during the last <a class="el" href="#ac5b228239a1a4ac0dc9c92887a4819d0" title="Tokenize the entire input.">tokenize()</a> call. </p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00169">169</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00161">161</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+</div>
+</div>
+<a id="a52f870cae1a0d60bb6726d6eb2ba4b56" name="a52f870cae1a0d60bb6726d6eb2ba4b56"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a52f870cae1a0d60bb6726d6eb2ba4b56">&#9670;&#160;</a></span>expandAliases()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void wbsh::Lexer::expandAliases </td>
+          <td>(</td>
+          <td class="paramtype">const std::unordered_map&lt; std::string, std::string &gt; *</td>          <td class="paramname"><span class="paramname"><em>aliases</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>As bash reads it, a word in command position that names an alias gives way to the alias text, which is read on as input. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00158">158</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="a1e48cd138168858fbfe4ba88e535c268" name="a1e48cd138168858fbfe4ba88e535c268"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1e48cd138168858fbfe4ba88e535c268">&#9670;&#160;</a></span>keepLineThrough()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void wbsh::Lexer::keepLineThrough </td>
+          <td>(</td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>length</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The first <code class="param">length</code> bytes are an alias value: bash keeps the line number of the command it replaced across the newlines in it. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00142">142</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="aad0f172d317ca67bc3c7f0f960ca058b" name="aad0f172d317ca67bc3c7f0f960ca058b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aad0f172d317ca67bc3c7f0f960ca058b">&#9670;&#160;</a></span>lexInPosixMode()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void wbsh::Lexer::lexInPosixMode </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>posix</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>bash parses the word of a double-quoted "${name+word}" by the posix option in force when it reads the line. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00154">154</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="a4315ef8babcd0ba98ec81cddd22834d1" name="a4315ef8babcd0ba98ec81cddd22834d1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4315ef8babcd0ba98ec81cddd22834d1">&#9670;&#160;</a></span>lexSubstitutionBody()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void wbsh::Lexer::lexSubstitutionBody </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The text is the body of a <span class="tt">$(...)</span>: a here-document delimiter on its unterminated last line is where the <span class="tt">)</span> cut the document off. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00150">150</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="ac1f4bc496d9f596708fb74ba9842c0a7" name="ac1f4bc496d9f596708fb74ba9842c0a7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac1f4bc496d9f596708fb74ba9842c0a7">&#9670;&#160;</a></span>source()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const std::string &amp; wbsh::Lexer::source </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The text as lexed, aliases expanded; token offsets point into it. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00163">163</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="a9f02fe60f2ded9ea6f07f2f57ce93007" name="a9f02fe60f2ded9ea6f07f2f57ce93007"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9f02fe60f2ded9ea6f07f2f57ce93007">&#9670;&#160;</a></span>startAtLine()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void wbsh::Lexer::startAtLine </td>
+          <td>(</td>
+          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>line</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Number lines from <code class="param">line:</code> the text was cut out of a larger script. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00138">138</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -207,7 +512,7 @@ Public Member Functions</h2></td></tr>
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::vector&lt; <a class="el" href="structwbsh_1_1_token.html">Token</a> &gt; wbsh::Lexer::tokenize </td>
+          <td class="memname">std::vector&lt; <a class="el" href="structwbsh_1_1deflate__detail_1_1_token.html">Token</a> &gt; wbsh::Lexer::tokenize </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
@@ -215,17 +520,75 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Tokenize the entire input. </p>
-<dl class="section return"><dt>Returns</dt><dd>Vector of tokens. The vector is always terminated with a <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba571dd25ea11480e6fe93f07a27059fbd">TokKind::EndOfInput</a> token.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>Errors are accumulated, not thrown. Inspect <a class="el" href="#afbbf76772da7beffa7550732eca1c306" title="Diagnostics accumulated during the last tokenize() call.">errors()</a> afterwards. </dd></dl>
+<p>The result is always terminated with a <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba571dd25ea11480e6fe93f07a27059fbd">TokKind::EndOfInput</a> token. </p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8cpp_source.html#l00124">124</a> of file <a class="el" href="lexer_8cpp_source.html">lexer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8cpp_source.html#l00278">278</a> of file <a class="el" href="lexer_8cpp_source.html">lexer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="af137253720e5114b570c7cc9a83e8d18" name="af137253720e5114b570c7cc9a83e8d18"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af137253720e5114b570c7cc9a83e8d18">&#9670;&#160;</a></span>warnings()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp; wbsh::Lexer::warnings </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Here-documents the end of the input cut off inside a <span class="tt">$(</span> that never closes: bash warns about them while it reads, before the syntax error. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00174">174</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="aaebbba3be7bff479f438fed150a9531e" name="aaebbba3be7bff479f438fed150a9531e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aaebbba3be7bff479f438fed150a9531e">&#9670;&#160;</a></span>withoutArithmeticDoubleQuotes()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::Lexer::withoutArithmeticDoubleQuotes </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>text</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>bash expands an arithmetic expression as if it were double-quoted and drops the double quotes in it: <span class="tt">(( "i &lt; 3" ))</span> is <span class="tt">(( i &lt; 3 ))</span>. </p>
+<p>Quotes inside substitutions and <span class="tt">${...}</span> are left alone. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8cpp_source.html#l01466">1466</a> of file <a class="el" href="lexer_8cpp_source.html">lexer.cpp</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this class was generated from the following files:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="lexer_8h_source.html">lexer.h</a></li>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="lexer_8cpp_source.html">lexer.cpp</a></li>
+<li>wbsh/src/<a class="el" href="lexer_8h_source.html">lexer.h</a></li>
+<li>wbsh/src/<a class="el" href="lexer_8cpp_source.html">lexer.cpp</a></li>
+<li>wbsh/src/<a class="el" href="lexer__subscript_8cpp_source.html">lexer_subscript.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

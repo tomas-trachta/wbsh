@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,23 +121,74 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 </div><!--header-->
 <div class="contents">
 
-<p><a class="el" href="classwbsh_1_1_parser.html" title="Parses a token stream into the wbsh AST.">Parser</a> diagnostic.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="parser_8h_source.html">parser.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:ada65bf56737773e25610f7c683c6aff9" id="r_ada65bf56737773e25610f7c683c6aff9"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_source_loc.html">SourceLoc</a>&#160;</td><td class="memItemRight"><a class="el" href="#ada65bf56737773e25610f7c683c6aff9">loc</a></td></tr>
-<tr class="memdesc:ada65bf56737773e25610f7c683c6aff9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where in the source the problem was detected.  <br /></td></tr>
 <tr class="memitem:ae891100360929c1bbec931e286f68dff" id="r_ae891100360929c1bbec931e286f68dff"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#ae891100360929c1bbec931e286f68dff">message</a></td></tr>
-<tr class="memdesc:ae891100360929c1bbec931e286f68dff"><td class="mdescLeft">&#160;</td><td class="mdescRight">Human-readable description.  <br /></td></tr>
+<tr class="memitem:a754b62a1267dba2b65ad806342322766" id="r_a754b62a1267dba2b65ad806342322766"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a754b62a1267dba2b65ad806342322766">discards_command</a> = false</td></tr>
+<tr class="memitem:a77a8ce312a4b0f3e3a9c470eed891d2a" id="r_a77a8ce312a4b0f3e3a9c470eed891d2a"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a77a8ce312a4b0f3e3a9c470eed891d2a">follows_previous</a> = false</td></tr>
+<tr class="memdesc:a77a8ce312a4b0f3e3a9c470eed891d2a"><td class="mdescLeft">&#160;</td><td class="mdescRight">bash reports this one too, right after the error before it.  <br /></td></tr>
+<tr class="memitem:a345aa50347169f338b9835baf5319c19" id="r_a345aa50347169f338b9835baf5319c19"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a345aa50347169f338b9835baf5319c19">in_substitution</a> = false</td></tr>
+<tr class="memdesc:a345aa50347169f338b9835baf5319c19"><td class="mdescLeft">&#160;</td><td class="mdescRight">Found in a <span class="tt">$(...)</span> or <span class="tt">${ ...; }</span> body, which makes bash give up on all the input it is reading, not just this command.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p><a class="el" href="classwbsh_1_1_parser.html" title="Parses a token stream into the wbsh AST.">Parser</a> diagnostic. </p>
-
+<div class="textblock">
 <p class="definition">Definition at line <a class="el" href="parser_8h_source.html#l00027">27</a> of file <a class="el" href="parser_8h_source.html">parser.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a754b62a1267dba2b65ad806342322766" name="a754b62a1267dba2b65ad806342322766"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a754b62a1267dba2b65ad806342322766">&#9670;&#160;</a></span>discards_command</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::ParseError::discards_command = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="parser_8h_source.html#l00030">30</a> of file <a class="el" href="parser_8h_source.html">parser.h</a>.</p>
+
+</div>
+</div>
+<a id="a77a8ce312a4b0f3e3a9c470eed891d2a" name="a77a8ce312a4b0f3e3a9c470eed891d2a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a77a8ce312a4b0f3e3a9c470eed891d2a">&#9670;&#160;</a></span>follows_previous</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::ParseError::follows_previous = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>bash reports this one too, right after the error before it. </p>
+
+<p class="definition">Definition at line <a class="el" href="parser_8h_source.html#l00032">32</a> of file <a class="el" href="parser_8h_source.html">parser.h</a>.</p>
+
+</div>
+</div>
+<a id="a345aa50347169f338b9835baf5319c19" name="a345aa50347169f338b9835baf5319c19"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a345aa50347169f338b9835baf5319c19">&#9670;&#160;</a></span>in_substitution</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::ParseError::in_substitution = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Found in a <span class="tt">$(...)</span> or <span class="tt">${ ...; }</span> body, which makes bash give up on all the input it is reading, not just this command. </p>
+
+<p class="definition">Definition at line <a class="el" href="parser_8h_source.html#l00035">35</a> of file <a class="el" href="parser_8h_source.html">parser.h</a>.</p>
+
+</div>
+</div>
 <a id="ada65bf56737773e25610f7c683c6aff9" name="ada65bf56737773e25610f7c683c6aff9"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ada65bf56737773e25610f7c683c6aff9">&#9670;&#160;</a></span>loc</h2>
 
@@ -149,8 +200,6 @@ Public Attributes</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
-
-<p>Where in the source the problem was detected. </p>
 
 <p class="definition">Definition at line <a class="el" href="parser_8h_source.html#l00028">28</a> of file <a class="el" href="parser_8h_source.html">parser.h</a>.</p>
 
@@ -168,14 +217,12 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Human-readable description. </p>
-
 <p class="definition">Definition at line <a class="el" href="parser_8h_source.html#l00029">29</a> of file <a class="el" href="parser_8h_source.html">parser.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="parser_8h_source.html">parser.h</a></li>
+<li>wbsh/src/<a class="el" href="parser_8h_source.html">parser.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

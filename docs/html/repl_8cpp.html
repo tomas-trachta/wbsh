@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/repl.cpp File Reference</title>
+<title>wbsh: wbsh/src/repl.cpp File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,26 +121,29 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('repl_8cpp.html
 </div><!--header-->
 <div class="contents">
 
-<p>Interactive REPL implementation: prompt expansion, console setup, multi-line continuation, and signal handling.  
+<p>Interactive loop: console setup, prompt expansion, history expansion, and the read-parse-execute cycle.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="repl_8h_source.html">repl.h</a>&quot;</code><br />
-<code>#include &lt;atomic&gt;</code><br />
+<code>#include &quot;<a class="el" href="interrupt_8h_source.html">interrupt.h</a>&quot;</code><br />
 <code>#include &lt;cctype&gt;</code><br />
 <code>#include &lt;cstdio&gt;</code><br />
-<code>#include &lt;ctime&gt;</code><br />
 <code>#include &lt;filesystem&gt;</code><br />
-<code>#include &lt;fstream&gt;</code><br />
-<code>#include &lt;sstream&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
 <code>#include &quot;<a class="el" href="ast_8h_source.html">ast.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="diagnostics_8h_source.html">diagnostics.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="environment_8h_source.html">environment.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="executor_8h_source.html">executor.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="gitprompt_8h_source.html">gitprompt.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="src_2history_8h_source.html">history.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="src_2keymap_8h_source.html">keymap.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="lexer_8h_source.html">lexer.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="lineedit_8h_source.html">lineedit.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="parser_8h_source.html">parser.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="pathconv_8h_source.html">pathconv.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="prompt_8h_source.html">prompt.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="setup_8h_source.html">setup.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="startup_8h_source.html">startup.h</a>&quot;</code><br />
 </div>
 <p><a href="repl_8cpp_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
@@ -152,33 +155,195 @@ Classes</h2></td></tr>
 Namespaces</h2></td></tr>
 <tr class="memitem:wbsh" id="r_wbsh"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html">wbsh</a></td></tr>
 </table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+Macros</h2></td></tr>
+<tr class="memitem:abb2bbdc1ca1476b704f6c3a6eee04960" id="r_abb2bbdc1ca1476b704f6c3a6eee04960"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#abb2bbdc1ca1476b704f6c3a6eee04960">WBSH_VERSION_MAJOR</a>&#160;&#160;&#160;0</td></tr>
+<tr class="memitem:aa688f1703445016148dfe11ba739c79c" id="r_aa688f1703445016148dfe11ba739c79c"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aa688f1703445016148dfe11ba739c79c">WBSH_VERSION_MINOR</a>&#160;&#160;&#160;0</td></tr>
+<tr class="memitem:afb9da11abd5d28c80a85c01ad67513e9" id="r_afb9da11abd5d28c80a85c01ad67513e9"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#afb9da11abd5d28c80a85c01ad67513e9">WBSH_VERSION_PATCH</a>&#160;&#160;&#160;0</td></tr>
+<tr class="memitem:a54f6f7f51d6c080fe112c67994c994db" id="r_a54f6f7f51d6c080fe112c67994c994db"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a54f6f7f51d6c080fe112c67994c994db">WBSH_VSTR_</a>(x)</td></tr>
+<tr class="memitem:a4665e50bef1eb09123c6338204d5636a" id="r_a4665e50bef1eb09123c6338204d5636a"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a4665e50bef1eb09123c6338204d5636a">WBSH_VSTR</a>(x)</td></tr>
+<tr class="memitem:a6f7442958cca525e3e6acb37649f187d" id="r_a6f7442958cca525e3e6acb37649f187d"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a6f7442958cca525e3e6acb37649f187d">WBSH_VERSION_STR</a></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:abdba2ba97c4f4e77a5b8fcd594ee6ad8" id="r_abdba2ba97c4f4e77a5b8fcd594ee6ad8"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#abdba2ba97c4f4e77a5b8fcd594ee6ad8">wbsh::stderrIsTty</a> ()</td></tr>
-<tr class="memitem:a810f5a8d48e9fcaa89e3ea582a18f17e" id="r_a810f5a8d48e9fcaa89e3ea582a18f17e"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a810f5a8d48e9fcaa89e3ea582a18f17e">wbsh::detectGitBranch</a> ()</td></tr>
-<tr class="memitem:a77b70e1c45e9037537e0040ed564a90a" id="r_a77b70e1c45e9037537e0040ed564a90a"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a77b70e1c45e9037537e0040ed564a90a">wbsh::expandPrompt</a> (const std::string &amp;ps, <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="classwbsh_1_1_path_conv.html">PathConv</a> &amp;pc)</td></tr>
-<tr class="memitem:a9ca62328492ef4918c794ac19b766e44" id="r_a9ca62328492ef4918c794ac19b766e44"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9ca62328492ef4918c794ac19b766e44">wbsh::expandHistory</a> (const std::string &amp;line, const std::vector&lt; std::string &gt; &amp;history, std::string &amp;expanded)</td></tr>
-<tr class="memitem:a99ab5108c60bad28204e28448abf6a11" id="r_a99ab5108c60bad28204e28448abf6a11"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a99ab5108c60bad28204e28448abf6a11">wbsh::looksIncomplete</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;lex_errs, const std::vector&lt; <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &gt; &amp;parse_errs)</td></tr>
-<tr class="memitem:a8395e85a9cd7caa571ffcd25efc73da1" id="r_a8395e85a9cd7caa571ffcd25efc73da1"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a8395e85a9cd7caa571ffcd25efc73da1">wbsh::initConsoleAndSignals</a> (<a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;s)</td></tr>
-<tr class="memitem:a538f1c007db574dc471fe542a5f05a5c" id="r_a538f1c007db574dc471fe542a5f05a5c"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a538f1c007db574dc471fe542a5f05a5c">wbsh::initShellDefaults</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;s)</td></tr>
-<tr class="memitem:a70b949cc121b9424b383960c249013f8" id="r_a70b949cc121b9424b383960c249013f8"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a70b949cc121b9424b383960c249013f8">wbsh::printBanner</a> (const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;s)</td></tr>
-<tr class="memitem:a269becae691d0a9f9fb032fe8165c5ea" id="r_a269becae691d0a9f9fb032fe8165c5ea"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a269becae691d0a9f9fb032fe8165c5ea">wbsh::initHistFile</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;s)</td></tr>
-<tr class="memitem:a244cae2c49b8f617ed2e7ea4562da666" id="r_a244cae2c49b8f617ed2e7ea4562da666"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a244cae2c49b8f617ed2e7ea4562da666">wbsh::sourceWbshrc</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
-<tr class="memitem:a4e096a81560b0e6b5a7bf5abb4906bd6" id="r_a4e096a81560b0e6b5a7bf5abb4906bd6"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a4e096a81560b0e6b5a7bf5abb4906bd6">wbsh::saveHistory</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;s)</td></tr>
-<tr class="memitem:a1a8daf48891a693ae649fc564c6263a6" id="r_a1a8daf48891a693ae649fc564c6263a6"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a1a8daf48891a693ae649fc564c6263a6">wbsh::pumpAsyncEvents</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;s)</td></tr>
-<tr class="memitem:a8c8f502e151488446e79d3b380af8619" id="r_a8c8f502e151488446e79d3b380af8619"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a8c8f502e151488446e79d3b380af8619">wbsh::buildPrompt</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;s)</td></tr>
-<tr class="memitem:ade30667e3895ddfd678bf5c923bd8b57" id="r_ade30667e3895ddfd678bf5c923bd8b57"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ade30667e3895ddfd678bf5c923bd8b57">wbsh::maybeExpandHistory</a> (const std::vector&lt; std::string &gt; &amp;history, std::string &amp;line)</td></tr>
-<tr class="memitem:ad01b14ed1a769a74b77b57afd4a050b6" id="r_ad01b14ed1a769a74b77b57afd4a050b6"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad01b14ed1a769a74b77b57afd4a050b6">wbsh::appendToBuffer</a> (<a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;s, const std::string &amp;line)</td></tr>
-<tr class="memitem:aaec4472a341383832fedfe45e1dcf680" id="r_aaec4472a341383832fedfe45e1dcf680"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aaec4472a341383832fedfe45e1dcf680">wbsh::printLexParseErrors</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;lex_errs, const std::vector&lt; <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &gt; &amp;parse_errs)</td></tr>
-<tr class="memitem:a18d8d5de1ed75f9dfeba983badad9f17" id="r_a18d8d5de1ed75f9dfeba983badad9f17"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a18d8d5de1ed75f9dfeba983badad9f17">wbsh::parseAndMaybeExecute</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;s)</td></tr>
-<tr class="memitem:a819498743a256c883ee8e2910132cd30" id="r_a819498743a256c883ee8e2910132cd30"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a819498743a256c883ee8e2910132cd30">wbsh::runInteractive</a> ()</td></tr>
-<tr class="memdesc:a819498743a256c883ee8e2910132cd30"><td class="mdescLeft">&#160;</td><td class="mdescRight">Run the interactive REPL.  <br /></td></tr>
+<tr class="memitem:a348a78e117908c074da2f89ea3c4bce4" id="r_a348a78e117908c074da2f89ea3c4bce4"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a348a78e117908c074da2f89ea3c4bce4">wbsh::stdinIsTty</a> ()</td></tr>
+<tr class="memitem:ab9f0477a4c263c3f8fa028e1cda12f22" id="r_ab9f0477a4c263c3f8fa028e1cda12f22"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab9f0477a4c263c3f8fa028e1cda12f22">wbsh::stdoutIsTty</a> ()</td></tr>
+<tr class="memitem:abd8fa29c36d2ddc816e202875fe57130" id="r_abd8fa29c36d2ddc816e202875fe57130"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#abd8fa29c36d2ddc816e202875fe57130">wbsh::parseErrorLooksIncomplete</a> (const std::string &amp;message)</td></tr>
+<tr class="memitem:a3cef8c765e1613ae1f6f84ef17c925b6" id="r_a3cef8c765e1613ae1f6f84ef17c925b6"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a3cef8c765e1613ae1f6f84ef17c925b6">wbsh::looksIncomplete</a> (const std::string &amp;text, const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;lex_errs, const std::vector&lt; <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &gt; &amp;parse_errs)</td></tr>
+<tr class="memitem:adf278371f942b0688b968a7f1b0b2421" id="r_adf278371f942b0688b968a7f1b0b2421"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#adf278371f942b0688b968a7f1b0b2421">wbsh::initConsoleAndSignals</a> (<a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:a762f1ac244f19f035d4881826cba3968" id="r_a762f1ac244f19f035d4881826cba3968"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a762f1ac244f19f035d4881826cba3968">wbsh::initShellDefaults</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:af02ddd7cbb547fc9071d99b94a286623" id="r_af02ddd7cbb547fc9071d99b94a286623"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af02ddd7cbb547fc9071d99b94a286623">wbsh::emitShellMark</a> (const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state, const std::string &amp;body)</td></tr>
+<tr class="memitem:aa0d10619513e520b176558f3ad0c972d" id="r_aa0d10619513e520b176558f3ad0c972d"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa0d10619513e520b176558f3ad0c972d">wbsh::withPromptEndMark</a> (const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state, const std::string &amp;prompt)</td></tr>
+<tr class="memitem:a3e2737db350aec12e74ef57f6e0b292d" id="r_a3e2737db350aec12e74ef57f6e0b292d"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a3e2737db350aec12e74ef57f6e0b292d">wbsh::escapedCommandLine</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:aa9e500be4fdeb712a356679f6734429e" id="r_aa9e500be4fdeb712a356679f6734429e"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa9e500be4fdeb712a356679f6734429e">wbsh::noteCommandLineWanted</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:ad22286b8167a7e2daf8afdef2d503319" id="r_ad22286b8167a7e2daf8afdef2d503319"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad22286b8167a7e2daf8afdef2d503319">wbsh::emitCommandLine</a> (const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state, const std::string &amp;command)</td></tr>
+<tr class="memitem:a12b0806ce2f2efb29ea7c6e8e3990899" id="r_a12b0806ce2f2efb29ea7c6e8e3990899"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a12b0806ce2f2efb29ea7c6e8e3990899">wbsh::percentEncodePath</a> (const std::string &amp;path)</td></tr>
+<tr class="memitem:a76c4798d7b946f7c325dd79367be5b75" id="r_a76c4798d7b946f7c325dd79367be5b75"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a76c4798d7b946f7c325dd79367be5b75">wbsh::emitWorkingDirectory</a> (const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:a6bc92e501986eed83f1652a71f5591ac" id="r_a6bc92e501986eed83f1652a71f5591ac"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a6bc92e501986eed83f1652a71f5591ac">wbsh::printBanner</a> (const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:a43fb14fd63c81db077d21cc85b7dcced" id="r_a43fb14fd63c81db077d21cc85b7dcced"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a43fb14fd63c81db077d21cc85b7dcced">wbsh::initHistoryVariables</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a833aad4e5f58740061bcda5ae48fc7ca" id="r_a833aad4e5f58740061bcda5ae48fc7ca"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a833aad4e5f58740061bcda5ae48fc7ca">wbsh::historyFilePath</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:a910ab4d286f1f6bb6475547620f4e68e" id="r_a910ab4d286f1f6bb6475547620f4e68e"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a910ab4d286f1f6bb6475547620f4e68e">wbsh::trimHistoryFileToSize</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const std::string &amp;path)</td></tr>
+<tr class="memitem:ac690d5ee822e4883f9b2987c8af0619c" id="r_ac690d5ee822e4883f9b2987c8af0619c"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac690d5ee822e4883f9b2987c8af0619c">wbsh::loadHistory</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:ac5d86bfffcf45b0e0bc8acd0e189b5cd" id="r_ac5d86bfffcf45b0e0bc8acd0e189b5cd"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac5d86bfffcf45b0e0bc8acd0e189b5cd">wbsh::runInitCommand</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:aa21cc8e5d826ba7e9befbcb4608796de" id="r_aa21cc8e5d826ba7e9befbcb4608796de"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa21cc8e5d826ba7e9befbcb4608796de">wbsh::saveNewHistory</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:a72aa2f8d8595bbec58b1ffd90560161b" id="r_a72aa2f8d8595bbec58b1ffd90560161b"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a72aa2f8d8595bbec58b1ffd90560161b">wbsh::finishHistory</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:ac36ee3aa7e902e120b5e76dc169af2ba" id="r_ac36ee3aa7e902e120b5e76dc169af2ba"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac36ee3aa7e902e120b5e76dc169af2ba">wbsh::runTrap</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const char *signal_name, const char *origin)</td></tr>
+<tr class="memitem:afab1602da44fca7f62da4e1347d88bca" id="r_afab1602da44fca7f62da4e1347d88bca"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#afab1602da44fca7f62da4e1347d88bca">wbsh::discardPendingInput</a> (<a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:a6db969de9ef89eb2298cfde0075685a0" id="r_a6db969de9ef89eb2298cfde0075685a0"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a6db969de9ef89eb2298cfde0075685a0">wbsh::pumpAsyncEvents</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:acb6d8575bbba2476da9a4b875c4d0db6" id="r_acb6d8575bbba2476da9a4b875c4d0db6"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acb6d8575bbba2476da9a4b875c4d0db6">wbsh::buildPrompt</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:afb747cf95a247c2006429488458e70a5" id="r_afb747cf95a247c2006429488458e70a5"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#afb747cf95a247c2006429488458e70a5">wbsh::withoutPromptMarks</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:a72655da1e115a442396a7f521eb0ef97" id="r_a72655da1e115a442396a7f521eb0ef97"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a72655da1e115a442396a7f521eb0ef97">wbsh::showPs0</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:aa5b8faa233681e4bb41ce1fe3e15797e" id="r_aa5b8faa233681e4bb41ce1fe3e15797e"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa5b8faa233681e4bb41ce1fe3e15797e">wbsh::hasCommandText</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:a099bce9d15305d6ef43c63965bfdb140" id="r_a099bce9d15305d6ef43c63965bfdb140"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a099bce9d15305d6ef43c63965bfdb140">wbsh::announceCommand</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:a7ee3751364d6645ab6e6a6df762d4432" id="r_a7ee3751364d6645ab6e6a6df762d4432"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a7ee3751364d6645ab6e6a6df762d4432">wbsh::reportCommandEnd</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state, const std::string &amp;command)</td></tr>
+<tr class="memitem:af9408e53bce7b5707f583856fdbda9da" id="r_af9408e53bce7b5707f583856fdbda9da"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af9408e53bce7b5707f583856fdbda9da">wbsh::promptCommands</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a83f7e64c70f43e8d71b7aa66443dbcb1" id="r_a83f7e64c70f43e8d71b7aa66443dbcb1"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a83f7e64c70f43e8d71b7aa66443dbcb1">wbsh::runPromptCommand</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:abacae47ca74954397148dc799035ba4d" id="r_abacae47ca74954397148dc799035ba4d"><td class="memItemLeft">static char&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#abacae47ca74954397148dc799035ba4d">wbsh::openQuoteOf</a> (const std::string &amp;pending)</td></tr>
+<tr class="memitem:a7bb49159984461bfaf20c4ac4d3b944a" id="r_a7bb49159984461bfaf20c4ac4d3b944a"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a7bb49159984461bfaf20c4ac4d3b944a">wbsh::showExpandedLine</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:a9e52ff1544a46dadf313849919e98473" id="r_a9e52ff1544a46dadf313849919e98473"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9e52ff1544a46dadf313849919e98473">wbsh::expandHistoryInLine</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state, std::string &amp;line)</td></tr>
+<tr class="memitem:a9adba46e52e84ac2d2842e797c875f79" id="r_a9adba46e52e84ac2d2842e797c875f79"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9adba46e52e84ac2d2842e797c875f79">wbsh::collectHistoryLine</a> (<a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state, const std::string &amp;line)</td></tr>
+<tr class="memitem:a5d977ec893185591d5cd9c7af333f417" id="r_a5d977ec893185591d5cd9c7af333f417"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a5d977ec893185591d5cd9c7af333f417">wbsh::historyWanted</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const std::string &amp;entry)</td></tr>
+<tr class="memitem:a2adb5fbdced7e489807cabea0329d3b5" id="r_a2adb5fbdced7e489807cabea0329d3b5"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a2adb5fbdced7e489807cabea0329d3b5">wbsh::recordHistoryEntry</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:abde15e721004ee43175b486e1e9a37a2" id="r_abde15e721004ee43175b486e1e9a37a2"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#abde15e721004ee43175b486e1e9a37a2">wbsh::finishCommandHistory</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:abdf49f27953de089c3c562a4f115bf9c" id="r_abdf49f27953de089c3c562a4f115bf9c"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#abdf49f27953de089c3c562a4f115bf9c">wbsh::appendToBuffer</a> (<a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state, const std::string &amp;line)</td></tr>
+<tr class="memitem:a53fe7387f3679baa582ae66c3a139625" id="r_a53fe7387f3679baa582ae66c3a139625"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a53fe7387f3679baa582ae66c3a139625">wbsh::printLexParseErrors</a> (const std::string &amp;shell, const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;lex_errs, const std::vector&lt; <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &gt; &amp;parse_errs)</td></tr>
+<tr class="memitem:a2b90a218c104f3f4dd2fd46cc91132f4" id="r_a2b90a218c104f3f4dd2fd46cc91132f4"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a2b90a218c104f3f4dd2fd46cc91132f4">wbsh::parseAndMaybeExecute</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:a5ef1511e63e170d59e92390871addd9e" id="r_a5ef1511e63e170d59e92390871addd9e"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a5ef1511e63e170d59e92390871addd9e">wbsh::shellExited</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, int &amp;exit_status)</td></tr>
+<tr class="memitem:a02f01d6c7e523aaad854f17f944f3d43" id="r_a02f01d6c7e523aaad854f17f944f3d43"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a02f01d6c7e523aaad854f17f944f3d43">wbsh::abandonPendingInput</a> (<a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:a82a9f5a11071ccbca34390064a865dba" id="r_a82a9f5a11071ccbca34390064a865dba"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a82a9f5a11071ccbca34390064a865dba">wbsh::abandonInterruptedInput</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state)</td></tr>
+<tr class="memitem:a50eab561bb185fd4f7dbf1e34895520c" id="r_a50eab561bb185fd4f7dbf1e34895520c"><td class="memItemLeft">static int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a50eab561bb185fd4f7dbf1e34895520c">wbsh::exitOnEof</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:adee4639b94e7859ea05eaf29d36c4c62" id="r_adee4639b94e7859ea05eaf29d36c4c62"><td class="memItemLeft">static int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#adee4639b94e7859ea05eaf29d36c4c62">wbsh::exitWithStatus</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, int exit_status)</td></tr>
+<tr class="memitem:acef614afac28f4061543e2133f9fc65f" id="r_acef614afac28f4061543e2133f9fc65f"><td class="memItemLeft">static <a class="el" href="namespacewbsh.html#ae266c597fe67b4ce4c5ce265c072b0a1">LineStatus</a>&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acef614afac28f4061543e2133f9fc65f">wbsh::readCommandLine</a> (<a class="el" href="classwbsh_1_1_line_editor.html">LineEditor</a> &amp;editor, const <a class="el" href="structwbsh_1_1_shell_startup.html">ShellStartup</a> &amp;startup, const std::string &amp;prompt, std::string &amp;line)</td></tr>
+<tr class="memitem:a1b0f84f790dfde01581c45a5886bba9e" id="r_a1b0f84f790dfde01581c45a5886bba9e"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a1b0f84f790dfde01581c45a5886bba9e">wbsh::runLine</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state, std::string &amp;line)</td></tr>
+<tr class="memitem:a0cdab84915f9f37145c18e827d0605db" id="r_a0cdab84915f9f37145c18e827d0605db"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0cdab84915f9f37145c18e827d0605db">wbsh::adaptToInput</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const <a class="el" href="structwbsh_1_1_repl_state.html">ReplState</a> &amp;state, const <a class="el" href="structwbsh_1_1_shell_startup.html">ShellStartup</a> &amp;startup)</td></tr>
+<tr class="memitem:a31836b69f9c9159150fc4a0d0a6f662d" id="r_a31836b69f9c9159150fc4a0d0a6f662d"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a31836b69f9c9159150fc4a0d0a6f662d">wbsh::readStartupFiles</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const <a class="el" href="structwbsh_1_1_shell_startup.html">ShellStartup</a> &amp;startup)</td></tr>
+<tr class="memitem:a5534275b6c1867efbfefebf82901c49b" id="r_a5534275b6c1867efbfefebf82901c49b"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a5534275b6c1867efbfefebf82901c49b">wbsh::runInteractive</a> (const <a class="el" href="structwbsh_1_1_shell_startup.html">ShellStartup</a> &amp;startup, const std::string &amp;shell_name)</td></tr>
+<tr class="memdesc:a5534275b6c1867efbfefebf82901c49b"><td class="mdescLeft">&#160;</td><td class="mdescRight"><code class="param">shell_name</code> is <span class="tt">$0</span> and the error prefix: argv[0]'s base name.  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:a7e6d9f384c5455f0fbe2689260087c94" id="r_a7e6d9f384c5455f0fbe2689260087c94"><td class="memItemLeft">static const int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a7e6d9f384c5455f0fbe2689260087c94">wbsh::kSigintStatus</a> = 130</td></tr>
+<tr class="memitem:a0605203d72f310f4df4d3d199920572d" id="r_a0605203d72f310f4df4d3d199920572d"><td class="memItemLeft">static const char *const&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0605203d72f310f4df4d3d199920572d">wbsh::kDefaultHistorySize</a> = &quot;5000&quot;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Interactive REPL implementation: prompt expansion, console setup, multi-line continuation, and signal handling. </p>
+<div class="textblock"><p>Interactive loop: console setup, prompt expansion, history expansion, and the read-parse-execute cycle. </p>
 
 <p class="definition">Definition in file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
-</div></div><!-- contents -->
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">Macro Definition Documentation</h2>
+<a id="abb2bbdc1ca1476b704f6c3a6eee04960" name="abb2bbdc1ca1476b704f6c3a6eee04960"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abb2bbdc1ca1476b704f6c3a6eee04960">&#9670;&#160;</a></span>WBSH_VERSION_MAJOR</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_VERSION_MAJOR&#160;&#160;&#160;0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00056">56</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aa688f1703445016148dfe11ba739c79c" name="aa688f1703445016148dfe11ba739c79c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa688f1703445016148dfe11ba739c79c">&#9670;&#160;</a></span>WBSH_VERSION_MINOR</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_VERSION_MINOR&#160;&#160;&#160;0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00057">57</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+
+</div>
+</div>
+<a id="afb9da11abd5d28c80a85c01ad67513e9" name="afb9da11abd5d28c80a85c01ad67513e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afb9da11abd5d28c80a85c01ad67513e9">&#9670;&#160;</a></span>WBSH_VERSION_PATCH</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_VERSION_PATCH&#160;&#160;&#160;0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00058">58</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a6f7442958cca525e3e6acb37649f187d" name="a6f7442958cca525e3e6acb37649f187d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6f7442958cca525e3e6acb37649f187d">&#9670;&#160;</a></span>WBSH_VERSION_STR</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_VERSION_STR</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Value:</b><div class="fragment"><div class="line"><a class="code hl_define" href="src_2main_8cpp.html#a4665e50bef1eb09123c6338204d5636a">WBSH_VSTR</a>(<a class="code hl_define" href="src_2main_8cpp.html#abb2bbdc1ca1476b704f6c3a6eee04960">WBSH_VERSION_MAJOR</a>) <span class="stringliteral">&quot;.&quot;</span> \</div>
+<div class="line">WBSH_VSTR(<a class="code hl_define" href="src_2main_8cpp.html#aa688f1703445016148dfe11ba739c79c">WBSH_VERSION_MINOR</a>) <span class="stringliteral">&quot;.&quot;</span> \</div>
+<div class="line">WBSH_VSTR(<a class="code hl_define" href="src_2main_8cpp.html#afb9da11abd5d28c80a85c01ad67513e9">WBSH_VERSION_PATCH</a>)</div>
+<div class="ttc" id="asrc_2main_8cpp_html_a4665e50bef1eb09123c6338204d5636a"><div class="ttname"><a href="src_2main_8cpp.html#a4665e50bef1eb09123c6338204d5636a">WBSH_VSTR</a></div><div class="ttdeci">#define WBSH_VSTR(x)</div><div class="ttdef"><b>Definition</b> <a href="src_2main_8cpp_source.html#l00050">main.cpp:50</a></div></div>
+<div class="ttc" id="asrc_2main_8cpp_html_aa688f1703445016148dfe11ba739c79c"><div class="ttname"><a href="src_2main_8cpp.html#aa688f1703445016148dfe11ba739c79c">WBSH_VERSION_MINOR</a></div><div class="ttdeci">#define WBSH_VERSION_MINOR</div><div class="ttdef"><b>Definition</b> <a href="src_2main_8cpp_source.html#l00046">main.cpp:46</a></div></div>
+<div class="ttc" id="asrc_2main_8cpp_html_abb2bbdc1ca1476b704f6c3a6eee04960"><div class="ttname"><a href="src_2main_8cpp.html#abb2bbdc1ca1476b704f6c3a6eee04960">WBSH_VERSION_MAJOR</a></div><div class="ttdeci">#define WBSH_VERSION_MAJOR</div><div class="ttdef"><b>Definition</b> <a href="src_2main_8cpp_source.html#l00045">main.cpp:45</a></div></div>
+<div class="ttc" id="asrc_2main_8cpp_html_afb9da11abd5d28c80a85c01ad67513e9"><div class="ttname"><a href="src_2main_8cpp.html#afb9da11abd5d28c80a85c01ad67513e9">WBSH_VERSION_PATCH</a></div><div class="ttdeci">#define WBSH_VERSION_PATCH</div><div class="ttdef"><b>Definition</b> <a href="src_2main_8cpp_source.html#l00047">main.cpp:47</a></div></div>
+</div><!-- fragment -->
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00062">62</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a4665e50bef1eb09123c6338204d5636a" name="a4665e50bef1eb09123c6338204d5636a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4665e50bef1eb09123c6338204d5636a">&#9670;&#160;</a></span>WBSH_VSTR</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_VSTR</td>
+          <td>(</td>
+          <td class="paramtype"></td>          <td class="paramname"><span class="paramname"><em>x</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Value:</b><div class="fragment"><div class="line"><a class="code hl_define" href="src_2main_8cpp.html#a54f6f7f51d6c080fe112c67994c994db">WBSH_VSTR_</a>(x)</div>
+<div class="ttc" id="asrc_2main_8cpp_html_a54f6f7f51d6c080fe112c67994c994db"><div class="ttname"><a href="src_2main_8cpp.html#a54f6f7f51d6c080fe112c67994c994db">WBSH_VSTR_</a></div><div class="ttdeci">#define WBSH_VSTR_(x)</div><div class="ttdef"><b>Definition</b> <a href="src_2main_8cpp_source.html#l00049">main.cpp:49</a></div></div>
+</div><!-- fragment -->
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00061">61</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a54f6f7f51d6c080fe112c67994c994db" name="a54f6f7f51d6c080fe112c67994c994db"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a54f6f7f51d6c080fe112c67994c994db">&#9670;&#160;</a></span>WBSH_VSTR_</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_VSTR_</td>
+          <td>(</td>
+          <td class="paramtype"></td>          <td class="paramname"><span class="paramname"><em>x</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Value:</b><div class="fragment"><div class="line"><span class="preprocessor">#x</span></div>
+</div><!-- fragment -->
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00060">60</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">
 <div id="page-nav-resize-handle"></div>
@@ -191,7 +356,7 @@ Functions</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="repl_8cpp.html">repl.cpp</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="repl_8cpp.html">repl.cpp</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

@@ -1,8 +1,7 @@
 var searchData=
 [
-  ['in_20no_20external_20dependency_0',['Coreutils (built in, no external dependency)',['../index.html#autotoc_md20',1,'']]],
-  ['install_1',['Install',['../index.html#autotoc_md4',1,'']]],
-  ['installer_20portable_20zip_2',['Build the installer + portable ZIP',['../index.html#autotoc_md25',1,'']]],
-  ['installer_20recommended_3',['Installer (recommended)',['../index.html#autotoc_md5',1,'']]],
-  ['interface_4',['Command-line interface',['../index.html#autotoc_md11',1,'']]]
+  ['frame_0',['The window&apos;s own frame',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md30',1,'']]],
+  ['from_20source_1',['Building from source',['../index.html#autotoc_md55',1,'']]],
+  ['full_2',['A command, in full',['../md_sdk_2_r_e_a_d_m_e.html#autotoc_md8',1,'']]],
+  ['further_20reading_3',['Further reading',['../index.html#autotoc_md45',1,'']]]
 ];

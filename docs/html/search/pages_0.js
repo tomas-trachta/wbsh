@@ -1,8 +1,11 @@
 var searchData=
 [
-  ['build_20the_20installer_20portable_20zip_0',['Build the installer + portable ZIP',['../index.html#autotoc_md25',1,'']]],
-  ['building_20from_20source_1',['Building from source',['../index.html#autotoc_md22',1,'']]],
-  ['built_20in_20no_20external_20dependency_2',['Coreutils (built in, no external dependency)',['../index.html#autotoc_md20',1,'']]],
-  ['builtins_3',['builtins',['../index.html#autotoc_md18',1,'Bundled builtins'],['../index.html#autotoc_md19',1,'Shell builtins']]],
-  ['bundled_20builtins_4',['Bundled builtins',['../index.html#autotoc_md18',1,'']]]
+  ['a_20command_20in_20full_0',['A command, in full',['../md_sdk_2_r_e_a_d_m_e.html#autotoc_md8',1,'']]],
+  ['alt_20key_1',['The right Alt key',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md20',1,'']]],
+  ['and_20run_2',['Build and run',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md14',1,'']]],
+  ['and_20selection_3',['Scrollback and selection',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md34',1,'']]],
+  ['another_20window_4',['Opening another window',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md21',1,'']]],
+  ['as_20bash_20exe_5',['Using it as bash.exe',['../index.html#autotoc_md44',1,'']]],
+  ['as_20console_20input_20records_6',['Keys as console input records',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md18',1,'']]],
+  ['ascii_7',['Text that is not ASCII',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md26',1,'']]]
 ];

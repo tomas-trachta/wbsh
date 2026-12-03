@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/lexer.h File Reference</title>
+<title>wbsh: wbsh/src/lexer.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -125,6 +125,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('lexer_8h.html'
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="source_8h_source.html">source.h</a>&quot;</code><br />
 <code>#include &lt;string&gt;</code><br />
+<code>#include &lt;unordered_map&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
 </div>
 <p><a href="lexer_8h_source.html">Go to the source code of this file.</a></p>
@@ -132,13 +133,11 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('lexer_8h.html'
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:wbsh_3A_3AWordSegment" id="r_wbsh_3A_3AWordSegment"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_word_segment.html">wbsh::WordSegment</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One segment of a <a class="el" href="structwbsh_1_1_word.html" title="A shell WORD: a sequence of segments with location info.">Word</a> token.  <a href="structwbsh_1_1_word_segment.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AToken" id="r_wbsh_3A_3AToken"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_token.html">wbsh::Token</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A single lexical token.  <a href="structwbsh_1_1_token.html#details">More...</a><br /></td></tr>
+<tr class="memitem:wbsh_3A_3AAliasSplice" id="r_wbsh_3A_3AAliasSplice"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_alias_splice.html">wbsh::AliasSplice</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">An alias expanded where its name was: the text from <code class="param">at</code> for <code class="param">length</code> bytes replaced <code class="param">replaced</code> bytes of what was there.  <a href="structwbsh_1_1_alias_splice.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ALexError" id="r_wbsh_3A_3ALexError"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_lex_error.html">wbsh::LexError</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classwbsh_1_1_lexer.html" title="POSIX shell tokenizer.">Lexer</a> diagnostic.  <a href="structwbsh_1_1_lex_error.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ALexer" id="r_wbsh_3A_3ALexer"><td class="memItemLeft">class &#160;</td><td class="memItemRight"><a class="el" href="classwbsh_1_1_lexer.html">wbsh::Lexer</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">POSIX shell tokenizer.  <a href="classwbsh_1_1_lexer.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
@@ -165,31 +164,33 @@ Enumerations</h2></td></tr>
 &#160;&#160;<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba1e4c1b5430624aa73dc7c4485b6d639e">wbsh::PipeAmp</a>
 , <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba876a9d4efdf66785e41cb452f0402c79">wbsh::LParen</a>
 , <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bad011e3feb19babda65e8951ff7189c0c">wbsh::RParen</a>
-, <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba1cfdf0e8d0c87a228c1f40d9bee7888b">wbsh::Less</a>
+, <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba178d7376fceb5154280460327173b2b2">wbsh::DArithCmd</a>
 , <br />
-&#160;&#160;<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba63191e4ece37523c9fe6bb62a5e64d45">wbsh::Great</a>
+&#160;&#160;<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba1cfdf0e8d0c87a228c1f40d9bee7888b">wbsh::Less</a>
+, <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba63191e4ece37523c9fe6bb62a5e64d45">wbsh::Great</a>
 , <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba6cc358b65ca2098313badf331a501c97">wbsh::DLess</a>
 , <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba2e05079b500df66ebb4723933ff4489b">wbsh::DLessDash</a>
-, <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba29b9b4744b172b7f4b7e086ecfbd8ecf">wbsh::TLess</a>
 , <br />
-&#160;&#160;<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bad0d8b856154b63133cb1400612ff041c">wbsh::DGreat</a>
+&#160;&#160;<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba29b9b4744b172b7f4b7e086ecfbd8ecf">wbsh::TLess</a>
+, <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bad0d8b856154b63133cb1400612ff041c">wbsh::DGreat</a>
 , <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba537415ffeeccff49ce028e9001973d3e">wbsh::LessAnd</a>
 , <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba40cfbe71659219866bada0ff10b01e68">wbsh::GreatAnd</a>
-, <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bae2fd04c21b2b8f480bf1bda89c481889">wbsh::LessGreat</a>
 , <br />
-&#160;&#160;<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bac50132234eb8c934e71b7f2f0fa5099c">wbsh::Clobber</a>
+&#160;&#160;<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bae2fd04c21b2b8f480bf1bda89c481889">wbsh::LessGreat</a>
+, <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bac50132234eb8c934e71b7f2f0fa5099c">wbsh::Clobber</a>
 , <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba3aa4c61342cb7f0173b046a10ead3957">wbsh::AmpGreat</a>
 , <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bad36d4cfe7a4c90ad1053828093030216">wbsh::AmpDGreat</a>
 <br />
  }</td></tr>
-<tr class="memdesc:a6bc5e5d9c9570afc39e526b28ded155b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Lexical token kind.  <a href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:a8c8b56e3ebba996203836d8eefeac413" id="r_a8c8b56e3ebba996203836d8eefeac413"><td class="memItemLeft">const char *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a8c8b56e3ebba996203836d8eefeac413">wbsh::tokKindName</a> (<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b">TokKind</a> k)</td></tr>
-<tr class="memdesc:a8c8b56e3ebba996203836d8eefeac413"><td class="mdescLeft">&#160;</td><td class="mdescRight">Human-readable name for a <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b" title="Lexical token kind.">TokKind</a> (for diagnostics / debug dumps).  <br /></td></tr>
 <tr class="memitem:a6371f4e573c3eca7006469b5a9680951" id="r_a6371f4e573c3eca7006469b5a9680951"><td class="memItemLeft">const char *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a6371f4e573c3eca7006469b5a9680951">wbsh::segKindName</a> (<a class="el" href="structwbsh_1_1_word_segment.html#a1aa795d1b6ea50b101ece1c6c8ff78ff">WordSegment::Kind</a> k)</td></tr>
-<tr class="memdesc:a6371f4e573c3eca7006469b5a9680951"><td class="mdescLeft">&#160;</td><td class="mdescRight">Human-readable name for a <a class="el" href="structwbsh_1_1_word_segment.html#a1aa795d1b6ea50b101ece1c6c8ff78ff" title="Segment kind — describes what produced this slice of the word.">WordSegment::Kind</a>.  <br /></td></tr>
+<tr class="memitem:acf050236279ca27193564438bc105b60" id="r_acf050236279ca27193564438bc105b60"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acf050236279ca27193564438bc105b60">wbsh::offsetBeforeAliases</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_alias_splice.html">AliasSplice</a> &gt; &amp;splices, std::size_t offset)</td></tr>
+<tr class="memdesc:acf050236279ca27193564438bc105b60"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where <code class="param">offset</code> of the expanded text was in the text before any alias went in: a place inside an alias is the end of its name.  <br /></td></tr>
+<tr class="memitem:a4e912c89ef2d104ce9397d22603712d7" id="r_a4e912c89ef2d104ce9397d22603712d7"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a4e912c89ef2d104ce9397d22603712d7">wbsh::offsetAfterAliases</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_alias_splice.html">AliasSplice</a> &gt; &amp;splices, std::size_t offset)</td></tr>
+<tr class="memdesc:a4e912c89ef2d104ce9397d22603712d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where <code class="param">offset</code> of the text before aliases went in is in the text with them expanded.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>POSIX shell tokenizer. </p>
@@ -210,7 +211,7 @@ Functions</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="lexer_8h.html">lexer.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="lexer_8h.html">lexer.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

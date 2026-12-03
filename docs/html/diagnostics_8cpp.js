@@ -1,0 +1,25 @@
+var diagnostics_8cpp =
+[
+    [ "wbsh::bindDiagnostics", "namespacewbsh.html#a957dca4a015468219a2bccfb59669ab6", null ],
+    [ "wbsh::echoesSourceLine", "namespacewbsh.html#a0b76e526547322315c3eb24bc6409e99", null ],
+    [ "wbsh::errorLine", "namespacewbsh.html#a1f4533e1fa5d243d2bc7d5c1ace27ef6", null ],
+    [ "wbsh::errorName", "namespacewbsh.html#a4bf5cd0b065c59289d33bcfc32d7319b", null ],
+    [ "wbsh::errorPrefix", "namespacewbsh.html#af9ad7e8392defc731f38336cefde03f5", null ],
+    [ "wbsh::formatMessage", "namespacewbsh.html#ab1b5cd2d665a95c88de30ae23e5d7362", null ],
+    [ "wbsh::prefixAt", "namespacewbsh.html#aff1daaa21523d4b2b3ca4e9641c47670", null ],
+    [ "wbsh::prefixedLines", "namespacewbsh.html#adb1f45855e0322577e05c1d86d857dd2", null ],
+    [ "wbsh::reportsLines", "namespacewbsh.html#a7337752e6dafd691f46b9e484b1896b5", null ],
+    [ "wbsh::runningFile", "namespacewbsh.html#a7fb6d7abe0dec8b9aac264db5cc193ab", null ],
+    [ "wbsh::scriptNamePrefix", "namespacewbsh.html#ab240d80f5d596d62de1e991a25472fa8", null ],
+    [ "wbsh::shellError", "namespacewbsh.html#aae24c0b94764e2e3c9ffecf573e7e6a9", null ],
+    [ "wbsh::shellErrorf", "namespacewbsh.html#a21329b21df0f7f1adac79cab466f8ab4", null ],
+    [ "wbsh::shellErrorWithoutLine", "namespacewbsh.html#a333e2d0c549cbf8660b848376b191621", null ],
+    [ "wbsh::shellWarningAt", "namespacewbsh.html#a101bfae165b7e97b483c43c0df743a35", null ],
+    [ "wbsh::sourceLine", "namespacewbsh.html#a57bbc74752cdc3911b5a0daf802b3c40", null ],
+    [ "wbsh::syntaxErrorPrefix", "namespacewbsh.html#a7d91f7d66700cd17c78103401ecfc59f", null ],
+    [ "wbsh::syntaxErrorReport", "namespacewbsh.html#a66f57ebfa8046f46d31b16e86f649269", null ],
+    [ "wbsh::syntaxWarningReport", "namespacewbsh.html#a490ad4bcb0b4e99610ce4b58d454c8ee", null ],
+    [ "wbsh::writeStderr", "namespacewbsh.html#a8fd0c0cfb8500b6cc5bcb01e60b39885", null ],
+    [ "wbsh::g_diagnostic_env", "namespacewbsh.html#a90ccf8c8e9d6ad42dd6180689c624607", null ],
+    [ "wbsh::kDefaultName", "namespacewbsh.html#a623dc7a32cb8ad215bf74bb0b92ef6d4", null ]
+];

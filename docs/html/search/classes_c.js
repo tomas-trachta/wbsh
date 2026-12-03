@@ -1,5 +1,31 @@
 var searchData=
 [
-  ['redirection_0',['Redirection',['../structwbsh_1_1_redirection.html',1,'wbsh']]],
-  ['replstate_1',['ReplState',['../structwbsh_1_1_repl_state.html',1,'wbsh']]]
+  ['magicresult_0',['MagicResult',['../structwbsh_1_1_magic_result.html',1,'wbsh']]],
+  ['make_1',['Make',['../structwbsh_1_1_make.html',1,'wbsh::Make'],['../structwbsh_1_1make__detail_1_1_make.html',1,'wbsh::make_detail::Make']]],
+  ['makeflagswords_2',['MakeflagsWords',['../structwbsh_1_1make__detail_1_1_makeflags_words.html',1,'wbsh::make_detail']]],
+  ['makeoptions_3',['MakeOptions',['../structwbsh_1_1make__detail_1_1_make_options.html',1,'wbsh::make_detail::MakeOptions'],['../structwbsh_1_1_make_options.html',1,'wbsh::MakeOptions']]],
+  ['manoptions_4',['ManOptions',['../structwbsh_1_1man__detail_1_1_man_options.html',1,'wbsh::man_detail::ManOptions'],['../structwbsh_1_1_man_options.html',1,'wbsh::ManOptions']]],
+  ['manpage_5',['ManPage',['../structwbsh_1_1_man_page.html',1,'wbsh']]],
+  ['mapfileoptions_6',['MapfileOptions',['../structwbsh_1_1mapfile__detail_1_1_mapfile_options.html',1,'wbsh::mapfile_detail']]],
+  ['mark_7',['Mark',['../structwbsh_1_1awk__detail_1_1_lexer_1_1_mark.html',1,'wbsh::awk_detail::Lexer::Mark'],['../structwbsh_1_1bc__detail_1_1_bc_lexer_1_1_mark.html',1,'wbsh::bc_detail::BcLexer::Mark']]],
+  ['match_8',['Match',['../structwbsh_1_1lzma__encoder__detail_1_1_match.html',1,'wbsh::lzma_encoder_detail::Match'],['../structwbsh_1_1type__detail_1_1_match.html',1,'wbsh::type_detail::Match']]],
+  ['matcher_9',['Matcher',['../structwbsh_1_1fnmatch__detail_1_1_matcher.html',1,'wbsh::fnmatch_detail::Matcher'],['../structwbsh_1_1grep__detail_1_1_matcher.html',1,'wbsh::grep_detail::Matcher'],['../structwbsh_1_1_matcher.html',1,'wbsh::Matcher']]],
+  ['matches_10',['Matches',['../structwbsh_1_1lzma__encoder__detail_1_1_matches.html',1,'wbsh::lzma_encoder_detail']]],
+  ['matchfinder_11',['MatchFinder',['../structwbsh_1_1deflate__detail_1_1_match_finder.html',1,'wbsh::deflate_detail::MatchFinder'],['../structwbsh_1_1lzma__encoder__detail_1_1_match_finder.html',1,'wbsh::lzma_encoder_detail::MatchFinder'],['../structwbsh_1_1_match_finder.html',1,'wbsh::MatchFinder']]],
+  ['member_12',['Member',['../structwbsh_1_1lzop__detail_1_1_member.html',1,'wbsh::lzop_detail::Member'],['../structwbsh_1_1_member.html',1,'wbsh::Member']]],
+  ['memberdata_13',['MemberData',['../structwbsh_1_1_member_data.html',1,'wbsh']]],
+  ['memorysource_14',['MemorySource',['../classwbsh_1_1_memory_source.html',1,'wbsh']]],
+  ['menuchoice_15',['MenuChoice',['../structwbshterm_1_1_menu_choice.html',1,'wbshterm']]],
+  ['menulists_16',['MenuLists',['../structwbshterm_1_1_menu_lists.html',1,'wbshterm']]],
+  ['mergenode_17',['MergeNode',['../structwbsh_1_1huffman__detail_1_1_merge_node.html',1,'wbsh::huffman_detail::MergeNode'],['../structwbsh_1_1_merge_node.html',1,'wbsh::MergeNode']]],
+  ['mkdirrequest_18',['MkdirRequest',['../structwbsh_1_1_mkdir_request.html',1,'wbsh']]],
+  ['mktempoptions_19',['MktempOptions',['../structwbsh_1_1mktemp__internal_1_1_mktemp_options.html',1,'wbsh::mktemp_internal']]],
+  ['modeclause_20',['ModeClause',['../structwbsh_1_1filemode__detail_1_1_mode_clause.html',1,'wbsh::filemode_detail::ModeClause'],['../structwbsh_1_1_mode_clause.html',1,'wbsh::ModeClause']]],
+  ['model_21',['Model',['../structwbsh_1_1lzma__encoder__detail_1_1_model.html',1,'wbsh::lzma_encoder_detail::Model'],['../structwbsh_1_1_model.html',1,'wbsh::Model']]],
+  ['motion_22',['Motion',['../structwbsh_1_1vi__detail_1_1_motion.html',1,'wbsh::vi_detail']]],
+  ['motionrequest_23',['MotionRequest',['../structwbsh_1_1vi__detail_1_1_motion_request.html',1,'wbsh::vi_detail']]],
+  ['mousemodes_24',['MouseModes',['../structwbshterm_1_1_mouse_modes.html',1,'wbshterm']]],
+  ['mousereport_25',['MouseReport',['../structwbshterm_1_1_mouse_report.html',1,'wbshterm']]],
+  ['mp3frame_26',['Mp3Frame',['../structwbsh_1_1media__detail_1_1_mp3_frame.html',1,'wbsh::media_detail::Mp3Frame'],['../structwbsh_1_1_mp3_frame.html',1,'wbsh::Mp3Frame']]],
+  ['mvoptions_27',['MvOptions',['../structwbsh_1_1copy__detail_1_1_mv_options.html',1,'wbsh::copy_detail::MvOptions'],['../structwbsh_1_1_mv_options.html',1,'wbsh::MvOptions']]]
 ];

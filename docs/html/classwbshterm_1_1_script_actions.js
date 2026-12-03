@@ -1,0 +1,28 @@
+var classwbshterm_1_1_script_actions =
+[
+    [ "~ScriptActions", "classwbshterm_1_1_script_actions.html#a42f8d07ecb23fb825c5b0ae5480331b2", null ],
+    [ "closePane", "classwbshterm_1_1_script_actions.html#aef4a24d97bec4c0757a36b767671ee52", null ],
+    [ "closeTab", "classwbshterm_1_1_script_actions.html#a4828ab2a3132f1c15b044ea046a68ce1", null ],
+    [ "copyCommandOutput", "classwbshterm_1_1_script_actions.html#a6ab53a451c90c7f982b7003b336cfc6c", null ],
+    [ "copyLastOutput", "classwbshterm_1_1_script_actions.html#a6b5eb0d8c91c9cf49fcbb44c61879ce5", null ],
+    [ "copySelected", "classwbshterm_1_1_script_actions.html#aaed0daf5534bb7775b15e5781cc5f8c4", null ],
+    [ "cycleTab", "classwbshterm_1_1_script_actions.html#aca20049ddf9aade877a08bac68664eb2", null ],
+    [ "duplicateTab", "classwbshterm_1_1_script_actions.html#ac845c0c27e11f6f02956c50b104efd8f", null ],
+    [ "fontSizeReset", "classwbshterm_1_1_script_actions.html#a2575bd39d130bea72b7ad1c9c730897f", null ],
+    [ "fontSizeStep", "classwbshterm_1_1_script_actions.html#a6981a951474ab1a1b2c2c11cbadf53a4", null ],
+    [ "jumpCommand", "classwbshterm_1_1_script_actions.html#a256fe4a4ec76677f1d07bd45bf307c10", null ],
+    [ "movePane", "classwbshterm_1_1_script_actions.html#a605aa37549991158b23eaf72f7590d6b", null ],
+    [ "moveTab", "classwbshterm_1_1_script_actions.html#a9d0186b5cae426a46a0200cc19ee75ec", null ],
+    [ "newTab", "classwbshterm_1_1_script_actions.html#aab9e106c392a15848b74e864db3abe54", null ],
+    [ "newWindow", "classwbshterm_1_1_script_actions.html#a08dce482c266cb12b96e36f452227198", null ],
+    [ "openSearch", "classwbshterm_1_1_script_actions.html#a167dfc7787bee00f3192b89ea30d2efa", null ],
+    [ "pasteClipboard", "classwbshterm_1_1_script_actions.html#a11e05721cbc711428ef547af5c72ca35", null ],
+    [ "reloadSettings", "classwbshterm_1_1_script_actions.html#a3001cfec555ade2ad5d902ac86a0d921", null ],
+    [ "rerunCommand", "classwbshterm_1_1_script_actions.html#abe68ca5bce948dec53af3badaf4e8bd0", null ],
+    [ "scrollLines", "classwbshterm_1_1_script_actions.html#aeb47567541399bf94add17f0cc88370e", null ],
+    [ "selectTab", "classwbshterm_1_1_script_actions.html#a44755f5e9b5036ca3dcb54b6edafaf90", null ],
+    [ "sendText", "classwbshterm_1_1_script_actions.html#aac1d6ff8139b08bef6a567cfc7322ce6", null ],
+    [ "setTheme", "classwbshterm_1_1_script_actions.html#a11c5dee3082d79594d0def97f34bbeb6", null ],
+    [ "splitPane", "classwbshterm_1_1_script_actions.html#a0ee6c84ce5ae7dc56173529b38a66601", null ],
+    [ "zoomPane", "classwbshterm_1_1_script_actions.html#a91c06f03c5570e92d44954671c0827d6", null ]
+];

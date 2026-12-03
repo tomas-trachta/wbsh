@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/lexer.cpp File Reference</title>
+<title>wbsh: wbsh/src/lexer.cpp File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,9 +121,10 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('lexer_8cpp.htm
 </div><!--header-->
 <div class="contents">
 
-<p>POSIX shell tokenizer implementation.  
+<p>POSIX shell tokenizer.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="lexer_8h_source.html">lexer.h</a>&quot;</code><br />
+<code>#include &lt;algorithm&gt;</code><br />
 <code>#include &lt;cctype&gt;</code><br />
 <code>#include &lt;cstring&gt;</code><br />
 <code>#include &lt;utility&gt;</code><br />
@@ -137,18 +138,60 @@ Namespaces</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:a8c8b56e3ebba996203836d8eefeac413" id="r_a8c8b56e3ebba996203836d8eefeac413"><td class="memItemLeft">const char *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a8c8b56e3ebba996203836d8eefeac413">wbsh::tokKindName</a> (<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b">TokKind</a> k)</td></tr>
-<tr class="memdesc:a8c8b56e3ebba996203836d8eefeac413"><td class="mdescLeft">&#160;</td><td class="mdescRight">Human-readable name for a <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b" title="Lexical token kind.">TokKind</a> (for diagnostics / debug dumps).  <br /></td></tr>
 <tr class="memitem:a6371f4e573c3eca7006469b5a9680951" id="r_a6371f4e573c3eca7006469b5a9680951"><td class="memItemLeft">const char *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a6371f4e573c3eca7006469b5a9680951">wbsh::segKindName</a> (<a class="el" href="structwbsh_1_1_word_segment.html#a1aa795d1b6ea50b101ece1c6c8ff78ff">WordSegment::Kind</a> k)</td></tr>
-<tr class="memdesc:a6371f4e573c3eca7006469b5a9680951"><td class="mdescLeft">&#160;</td><td class="mdescRight">Human-readable name for a <a class="el" href="structwbsh_1_1_word_segment.html#a1aa795d1b6ea50b101ece1c6c8ff78ff" title="Segment kind — describes what produced this slice of the word.">WordSegment::Kind</a>.  <br /></td></tr>
 <tr class="memitem:a9ef9276d68a09de5eceb26827d4d79a1" id="r_a9ef9276d68a09de5eceb26827d4d79a1"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9ef9276d68a09de5eceb26827d4d79a1">wbsh::isBlank</a> (char c)</td></tr>
 <tr class="memitem:af8590d2473f6fb241d81c30d319b23c0" id="r_af8590d2473f6fb241d81c30d319b23c0"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af8590d2473f6fb241d81c30d319b23c0">wbsh::isOperatorStart</a> (char c)</td></tr>
 <tr class="memitem:a38e9072526a9f84c02d0e2a6ef1d67f9" id="r_a38e9072526a9f84c02d0e2a6ef1d67f9"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a38e9072526a9f84c02d0e2a6ef1d67f9">wbsh::isNameStart</a> (char c)</td></tr>
 <tr class="memitem:a9339fb930ae5e4465b870c7a698f54f2" id="r_a9339fb930ae5e4465b870c7a698f54f2"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9339fb930ae5e4465b870c7a698f54f2">wbsh::isNameCont</a> (char c)</td></tr>
-<tr class="memitem:a1d7bae43d9b6fe9728f65bfb5368ce5b" id="r_a1d7bae43d9b6fe9728f65bfb5368ce5b"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a1d7bae43d9b6fe9728f65bfb5368ce5b">wbsh::flattenDelim</a> (const <a class="el" href="structwbsh_1_1_token.html">Token</a> &amp;delim)</td></tr>
-<tr class="memitem:ae855702d79a02513efd7e2491422f449" id="r_ae855702d79a02513efd7e2491422f449"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ae855702d79a02513efd7e2491422f449">wbsh::delimQuoted</a> (const <a class="el" href="structwbsh_1_1_token.html">Token</a> &amp;delim)</td></tr>
+<tr class="memitem:a7111a243b5a6ef28152c78fb4cdf2578" id="r_a7111a243b5a6ef28152c78fb4cdf2578"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a7111a243b5a6ef28152c78fb4cdf2578">wbsh::isDigit</a> (char c)</td></tr>
+<tr class="memitem:a1c36a0be9bb7e49d635fe615c4cf0276" id="r_a1c36a0be9bb7e49d635fe615c4cf0276"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a1c36a0be9bb7e49d635fe615c4cf0276">wbsh::isSegmentStart</a> (char c)</td></tr>
+<tr class="memitem:aafcc8a48f060eb1a36860376cef16c0d" id="r_aafcc8a48f060eb1a36860376cef16c0d"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aafcc8a48f060eb1a36860376cef16c0d">wbsh::endsWord</a> (char c)</td></tr>
+<tr class="memitem:aab862e25919312a5d72ed1611b591965" id="r_aab862e25919312a5d72ed1611b591965"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aab862e25919312a5d72ed1611b591965">wbsh::isExtglobOpen</a> (char c, char next)</td></tr>
+<tr class="memitem:ab2d536686bc7af8f89edec282a49cd20" id="r_ab2d536686bc7af8f89edec282a49cd20"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab2d536686bc7af8f89edec282a49cd20">wbsh::endsRegexWord</a> (char c)</td></tr>
+<tr class="memitem:a18b4c39607a4cacc50aa0cee3412952b" id="r_a18b4c39607a4cacc50aa0cee3412952b"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a18b4c39607a4cacc50aa0cee3412952b">wbsh::isWordSpelled</a> (const <a class="el" href="structwbsh_1_1deflate__detail_1_1_token.html">Token</a> &amp;token, const char *text)</td></tr>
+<tr class="memitem:a060b26eca362561c25eaa44a50302374" id="r_a060b26eca362561c25eaa44a50302374"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a060b26eca362561c25eaa44a50302374">wbsh::isCommandSeparator</a> (<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b">TokKind</a> kind)</td></tr>
+<tr class="memitem:a66734940968167bac015c6f9cb69f968" id="r_a66734940968167bac015c6f9cb69f968"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a66734940968167bac015c6f9cb69f968">wbsh::isCommandPrefixWord</a> (const <a class="el" href="structwbsh_1_1deflate__detail_1_1_token.html">Token</a> &amp;token)</td></tr>
+<tr class="memitem:a531e6d44fca994ff35bf2ba474cde5d8" id="r_a531e6d44fca994ff35bf2ba474cde5d8"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a531e6d44fca994ff35bf2ba474cde5d8">wbsh::appendLiteralChar</a> (std::vector&lt; <a class="el" href="structwbsh_1_1_word_segment.html">WordSegment</a> &gt; &amp;out, char c)</td></tr>
+<tr class="memitem:a745cb2c2664c3f51f1d6fdd0d4d2f1ab" id="r_a745cb2c2664c3f51f1d6fdd0d4d2f1ab"><td class="memItemLeft">static <a class="el" href="structwbsh_1_1_word_segment.html">WordSegment</a>&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a745cb2c2664c3f51f1d6fdd0d4d2f1ab">wbsh::segmentOf</a> (<a class="el" href="structwbsh_1_1_word_segment.html#a1aa795d1b6ea50b101ece1c6c8ff78ff">WordSegment::Kind</a> kind, std::string text)</td></tr>
+<tr class="memitem:a78c48b7259c64c3182adcc73237c25fa" id="r_a78c48b7259c64c3182adcc73237c25fa"><td class="memItemLeft">static <a class="el" href="structwbsh_1_1_word_segment.html">WordSegment</a>&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a78c48b7259c64c3182adcc73237c25fa">wbsh::literalSegment</a> (std::string text)</td></tr>
+<tr class="memitem:a15de1556539f28db76b62569d13691dc" id="r_a15de1556539f28db76b62569d13691dc"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a15de1556539f28db76b62569d13691dc">wbsh::escapesInDelimQuotes</a> (char c)</td></tr>
+<tr class="memitem:ad7dfdc757188cc0bbb1a95062cf8eedc" id="r_ad7dfdc757188cc0bbb1a95062cf8eedc"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad7dfdc757188cc0bbb1a95062cf8eedc">wbsh::atLineContinuation</a> (const std::string &amp;raw, std::size_t k)</td></tr>
+<tr class="memitem:a72309959eb8a690c434f9c8d0aba7594" id="r_a72309959eb8a690c434f9c8d0aba7594"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a72309959eb8a690c434f9c8d0aba7594">wbsh::copyQuotedDelimRun</a> (const std::string &amp;raw, std::size_t &amp;k, std::string &amp;out)</td></tr>
+<tr class="memitem:a1d7bae43d9b6fe9728f65bfb5368ce5b" id="r_a1d7bae43d9b6fe9728f65bfb5368ce5b"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a1d7bae43d9b6fe9728f65bfb5368ce5b">wbsh::flattenDelim</a> (const <a class="el" href="structwbsh_1_1deflate__detail_1_1_token.html">Token</a> &amp;delim)</td></tr>
+<tr class="memitem:ae855702d79a02513efd7e2491422f449" id="r_ae855702d79a02513efd7e2491422f449"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ae855702d79a02513efd7e2491422f449">wbsh::delimQuoted</a> (const <a class="el" href="structwbsh_1_1deflate__detail_1_1_token.html">Token</a> &amp;delim)</td></tr>
+<tr class="memitem:ae19b217ebaa721d369d3f648c6e39822" id="r_ae19b217ebaa721d369d3f648c6e39822"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ae19b217ebaa721d369d3f648c6e39822">wbsh::fitsInInt</a> (const std::string &amp;digits)</td></tr>
+<tr class="memitem:a3830b6e652159b69b7f88a1b464f1691" id="r_a3830b6e652159b69b7f88a1b464f1691"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a3830b6e652159b69b7f88a1b464f1691">wbsh::isDigitsOnly</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_word_segment.html">WordSegment</a> &gt; &amp;segments)</td></tr>
+<tr class="memitem:ace3432663dc920e35fe16b5e966154b8" id="r_ace3432663dc920e35fe16b5e966154b8"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ace3432663dc920e35fe16b5e966154b8">wbsh::isFdVariableWord</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:ad2272e706716f00b6a5c2ed7dfeed367" id="r_ad2272e706716f00b6a5c2ed7dfeed367"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad2272e706716f00b6a5c2ed7dfeed367">wbsh::stripLeadingTabs</a> (std::string &amp;line)</td></tr>
+<tr class="memitem:ad68a58d8afb48a84710e51dcb96d48c6" id="r_ad68a58d8afb48a84710e51dcb96d48c6"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad68a58d8afb48a84710e51dcb96d48c6">wbsh::isReservedWordText</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:af61ba715935e8f6c97fc9c74d0b619e7" id="r_af61ba715935e8f6c97fc9c74d0b619e7"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af61ba715935e8f6c97fc9c74d0b619e7">wbsh::endsInsideQuotes</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:aa94cdf1e1ed4115ad4000e5cc53711d2" id="r_aa94cdf1e1ed4115ad4000e5cc53711d2"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa94cdf1e1ed4115ad4000e5cc53711d2">wbsh::needsClosingBlank</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:a4e912c89ef2d104ce9397d22603712d7" id="r_a4e912c89ef2d104ce9397d22603712d7"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a4e912c89ef2d104ce9397d22603712d7">wbsh::offsetAfterAliases</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_alias_splice.html">AliasSplice</a> &gt; &amp;splices, std::size_t offset)</td></tr>
+<tr class="memdesc:a4e912c89ef2d104ce9397d22603712d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where <code class="param">offset</code> of the text before aliases went in is in the text with them expanded.  <br /></td></tr>
+<tr class="memitem:acf050236279ca27193564438bc105b60" id="r_acf050236279ca27193564438bc105b60"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acf050236279ca27193564438bc105b60">wbsh::offsetBeforeAliases</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_alias_splice.html">AliasSplice</a> &gt; &amp;splices, std::size_t offset)</td></tr>
+<tr class="memdesc:acf050236279ca27193564438bc105b60"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where <code class="param">offset</code> of the expanded text was in the text before any alias went in: a place inside an alias is the end of its name.  <br /></td></tr>
+<tr class="memitem:ad2a7c8985a4903c39b9c773fa04a1663" id="r_ad2a7c8985a4903c39b9c773fa04a1663"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad2a7c8985a4903c39b9c773fa04a1663">wbsh::isRedirectionKind</a> (<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b">TokKind</a> kind)</td></tr>
+<tr class="memitem:aa5111c532bf6f94dd724fae59cd89f35" id="r_aa5111c532bf6f94dd724fae59cd89f35"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa5111c532bf6f94dd724fae59cd89f35">wbsh::isAssignmentText</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:aebdce276374338b17e697e1dd099f26b" id="r_aebdce276374338b17e697e1dd099f26b"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aebdce276374338b17e697e1dd099f26b">wbsh::isSimpleVarStart</a> (char n1)</td></tr>
+<tr class="memitem:a4065a18685d209789b49365f85b4a5f2" id="r_a4065a18685d209789b49365f85b4a5f2"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a4065a18685d209789b49365f85b4a5f2">wbsh::backquoteEscapes</a> (char c, bool in_double_quotes)</td></tr>
+<tr class="memitem:a967dec00fb6c28ca86b84b09450811ae" id="r_a967dec00fb6c28ca86b84b09450811ae"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a967dec00fb6c28ca86b84b09450811ae">wbsh::endHeredocLine</a> (std::string &amp;body)</td></tr>
+<tr class="memitem:ab47a05c1a5d4f39789bf849620948627" id="r_ab47a05c1a5d4f39789bf849620948627"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab47a05c1a5d4f39789bf849620948627">wbsh::endsCasePatternList</a> (<a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b">TokKind</a> kind)</td></tr>
+<tr class="memitem:ab321be460bafae2b638d3c30ef282e5a" id="r_ab321be460bafae2b638d3c30ef282e5a"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab321be460bafae2b638d3c30ef282e5a">wbsh::endsBracketScan</a> (char c)</td></tr>
+<tr class="memitem:a3e7b6c4f5baaed48bac85094fc23d8ca" id="r_a3e7b6c4f5baaed48bac85094fc23d8ca"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a3e7b6c4f5baaed48bac85094fc23d8ca">wbsh::wordOperatorAt</a> (const std::string &amp;body)</td></tr>
+<tr class="memitem:ab30ae6e60a175de403df479f03d8087e" id="r_ab30ae6e60a175de403df479f03d8087e"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab30ae6e60a175de403df479f03d8087e">wbsh::atWordOperator</a> (const std::string &amp;body)</td></tr>
+<tr class="memitem:af0e055a493a7259f3ec49dd8efaed049" id="r_af0e055a493a7259f3ec49dd8efaed049"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af0e055a493a7259f3ec49dd8efaed049">wbsh::insideLiteralQuote</a> (const std::string &amp;body)</td></tr>
+<tr class="memitem:a82f77386d02f50b59a4267e2620bb504" id="r_a82f77386d02f50b59a4267e2620bb504"><td class="memItemLeft">static int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a82f77386d02f50b59a4267e2620bb504">wbsh::braceGroupDelta</a> (const <a class="el" href="structwbsh_1_1deflate__detail_1_1_token.html">Token</a> &amp;token, bool group_open, bool command_word)</td></tr>
+<tr class="memitem:ae2ac5a29c962460f283321fe2f616cf3" id="r_ae2ac5a29c962460f283321fe2f616cf3"><td class="memItemLeft">static <a class="el" href="structwbsh_1_1_word_segment.html">WordSegment</a> *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ae2ac5a29c962460f283321fe2f616cf3">wbsh::carriedSubstitution</a> (std::vector&lt; <a class="el" href="structwbsh_1_1_word_segment.html">WordSegment</a> &gt; &amp;segments, const std::string &amp;body)</td></tr>
+<tr class="memitem:a16569360bf2f5202460d9d4cfc104223" id="r_a16569360bf2f5202460d9d4cfc104223"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a16569360bf2f5202460d9d4cfc104223">wbsh::endsInLineContinuation</a> (const std::string &amp;line)</td></tr>
+<tr class="memitem:a3db9727d98b726d329a0afe2b7d450e1" id="r_a3db9727d98b726d329a0afe2b7d450e1"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a3db9727d98b726d329a0afe2b7d450e1">wbsh::startsWith</a> (const std::string &amp;line, const std::string &amp;prefix)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:aa9008e82ef12a9432b1b7954cd04648d" id="r_aa9008e82ef12a9432b1b7954cd04648d"><td class="memItemLeft">static const char *const&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa9008e82ef12a9432b1b7954cd04648d">wbsh::kEofLookingForParen</a> = &quot;unexpected EOF while looking for matching `)'&quot;</td></tr>
+<tr class="memitem:a8f27065cce7412efa1e4b254804c528c" id="r_a8f27065cce7412efa1e4b254804c528c"><td class="memItemLeft">static const std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a8f27065cce7412efa1e4b254804c528c">wbsh::kMaxPendingHeredocs</a> = 16</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>POSIX shell tokenizer implementation. </p>
+<div class="textblock"><p>POSIX shell tokenizer. </p>
 
 <p class="definition">Definition in file <a class="el" href="lexer_8cpp_source.html">lexer.cpp</a>.</p>
 </div></div><!-- contents -->
@@ -164,7 +207,7 @@ Functions</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="lexer_8cpp.html">lexer.cpp</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="lexer_8cpp.html">lexer.cpp</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

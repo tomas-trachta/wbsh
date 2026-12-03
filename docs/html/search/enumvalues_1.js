@@ -1,9 +1,22 @@
 var searchData=
 [
-  ['begin_0',['Begin',['../structwbsh_1_1_awk_pattern.html#af98b42cf8a51af692f1963ce4bf16909a0546170770b54b3381e254b049cfc2f7',1,'wbsh::AwkPattern']]],
-  ['binary_1',['Binary',['../namespacewbsh.html#a85353591ac3e39f9a9436f4f9f8eae9ea6ce976e8f061b2b5cfe4d0c50c3405dd',1,'wbsh']]],
-  ['block_2',['Block',['../namespacewbsh.html#aa9dc01adb1007c664677a5861c07aff7ae1e4c8c9ccd9fc39c391da4bcd093fb2',1,'wbsh']]],
-  ['bracegroup_3',['BraceGroup',['../structwbsh_1_1_node.html#af4c30e61b3e782aeab258eaf3b604b69a0143659cca36ee9f2d3f36f0209dc067',1,'wbsh::Node']]],
-  ['break_4',['Break',['../namespacewbsh.html#aa9dc01adb1007c664677a5861c07aff7ae4c38d6d45baf080943d323dd51a2ce8',1,'wbsh']]],
-  ['builtin_5',['BUILTIN',['../namespacewbsh.html#a2fe532b358110881c54752215a4319a4afbb600bf3200d9d665bf61bb07f29472',1,'wbsh']]]
+  ['backref_0',['BackRef',['../namespacewbsh_1_1posixregex__detail.html#a8443282ee54aa2828bbccb9e0cef620da5f7d5b1366c26e420b07af5f9d476fe6',1,'wbsh::posixregex_detail']]],
+  ['bad_1',['Bad',['../namespacewbsh.html#a7b72204f682273510c9ec0bb9ffdb254a7ff3e75ce6aca348bc513ed3d5882946',1,'wbsh::Bad'],['../namespacewbshterm.html#a23638c09058580ce0b4c6db8e3f936ada7ff3e75ce6aca348bc513ed3d5882946',1,'wbshterm::Bad']]],
+  ['bar_2',['Bar',['../namespacewbshterm.html#a52cfc35549c6cdac2d780ebf35363b41addc35f88fa71b6ef142ae61f35364653',1,'wbshterm']]],
+  ['basic_3',['Basic',['../namespacewbsh_1_1find__detail.html#a677ff9e8a15976a5accf2fdb9a5238bba972e73b7a882d0802a4e3a16946a2f94',1,'wbsh::find_detail::Basic'],['../namespacewbsh_1_1grep__detail.html#a206f657612f6867e69214ab84cdc7cc3a972e73b7a882d0802a4e3a16946a2f94',1,'wbsh::grep_detail::Basic'],['../namespacewbsh.html#a07ecd8ab1434e49039ea233d713c7422a972e73b7a882d0802a4e3a16946a2f94',1,'wbsh::Basic']]],
+  ['before_4',['Before',['../namespacewbsh_1_1ar__detail.html#a8c8c4b198987e994c260f8d9858a6ee6a9060587edeb01a63e3d3edc959678d1e',1,'wbsh::ar_detail']]],
+  ['begin_5',['Begin',['../structwbsh_1_1awk__detail_1_1_awk_pattern.html#a86696a96400b044f08ddd5d05e4ebeeba65d6edc47ca0f5ade3ca9912e138b40b',1,'wbsh::awk_detail::AwkPattern']]],
+  ['binary_6',['Binary',['../namespacewbsh_1_1awk__detail.html#a10de1461f4b85fe9917764e37595643ea6ce976e8f061b2b5cfe4d0c50c3405dd',1,'wbsh::awk_detail::Binary'],['../namespacewbsh_1_1bc__detail.html#a6f9791eb2a020ce498fbb1badca578a4a6ce976e8f061b2b5cfe4d0c50c3405dd',1,'wbsh::bc_detail::Binary'],['../namespacewbsh_1_1cpio__detail.html#a87c4f277fe71e24cb65a9815ccbd4f29a6ce976e8f061b2b5cfe4d0c50c3405dd',1,'wbsh::cpio_detail::Binary'],['../namespacewbsh_1_1curl__detail.html#a46e2d1883228e4b9974cfe8a90dfc593a6ce976e8f061b2b5cfe4d0c50c3405dd',1,'wbsh::curl_detail::Binary']]],
+  ['bind_7',['Bind',['../namespacewbsh.html#ad11e74d2bc57e50ef8ec9a4fbf757c0fa0b172674284d79079624051d2ae11581',1,'wbsh']]],
+  ['birth_8',['Birth',['../namespacewbsh_1_1find__detail.html#ad664a77e3a097c0419b2f0db68260fe5ae8329d2530ca7d80bb28176883186dfd',1,'wbsh::find_detail']]],
+  ['bits14_9',['Bits14',['../namespacewbsh.html#ac6a667de83181cfaeeef5f91f3fccd9cad5ef071ee914362f0064d2de1a6711a8',1,'wbsh']]],
+  ['bits15_10',['Bits15',['../namespacewbsh.html#ac6a667de83181cfaeeef5f91f3fccd9ca8977a43ea20f193de6f9efbdffd22eb5',1,'wbsh']]],
+  ['block_11',['Block',['../namespacewbsh_1_1awk__detail.html#a99ce8a351f198f8977401edfbee9cc65ae1e4c8c9ccd9fc39c391da4bcd093fb2',1,'wbsh::awk_detail::Block'],['../namespacewbsh_1_1bc__detail.html#a15694639250304e91dd0e832ecdc12f8ae1e4c8c9ccd9fc39c391da4bcd093fb2',1,'wbsh::bc_detail::Block'],['../namespacewbshterm.html#a52cfc35549c6cdac2d780ebf35363b41ae1e4c8c9ccd9fc39c391da4bcd093fb2',1,'wbshterm::Block']]],
+  ['blocks_12',['Blocks',['../namespacewbsh_1_1globsort__detail.html#a76324ecaffcd45a316dadbd21f4567e0a04c4f9f595c4f21d1de65eb07056c15a',1,'wbsh::globsort_detail']]],
+  ['body_13',['Body',['../namespacewbsh_1_1nl__detail.html#a02fc94fa34fe821e6856204862c2699baac101b32dda4448cf13a93fe283dddd8',1,'wbsh::nl_detail']]],
+  ['bracegroup_14',['BraceGroup',['../structwbsh_1_1_node.html#af4c30e61b3e782aeab258eaf3b604b69a0143659cca36ee9f2d3f36f0209dc067',1,'wbsh::Node']]],
+  ['break_15',['Break',['../structwbsh_1_1awk__detail_1_1_interpreter.html#abd03655ae490159406300ba827fe66acae4c38d6d45baf080943d323dd51a2ce8',1,'wbsh::awk_detail::Interpreter::Break'],['../structwbsh_1_1_flow_signal.html#a1eccf2015aeeb0bd534a7cd800205ac1ae4c38d6d45baf080943d323dd51a2ce8',1,'wbsh::FlowSignal::Break'],['../namespacewbsh_1_1awk__detail.html#a99ce8a351f198f8977401edfbee9cc65ae4c38d6d45baf080943d323dd51a2ce8',1,'wbsh::awk_detail::Break'],['../namespacewbsh_1_1bc__detail.html#a15694639250304e91dd0e832ecdc12f8ae4c38d6d45baf080943d323dd51a2ce8',1,'wbsh::bc_detail::Break'],['../namespacewbsh_1_1bc__detail.html#a57a42decd7a4a59fa3cdc7b194a930c0ae4c38d6d45baf080943d323dd51a2ce8',1,'wbsh::bc_detail::Break']]],
+  ['builtin_16',['Builtin',['../namespacewbsh_1_1type__detail.html#a570c4f503e3fb32bc8cb24cc4d8f6180adefccbed9421a1e9180a9b1fc35dacdb',1,'wbsh::type_detail']]],
+  ['bytes_17',['Bytes',['../namespacewbsh_1_1fileops__detail.html#a9057131212ac5f884717e2eb9dc5b34ba600e754f49b68aa0fc90a9cd64eb7051',1,'wbsh::fileops_detail::Bytes'],['../namespacewbsh_1_1headtail__detail.html#a9cd0b471874f2d37ea6f08d9290c2e7ea600e754f49b68aa0fc90a9cd64eb7051',1,'wbsh::headtail_detail::Bytes'],['../namespacewbsh.html#a514301616076f6d493fe9180bc405a7fa600e754f49b68aa0fc90a9cd64eb7051',1,'wbsh::Bytes']]],
+  ['bzip2_18',['Bzip2',['../namespacewbsh.html#a3efb09964374a9c7261f6ae687164bc8a9a593234ab276ee7f2dd70c658be343c',1,'wbsh']]]
 ];

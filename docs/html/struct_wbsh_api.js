@@ -1,0 +1,25 @@
+var struct_wbsh_api =
+[
+    [ "abi", "struct_wbsh_api.html#a8d7898229279b2cd462bec091a1ec3b1", null ],
+    [ "cancelled", "struct_wbsh_api.html#abf2bbe28777661996add05fda1345ade", null ],
+    [ "complete_add", "struct_wbsh_api.html#a635e358b4b5f54d2025551946d7a36be", null ],
+    [ "host", "struct_wbsh_api.html#adb25738ad9acc1bf7b03e85de4887713", null ],
+    [ "is_terminal", "struct_wbsh_api.html#a8a1e88e4911ab8a3fccc051042875c2c", null ],
+    [ "print", "struct_wbsh_api.html#a8de23ab5508bd8045d6f44aedeb8ca67", null ],
+    [ "print_error", "struct_wbsh_api.html#a8b9aca4c4af70a64b73d4faf92da3a23", null ],
+    [ "register_command", "struct_wbsh_api.html#a4a9ac5382383dc0f1fc9fe50921c0101", null ],
+    [ "register_segment", "struct_wbsh_api.html#a83f2f4fe2192745b88fb984b92bd4bdd", null ],
+    [ "set_variable", "struct_wbsh_api.html#a23894e0841320685d45c9f7c471e9981", null ],
+    [ "size", "struct_wbsh_api.html#a4877730a9dea7114b964886f8f976fd8", null ],
+    [ "terminal_close", "struct_wbsh_api.html#ae45511e28e0cbee7b33d6a34cd59b73f", null ],
+    [ "terminal_open", "struct_wbsh_api.html#a6fdc402837a2ae1986a5c55618446147", null ],
+    [ "terminal_print", "struct_wbsh_api.html#a537ecb9d5fe169d8a4cca63e55f2eca0", null ],
+    [ "terminal_read_key", "struct_wbsh_api.html#a6c2f5ab5ec50af7958555364e2cfa920", null ],
+    [ "terminal_size", "struct_wbsh_api.html#a809b06b705748cf5a174bdf7a710149e", null ],
+    [ "terminal_write", "struct_wbsh_api.html#a3618b0fa3665fba8ead9cae1f1194516", null ],
+    [ "variable", "struct_wbsh_api.html#ac4f4a85c3669cea4c319ef4b32bb7ea2", null ],
+    [ "version", "struct_wbsh_api.html#a1165bed4f6833daad8c999141d74743c", null ],
+    [ "working_directory", "struct_wbsh_api.html#a335fee0e63413356b2b1e51f44e7c827", null ],
+    [ "write_err", "struct_wbsh_api.html#a28050b54e5c874e8947f18c2f72c87b3", null ],
+    [ "write_out", "struct_wbsh_api.html#af7a753f34c4a2d6337b391a9985b4243", null ]
+];

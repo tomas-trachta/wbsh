@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,9 +121,6 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 </div><!--header-->
 <div class="contents">
 
-<p>One node in the <span class="tt">[[ … ]]</span> expression tree.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="ast_8h_source.html">ast.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
@@ -133,27 +130,23 @@ Public Types</h2></td></tr>
 , <a class="el" href="#a9960298090ba5961553396ce1e7ab204aa74c05d080620f087c4e523977230666">Not</a>
 , <a class="el" href="#a9960298090ba5961553396ce1e7ab204a2dd2c29e53bfa93cc4ed329bc57aa025">Prim</a>
  }</td></tr>
-<tr class="memdesc:a9960298090ba5961553396ce1e7ab204"><td class="mdescLeft">&#160;</td><td class="mdescRight">Expression node kind.  <a href="#a9960298090ba5961553396ce1e7ab204">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a2ff0141fa7a46b1b61124d7c0cd20a14" id="r_a2ff0141fa7a46b1b61124d7c0cd20a14"><td class="memItemLeft"><a class="el" href="#a9960298090ba5961553396ce1e7ab204">K</a>&#160;</td><td class="memItemRight"><a class="el" href="#a2ff0141fa7a46b1b61124d7c0cd20a14">k</a> = <a class="el" href="#a9960298090ba5961553396ce1e7ab204a2dd2c29e53bfa93cc4ed329bc57aa025">K::Prim</a></td></tr>
-<tr class="memdesc:a2ff0141fa7a46b1b61124d7c0cd20a14"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_node.html" title="Base class for every AST node.">Node</a> kind.  <br /></td></tr>
-<tr class="memitem:acff5474e42e351d8c6ab1dfee2cba877" id="r_acff5474e42e351d8c6ab1dfee2cba877"><td class="memItemLeft">std::unique_ptr&lt; <a class="el" href="structwbsh_1_1_d_bracket_cond_1_1_expr.html">Expr</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#acff5474e42e351d8c6ab1dfee2cba877">a</a></td></tr>
-<tr class="memdesc:acff5474e42e351d8c6ab1dfee2cba877"><td class="mdescLeft">&#160;</td><td class="mdescRight">And/Or: left; Not: only operand.  <br /></td></tr>
-<tr class="memitem:ae160f5f21ad1a32e24831f90056a31a5" id="r_ae160f5f21ad1a32e24831f90056a31a5"><td class="memItemLeft">std::unique_ptr&lt; <a class="el" href="structwbsh_1_1_d_bracket_cond_1_1_expr.html">Expr</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ae160f5f21ad1a32e24831f90056a31a5">b</a></td></tr>
-<tr class="memdesc:ae160f5f21ad1a32e24831f90056a31a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">And/Or: right (else null).  <br /></td></tr>
+<tr class="memitem:ad3f003a2a8c8a4ca0e5f225a9ea0f287" id="r_ad3f003a2a8c8a4ca0e5f225a9ea0f287"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_d_bracket_cond_1_1_expr.html">Expr</a> *&#160;</td><td class="memItemRight"><a class="el" href="#ad3f003a2a8c8a4ca0e5f225a9ea0f287">a</a> = <a class="el" href="module__nullptr.html">nullptr</a></td></tr>
+<tr class="memdesc:ad3f003a2a8c8a4ca0e5f225a9ea0f287"><td class="mdescLeft">&#160;</td><td class="mdescRight">And/Or: left; Not: only operand.  <br /></td></tr>
+<tr class="memitem:a99a79e1da2d412e0441c5e1627891fe2" id="r_a99a79e1da2d412e0441c5e1627891fe2"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_d_bracket_cond_1_1_expr.html">Expr</a> *&#160;</td><td class="memItemRight"><a class="el" href="#a99a79e1da2d412e0441c5e1627891fe2">b</a> = <a class="el" href="module__nullptr.html">nullptr</a></td></tr>
+<tr class="memdesc:a99a79e1da2d412e0441c5e1627891fe2"><td class="mdescLeft">&#160;</td><td class="mdescRight">And/Or: right (else null).  <br /></td></tr>
 <tr class="memitem:ae050d095ad26754714022acfc070769e" id="r_ae050d095ad26754714022acfc070769e"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#ae050d095ad26754714022acfc070769e">op</a></td></tr>
-<tr class="memdesc:ae050d095ad26754714022acfc070769e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Operator name for <span class="tt">Prim</span> nodes.  <br /></td></tr>
 <tr class="memitem:a5fd7e30d70c055d79f7d80d91079eb95" id="r_a5fd7e30d70c055d79f7d80d91079eb95"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_word.html">Word</a>&#160;</td><td class="memItemRight"><a class="el" href="#a5fd7e30d70c055d79f7d80d91079eb95">lhs</a></td></tr>
 <tr class="memdesc:a5fd7e30d70c055d79f7d80d91079eb95"><td class="mdescLeft">&#160;</td><td class="mdescRight">Left / only operand.  <br /></td></tr>
 <tr class="memitem:ad9296d126306a4c84ffa37eff5688ba9" id="r_ad9296d126306a4c84ffa37eff5688ba9"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_word.html">Word</a>&#160;</td><td class="memItemRight"><a class="el" href="#ad9296d126306a4c84ffa37eff5688ba9">rhs</a></td></tr>
 <tr class="memdesc:ad9296d126306a4c84ffa37eff5688ba9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Right operand (binary ops only).  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>One node in the <span class="tt">[[ … ]]</span> expression tree. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00280">280</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00259">259</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a9960298090ba5961553396ce1e7ab204" name="a9960298090ba5961553396ce1e7ab204"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9960298090ba5961553396ce1e7ab204">&#9670;&#160;</a></span>K</h2>
@@ -174,8 +167,6 @@ Public Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-
-<p>Expression node kind. </p>
 <table class="fieldtable">
 <tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a9960298090ba5961553396ce1e7ab204ac33315685a0cba3ce53be378b3c7874b" name="a9960298090ba5961553396ce1e7ab204ac33315685a0cba3ce53be378b3c7874b"></a>And&#160;</td><td class="fielddoc"></td></tr>
 <tr><td class="fieldname"><a id="a9960298090ba5961553396ce1e7ab204a3a2d5fe857d8f9541136a124c2edec6c" name="a9960298090ba5961553396ce1e7ab204a3a2d5fe857d8f9541136a124c2edec6c"></a>Or&#160;</td><td class="fielddoc"></td></tr>
@@ -183,44 +174,44 @@ Public Attributes</h2></td></tr>
 <tr><td class="fieldname"><a id="a9960298090ba5961553396ce1e7ab204a2dd2c29e53bfa93cc4ed329bc57aa025" name="a9960298090ba5961553396ce1e7ab204a2dd2c29e53bfa93cc4ed329bc57aa025"></a>Prim&#160;</td><td class="fielddoc"></td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00282">282</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00260">260</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
-<a id="acff5474e42e351d8c6ab1dfee2cba877" name="acff5474e42e351d8c6ab1dfee2cba877"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#acff5474e42e351d8c6ab1dfee2cba877">&#9670;&#160;</a></span>a</h2>
+<a id="ad3f003a2a8c8a4ca0e5f225a9ea0f287" name="ad3f003a2a8c8a4ca0e5f225a9ea0f287"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad3f003a2a8c8a4ca0e5f225a9ea0f287">&#9670;&#160;</a></span>a</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::unique_ptr&lt;<a class="el" href="structwbsh_1_1_d_bracket_cond_1_1_expr.html">Expr</a>&gt; wbsh::DBracketCond::Expr::a</td>
+          <td class="memname"><a class="el" href="structwbsh_1_1_d_bracket_cond_1_1_expr.html">Expr</a>* wbsh::DBracketCond::Expr::a = <a class="el" href="module__nullptr.html">nullptr</a></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>And/Or: left; Not: only operand. </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00284">284</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00262">262</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
-<a id="ae160f5f21ad1a32e24831f90056a31a5" name="ae160f5f21ad1a32e24831f90056a31a5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae160f5f21ad1a32e24831f90056a31a5">&#9670;&#160;</a></span>b</h2>
+<a id="a99a79e1da2d412e0441c5e1627891fe2" name="a99a79e1da2d412e0441c5e1627891fe2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a99a79e1da2d412e0441c5e1627891fe2">&#9670;&#160;</a></span>b</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::unique_ptr&lt;<a class="el" href="structwbsh_1_1_d_bracket_cond_1_1_expr.html">Expr</a>&gt; wbsh::DBracketCond::Expr::b</td>
+          <td class="memname"><a class="el" href="structwbsh_1_1_d_bracket_cond_1_1_expr.html">Expr</a>* wbsh::DBracketCond::Expr::b = <a class="el" href="module__nullptr.html">nullptr</a></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>And/Or: right (else null). </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00285">285</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00263">263</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -236,9 +227,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p><a class="el" href="structwbsh_1_1_node.html" title="Base class for every AST node.">Node</a> kind. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00283">283</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00261">261</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -256,7 +245,7 @@ Public Attributes</h2></td></tr>
 
 <p>Left / only operand. </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00295">295</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00270">270</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -272,14 +261,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Operator name for <span class="tt">Prim</span> nodes. </p>
-<ul>
-<li><span class="tt">""</span>: truthiness of <span class="tt"><a class="el" href="#a5fd7e30d70c055d79f7d80d91079eb95" title="Left / only operand.">lhs</a></span> (non-empty string is true).</li>
-<li><span class="tt">"-f"</span>, <span class="tt">"-d"</span>, <span class="tt">"-z"</span>, …: unary tests.</li>
-<li><span class="tt">"=="</span>, <span class="tt">"!="</span>, <span class="tt">"="</span>, <span class="tt">"&lt;"</span>, <span class="tt">"&gt;"</span>, <span class="tt">"=~"</span>, <span class="tt">"-eq"</span>, …: binary tests. </li>
-</ul>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00294">294</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00269">269</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -297,12 +279,12 @@ Public Attributes</h2></td></tr>
 
 <p>Right operand (binary ops only). </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00296">296</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00271">271</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
+<li>wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

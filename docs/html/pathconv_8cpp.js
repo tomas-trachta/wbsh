@@ -1,11 +1,30 @@
 var pathconv_8cpp =
 [
+    [ "wbsh::appendListEntry", "namespacewbsh.html#a266a340287cf395e236e1546d1925a4f", null ],
     [ "wbsh::backslashesToSlashes", "namespacewbsh.html#aa7f730402a20a86fe9bcc577276cd811", null ],
+    [ "wbsh::entryWriteTime", "namespacewbsh.html#a670231190ec0879c8ccb3d75d67969fd", null ],
+    [ "wbsh::expandShortNames", "namespacewbsh.html#aa37a6c00f061d3f00f6011f795eb504f", null ],
     [ "wbsh::getTempDir", "namespacewbsh.html#a610c1ae4a8a343fa7e2f8a30594596e8", null ],
+    [ "wbsh::isAscii", "namespacewbsh.html#a380a08b685eb2f33fc8ae8f7f5c51a26", null ],
+    [ "wbsh::isDevicePath", "namespacewbsh.html#a2cf02ae2955be96b48b6b815bbf86358", null ],
+    [ "wbsh::isDriveLetterPath", "namespacewbsh.html#a2915ed48cc869295e1ba055f17d83c59", null ],
+    [ "wbsh::isUncPath", "namespacewbsh.html#a991218d547a05251c719cb94d27ffe56", null ],
+    [ "wbsh::isUnixSocketFile", "namespacewbsh.html#a450fe45fdd3d1a0dedf1c3331c6c5dd6", null ],
+    [ "wbsh::joinMountTail", "namespacewbsh.html#a132e0a3cdea103e1185bd9c96d50acf1", null ],
+    [ "wbsh::longPathSafe", "namespacewbsh.html#ad3d2b02342d70bbcba14d245177128cb", null ],
     [ "wbsh::openUtf8", "namespacewbsh.html#ade25ebdd7a49f94b281dac79f4025395", null ],
     [ "wbsh::pathToUtf8", "namespacewbsh.html#ac47cd93f75b4c02b0f944243cd0c1895", null ],
+    [ "wbsh::selfExecutablePath", "namespacewbsh.html#a378e33b22c54b5695f8ce0e29d5816c9", null ],
     [ "wbsh::slashesToBackslashes", "namespacewbsh.html#a749a3688c2955a87b25a16f62133c2c7", null ],
+    [ "wbsh::splitPosixPathList", "namespacewbsh.html#a9d9bd9638bfb2fa02e68b22e1c1e769c", null ],
+    [ "wbsh::splitWin32PathList", "namespacewbsh.html#a0907e017a0d5765d63411531fc9a951c", null ],
+    [ "wbsh::statPath", "namespacewbsh.html#ad43ce0217e10eaca2a96b6212148c924", null ],
+    [ "wbsh::utf8ToFileWide", "namespacewbsh.html#ab9f0ae0792b8d78925a73e92e4208ba2", null ],
     [ "wbsh::utf8ToPath", "namespacewbsh.html#acc94eebb7fda6dced02e2527583f8061", null ],
     [ "wbsh::utf8ToWide", "namespacewbsh.html#a2eb05627ffd017ad9484a568e78d18c5", null ],
-    [ "wbsh::wideToUtf8", "namespacewbsh.html#ab548ac1431884e06de503c525fdc4a1b", null ]
+    [ "wbsh::wideToUtf8", "namespacewbsh.html#ab548ac1431884e06de503c525fdc4a1b", null ],
+    [ "wbsh::withoutExtendedPrefix", "namespacewbsh.html#a234a4deeba499b4bffa599caa0a832d2", null ],
+    [ "wbsh::kPlainPathLimit", "namespacewbsh.html#ac47c258ddb5755913f49d3fe9b8e62e8", null ],
+    [ "wbsh::kPosixListSeparator", "namespacewbsh.html#aef103911bbf2472d435c5d7566783c73", null ],
+    [ "wbsh::kWin32ListSeparator", "namespacewbsh.html#ae611d4f146e27de50c32a8d2218003d0", null ]
 ];

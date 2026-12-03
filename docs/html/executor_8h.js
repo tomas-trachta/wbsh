@@ -1,13 +1,46 @@
 var executor_8h =
 [
-    [ "wbsh::LoopBreak", "structwbsh_1_1_loop_break.html", "structwbsh_1_1_loop_break" ],
-    [ "wbsh::LoopContinue", "structwbsh_1_1_loop_continue.html", "structwbsh_1_1_loop_continue" ],
-    [ "wbsh::FunctionReturn", "structwbsh_1_1_function_return.html", "structwbsh_1_1_function_return" ],
-    [ "wbsh::ShellExit", "structwbsh_1_1_shell_exit.html", "structwbsh_1_1_shell_exit" ],
+    [ "wbsh::FlowSignal", "structwbsh_1_1_flow_signal.html", "structwbsh_1_1_flow_signal" ],
+    [ "wbsh::PluginCommand", "structwbsh_1_1_plugin_command.html", "structwbsh_1_1_plugin_command" ],
     [ "wbsh::Executor", "classwbsh_1_1_executor.html", "classwbsh_1_1_executor" ],
     [ "wbsh::Executor::Job", "structwbsh_1_1_executor_1_1_job.html", "structwbsh_1_1_executor_1_1_job" ],
-    [ "wbsh::Executor::CompletionSpec", "structwbsh_1_1_executor_1_1_completion_spec.html", "structwbsh_1_1_executor_1_1_completion_spec" ],
-    [ "wbsh::BuiltinFn", "namespacewbsh.html#a93a1de21567f3935ffb3047a1485ecf8", null ],
+    [ "wbsh::Executor::RelexInput", "structwbsh_1_1_executor_1_1_relex_input.html", "structwbsh_1_1_executor_1_1_relex_input" ],
+    [ "wbsh::Executor::ScalarAssign", "structwbsh_1_1_executor_1_1_scalar_assign.html", "structwbsh_1_1_executor_1_1_scalar_assign" ],
+    [ "wbsh::Executor::ElemAssign", "structwbsh_1_1_executor_1_1_elem_assign.html", "structwbsh_1_1_executor_1_1_elem_assign" ],
+    [ "wbsh::Executor::ArrayItem", "structwbsh_1_1_executor_1_1_array_item.html", "structwbsh_1_1_executor_1_1_array_item" ],
+    [ "wbsh::Executor::ArrayAssign", "structwbsh_1_1_executor_1_1_array_assign.html", "structwbsh_1_1_executor_1_1_array_assign" ],
+    [ "wbsh::Executor::SimpleCmdAssigns", "structwbsh_1_1_executor_1_1_simple_cmd_assigns.html", "structwbsh_1_1_executor_1_1_simple_cmd_assigns" ],
+    [ "wbsh::BuiltinFn", "namespacewbsh.html#aceeaf4450e0cecf5285d92511184530f", null ],
+    [ "wbsh::LoopFlowAction", "namespacewbsh.html#a72468a4b4def5311f1f137fdf8303a40", [
+      [ "wbsh::LoopFlowAction::Normal", "namespacewbsh.html#a72468a4b4def5311f1f137fdf8303a40a960b44c579bc2f6818d2daaf9e4c16f0", null ],
+      [ "wbsh::LoopFlowAction::NextIter", "namespacewbsh.html#a72468a4b4def5311f1f137fdf8303a40a7c41fd118b2c78ad725170369fc4ee6c", null ],
+      [ "wbsh::LoopFlowAction::ExitLoop", "namespacewbsh.html#a72468a4b4def5311f1f137fdf8303a40a8eea694e569fb4918beccab7546b4867", null ],
+      [ "wbsh::LoopFlowAction::Propagate", "namespacewbsh.html#a72468a4b4def5311f1f137fdf8303a40ab2fc294a812d3bdfbc7a8d5df5fcefb3", null ]
+    ] ],
+    [ "wbsh::PipelineLocalStage", "namespacewbsh.html#a65a752a7b85bdc657ec717033a1d725c", [
+      [ "wbsh::PipelineLocalStage::None", "namespacewbsh.html#a65a752a7b85bdc657ec717033a1d725ca6adf97f83acf6453d4a6a4b1070f3754", null ],
+      [ "wbsh::PipelineLocalStage::LastHere", "namespacewbsh.html#a65a752a7b85bdc657ec717033a1d725ca0bef06251292707c0166be69a50c94da", null ],
+      [ "wbsh::PipelineLocalStage::FirstInSubshell", "namespacewbsh.html#a65a752a7b85bdc657ec717033a1d725cad646b237877f2158f5bbdaabed093bcb", null ]
+    ] ],
+    [ "wbsh::changeDirectory", "namespacewbsh.html#a56c7c11eb8ff4c24252f254612639b00", null ],
+    [ "wbsh::declarationText", "namespacewbsh.html#a6e9e5049e959a206dd7cb1e7216c68f3", null ],
+    [ "wbsh::forgetExecExitCode", "namespacewbsh.html#afffc21a3d5e031531fa1409a651ae548", null ],
+    [ "wbsh::isPosixSpecialBuiltin", "namespacewbsh.html#a8aef99c971fc9aad52d102cc4ccc0d42", null ],
+    [ "wbsh::listShellVariables", "namespacewbsh.html#ada60dbf6c55d7ff8d206b79d79c7441b", null ],
+    [ "wbsh::needsAnsiCQuote", "namespacewbsh.html#ab7c352ec77371039381ac20ae1a96087", null ],
+    [ "wbsh::printableName", "namespacewbsh.html#a0036cf7d68c0045df59f66ab95e0c7a8", null ],
+    [ "wbsh::processExitCode", "namespacewbsh.html#a3585f73552da1cc87f80e4f3623eacc8", null ],
     [ "wbsh::registerCoreBuiltins", "namespacewbsh.html#a8a3785ac312a9ef25fe87119b1d81503", null ],
-    [ "wbsh::registerCoreutils", "namespacewbsh.html#a9c557753b80f39c38f59eed843dfb407", null ]
+    [ "wbsh::registerCoreutils", "namespacewbsh.html#a9c557753b80f39c38f59eed843dfb407", null ],
+    [ "wbsh::registerDeclarationBuiltins", "namespacewbsh.html#ae4fa6d3f0fd53c42cb2babefd83e090c", null ],
+    [ "wbsh::registerEnableBuiltin", "namespacewbsh.html#a95ec4436241cafa4a3b4a82096cde43b", null ],
+    [ "wbsh::registerFcBuiltin", "namespacewbsh.html#aa1a2007c9804886b559d769ecf0a6af3", null ],
+    [ "wbsh::registerReadBuiltin", "namespacewbsh.html#a300d7cb6d9efb3bc368e372837ca566f", null ],
+    [ "wbsh::registerTestBuiltins", "namespacewbsh.html#a1944277e36b022f053965871eb8d088d", null ],
+    [ "wbsh::registerTrapBuiltin", "namespacewbsh.html#a9147a4b0350b7c4e9ccec70ae7f9252e", null ],
+    [ "wbsh::registerUlimitBuiltin", "namespacewbsh.html#a629bd9b64ff5d4f1ecb92cb25e3c6e51", null ],
+    [ "wbsh::rememberExecExitCode", "namespacewbsh.html#a1f982ea2832c17ff3b995a4a249b4837", null ],
+    [ "wbsh::shellQuoteAlways", "namespacewbsh.html#a281f34b9abfd93ca421492de198a4584", null ],
+    [ "wbsh::shellQuoteForReuse", "namespacewbsh.html#a390ed1dc7b862072a0112dc4d70fae43", null ],
+    [ "wbsh::splitPathList", "namespacewbsh.html#a3684ecb928e420dcd6de03763856e4ff", null ]
 ];

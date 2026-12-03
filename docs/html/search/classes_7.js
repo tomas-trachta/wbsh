@@ -1,4 +1,27 @@
 var searchData=
 [
-  ['job_0',['Job',['../structwbsh_1_1_executor_1_1_job.html',1,'wbsh::Executor']]]
+  ['hashcommand_0',['HashCommand',['../structwbsh_1_1hash__detail_1_1_hash_command.html',1,'wbsh::hash_detail::HashCommand'],['../structwbsh_1_1_hash_command.html',1,'wbsh::HashCommand']]],
+  ['hashoptions_1',['HashOptions',['../structwbsh_1_1hash__detail_1_1_hash_options.html',1,'wbsh::hash_detail::HashOptions'],['../structwbsh_1_1_hash_options.html',1,'wbsh::HashOptions']]],
+  ['headerreader_2',['HeaderReader',['../structwbsh_1_1_header_reader.html',1,'wbsh::HeaderReader'],['../structwbsh_1_1lzop__detail_1_1_header_reader.html',1,'wbsh::lzop_detail::HeaderReader']]],
+  ['headtailoptions_3',['HeadTailOptions',['../structwbsh_1_1headtail__detail_1_1_head_tail_options.html',1,'wbsh::headtail_detail::HeadTailOptions'],['../structwbsh_1_1_head_tail_options.html',1,'wbsh::HeadTailOptions']]],
+  ['heredoc_4',['Heredoc',['../structwbsh_1_1highlight__detail_1_1_heredoc.html',1,'wbsh::highlight_detail']]],
+  ['hexdumpblock_5',['HexdumpBlock',['../structwbsh_1_1_hexdump_block.html',1,'wbsh']]],
+  ['hexdumpformat_6',['HexdumpFormat',['../structwbsh_1_1_hexdump_format.html',1,'wbsh']]],
+  ['hexdumpprint_7',['HexdumpPrint',['../structwbsh_1_1_hexdump_print.html',1,'wbsh']]],
+  ['hexdumpprogram_8',['HexdumpProgram',['../structwbsh_1_1_hexdump_program.html',1,'wbsh']]],
+  ['hexdumpunit_9',['HexdumpUnit',['../structwbsh_1_1_hexdump_unit.html',1,'wbsh']]],
+  ['hiddenvar_10',['HiddenVar',['../structwbsh_1_1env__detail_1_1_hidden_var.html',1,'wbsh::env_detail::HiddenVar'],['../structwbsh_1_1_hidden_var.html',1,'wbsh::HiddenVar']]],
+  ['highlightlookup_11',['HighlightLookup',['../structwbsh_1_1_highlight_lookup.html',1,'wbsh']]],
+  ['highlightpalette_12',['HighlightPalette',['../structwbsh_1_1_highlight_palette.html',1,'wbsh']]],
+  ['historyexpansion_13',['HistoryExpansion',['../structwbsh_1_1_history_expansion.html',1,'wbsh']]],
+  ['historyfilter_14',['HistoryFilter',['../structwbsh_1_1_history_filter.html',1,'wbsh']]],
+  ['historyline_15',['HistoryLine',['../structwbshterm_1_1_history_line.html',1,'wbshterm']]],
+  ['historylist_16',['HistoryList',['../structwbsh_1_1_history_list.html',1,'wbsh']]],
+  ['historylocation_17',['HistoryLocation',['../structwbshterm_1_1_history_location.html',1,'wbshterm']]],
+  ['historystore_18',['HistoryStore',['../classwbshterm_1_1_history_store.html',1,'wbshterm']]],
+  ['historysubstitution_19',['HistorySubstitution',['../structwbsh_1_1_history_substitution.html',1,'wbsh']]],
+  ['historyview_20',['HistoryView',['../structwbsh_1_1fc__detail_1_1_history_view.html',1,'wbsh::fc_detail']]],
+  ['huffman_21',['Huffman',['../structwbsh_1_1_huffman.html',1,'wbsh::Huffman'],['../structwbsh_1_1inflate__detail_1_1_huffman.html',1,'wbsh::inflate_detail::Huffman']]],
+  ['hunk_22',['Hunk',['../structwbsh_1_1_hunk.html',1,'wbsh::Hunk'],['../structwbsh_1_1patch__detail_1_1_hunk.html',1,'wbsh::patch_detail::Hunk']]],
+  ['hunksides_23',['HunkSides',['../structwbsh_1_1_hunk_sides.html',1,'wbsh::HunkSides'],['../structwbsh_1_1patch__detail_1_1_hunk_sides.html',1,'wbsh::patch_detail::HunkSides']]]
 ];

@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/source.h Source File</title>
+<title>wbsh: wbsh/src/source.h Source File</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -135,16 +135,36 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('source_8h_sour
 <div class="line"><a id="l00028" name="l00028"></a><span class="lineno"><a class="line" href="structwbsh_1_1_source_loc.html#a1850113bcd104d7de86ebbba9c24793e">   28</a></span>        std::size_t <a class="code hl_variable" href="structwbsh_1_1_source_loc.html#a1850113bcd104d7de86ebbba9c24793e">offset</a> = 0;     </div>
 <div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    };</div>
 </div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span></div>
-<div class="foldopen" id="foldopen00032" data-start="{" data-end="}">
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno"><a class="line" href="namespacewbsh.html#a0f64946af9063a0dfa3a4156f0721e71">   32</a></span>    <span class="keyword">inline</span> std::string <a class="code hl_function" href="namespacewbsh.html#a0f64946af9063a0dfa3a4156f0721e71">toString</a>(<span class="keyword">const</span> <a class="code hl_struct" href="structwbsh_1_1_source_loc.html">SourceLoc</a>&amp; l) {</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>        <span class="keywordflow">return</span> std::to_string(l.<a class="code hl_variable" href="structwbsh_1_1_source_loc.html#a9f44b02fbf8d32c7f96b7951a03cf5fe">line</a>) + <span class="stringliteral">&quot;:&quot;</span> + std::to_string(l.<a class="code hl_variable" href="structwbsh_1_1_source_loc.html#ad80dcfcb1f09f105b7d9419936a4b017">column</a>);</div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    }</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span> </div>
+<div class="foldopen" id="foldopen00031" data-start="{" data-end="}">
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno"><a class="line" href="namespacewbsh.html#a848d510752e6279132e0fbc61c20139e">   31</a></span>    <span class="keyword">inline</span> std::string <a class="code hl_function" href="namespacewbsh.html#a848d510752e6279132e0fbc61c20139e">toString</a>(<span class="keyword">const</span> <a class="code hl_struct" href="structwbsh_1_1_source_loc.html">SourceLoc</a>&amp; loc) {</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>        <span class="keywordflow">return</span> std::to_string(loc.<a class="code hl_variable" href="structwbsh_1_1_source_loc.html#a9f44b02fbf8d32c7f96b7951a03cf5fe">line</a>) + <span class="stringliteral">&quot;:&quot;</span> + std::to_string(loc.<a class="code hl_variable" href="structwbsh_1_1_source_loc.html#ad80dcfcb1f09f105b7d9419936a4b017">column</a>);</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    }</div>
 </div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span> </div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>}  <span class="comment">// namespace wbsh</span></div>
-<div class="ttc" id="anamespacewbsh_html"><div class="ttname"><a href="namespacewbsh.html">wbsh</a></div><div class="ttdef"><b>Definition</b> <a href="ast_8h_source.html#l00023">ast.h:23</a></div></div>
-<div class="ttc" id="anamespacewbsh_html_a0f64946af9063a0dfa3a4156f0721e71"><div class="ttname"><a href="namespacewbsh.html#a0f64946af9063a0dfa3a4156f0721e71">wbsh::toString</a></div><div class="ttdeci">std::string toString(const SourceLoc &amp;l)</div><div class="ttdoc">Format a SourceLoc as &quot;line:column&quot; for diagnostic messages.</div><div class="ttdef"><b>Definition</b> <a href="#l00032">source.h:32</a></div></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span></div>
+<div class="foldopen" id="foldopen00043" data-start="{" data-end="}">
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno"><a class="line" href="namespacewbsh.html#a1033e68ed99f09b38d9509428f0f2a5f">   43</a></span>    <span class="keyword">inline</span> <span class="keywordtype">void</span> <a class="code hl_function" href="namespacewbsh.html#a1033e68ed99f09b38d9509428f0f2a5f">normalizeCrlf</a>(std::string&amp; s) {</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>        std::size_t write = 0;</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>        <span class="keywordflow">for</span> (std::size_t read = 0; read &lt; s.size(); ++read) {</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>            <span class="keywordflow">if</span> (s[read] == <span class="charliteral">&#39;\r&#39;</span> &amp;&amp; read + 1 &lt; s.size() &amp;&amp; s[read + 1] == <span class="charliteral">&#39;\n&#39;</span>) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>            s[write++] = s[read];</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>        }</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span> </div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>        s.resize(write);</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    }</div>
+</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span></div>
+<div class="foldopen" id="foldopen00059" data-start="{" data-end="}">
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno"><a class="line" href="namespacewbsh.html#a60ed4ef08c27371302c4f7a1ffe73a23">   59</a></span>    <span class="keyword">inline</span> <span class="keywordtype">void</span> <a class="code hl_function" href="namespacewbsh.html#a60ed4ef08c27371302c4f7a1ffe73a23">stripUtf8Bom</a>(std::string&amp; s) {</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>        <span class="keywordflow">if</span> (s.size() &gt;= 3 &amp;&amp; s.compare(0, 3, <span class="stringliteral">&quot;\xEF\xBB\xBF&quot;</span>) == 0) s.erase(0, 3);</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    }</div>
+</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span> </div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>}  <span class="comment">// namespace wbsh</span></div>
+<div class="ttc" id="anamespacewbsh_html"><div class="ttname"><a href="namespacewbsh.html">wbsh</a></div><div class="ttdef"><b>Definition</b> <a href="archivepath_8cpp_source.html#l00013">archivepath.cpp:13</a></div></div>
+<div class="ttc" id="anamespacewbsh_html_a1033e68ed99f09b38d9509428f0f2a5f"><div class="ttname"><a href="namespacewbsh.html#a1033e68ed99f09b38d9509428f0f2a5f">wbsh::normalizeCrlf</a></div><div class="ttdeci">void normalizeCrlf(std::string &amp;s)</div><div class="ttdoc">Strip CR-before-LF from script source, in place.</div><div class="ttdef"><b>Definition</b> <a href="#l00043">source.h:43</a></div></div>
+<div class="ttc" id="anamespacewbsh_html_a60ed4ef08c27371302c4f7a1ffe73a23"><div class="ttname"><a href="namespacewbsh.html#a60ed4ef08c27371302c4f7a1ffe73a23">wbsh::stripUtf8Bom</a></div><div class="ttdeci">void stripUtf8Bom(std::string &amp;s)</div><div class="ttdoc">Drop a UTF-8 byte order mark at the start of script source.</div><div class="ttdef"><b>Definition</b> <a href="#l00059">source.h:59</a></div></div>
+<div class="ttc" id="anamespacewbsh_html_a848d510752e6279132e0fbc61c20139e"><div class="ttname"><a href="namespacewbsh.html#a848d510752e6279132e0fbc61c20139e">wbsh::toString</a></div><div class="ttdeci">std::string toString(const SourceLoc &amp;loc)</div><div class="ttdef"><b>Definition</b> <a href="#l00031">source.h:31</a></div></div>
 <div class="ttc" id="astructwbsh_1_1_source_loc_html"><div class="ttname"><a href="structwbsh_1_1_source_loc.html">wbsh::SourceLoc</a></div><div class="ttdoc">1-based source position.</div><div class="ttdef"><b>Definition</b> <a href="#l00025">source.h:25</a></div></div>
 <div class="ttc" id="astructwbsh_1_1_source_loc_html_a1850113bcd104d7de86ebbba9c24793e"><div class="ttname"><a href="structwbsh_1_1_source_loc.html#a1850113bcd104d7de86ebbba9c24793e">wbsh::SourceLoc::offset</a></div><div class="ttdeci">std::size_t offset</div><div class="ttdoc">0-based byte offset into the source.</div><div class="ttdef"><b>Definition</b> <a href="#l00028">source.h:28</a></div></div>
 <div class="ttc" id="astructwbsh_1_1_source_loc_html_a9f44b02fbf8d32c7f96b7951a03cf5fe"><div class="ttname"><a href="structwbsh_1_1_source_loc.html#a9f44b02fbf8d32c7f96b7951a03cf5fe">wbsh::SourceLoc::line</a></div><div class="ttdeci">std::size_t line</div><div class="ttdoc">1-based line number.</div><div class="ttdef"><b>Definition</b> <a href="#l00026">source.h:26</a></div></div>
@@ -155,7 +175,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('source_8h_sour
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="source_8h.html">source.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="source_8h.html">source.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

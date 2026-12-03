@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,9 +121,6 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 </div><!--header-->
 <div class="contents">
 
-<p>One segment of a <a class="el" href="structwbsh_1_1_word.html" title="A shell WORD: a sequence of segments with location info.">Word</a> token.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="lexer_8h_source.html">lexer.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
@@ -143,24 +140,27 @@ Public Types</h2></td></tr>
 , <a class="el" href="#a1aa795d1b6ea50b101ece1c6c8ff78ffac0be0a1b47d0da7ff8b02eebeb2c82a1">ProcSubst</a>
 <br />
  }</td></tr>
-<tr class="memdesc:a1aa795d1b6ea50b101ece1c6c8ff78ff"><td class="mdescLeft">&#160;</td><td class="mdescRight">Segment kind — describes what produced this slice of the word.  <a href="#a1aa795d1b6ea50b101ece1c6c8ff78ff">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a30932400e205e795c506573e3735f77f" id="r_a30932400e205e795c506573e3735f77f"><td class="memItemLeft"><a class="el" href="#a1aa795d1b6ea50b101ece1c6c8ff78ff">Kind</a>&#160;</td><td class="memItemRight"><a class="el" href="#a30932400e205e795c506573e3735f77f">kind</a> = <a class="el" href="#a1aa795d1b6ea50b101ece1c6c8ff78ffad7da1b76e5799f53a399b7a96ba67437">Kind::Literal</a></td></tr>
-<tr class="memdesc:a30932400e205e795c506573e3735f77f"><td class="mdescLeft">&#160;</td><td class="mdescRight">What this segment is.  <br /></td></tr>
 <tr class="memitem:a3611bc01548c0549b16fbc0b010091b0" id="r_a3611bc01548c0549b16fbc0b010091b0"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a3611bc01548c0549b16fbc0b010091b0">text</a></td></tr>
-<tr class="memdesc:a3611bc01548c0549b16fbc0b010091b0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raw text payload (see <a class="el" href="#a1aa795d1b6ea50b101ece1c6c8ff78ff" title="Segment kind — describes what produced this slice of the word.">Kind</a> for meaning).  <br /></td></tr>
 <tr class="memitem:a56a5f54c61dcc14e3845e4d37779c2c6" id="r_a56a5f54c61dcc14e3845e4d37779c2c6"><td class="memItemLeft">std::vector&lt; <a class="el" href="structwbsh_1_1_word_segment.html">WordSegment</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a56a5f54c61dcc14e3845e4d37779c2c6">nested</a></td></tr>
-<tr class="memdesc:a56a5f54c61dcc14e3845e4d37779c2c6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Used by DoubleQuoted to hold inner segments.  <br /></td></tr>
 <tr class="memitem:acaf11e4e7c7b5debe13bb2e8b497d11d" id="r_acaf11e4e7c7b5debe13bb2e8b497d11d"><td class="memItemLeft">char&#160;</td><td class="memItemRight"><a class="el" href="#acaf11e4e7c7b5debe13bb2e8b497d11d">proc_dir</a> = 0</td></tr>
-<tr class="memdesc:acaf11e4e7c7b5debe13bb2e8b497d11d"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">'&lt;'</span> or <span class="tt">'&gt;'</span> for ProcSubst, 0 otherwise.  <br /></td></tr>
+<tr class="memitem:aad2d4b038a20dd8a10af165939efc775" id="r_aad2d4b038a20dd8a10af165939efc775"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#aad2d4b038a20dd8a10af165939efc775">backquoted</a> = false</td></tr>
+<tr class="memdesc:aad2d4b038a20dd8a10af165939efc775"><td class="mdescLeft">&#160;</td><td class="mdescRight">A CmdSubst written with backquotes.  <br /></td></tr>
+<tr class="memitem:a68ccd43f2d4efa4e969b5efcd3b3fcee" id="r_a68ccd43f2d4efa4e969b5efcd3b3fcee"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a68ccd43f2d4efa4e969b5efcd3b3fcee">unterminated</a> = false</td></tr>
+<tr class="memdesc:a68ccd43f2d4efa4e969b5efcd3b3fcee"><td class="mdescLeft">&#160;</td><td class="mdescRight">The input ended before its closing <span class="tt">)</span>.  <br /></td></tr>
+<tr class="memitem:ad60dba111024744790c95e3f5843c4af" id="r_ad60dba111024744790c95e3f5843c4af"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ad60dba111024744790c95e3f5843c4af">aliased</a> = false</td></tr>
+<tr class="memdesc:ad60dba111024744790c95e3f5843c4af"><td class="mdescLeft">&#160;</td><td class="mdescRight">Aliases in the body went into finding its end.  <br /></td></tr>
+<tr class="memitem:afa4d4e72ba05f17aaf413d615ab7d2a2" id="r_afa4d4e72ba05f17aaf413d615ab7d2a2"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#afa4d4e72ba05f17aaf413d615ab7d2a2">funsub</a> = false</td></tr>
+<tr class="memdesc:afa4d4e72ba05f17aaf413d615ab7d2a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">A ParamExp holding bash 5.3's <span class="tt">${ list; }</span> commands.  <br /></td></tr>
+<tr class="memitem:abd80854dfa8894de0a19e96aff75b138" id="r_abd80854dfa8894de0a19e96aff75b138"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="#abd80854dfa8894de0a19e96aff75b138">carried_heredocs</a> = 0</td></tr>
+<tr class="memdesc:abd80854dfa8894de0a19e96aff75b138"><td class="mdescLeft">&#160;</td><td class="mdescRight">Documents left open, read after the command.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>One segment of a <a class="el" href="structwbsh_1_1_word.html" title="A shell WORD: a sequence of segments with location info.">Word</a> token. </p>
-<p>A WORD is a sequence of segments. The lexer captures the structural boundaries of quotes and <span class="tt">$</span>-expansion; the contents of expansion bodies are kept as raw text and re-parsed by the expander stage later. </p>
-
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00081">81</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00066">66</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a1aa795d1b6ea50b101ece1c6c8ff78ff" name="a1aa795d1b6ea50b101ece1c6c8ff78ff"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1aa795d1b6ea50b101ece1c6c8ff78ff">&#9670;&#160;</a></span>Kind</h2>
@@ -181,8 +181,6 @@ Public Attributes</h2></td></tr>
   </tr>
 </table>
 </div><div class="memdoc">
-
-<p>Segment kind — describes what produced this slice of the word. </p>
 <table class="fieldtable">
 <tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="a1aa795d1b6ea50b101ece1c6c8ff78ffad7da1b76e5799f53a399b7a96ba67437" name="a1aa795d1b6ea50b101ece1c6c8ff78ffad7da1b76e5799f53a399b7a96ba67437"></a>Literal&#160;</td><td class="fielddoc"><p>Raw literal characters. </p>
 </td></tr>
@@ -190,7 +188,7 @@ Public Attributes</h2></td></tr>
 </td></tr>
 <tr><td class="fieldname"><a id="a1aa795d1b6ea50b101ece1c6c8ff78ffa0c41c1601e340f49c415802586c68df6" name="a1aa795d1b6ea50b101ece1c6c8ff78ffa0c41c1601e340f49c415802586c68df6"></a>SingleQuoted&#160;</td><td class="fielddoc"><p>Body between <span class="tt">'...'</span>. </p>
 </td></tr>
-<tr><td class="fieldname"><a id="a1aa795d1b6ea50b101ece1c6c8ff78ffa6488ff09de4f0ee5e0c508604ff75029" name="a1aa795d1b6ea50b101ece1c6c8ff78ffa6488ff09de4f0ee5e0c508604ff75029"></a>DoubleQuoted&#160;</td><td class="fielddoc"><p><span class="tt">"..."</span> — <span class="tt"><a class="el" href="#a56a5f54c61dcc14e3845e4d37779c2c6" title="Used by DoubleQuoted to hold inner segments.">nested</a></span> holds the inner segments; text empty. </p>
+<tr><td class="fieldname"><a id="a1aa795d1b6ea50b101ece1c6c8ff78ffa6488ff09de4f0ee5e0c508604ff75029" name="a1aa795d1b6ea50b101ece1c6c8ff78ffa6488ff09de4f0ee5e0c508604ff75029"></a>DoubleQuoted&#160;</td><td class="fielddoc"><p><span class="tt">"..."</span> — <span class="tt"><a class="el" href="#a56a5f54c61dcc14e3845e4d37779c2c6">nested</a></span> holds the inner segments; text empty. </p>
 </td></tr>
 <tr><td class="fieldname"><a id="a1aa795d1b6ea50b101ece1c6c8ff78ffadf98a5a223f0bd74cd4d9389577590f2" name="a1aa795d1b6ea50b101ece1c6c8ff78ffadf98a5a223f0bd74cd4d9389577590f2"></a>DollarSingle&#160;</td><td class="fielddoc"><p><span class="tt">$'...'</span> — text is the raw body (interpreted later). </p>
 </td></tr>
@@ -202,15 +200,87 @@ Public Attributes</h2></td></tr>
 </td></tr>
 <tr><td class="fieldname"><a id="a1aa795d1b6ea50b101ece1c6c8ff78ffa7bb3123c11a3463a40ea3920c29958b0" name="a1aa795d1b6ea50b101ece1c6c8ff78ffa7bb3123c11a3463a40ea3920c29958b0"></a>ArithExp&#160;</td><td class="fielddoc"><p><span class="tt">$((...))</span> — text is the body. </p>
 </td></tr>
-<tr><td class="fieldname"><a id="a1aa795d1b6ea50b101ece1c6c8ff78ffac0be0a1b47d0da7ff8b02eebeb2c82a1" name="a1aa795d1b6ea50b101ece1c6c8ff78ffac0be0a1b47d0da7ff8b02eebeb2c82a1"></a>ProcSubst&#160;</td><td class="fielddoc"><p><span class="tt">&lt;(...)</span> or <span class="tt">&gt;(...)</span> — text is body, <span class="tt"><a class="el" href="#acaf11e4e7c7b5debe13bb2e8b497d11d" title="&#39;&lt;&#39; or &#39;&gt;&#39; for ProcSubst, 0 otherwise.">proc_dir</a></span> is <span class="tt">&lt;</span>/<span class="tt">&gt;</span>. </p>
+<tr><td class="fieldname"><a id="a1aa795d1b6ea50b101ece1c6c8ff78ffac0be0a1b47d0da7ff8b02eebeb2c82a1" name="a1aa795d1b6ea50b101ece1c6c8ff78ffac0be0a1b47d0da7ff8b02eebeb2c82a1"></a>ProcSubst&#160;</td><td class="fielddoc"><p><span class="tt">&lt;(...)</span> or <span class="tt">&gt;(...)</span> — text is body, <span class="tt"><a class="el" href="#acaf11e4e7c7b5debe13bb2e8b497d11d">proc_dir</a></span> is <span class="tt">&lt;</span>/<span class="tt">&gt;</span>. </p>
 </td></tr>
 </table>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00067">67</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="ad60dba111024744790c95e3f5843c4af" name="ad60dba111024744790c95e3f5843c4af"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad60dba111024744790c95e3f5843c4af">&#9670;&#160;</a></span>aliased</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::WordSegment::aliased = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Aliases in the body went into finding its end. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00085">85</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="aad2d4b038a20dd8a10af165939efc775" name="aad2d4b038a20dd8a10af165939efc775"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aad2d4b038a20dd8a10af165939efc775">&#9670;&#160;</a></span>backquoted</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::WordSegment::backquoted = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>A CmdSubst written with backquotes. </p>
 
 <p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00083">83</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
-<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="abd80854dfa8894de0a19e96aff75b138" name="abd80854dfa8894de0a19e96aff75b138"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abd80854dfa8894de0a19e96aff75b138">&#9670;&#160;</a></span>carried_heredocs</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t wbsh::WordSegment::carried_heredocs = 0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Documents left open, read after the command. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00087">87</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="afa4d4e72ba05f17aaf413d615ab7d2a2" name="afa4d4e72ba05f17aaf413d615ab7d2a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afa4d4e72ba05f17aaf413d615ab7d2a2">&#9670;&#160;</a></span>funsub</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::WordSegment::funsub = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>A ParamExp holding bash 5.3's <span class="tt">${ list; }</span> commands. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00086">86</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
 <a id="a30932400e205e795c506573e3735f77f" name="a30932400e205e795c506573e3735f77f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a30932400e205e795c506573e3735f77f">&#9670;&#160;</a></span>kind</h2>
 
@@ -223,9 +293,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>What this segment is. </p>
-
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00095">95</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00079">79</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -241,9 +309,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Used by DoubleQuoted to hold inner segments. </p>
-
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00097">97</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00081">81</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -259,9 +325,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p><span class="tt">'&lt;'</span> or <span class="tt">'&gt;'</span> for ProcSubst, 0 otherwise. </p>
-
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00098">98</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00082">82</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -277,14 +341,30 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Raw text payload (see <a class="el" href="#a1aa795d1b6ea50b101ece1c6c8ff78ff" title="Segment kind — describes what produced this slice of the word.">Kind</a> for meaning). </p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00080">80</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00096">96</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+</div>
+</div>
+<a id="a68ccd43f2d4efa4e969b5efcd3b3fcee" name="a68ccd43f2d4efa4e969b5efcd3b3fcee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a68ccd43f2d4efa4e969b5efcd3b3fcee">&#9670;&#160;</a></span>unterminated</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::WordSegment::unterminated = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The input ended before its closing <span class="tt">)</span>. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00084">84</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="lexer_8h_source.html">lexer.h</a></li>
+<li>wbsh/src/<a class="el" href="lexer_8h_source.html">lexer.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

@@ -1,7 +1,7 @@
 var classwbsh_1_1_path_conv =
 [
     [ "PathConv", "classwbsh_1_1_path_conv.html#a6e60fb66509d516c74498167f77ffc07", null ],
-    [ "argLooksTranslatable", "classwbsh_1_1_path_conv.html#a913bea3de7fe6267a3fe2f59fedfb83a", null ],
+    [ "applyMount", "classwbsh_1_1_path_conv.html#a14c4f19884ef0b36be563f90bb4bee84", null ],
     [ "isPosixAbsolute", "classwbsh_1_1_path_conv.html#aa802dc215afbc927f46813d27d1e9126", null ],
     [ "isWin32Absolute", "classwbsh_1_1_path_conv.html#a5048daf3be15e40bf3ddb2e712e183ed", null ],
     [ "looksLikeWin32", "classwbsh_1_1_path_conv.html#ae4df991af74766f52e50eb2b95f51aad", null ],

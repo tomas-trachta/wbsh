@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -130,13 +130,16 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a455512a24301ebe78af9731bd17260e5" id="r_a455512a24301ebe78af9731bd17260e5"><td class="memItemLeft">fs::file_time_type&#160;</td><td class="memItemRight"><a class="el" href="#a455512a24301ebe78af9731bd17260e5">mtime</a> {}</td></tr>
 <tr class="memitem:a90eeff92c5ba1ce35d8fec85264d69e6" id="r_a90eeff92c5ba1ce35d8fec85264d69e6"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a90eeff92c5ba1ce35d8fec85264d69e6">is_dir</a> = false</td></tr>
 <tr class="memitem:a8eeed2876d29ef765b98400e2588119c" id="r_a8eeed2876d29ef765b98400e2588119c"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a8eeed2876d29ef765b98400e2588119c">is_symlink</a> = false</td></tr>
+<tr class="memitem:ab1064ea164e14d7741ed601314332e8a" id="r_ab1064ea164e14d7741ed601314332e8a"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ab1064ea164e14d7741ed601314332e8a">is_socket</a> = false</td></tr>
+<tr class="memitem:aeb86693fcbd3ed7699aebd7757056f13" id="r_aeb86693fcbd3ed7699aebd7757056f13"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#aeb86693fcbd3ed7699aebd7757056f13">is_fifo</a> = false</td></tr>
 <tr class="memitem:adcfc7dafcd725695ec3ec7e39aefb1d6" id="r_adcfc7dafcd725695ec3ec7e39aefb1d6"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#adcfc7dafcd725695ec3ec7e39aefb1d6">is_executable</a> = false</td></tr>
 <tr class="memitem:ada6ac6cbff70e98ddcfca381a876ba47" id="r_ada6ac6cbff70e98ddcfca381a876ba47"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ada6ac6cbff70e98ddcfca381a876ba47">is_hidden</a> = false</td></tr>
 <tr class="memitem:ab479879ed620caef4ec624fb5a3b29aa" id="r_ab479879ed620caef4ec624fb5a3b29aa"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ab479879ed620caef4ec624fb5a3b29aa">valid</a> = false</td></tr>
+<tr class="memitem:abcae34de67ec15ddf1c10bf0047cbcfd" id="r_abcae34de67ec15ddf1c10bf0047cbcfd"><td class="memItemLeft">unsigned&#160;</td><td class="memItemRight"><a class="el" href="#abcae34de67ec15ddf1c10bf0047cbcfd">permissions</a> = 0</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00111">111</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00437">437</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a45ec50ba899af53db697eba1b299ffa6" name="a45ec50ba899af53db697eba1b299ffa6"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a45ec50ba899af53db697eba1b299ffa6">&#9670;&#160;</a></span>full</h2>
@@ -150,7 +153,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00113">113</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00439">439</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -166,7 +169,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00117">117</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00443">443</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -182,7 +185,23 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00119">119</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00447">447</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aeb86693fcbd3ed7699aebd7757056f13" name="aeb86693fcbd3ed7699aebd7757056f13"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeb86693fcbd3ed7699aebd7757056f13">&#9670;&#160;</a></span>is_fifo</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::LsEntry::is_fifo = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00446">446</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -198,7 +217,23 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00120">120</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00448">448</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ab1064ea164e14d7741ed601314332e8a" name="ab1064ea164e14d7741ed601314332e8a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab1064ea164e14d7741ed601314332e8a">&#9670;&#160;</a></span>is_socket</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::LsEntry::is_socket = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00445">445</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -214,7 +249,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00118">118</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00444">444</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -230,7 +265,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00116">116</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00442">442</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -246,7 +281,23 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00112">112</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00438">438</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+
+</div>
+</div>
+<a id="abcae34de67ec15ddf1c10bf0047cbcfd" name="abcae34de67ec15ddf1c10bf0047cbcfd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abcae34de67ec15ddf1c10bf0047cbcfd">&#9670;&#160;</a></span>permissions</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">unsigned wbsh::LsEntry::permissions = 0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00450">450</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -262,7 +313,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00115">115</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00441">441</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -278,7 +329,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00114">114</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00440">440</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
@@ -294,12 +345,12 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00121">121</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils_8cpp_source.html#l00449">449</a> of file <a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a></li>
+<li>wbsh/src/<a class="el" href="coreutils_8cpp_source.html">coreutils.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

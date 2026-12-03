@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,15 +121,11 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 </div><!--header-->
 <div class="contents">
 
-<p>A single lexical token.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="lexer_8h_source.html">lexer.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a2f990c9cfb2e5393c2c3cb871dec463c" id="r_a2f990c9cfb2e5393c2c3cb871dec463c"><td class="memItemLeft"><a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b">TokKind</a>&#160;</td><td class="memItemRight"><a class="el" href="#a2f990c9cfb2e5393c2c3cb871dec463c">kind</a> = <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba571dd25ea11480e6fe93f07a27059fbd">TokKind::EndOfInput</a></td></tr>
-<tr class="memdesc:a2f990c9cfb2e5393c2c3cb871dec463c"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_token.html" title="A single lexical token.">Token</a> kind.  <br /></td></tr>
 <tr class="memitem:a840c5406156e690cd717b1c3da3c612a" id="r_a840c5406156e690cd717b1c3da3c612a"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a840c5406156e690cd717b1c3da3c612a">text</a></td></tr>
 <tr class="memdesc:a840c5406156e690cd717b1c3da3c612a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Raw spelling from the source.  <br /></td></tr>
 <tr class="memitem:ac789ca09877b5850d72e96b067acacc9" id="r_ac789ca09877b5850d72e96b067acacc9"><td class="memItemLeft">std::vector&lt; <a class="el" href="structwbsh_1_1_word_segment.html">WordSegment</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ac789ca09877b5850d72e96b067acacc9">segments</a></td></tr>
@@ -139,19 +135,20 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a8b3266bd1160acafcb788c0a872df79e" id="r_a8b3266bd1160acafcb788c0a872df79e"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_source_loc.html">SourceLoc</a>&#160;</td><td class="memItemRight"><a class="el" href="#a8b3266bd1160acafcb788c0a872df79e">loc</a></td></tr>
 <tr class="memdesc:a8b3266bd1160acafcb788c0a872df79e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Position of the token's first character.  <br /></td></tr>
 <tr class="memitem:ab87bee4041e0d435ca943821777ac3ff" id="r_ab87bee4041e0d435ca943821777ac3ff"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ab87bee4041e0d435ca943821777ac3ff">is_heredoc_delim</a> = false</td></tr>
-<tr class="memdesc:ab87bee4041e0d435ca943821777ac3ff"><td class="mdescLeft">&#160;</td><td class="mdescRight">This token is a heredoc delimiter.  <br /></td></tr>
 <tr class="memitem:a7055fea2cb0890cfd7a85fb0ccb54458" id="r_a7055fea2cb0890cfd7a85fb0ccb54458"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a7055fea2cb0890cfd7a85fb0ccb54458">heredoc_strip_tabs</a> = false</td></tr>
 <tr class="memdesc:a7055fea2cb0890cfd7a85fb0ccb54458"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">&lt;&lt;-</span> form: strip leading tabs.  <br /></td></tr>
 <tr class="memitem:a89aebbc1be7110f22068aa5e5172d0e2" id="r_a89aebbc1be7110f22068aa5e5172d0e2"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a89aebbc1be7110f22068aa5e5172d0e2">heredoc_quoted</a> = false</td></tr>
 <tr class="memdesc:a89aebbc1be7110f22068aa5e5172d0e2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Delimiter quoted -&gt; body kept verbatim.  <br /></td></tr>
 <tr class="memitem:ab07ebcf542732f331100c72644794882" id="r_ab07ebcf542732f331100c72644794882"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#ab07ebcf542732f331100c72644794882">heredoc_body</a></td></tr>
 <tr class="memdesc:ab07ebcf542732f331100c72644794882"><td class="mdescLeft">&#160;</td><td class="mdescRight">Slurped body (excludes terminator line).  <br /></td></tr>
+<tr class="memitem:a9aae5ba75f5cf4d91dceed99158a3846" id="r_a9aae5ba75f5cf4d91dceed99158a3846"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="#a9aae5ba75f5cf4d91dceed99158a3846">heredoc_eof_line</a> = 0</td></tr>
+<tr class="memdesc:a9aae5ba75f5cf4d91dceed99158a3846"><td class="mdescLeft">&#160;</td><td class="mdescRight">Line the input ended on, the body unterminated.  <br /></td></tr>
+<tr class="memitem:ae387655d95f4c44a4f9b0feec5dfb560" id="r_ae387655d95f4c44a4f9b0feec5dfb560"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="#ae387655d95f4c44a4f9b0feec5dfb560">heredoc_start_line</a> = 0</td></tr>
+<tr class="memdesc:ae387655d95f4c44a4f9b0feec5dfb560"><td class="mdescLeft">&#160;</td><td class="mdescRight">Line whose end starts the body, as bash names it.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>A single lexical token. </p>
-<p><a class="el" href="structwbsh_1_1_word.html" title="A shell WORD: a sequence of segments with location info.">Word</a> tokens carry a structured <span class="tt"><a class="el" href="#ac789ca09877b5850d72e96b067acacc9" title="Populated for TokKind::Word.">segments</a></span> vector; operator and punctuation tokens use only <span class="tt"><a class="el" href="#a2f990c9cfb2e5393c2c3cb871dec463c" title="Token kind.">kind</a></span>, <span class="tt"><a class="el" href="#a840c5406156e690cd717b1c3da3c612a" title="Raw spelling from the source.">text</a></span>, and <span class="tt"><a class="el" href="#a8b3266bd1160acafcb788c0a872df79e" title="Position of the token&#39;s first character.">loc</a></span>. Heredoc delimiter tokens additionally carry the slurped body and its quoting/strip flags. </p>
-
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00112">112</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00092">92</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a4fcce8b0721fdcdb784c635333076b2c" name="a4fcce8b0721fdcdb784c635333076b2c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a4fcce8b0721fdcdb784c635333076b2c">&#9670;&#160;</a></span>first_on_line</h2>
@@ -167,7 +164,7 @@ Public Attributes</h2></td></tr>
 
 <p>First non-whitespace token on its line. </p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00116">116</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00096">96</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -185,7 +182,25 @@ Public Attributes</h2></td></tr>
 
 <p>Slurped body (excludes terminator line). </p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00126">126</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00105">105</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="a9aae5ba75f5cf4d91dceed99158a3846" name="a9aae5ba75f5cf4d91dceed99158a3846"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9aae5ba75f5cf4d91dceed99158a3846">&#9670;&#160;</a></span>heredoc_eof_line</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t wbsh::Token::heredoc_eof_line = 0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Line the input ended on, the body unterminated. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00106">106</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -203,7 +218,25 @@ Public Attributes</h2></td></tr>
 
 <p>Delimiter quoted -&gt; body kept verbatim. </p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00125">125</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00104">104</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+
+</div>
+</div>
+<a id="ae387655d95f4c44a4f9b0feec5dfb560" name="ae387655d95f4c44a4f9b0feec5dfb560"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae387655d95f4c44a4f9b0feec5dfb560">&#9670;&#160;</a></span>heredoc_start_line</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::size_t wbsh::Token::heredoc_start_line = 0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Line whose end starts the body, as bash names it. </p>
+
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00107">107</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -221,7 +254,7 @@ Public Attributes</h2></td></tr>
 
 <p><span class="tt">&lt;&lt;-</span> form: strip leading tabs. </p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00124">124</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00103">103</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -237,9 +270,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>This token is a heredoc delimiter. </p>
-
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00123">123</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00102">102</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -255,9 +286,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p><a class="el" href="structwbsh_1_1_token.html" title="A single lexical token.">Token</a> kind. </p>
-
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00113">113</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00093">93</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -275,7 +304,7 @@ Public Attributes</h2></td></tr>
 
 <p>Position of the token's first character. </p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00117">117</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00097">97</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -293,7 +322,7 @@ Public Attributes</h2></td></tr>
 
 <p>Populated for <a class="el" href="namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba07a094a210794e74a0e5e1a1457a92ee">TokKind::Word</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00115">115</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00095">95</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
@@ -311,12 +340,12 @@ Public Attributes</h2></td></tr>
 
 <p>Raw spelling from the source. </p>
 
-<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00114">114</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="lexer_8h_source.html#l00094">94</a> of file <a class="el" href="lexer_8h_source.html">lexer.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="lexer_8h_source.html">lexer.h</a></li>
+<li>wbsh/src/<a class="el" href="lexer_8h_source.html">lexer.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

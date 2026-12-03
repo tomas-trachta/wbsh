@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/expander.h File Reference</title>
+<title>wbsh: wbsh/src/expander.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -126,9 +126,10 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('expander_8h.ht
 <div class="textblock"><code>#include &quot;<a class="el" href="ast_8h_source.html">ast.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="environment_8h_source.html">environment.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="pathconv_8h_source.html">pathconv.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="prompt_8h_source.html">prompt.h</a>&quot;</code><br />
 <code>#include &lt;cstdint&gt;</code><br />
-<code>#include &lt;stdexcept&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
+<code>#include &lt;utility&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
 </div>
 <p><a href="expander_8h_source.html">Go to the source code of this file.</a></p>
@@ -137,14 +138,21 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('expander_8h.ht
 Classes</h2></td></tr>
 <tr class="memitem:wbsh_3A_3ACommandSubstitutor" id="r_wbsh_3A_3ACommandSubstitutor"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_command_substitutor.html">wbsh::CommandSubstitutor</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pluggable command-substitution callback.  <a href="structwbsh_1_1_command_substitutor.html#details">More...</a><br /></td></tr>
-<tr class="memitem:wbsh_3A_3AExpandError" id="r_wbsh_3A_3AExpandError"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_expand_error.html">wbsh::ExpandError</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Thrown by the <a class="el" href="classwbsh_1_1_expander.html" title="Word-expansion engine.">Expander</a> on unrecoverable expansion errors.  <a href="structwbsh_1_1_expand_error.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AExpander" id="r_wbsh_3A_3AExpander"><td class="memItemLeft">class &#160;</td><td class="memItemRight"><a class="el" href="classwbsh_1_1_expander.html">wbsh::Expander</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Word-expansion engine.  <a href="classwbsh_1_1_expander.html#details">More...</a><br /></td></tr>
+<tr class="memitem:wbsh_3A_3AExpander_3A_3ATagged" id="r_wbsh_3A_3AExpander_3A_3ATagged"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_expander_1_1_tagged.html">wbsh::Expander::Tagged</a></td></tr>
+<tr class="memitem:wbsh_3A_3AExpander_3A_3AWordQuoting" id="r_wbsh_3A_3AExpander_3A_3AWordQuoting"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_expander_1_1_word_quoting.html">wbsh::Expander::WordQuoting</a></td></tr>
+<tr class="memitem:wbsh_3A_3AExpander_3A_3AElementSlot" id="r_wbsh_3A_3AExpander_3A_3AElementSlot"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_expander_1_1_element_slot.html">wbsh::Expander::ElementSlot</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
 <tr class="memitem:wbsh" id="r_wbsh"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html">wbsh</a></td></tr>
+<tr class="memitem:wbsh_3A_3Aarith_5Fdetail" id="r_wbsh_3A_3Aarith_5Fdetail"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh_1_1arith__detail.html">wbsh::arith_detail</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+Functions</h2></td></tr>
+<tr class="memitem:a230c59ce9a7668488f7b0643441a95f0" id="r_a230c59ce9a7668488f7b0643441a95f0"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a230c59ce9a7668488f7b0643441a95f0">wbsh::decodeAnsiC</a> (const std::string &amp;body, bool utf8)</td></tr>
+<tr class="memdesc:a230c59ce9a7668488f7b0643441a95f0"><td class="mdescLeft">&#160;</td><td class="mdescRight">The text of a <span class="tt">$'...'</span> body with its escapes decoded; <span class="tt">\u</span> writes UTF-8 when <code class="param">utf8</code>.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Word-expansion pipeline. </p>
@@ -165,7 +173,7 @@ Namespaces</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="expander_8h.html">expander.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="expander_8h.html">expander.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

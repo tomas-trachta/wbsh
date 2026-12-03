@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/parser.h File Reference</title>
+<title>wbsh: wbsh/src/parser.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -123,7 +123,8 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('parser_8h.html
 
 <p>Recursive-descent parser from tokens to AST.  
 <a href="#details">More...</a></p>
-<div class="textblock"><code>#include &quot;<a class="el" href="ast_8h_source.html">ast.h</a>&quot;</code><br />
+<div class="textblock"><code>#include &quot;<a class="el" href="arena_8h_source.html">arena.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="ast_8h_source.html">ast.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="lexer_8h_source.html">lexer.h</a>&quot;</code><br />
 <code>#include &lt;string&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
@@ -133,13 +134,31 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('parser_8h.html
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:wbsh_3A_3AParseError" id="r_wbsh_3A_3AParseError"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_parse_error.html">wbsh::ParseError</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="classwbsh_1_1_parser.html" title="Parses a token stream into the wbsh AST.">Parser</a> diagnostic.  <a href="structwbsh_1_1_parse_error.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AParser" id="r_wbsh_3A_3AParser"><td class="memItemLeft">class &#160;</td><td class="memItemRight"><a class="el" href="classwbsh_1_1_parser.html">wbsh::Parser</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Parses a token stream into the wbsh AST.  <a href="classwbsh_1_1_parser.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
 <tr class="memitem:wbsh" id="r_wbsh"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html">wbsh</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+Functions</h2></td></tr>
+<tr class="memitem:a9541e87a35c5ceda5c5cb632fa015e49" id="r_a9541e87a35c5ceda5c5cb632fa015e49"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9541e87a35c5ceda5c5cb632fa015e49">wbsh::firstSyntaxErrorOffset</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;lex_errors, const std::vector&lt; <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &gt; &amp;parse_errors)</td></tr>
+<tr class="memdesc:a9541e87a35c5ceda5c5cb632fa015e49"><td class="mdescLeft">&#160;</td><td class="mdescRight">Offset of the earliest lexer or parser error, or npos when there is none.  <br /></td></tr>
+<tr class="memitem:a031a04e908dc98fe4b121fce8943edc8" id="r_a031a04e908dc98fe4b121fce8943edc8"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a031a04e908dc98fe4b121fce8943edc8">wbsh::firstSyntaxError</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;lex_errors, const std::vector&lt; <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &gt; &amp;parse_errors, <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &amp;out_error)</td></tr>
+<tr class="memdesc:a031a04e908dc98fe4b121fce8943edc8"><td class="mdescLeft">&#160;</td><td class="mdescRight">The earliest lexer or parser error, the only one bash reports; false when there is none.  <br /></td></tr>
+<tr class="memitem:af3a94c79b03d7afc99f741cab27b340b" id="r_af3a94c79b03d7afc99f741cab27b340b"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af3a94c79b03d7afc99f741cab27b340b">wbsh::firstErrorInSubstitution</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;lex_errors, const std::vector&lt; <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &gt; &amp;parse_errors)</td></tr>
+<tr class="memitem:af80d461dad53188125f2188eea3ffb40" id="r_af80d461dad53188125f2188eea3ffb40"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af80d461dad53188125f2188eea3ffb40">wbsh::followUpSyntaxError</a> (const std::vector&lt; <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &gt; &amp;parse_errors, const <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &amp;first, <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &amp;out_error)</td></tr>
+<tr class="memdesc:af80d461dad53188125f2188eea3ffb40"><td class="mdescLeft">&#160;</td><td class="mdescRight">The error bash reports right after <code class="param">first</code>, if there is one.  <br /></td></tr>
+<tr class="memitem:a9c917d638316c85655ecb8587dc8365d" id="r_a9c917d638316c85655ecb8587dc8365d"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9c917d638316c85655ecb8587dc8365d">wbsh::discardResumeOffset</a> (const std::string &amp;source, const std::vector&lt; <a class="el" href="structwbsh_1_1_lex_error.html">LexError</a> &gt; &amp;lex_errors, const std::vector&lt; <a class="el" href="structwbsh_1_1_parse_error.html">ParseError</a> &gt; &amp;parse_errors)</td></tr>
+<tr class="memdesc:a9c917d638316c85655ecb8587dc8365d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where bash reads on after the first syntax error when that error only discards the command it sits in: the start of the next line.  <br /></td></tr>
+<tr class="memitem:ade3dcd7b3d285add44d35c456eba3001" id="r_ade3dcd7b3d285add44d35c456eba3001"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ade3dcd7b3d285add44d35c456eba3001">wbsh::truncateAtSyntaxError</a> (<a class="el" href="structwbsh_1_1_node.html">Node</a> &amp;program, const <a class="el" href="classwbsh_1_1_parser.html">Parser</a> &amp;parser, std::size_t error_offset)</td></tr>
+<tr class="memdesc:ade3dcd7b3d285add44d35c456eba3001"><td class="mdescLeft">&#160;</td><td class="mdescRight">Keeps only the top-level commands bash runs before it reports a syntax error at <span class="tt">error_offset</span> (all of them when it is npos).  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:a8c25e7686a12125b8f3c5c1f6a7facea" id="r_a8c25e7686a12125b8f3c5c1f6a7facea"><td class="memItemLeft">constexpr int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a8c25e7686a12125b8f3c5c1f6a7facea">wbsh::kSyntaxErrorStatus</a> = 2</td></tr>
+<tr class="memdesc:a8c25e7686a12125b8f3c5c1f6a7facea"><td class="mdescLeft">&#160;</td><td class="mdescRight">Status of a script, <span class="tt">eval</span> or <span class="tt">source</span> that stopped at a syntax error.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Recursive-descent parser from tokens to AST. </p>
@@ -160,7 +179,7 @@ Namespaces</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="parser_8h.html">parser.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="parser_8h.html">parser.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

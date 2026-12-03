@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/setup.h File Reference</title>
+<title>wbsh: wbsh/src/setup.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -123,7 +123,8 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('setup_8h.html'
 
 <p>Process-environment seeding and child-shell state inheritance.  
 <a href="#details">More...</a></p>
-<div class="textblock"><code>#include &quot;<a class="el" href="environment_8h_source.html">environment.h</a>&quot;</code><br />
+<div class="textblock"><code>#include &lt;string&gt;</code><br />
+<code>#include &quot;<a class="el" href="environment_8h_source.html">environment.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="executor_8h_source.html">executor.h</a>&quot;</code><br />
 </div>
 <p><a href="setup_8h_source.html">Go to the source code of this file.</a></p>
@@ -136,8 +137,14 @@ Namespaces</h2></td></tr>
 Functions</h2></td></tr>
 <tr class="memitem:ac674045f377e9cf8af35ef08df9ff456" id="r_ac674045f377e9cf8af35ef08df9ff456"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac674045f377e9cf8af35ef08df9ff456">wbsh::prepareEnv</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
 <tr class="memdesc:ac674045f377e9cf8af35ef08df9ff456"><td class="mdescLeft">&#160;</td><td class="mdescRight">Seed <code class="param">env</code> from the host process environment.  <br /></td></tr>
+<tr class="memitem:af2ee1eb5a84fb3431355800b46ae0504" id="r_af2ee1eb5a84fb3431355800b46ae0504"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af2ee1eb5a84fb3431355800b46ae0504">wbsh::isChildShell</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memdesc:af2ee1eb5a84fb3431355800b46ae0504"><td class="mdescLeft">&#160;</td><td class="mdescRight">Started by another wbsh as a subshell (a pipeline stage, <span class="tt">&amp;</span>, ...): PATH and the loaded utils come from the parent as they are.  <br /></td></tr>
 <tr class="memitem:a3612b00851447ed6129a7158cbdeb4c1" id="r_a3612b00851447ed6129a7158cbdeb4c1"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a3612b00851447ed6129a7158cbdeb4c1">wbsh::absorbInheritedState</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
 <tr class="memdesc:a3612b00851447ed6129a7158cbdeb4c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Re-hydrate inherited shell state from <span class="tt">WBSH_*</span> env vars.  <br /></td></tr>
+<tr class="memitem:a9fe4f9ea6a5eb57f18b68d4f1d5a6d4b" id="r_a9fe4f9ea6a5eb57f18b68d4f1d5a6d4b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9fe4f9ea6a5eb57f18b68d4f1d5a6d4b">wbsh::sourceHomeFile</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const std::string &amp;name)</td></tr>
+<tr class="memdesc:a9fe4f9ea6a5eb57f18b68d4f1d5a6d4b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Run <span class="tt">$HOME/NAME</span> in <code class="param">exec</code> when that file exists (a startup file such as <span class="tt">.wbshrc</span>).  <br /></td></tr>
+<tr class="memitem:ab9b8098044213402a72a37f1349ad305" id="r_ab9b8098044213402a72a37f1349ad305"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab9b8098044213402a72a37f1349ad305">wbsh::startLoginShell</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memdesc:ab9b8098044213402a72a37f1349ad305"><td class="mdescLeft">&#160;</td><td class="mdescRight">Start a login shell (<span class="tt"><a class="el" href="namespacewbsh.html">wbsh</a> -l</span>).  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Process-environment seeding and child-shell state inheritance. </p>
@@ -157,7 +164,7 @@ Functions</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="setup_8h.html">setup.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="setup_8h.html">setup.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

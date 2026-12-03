@@ -1,6 +1,23 @@
 var searchData=
 [
-  ['or_0',['OR',['../namespacewbsh.html#a2fe532b358110881c54752215a4319a4a1d00e7dce692e8dc3f6877f035e3a616',1,'wbsh']]],
-  ['or_1',['Or',['../structwbsh_1_1_d_bracket_cond_1_1_expr.html#a9960298090ba5961553396ce1e7ab204a3a2d5fe857d8f9541136a124c2edec6c',1,'wbsh::DBracketCond::Expr']]],
-  ['orif_2',['OrIf',['../structwbsh_1_1_and_or.html#a619808be909ce55fc5990a4945856886a537c997386c93ba3fcebf9d62497ade4',1,'wbsh::AndOr::OrIf'],['../namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba537c997386c93ba3fcebf9d62497ade4',1,'wbsh::OrIf']]]
+  ['main_0',['Main',['../namespacewbsh_1_1awk__detail.html#af87c99439078b5de6447a87649b95c05aa02c83a7dbd96295beaefb72c2bee2de',1,'wbsh::awk_detail']]],
+  ['marker_1',['Marker',['../namespacewbsh_1_1xz__detail.html#a1c0f1e810725d1255ace14bc93aa979aa0235c996b43b3799573658df41ef82f2',1,'wbsh::xz_detail']]],
+  ['match_2',['Match',['../namespacewbsh_1_1awk__detail.html#ad6e92b3f90cc9f3e1b54116812677a42a6da89265a9a8b0b28eb4946bb2ec0c6d',1,'wbsh::awk_detail::Match'],['../namespacewbsh_1_1awk__detail.html#ae106462590cacda39178f28896fb4d20a6da89265a9a8b0b28eb4946bb2ec0c6d',1,'wbsh::awk_detail::Match'],['../namespacewbsh_1_1awk__detail.html#a8a379ae783b3012f5cb7ff46328d4ce5a6da89265a9a8b0b28eb4946bb2ec0c6d',1,'wbsh::awk_detail::Match'],['../namespacewbsh_1_1fnmatch__detail.html#a9bb39d06aa85cccc0029acba6db48059a6da89265a9a8b0b28eb4946bb2ec0c6d',1,'wbsh::fnmatch_detail::Match'],['../namespacewbsh_1_1posixregex__detail.html#a6e0acef085d7fdecd339476b2a85b06da6da89265a9a8b0b28eb4946bb2ec0c6d',1,'wbsh::posixregex_detail::Match'],['../namespacewbsh_1_1posixregex__detail.html#a8443282ee54aa2828bbccb9e0cef620da6da89265a9a8b0b28eb4946bb2ec0c6d',1,'wbsh::posixregex_detail::Match'],['../namespacewbsh.html#a39a7843f5af07cdf9c7a3f31e79f863fa6da89265a9a8b0b28eb4946bb2ec0c6d',1,'wbsh::Match']]],
+  ['maxredirs_3',['MaxRedirs',['../namespacewbsh_1_1curl__detail.html#a2db6b4b429220e71432cea5b4f6d9da9a3c4b7a91e6d3cbf018738a5f48ff1313',1,'wbsh::curl_detail']]],
+  ['maxtime_4',['MaxTime',['../namespacewbsh_1_1curl__detail.html#a2db6b4b429220e71432cea5b4f6d9da9a9e8b9350c8f1716701ec1f9bbe76432e',1,'wbsh::curl_detail']]],
+  ['meta_5',['Meta',['../namespacewbshterm.html#a8e1528f4549668f0a3f45c7dd5024397ab6755d218d5f4e1cef9cce9cc39aeda9',1,'wbshterm']]],
+  ['minimize_6',['Minimize',['../namespacewbshterm.html#a4293fa7ec9ee42fe287a9c24792d07f6ad27532d90ecd513e97ab811c0f34dbfd',1,'wbshterm']]],
+  ['minus_7',['Minus',['../namespacewbsh_1_1awk__detail.html#a8a379ae783b3012f5cb7ff46328d4ce5a453fb623e752c5993f65bc410fd74fe5',1,'wbsh::awk_detail']]],
+  ['minusassign_8',['MinusAssign',['../namespacewbsh_1_1awk__detail.html#a8a379ae783b3012f5cb7ff46328d4ce5ab05d460746c046306a3b74039a9977ba',1,'wbsh::awk_detail']]],
+  ['missing_9',['Missing',['../namespacewbsh_1_1ar__detail.html#a015533346d6056cf6fc9302739106943a2aee0be2678ee90fd327cc186826438e',1,'wbsh::ar_detail::Missing'],['../namespacewbsh.html#a4edc9c08eed6c62b6a86555b8aa46d5ca2aee0be2678ee90fd327cc186826438e',1,'wbsh::Missing'],['../namespacewbsh.html#af8eb03cbc05943ab9d6f6315513f4424a2aee0be2678ee90fd327cc186826438e',1,'wbsh::Missing']]],
+  ['mixed_10',['Mixed',['../namespacewbsh_1_1gitbash__detail.html#a9f429e160fb06e6a365ce22fee40a2c3a699b4f79215d191584653efebf156e52',1,'wbsh::gitbash_detail']]],
+  ['mod_11',['Mod',['../namespacewbsh_1_1awk__detail.html#ad6e92b3f90cc9f3e1b54116812677a42a7aeb0277500c86e4aa6bd23f9a737942',1,'wbsh::awk_detail::Mod'],['../namespacewbsh_1_1bc__detail.html#acddab8238dcc83e34d6c28953f8b719ea7aeb0277500c86e4aa6bd23f9a737942',1,'wbsh::bc_detail::Mod']]],
+  ['modassign_12',['ModAssign',['../namespacewbsh_1_1awk__detail.html#ad6e92b3f90cc9f3e1b54116812677a42a32d3f1b4143c3f0d844364288aa6dff8',1,'wbsh::awk_detail']]],
+  ['modify_13',['Modify',['../namespacewbsh_1_1find__detail.html#ad664a77e3a097c0419b2f0db68260fe5a7f090bbab1cc7f9c08bf4e54d932d3c0',1,'wbsh::find_detail']]],
+  ['move_14',['Move',['../namespacewbsh_1_1ar__detail.html#af7ad2d70626247367270e49426cdae37a6bc362dbf494c61ea117fe3c71ca48a5',1,'wbsh::ar_detail']]],
+  ['mtime_15',['Mtime',['../namespacewbsh_1_1globsort__detail.html#a76324ecaffcd45a316dadbd21f4567e0a63e24e36103982fdaf9f6419b747f067',1,'wbsh::globsort_detail']]],
+  ['mul_16',['Mul',['../namespacewbsh_1_1awk__detail.html#ad6e92b3f90cc9f3e1b54116812677a42a62b6d55816cf737bfc6f42e60df1a3f2',1,'wbsh::awk_detail::Mul'],['../namespacewbsh_1_1bc__detail.html#acddab8238dcc83e34d6c28953f8b719ea62b6d55816cf737bfc6f42e60df1a3f2',1,'wbsh::bc_detail::Mul']]],
+  ['mulassign_17',['MulAssign',['../namespacewbsh_1_1awk__detail.html#ad6e92b3f90cc9f3e1b54116812677a42ac93c50914de97c7635f1d28e779bec2b',1,'wbsh::awk_detail']]],
+  ['multiple_18',['Multiple',['../namespacewbsh_1_1sed__detail.html#afecf1cc80e9fd0b5970b31c0ccecb8c0aa0bf169f2539e893e00d7b1296bc4d8e',1,'wbsh::sed_detail']]],
+  ['mydocs_19',['MyDocs',['../namespacewbsh_1_1gitbash__detail.html#a85546336e09c98af8bfca8221905bfc3a13b94594e805558e5e920a3789f80a83',1,'wbsh::gitbash_detail']]]
 ];

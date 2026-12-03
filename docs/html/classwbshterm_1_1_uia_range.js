@@ -1,0 +1,25 @@
+var classwbshterm_1_1_uia_range =
+[
+    [ "UiaRange", "classwbshterm_1_1_uia_range.html#a295a5aa825bd29e8351a1a5c6bb3946c", null ],
+    [ "AddToSelection", "classwbshterm_1_1_uia_range.html#a9d50d79dbe70eb38df67c4e08e676b1c", null ],
+    [ "Clone", "classwbshterm_1_1_uia_range.html#a7facaca0a77435424d391586144c8005", null ],
+    [ "Compare", "classwbshterm_1_1_uia_range.html#a1899eebdd277d516c2c55902dd7b06dc", null ],
+    [ "CompareEndpoints", "classwbshterm_1_1_uia_range.html#a1c1581aefd17c5edb5a85bc4b4f4cf88", null ],
+    [ "ExpandToEnclosingUnit", "classwbshterm_1_1_uia_range.html#a318d22ca94b07fafdb6e0339673f34c3", null ],
+    [ "FindAttribute", "classwbshterm_1_1_uia_range.html#a843df5cf8b2b38b45c2d51b414262e8f", null ],
+    [ "FindText", "classwbshterm_1_1_uia_range.html#abc9708b2bdd782c75ad2fea278c81a04", null ],
+    [ "GetAttributeValue", "classwbshterm_1_1_uia_range.html#af63a47504524a4f736e30fd5cfe6604b", null ],
+    [ "GetBoundingRectangles", "classwbshterm_1_1_uia_range.html#a91fc9993b3721b646908bc5ccdb6c985", null ],
+    [ "GetChildren", "classwbshterm_1_1_uia_range.html#abf263a2cf93f98624de6cb749df47245", null ],
+    [ "GetEnclosingElement", "classwbshterm_1_1_uia_range.html#ab989e77b8a67ddd6dde9f57b351c6440", null ],
+    [ "GetText", "classwbshterm_1_1_uia_range.html#a8ea7c11fda845aa65d115ed75aad7622", null ],
+    [ "IFACEMETHODIMP_", "classwbshterm_1_1_uia_range.html#a476097052c9c8a1f60d47013c65d3f58", null ],
+    [ "IFACEMETHODIMP_", "classwbshterm_1_1_uia_range.html#af2ac984f31e40f476cf17f181048135a", null ],
+    [ "Move", "classwbshterm_1_1_uia_range.html#a2c39d66121c3f3b0f0e0bd4861bea6ec", null ],
+    [ "MoveEndpointByRange", "classwbshterm_1_1_uia_range.html#a2092838a1f698c9b3382622944bc0da9", null ],
+    [ "MoveEndpointByUnit", "classwbshterm_1_1_uia_range.html#a599792f0c4c24fbba920477e302afa6d", null ],
+    [ "QueryInterface", "classwbshterm_1_1_uia_range.html#ad28a59c23e6918b92e6d11cd35106ae4", null ],
+    [ "RemoveFromSelection", "classwbshterm_1_1_uia_range.html#a4ad9a87df4fb19b2ba1eae4d4e0d7234", null ],
+    [ "ScrollIntoView", "classwbshterm_1_1_uia_range.html#ac8a881f493453d6c373ea2d8b5875c2e", null ],
+    [ "Select", "classwbshterm_1_1_uia_range.html#a14126852393ba1d97f4a42abee426e7a", null ]
+];

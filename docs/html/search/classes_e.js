@@ -1,5 +1,29 @@
 var searchData=
 [
-  ['tarheader_0',['TarHeader',['../structwbsh_1_1_tar_header.html',1,'wbsh']]],
-  ['token_1',['Token',['../structwbsh_1_1_token.html',1,'wbsh']]]
+  ['objectbasicinformation_0',['ObjectBasicInformation',['../structwbsh_1_1capturefile__detail_1_1_object_basic_information.html',1,'wbsh::capturefile_detail']]],
+  ['odtype_1',['OdType',['../structwbsh_1_1dump__detail_1_1_od_type.html',1,'wbsh::dump_detail::OdType'],['../structwbsh_1_1_od_type.html',1,'wbsh::OdType']]],
+  ['opendocumentname_2',['OpenDocumentName',['../structwbsh_1_1magic__detail_1_1_open_document_name.html',1,'wbsh::magic_detail::OpenDocumentName'],['../structwbsh_1_1_open_document_name.html',1,'wbsh::OpenDocumentName']]],
+  ['operand_3',['Operand',['../structwbsh_1_1declare__detail_1_1_operand.html',1,'wbsh::declare_detail']]],
+  ['operator_4',['Operator',['../structwbsh_1_1highlight__detail_1_1_operator.html',1,'wbsh::highlight_detail::Operator'],['../structwbsh_1_1make__detail_1_1_operator.html',1,'wbsh::make_detail::Operator']]],
+  ['optdef_5',['OptDef',['../structwbsh_1_1_opt_def.html',1,'wbsh']]],
+  ['opthit_6',['OptHit',['../structwbsh_1_1_opt_hit.html',1,'wbsh']]],
+  ['optimal_7',['Optimal',['../structwbsh_1_1lzma__encoder__detail_1_1_optimal.html',1,'wbsh::lzma_encoder_detail']]],
+  ['optionentry_8',['OptionEntry',['../structwbsh_1_1vi__detail_1_1_option_entry.html',1,'wbsh::vi_detail']]],
+  ['options_9',['Options',['../structwbsh_1_1declare__detail_1_1_options.html',1,'wbsh::declare_detail::Options'],['../structwbsh_1_1enable__detail_1_1_options.html',1,'wbsh::enable_detail::Options'],['../structwbsh_1_1fc__detail_1_1_options.html',1,'wbsh::fc_detail::Options'],['../structwbsh_1_1find__detail_1_1_options.html',1,'wbsh::find_detail::Options'],['../structwbsh_1_1nl__detail_1_1_options.html',1,'wbsh::nl_detail::Options'],['../structwbsh_1_1read__detail_1_1_options.html',1,'wbsh::read_detail::Options'],['../structwbsh_1_1sort__detail_1_1_options.html',1,'wbsh::sort_detail::Options'],['../structwbsh_1_1stat__detail_1_1_options.html',1,'wbsh::stat_detail::Options'],['../structwbsh_1_1touch__detail_1_1_options.html',1,'wbsh::touch_detail::Options'],['../structwbsh_1_1tr__detail_1_1_options.html',1,'wbsh::tr_detail::Options'],['../structwbsh_1_1trap__detail_1_1_options.html',1,'wbsh::trap_detail::Options'],['../structwbsh_1_1type__detail_1_1_options.html',1,'wbsh::type_detail::Options'],['../structwbsh_1_1umask__detail_1_1_options.html',1,'wbsh::umask_detail::Options'],['../structwbsh_1_1vi__detail_1_1_options.html',1,'wbsh::vi_detail::Options'],['../structwbsh_1_1xargs__detail_1_1_options.html',1,'wbsh::xargs_detail::Options'],['../structwbshterm_1_1_options.html',1,'wbshterm::Options']]],
+  ['optionspec_10',['OptionSpec',['../structwbsh_1_1curl__detail_1_1_option_spec.html',1,'wbsh::curl_detail']]],
+  ['optionword_11',['OptionWord',['../structwbsh_1_1vi__detail_1_1_option_word.html',1,'wbsh::vi_detail']]],
+  ['optscanresult_12',['OptScanResult',['../structwbsh_1_1_opt_scan_result.html',1,'wbsh']]],
+  ['output_13',['Output',['../structwbsh_1_1_output.html',1,'wbsh::Output'],['../structwbsh_1_1sed__detail_1_1_output.html',1,'wbsh::sed_detail::Output']]],
+  ['outputarg_14',['OutputArg',['../structwbsh_1_1curl__detail_1_1_output_arg.html',1,'wbsh::curl_detail']]],
+  ['outputfield_15',['OutputField',['../structwbsh_1_1filter__detail_1_1_output_field.html',1,'wbsh::filter_detail::OutputField'],['../structwbsh_1_1_output_field.html',1,'wbsh::OutputField']]],
+  ['outputpump_16',['OutputPump',['../structwbsh_1_1_output_pump.html',1,'wbsh::OutputPump'],['../structwbsh_1_1pty__detail_1_1_output_pump.html',1,'wbsh::pty_detail::OutputPump']]],
+  ['outputsink_17',['OutputSink',['../structwbsh_1_1curl__detail_1_1_output_sink.html',1,'wbsh::curl_detail']]],
+  ['outputstream_18',['OutputStream',['../structwbsh_1_1awk__detail_1_1_output_stream.html',1,'wbsh::awk_detail']]],
+  ['overwrite_19',['Overwrite',['../structwbsh_1_1vi__detail_1_1_overwrite.html',1,'wbsh::vi_detail']]],
+  ['ownerjob_20',['OwnerJob',['../structwbsh_1_1owner__detail_1_1_owner_job.html',1,'wbsh::owner_detail::OwnerJob'],['../structwbsh_1_1_owner_job.html',1,'wbsh::OwnerJob']]],
+  ['owneroptions_21',['OwnerOptions',['../structwbsh_1_1owner__detail_1_1_owner_options.html',1,'wbsh::owner_detail::OwnerOptions'],['../structwbsh_1_1_owner_options.html',1,'wbsh::OwnerOptions']]],
+  ['ownership_22',['Ownership',['../structwbsh_1_1_ownership.html',1,'wbsh']]],
+  ['ownershipchange_23',['OwnershipChange',['../structwbsh_1_1_ownership_change.html',1,'wbsh']]],
+  ['ownershipprivileges_24',['OwnershipPrivileges',['../classwbsh_1_1_ownership_privileges.html',1,'wbsh']]],
+  ['ownerspec_25',['OwnerSpec',['../structwbsh_1_1owner__detail_1_1_owner_spec.html',1,'wbsh::owner_detail::OwnerSpec'],['../structwbsh_1_1_owner_spec.html',1,'wbsh::OwnerSpec']]]
 ];

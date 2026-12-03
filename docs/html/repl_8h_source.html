@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/repl.h Source File</title>
+<title>wbsh: wbsh/src/repl.h Source File</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -123,20 +123,25 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('repl_8h_source
 <a href="repl_8h.html">Go to the documentation of this file.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="preprocessor">#pragma once</span></div>
 <div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span></div>
 <div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span> </div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespacewbsh.html">wbsh</a> {</div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span></div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    <span class="keywordtype">int</span> <a class="code hl_function" href="namespacewbsh.html#a819498743a256c883ee8e2910132cd30">runInteractive</a>();</div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span> </div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>}  <span class="comment">// namespace wbsh</span></div>
-<div class="ttc" id="anamespacewbsh_html"><div class="ttname"><a href="namespacewbsh.html">wbsh</a></div><div class="ttdef"><b>Definition</b> <a href="ast_8h_source.html#l00023">ast.h:23</a></div></div>
-<div class="ttc" id="anamespacewbsh_html_a819498743a256c883ee8e2910132cd30"><div class="ttname"><a href="namespacewbsh.html#a819498743a256c883ee8e2910132cd30">wbsh::runInteractive</a></div><div class="ttdeci">int runInteractive()</div><div class="ttdoc">Run the interactive REPL.</div><div class="ttdef"><b>Definition</b> <a href="repl_8cpp_source.html#l00637">repl.cpp:637</a></div></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="preprocessor">#include &lt;string&gt;</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span> </div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespacewbsh.html">wbsh</a> {</div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span> </div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>    <span class="keyword">struct </span><a class="code hl_struct" href="structwbsh_1_1_shell_startup.html">ShellStartup</a>;</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>    <span class="keywordtype">int</span> <a class="code hl_function" href="namespacewbsh.html#a5534275b6c1867efbfefebf82901c49b">runInteractive</a>(<span class="keyword">const</span> <a class="code hl_struct" href="structwbsh_1_1_shell_startup.html">ShellStartup</a>&amp; startup, <span class="keyword">const</span> std::string&amp; shell_name);</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span> </div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>}  <span class="comment">// namespace wbsh</span></div>
+<div class="ttc" id="anamespacewbsh_html"><div class="ttname"><a href="namespacewbsh.html">wbsh</a></div><div class="ttdef"><b>Definition</b> <a href="archivepath_8cpp_source.html#l00013">archivepath.cpp:13</a></div></div>
+<div class="ttc" id="anamespacewbsh_html_a5534275b6c1867efbfefebf82901c49b"><div class="ttname"><a href="namespacewbsh.html#a5534275b6c1867efbfefebf82901c49b">wbsh::runInteractive</a></div><div class="ttdeci">int runInteractive(const ShellStartup &amp;startup, const std::string &amp;shell_name)</div><div class="ttdoc">shell_name is $0 and the error prefix: argv[0]&#39;s base name.</div><div class="ttdef"><b>Definition</b> <a href="repl_8cpp_source.html#l00759">repl.cpp:759</a></div></div>
+<div class="ttc" id="astructwbsh_1_1_shell_startup_html"><div class="ttname"><a href="structwbsh_1_1_shell_startup.html">wbsh::ShellStartup</a></div><div class="ttdef"><b>Definition</b> <a href="startup_8h_source.html#l00016">startup.h:16</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="repl_8h.html">repl.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="repl_8h.html">repl.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

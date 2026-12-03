@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -120,205 +120,185 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('index.html',''
   <div class="headertitle"><div class="title">wbsh </div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><p><a class="anchor" id="md__c_1_2_users_2trach_2_desktop_2software__projects_2wbsh_2_r_e_a_d_m_e"></a></p>
-<p>A Bash-compatible shell for Windows. Drop-in replacement for Git Bash, built from scratch in C++17 with a POSIX shell grammar, ANSI-aware line editing, and a curated set of bundled coreutils so a fresh install is useful out of the box.</p>
-<p><img src="./preview.png" alt="wbsh running the test suite in Windows Terminal" class="inline"/></p>
-<blockquote class="doxtable">
-<p>Status: <b>alpha</b> — most of the surface area below is implemented, but wbsh has not yet had a tagged 1.0 release, the test suite is light, and behavior may change. Use at your own risk for non-critical workflows. </p>
-</blockquote>
-<hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md2"></a>
-Why wbsh</h1>
-<p>Git Bash works, but it is a thin re-skin of MSYS2 with quirks that leak through (PATH translation surprises, sluggish <span class="tt">fork</span>-on-Windows, an aging MinTTY). wbsh aims to be cleaner integration for modern Windows:</p>
-<ul>
-<li><b>Native console first.</b> Uses <span class="tt">SetConsoleMode</span> with virtual-terminal processing and DWM immersive dark-mode. Renders correctly in Windows Terminal, conhost, VS Code's integrated terminal, and JetBrains terminals.</li>
-<li><b>Single self-contained binary.</b> No MSYS layer, no Cygwin DLL. The exe is ~1 MB; the installer is ~2.5 MB including the VC++ runtime.</li>
-<li><b>Bash semantics, not approximations.</b> Real lexer + parser + AST + expander — not a regex hack on top of <span class="tt">cmd.exe</span>.</li>
-<li><b>Bundled coreutils.</b> <span class="tt">ls</span>, <span class="tt">grep</span>, <span class="tt">sed</span>, <span class="tt">awk</span>, <span class="tt">find</span>, <span class="tt">xargs</span>, <span class="tt">tar</span>, <span class="tt">gzip</span>, <span class="tt">curl</span>, hashes, etc. are built in, so you can script before installing anything else. System <span class="tt">git</span>, <span class="tt">vim</span>, <span class="tt">less</span> etc. are auto-discovered on PATH.</li>
-<li><b>POSIX path translation.</b> <span class="tt">/c/Users/...</span> ↔ <span class="tt">C:\Users\...</span> Cygwin/MSYS-style conversion when invoking native Windows .exe.</li>
+<div class="textblock"><p><a class="anchor" id="md__r_e_a_d_m_e"></a></p>
+<p><b>A fast, native Bash for Windows.</b> One 4 MB executable: no MSYS, no Cygwin, no WSL. Your scripts, git hooks and coding agents get a real Bash, and you get a modern line editor and about 180 built-in commands from the first launch.</p>
+<p><a href="https://github.com/tomas-trachta/wbsh/actions/workflows/ci.yml"><img src="https://github.com/tomas-trachta/wbsh/actions/workflows/ci.yml/badge.svg" alt="CI" style="pointer-events: none;" class="inline"/></a> <a href="https://github.com/tomas-trachta/wbsh/releases/latest"><img src="https://img.shields.io/github/v/release/tomas-trachta/wbsh" alt="Latest release" class="inline"/></a> <a href="./LICENSE"><img src="https://img.shields.io/github/license/tomas-trachta/wbsh" alt="License: MIT" class="inline"/></a></p>
+<div class="image">
+<img src="preview_terminal.png" alt=""/>
+<div class="caption">
+wbsh in wbshterm, its companion terminal</div></div>
+    <ul>
+<li><b>Fast where Git Bash is slow.</b> There is no <span class="tt">fork()</span> emulation to pay for: <span class="tt">$(...)</span> in a loop runs <b>30× faster</b> than in Git Bash, <span class="tt">while read</span> loops 5.5×, startup 2× (benchmark, same machine).</li>
+<li><b>Real Bash, measured.</b> Its own lexer, parser and expander in C++17, not a wrapper. It passes <b>68 of GNU bash 5.3's 86 upstream test suites</b> byte for byte; the other 18 differ only where Windows lacks a Unix path or where wbsh differs on purpose (ledger).</li>
+<li><b>Batteries included.</b> <span class="tt">ls</span>, <span class="tt">grep</span>, <span class="tt">sed</span>, <span class="tt">awk</span>, <span class="tt">find</span>, <span class="tt">tar</span>, <span class="tt">curl</span>, <span class="tt">make</span>, <span class="tt">vi</span>, <span class="tt">tmux</span>, <span class="tt">fzf</span> and the rest are built in. Your installed <span class="tt">git</span>, <span class="tt">vim</span> and <span class="tt">ssh</span> are found automatically.</li>
+<li><b>Works where Git Bash is expected.</b> A copy named <span class="tt">bash.exe</span> can stand in for Git Bash under git hooks, Makefiles, editor terminals and coding agents such as Claude Code and Codex CLI (how, and what is verified).</li>
+<li><b>Your framework loads.</b> oh-my-bash, bash-it, bash-completion, nvm, sdkman, asdf and git's completion source cleanly in <b>968 of 1,034</b> runs, against Git Bash's 969 (corpus).</li>
+<li><b>A pleasant prompt.</b> Syntax highlighting as you type, history predictions as ghost text, git status in the prompt, completion for git, docker, npm, cargo and kubectl.</li>
 </ul>
+<p>wbsh is young: 1.x releases, CI on every push, and compatibility that is measured rather than claimed. LimitationsLimitations lists what does not work yet.</p>
 <hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md4"></a>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md41"></a>
 Install</h1>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md5"></a>
-Installer (recommended)</h2>
-<p>Download <span class="tt">wbsh-setup-x64.exe</span> from the "" "Releases"Releases page and run it. The installer is <b>per-user</b> (no UAC) and offers two opt-in tasks:</p>
+<p>Run the installer from the <a href="https://github.com/tomas-trachta/wbsh/releases/latest">latest release</a>. It installs for your user only (no admin prompt), adds wbsh to <span class="tt">PATH</span>, and adds "Open wbsh here" to Explorer and a wbsh profile to Windows Terminal.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone"></th><th class="markdownTableHeadNone">x64  </th><th class="markdownTableHeadNone">ARM64  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><b>wbsh</b>, the shell  </td><td class="markdownTableBodyNone"><a href="https://github.com/tomas-trachta/wbsh/releases/latest/download/wbsh-setup-x64.exe">wbsh-setup-x64.exe</a>  </td><td class="markdownTableBodyNone"><a href="https://github.com/tomas-trachta/wbsh/releases/latest/download/wbsh-setup-arm64.exe">wbsh-setup-arm64.exe</a>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><b>wbshterm</b>, the terminal (includes wbsh)  </td><td class="markdownTableBodyNone"><a href="https://github.com/tomas-trachta/wbsh/releases/latest/download/wbshterm-setup-x64.exe">wbshterm-setup-x64.exe</a>  </td><td class="markdownTableBodyNone"><a href="https://github.com/tomas-trachta/wbsh/releases/latest/download/wbshterm-setup-arm64.exe">wbshterm-setup-arm64.exe</a>  </td></tr>
+</table>
+<p>Or with <a href="https://scoop.sh">Scoop</a>:</p>
+<div class="fragment"><div class="line">scoop install https://raw.githubusercontent.com/tomas-trachta/wbsh/main/packaging/scoop/wbsh.json</div>
+</div><!-- fragment --><details >
+<summary >
+Portable ZIPs, installer options, winget, signing, ARM64</summary>
+<p></p>
 <ul>
-<li>Add <span class="tt"><a class="el" href="namespacewbsh.html">wbsh</a></span> to your user <span class="tt">PATH</span>.</li>
-<li>Register an "Open wbsh here" entry in the Explorer right-click menu.</li>
+<li><b>Portable:</b> <span class="tt">wbsh-&lt;version&gt;-portable-x64.zip</span> and <span class="tt">wbshterm-&lt;version&gt;-portable-x64.zip</span> (and <span class="tt">-arm64.zip</span> twins) on the release page. Extract and run; no registry, no <span class="tt">PATH</span> changes. For the Windows Terminal profile, copy <span class="tt">installer/windows-terminal/wbsh.json</span> to <span class="tt">LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\<a class="el" href="namespacewbsh.html">wbsh</a>\</span>.</li>
+<li><b>Installer tasks:</b></li>
 </ul>
-<p>Default install location is <span class="tt">LOCALAPPDATA%\Programs\<a class="el" href="namespacewbsh.html">wbsh</a></span>.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md6"></a>
-Portable ZIP</h2>
-<p>Download <span class="tt">wbsh-&lt;version&gt;-portable-x64.zip</span>, extract, and run <span class="tt">wbsh.exe</span>. No registry, no PATH changes, no install. Ships the same VC++ runtime DLLs alongside the binary.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md7"></a>
-winget / scoop</h2>
-<p>Pending — not yet published.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">task  </th><th class="markdownTableHeadNone">default  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Add wbsh to the user <span class="tt">PATH</span>  </td><td class="markdownTableBodyNone">on  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">"Open wbsh here" in the Explorer context menu  </td><td class="markdownTableBodyNone">on  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">A wbsh profile for Windows Terminal (a fragment in <span class="tt">LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\<a class="el" href="namespacewbsh.html">wbsh</a>\</span>; <span class="tt">settings.json</span> is not touched)  </td><td class="markdownTableBodyNone">on  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">bash.exe</span> and <span class="tt">sh.exe</span> shims in <span class="tt">{app}\bin</span>, added to the user <span class="tt">PATH</span>, for tools that look for Git Bash  </td><td class="markdownTableBodyNone">off  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Set <span class="tt">SHELL</span> to wbsh for your user  </td><td class="markdownTableBodyNone">off  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Install MinGit with winget, offered only when no <span class="tt">git.exe</span> is found  </td><td class="markdownTableBodyNone">off  </td></tr>
+</table>
+<ul>
+<li><b>winget:</b> manifests are generated with every release (see packaging/README.md); they become <span class="tt">winget install TomasTrachta.wbsh</span> once accepted into <span class="tt">microsoft/winget-pkgs</span>.</li>
+<li><b>Checksums and signing:</b> every release from 1.1.2 on carries <span class="tt">SHA256SUMS.txt</span>. Releases are not code-signed yet, so SmartScreen may warn on first run; the signing step is prepared and switches on once the SignPath Foundation account exists (docs/signing.md).</li>
+<li><b>ARM64:</b> the ARM64 builds are cross-compiled in CI and have not yet been run on ARM64 hardware by the maintainer; reports welcome.</li>
+</ul>
+<p></p>
+</details>
+<p>docs/editors.md shows how to make wbsh the shell of VS Code, Cursor, JetBrains IDEs and Windows Terminal.</p>
 <hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md9"></a>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md43"></a>
 Quick start</h1>
 <div class="fragment"><div class="line">$ wbsh</div>
-<div class="line">wbsh -- bash front-end + executor (Windows)</div>
-<div class="line">   type `exit` or press Ctrl-D to quit</div>
 <div class="line">trach@DESKTOP /c/Users/trach (main)$ ls</div>
 <div class="line">Documents  Downloads  Desktop  ...</div>
+</div><!-- fragment --><p>Run a command or a script exactly as with bash:</p>
+<div class="fragment"><div class="line">$ wbsh -c &#39;for i in {1..3}; do printf &quot;%02d\n&quot; &quot;$((i * 7))&quot;; done&#39;</div>
+<div class="line">07</div>
+<div class="line">14</div>
+<div class="line">21</div>
 <div class="line"> </div>
-<div class="line">trach@DESKTOP /c/Users/trach (main)$ for f in *.cpp; do echo &quot;$f -&gt; $(wc -l &lt; &quot;$f&quot;) lines&quot;; done</div>
-<div class="line">src/main.cpp -&gt; 980 lines</div>
-<div class="line">src/parser.cpp -&gt; 1240 lines</div>
-</div><!-- fragment --><p>Pipelines, redirection, control flow, functions, command substitution, arithmetic expansion, brace expansion, parameter expansion, glob expansion, here-docs, here-strings, traps — all work.</p>
-<div class="fragment"><div class="line">$ wbsh -c &#39;echo &quot;$((6 * 7))&quot;&#39;</div>
-<div class="line">42</div>
-<div class="line"> </div>
-<div class="line">$ wbsh -c &#39;for i in {1..5}; do printf &quot;%02d\n&quot; &quot;$i&quot;; done&#39;</div>
-<div class="line">01</div>
-<div class="line">02</div>
-<div class="line">03</div>
-<div class="line">04</div>
-<div class="line">05</div>
-</div><!-- fragment --><hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md11"></a>
-Command-line interface</h1>
-<div class="fragment"><div class="line">wbsh                          interactive shell (TTY auto-detect)</div>
-<div class="line">wbsh [opts] -c &lt;command&gt;      run / dump the given string</div>
-<div class="line">wbsh [opts] &lt;file&gt;            run / dump the file (- for stdin)</div>
-<div class="line"> </div>
-<div class="line">modes (default for files = dump AST):</div>
-<div class="line">  -i, --interactive           force interactive REPL</div>
-<div class="line">  -r, --run                   actually execute the script</div>
-<div class="line">  -e, --expand                walk the AST and dump expanded words</div>
-<div class="line">  -t, --tokens                dump the token stream</div>
-<div class="line">  --no-ast                    suppress the AST dump</div>
-<div class="line">  -h, --help                  show help</div>
-</div><!-- fragment --><p>The default no-<span class="tt">-r</span> behavior of dumping the AST is a debugging aid — useful when developing wbsh itself. Pass <span class="tt">-r</span> to actually execute scripts.</p>
-<hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md13"></a>
-Configuration</h1>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md14"></a>
-<span class="tt">~/.wbshrc</span></h2>
-<p>Sourced once at the start of every interactive session. Set aliases, export environment variables, define functions, override <span class="tt">PS1</span>:</p>
-<div class="fragment"><div class="line"># ~/.wbshrc</div>
-<div class="line">export EDITOR=code</div>
-<div class="line">export PAGER=less</div>
-<div class="line"> </div>
+<div class="line">$ wbsh -eu -o pipefail script.sh arg1 arg2</div>
+</div><!-- fragment --><p>Pipelines, redirection, control flow, functions, command substitution (including bash 5.3's <span class="tt">${ cmd; }</span> and <span class="tt">${| cmd; }</span>), arithmetic, brace, parameter, tilde and glob expansion, here-docs, here-strings, traps and job control (<span class="tt">Ctrl-Z</span>, <span class="tt">jobs</span>, <span class="tt">fg</span>, <span class="tt">bg</span>) all work.</p>
+<p>Paths translate the way Git Bash translates them: <span class="tt">/c/Users/...</span> becomes <span class="tt">C:\Users\...</span> when a native Windows program is started, by Git Bash's rules (<span class="tt">cmd //c</span>, <span class="tt">--opt=/c/x</span>, <span class="tt">MSYS2_ARG_CONV_EXCL</span>).</p>
+<p>Settings go in <span class="tt">~/.wbshrc</span> (and <span class="tt">~/.wbsh_profile</span> for login shells). wbsh never reads <span class="tt">~/.bashrc</span> or <span class="tt">~/.profile</span>, so an existing Git Bash setup is left alone:</p>
+<div class="fragment"><div class="line">export EDITOR=code</div>
 <div class="line">alias ll=&#39;ls -lah&#39;</div>
 <div class="line">alias gs=&#39;git status&#39;</div>
-<div class="line">alias ..=&#39;cd ..&#39;</div>
-<div class="line"> </div>
-<div class="line"># A custom prompt: bright-magenta cwd, branch in yellow.</div>
 <div class="line">PS1=&#39;\&zwj;[\e[35;1m\&zwj;]\w\&zwj;[\e[0m\&zwj;]\g \$ &#39;</div>
-</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="autotoc_md15"></a>
-Environment variables</h2>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="autotoc_md44"></a>
+Using it as bash.exe</h2>
+<p>The command line is bash's (<span class="tt">-c</span>, <span class="tt">-l</span>, <span class="tt">-o</span>, <span class="tt">--norc</span>, <span class="tt">--posix</span>, clustered letters such as <span class="tt">-ec</span>). A copy of <span class="tt">wbsh.exe</span> named <span class="tt">bash.exe</span> behaves the same, and one named <span class="tt">sh.exe</span> starts in POSIX mode, so anything that runs <span class="tt">bash -c</span> works unchanged. For Claude Code, set <span class="tt">CLAUDE_CODE_GIT_BASH_PATH=C:\path\to\bash.exe</span>.</p>
+<p>Two options are there for programs that call wbsh: <span class="tt">--ec</span> takes the command as base64 so nothing needs escaping, and <span class="tt">--json</span> prints the status, stdout and stderr as one JSON line:</p>
+<div class="fragment"><div class="line">$ wbsh --json -c &#39;echo hi; echo oops &gt;&amp;2; exit 3&#39;</div>
+<div class="line">{&quot;status&quot;:3,&quot;stdout&quot;:&quot;hi\n&quot;,&quot;stderr&quot;:&quot;oops\n&quot;,&quot;duration_ms&quot;:4}</div>
+</div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="autotoc_md45"></a>
+Further reading</h2>
 <table class="markdownTable">
 <tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Variable  </th><th class="markdownTableHeadNone">Effect  </th></tr>
+<th class="markdownTableHeadNone"></th><th class="markdownTableHeadNone"></th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">PS1</span>  </td><td class="markdownTableBodyNone">Primary prompt. Escapes documented below.  </td></tr>
+<td class="markdownTableBodyNone">Command line  </td><td class="markdownTableBodyNone">every option, <span class="tt">bash.exe</span> / <span class="tt">sh.exe</span> copies, <span class="tt">--ec</span>, <span class="tt">--json</span>  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt">PS2</span>  </td><td class="markdownTableBodyNone">Continuation prompt for multi-line input (default <span class="tt">&gt; </span>).  </td></tr>
+<td class="markdownTableBodyNone">Line editing  </td><td class="markdownTableBodyNone">history, predictions, completion, syntax highlighting, every key binding, <span class="tt">~/.inputrc</span>  </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">PATH</span>  </td><td class="markdownTableBodyNone">Stored in POSIX form (<span class="tt">/c/Users/...</span>). Auto-translated for spawns.  </td></tr>
+<td class="markdownTableBodyNone">Configuration  </td><td class="markdownTableBodyNone">startup files, variables, prompt escapes  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt">HOME</span>  </td><td class="markdownTableBodyNone">Defaults to <span class="tt">USERPROFILE%</span>, normalized to POSIX form.  </td></tr>
+<td class="markdownTableBodyNone">Commands  </td><td class="markdownTableBodyNone">flags and Windows notes for every built-in command  </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">HISTFILE</span>  </td><td class="markdownTableBodyNone">History file (default <span class="tt">$HOME/.wbsh_history</span>).  </td></tr>
+<td class="markdownTableBodyNone">Coding agents  </td><td class="markdownTableBodyNone">Claude Code, Codex CLI, OpenCode and others on wbsh  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt">HISTSIZE</span>  </td><td class="markdownTableBodyNone">Max in-memory history entries.  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">COLUMNS</span>, <span class="tt">LINES</span>  </td><td class="markdownTableBodyNone">Auto-updated on window resize; fires the <span class="tt">WINCH</span> trap.  </td></tr>
+<td class="markdownTableBodyNone">Differences from POSIX  </td><td class="markdownTableBodyNone">processes, signals, permissions, file system  </td></tr>
 </table>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md16"></a>
-<span class="tt">PS1</span> / <span class="tt">PS2</span> escapes</h2>
-<table class="markdownTable">
-<tr class="markdownTableHead">
-<th class="markdownTableHeadNone">Escape  </th><th class="markdownTableHeadNone">Expands to  </th></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">\u</span>  </td><td class="markdownTableBodyNone"><span class="tt">$USER</span> (or <span class="tt">USERNAME%</span>)  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt">\h</span> / <span class="tt">\H</span>  </td><td class="markdownTableBodyNone">short / long hostname  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">\w</span>  </td><td class="markdownTableBodyNone">working directory (POSIX, with <span class="tt">~</span> for <span class="tt">$HOME</span>)  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt">\W</span>  </td><td class="markdownTableBodyNone">basename of the working directory  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">\g</span>  </td><td class="markdownTableBodyNone"><span class="tt"> (branch)</span> when inside a git repo, yellow on a TTY  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt">\t</span>  </td><td class="markdownTableBodyNone"><span class="tt">HH:MM:SS</span>  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">\s</span>  </td><td class="markdownTableBodyNone">literal <span class="tt"><a class="el" href="namespacewbsh.html">wbsh</a></span>  </td></tr>
-<tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><span class="tt">\n</span> <span class="tt">\r</span> <span class="tt">\a</span> <span class="tt">\e</span> <span class="tt">\\</span> <span class="tt">\$</span>  </td><td class="markdownTableBodyNone">the obvious things  </td></tr>
-<tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">\[</span> <span class="tt">\]</span>  </td><td class="markdownTableBodyNone">non-printing region markers (currently elided)  </td></tr>
-</table>
-<p>Default <span class="tt">PS1</span> (with color):</p>
-<div class="fragment"><div class="line">\&zwj;[\e[32;1m\&zwj;]\u@\h\&zwj;[\e[0m\&zwj;] \&zwj;[\e[36;1m\&zwj;]\w\&zwj;[\e[0m\&zwj;]\g\$</div>
-</div><!-- fragment --><hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md18"></a>
-Bundled builtins</h1>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md19"></a>
-Shell builtins</h2>
-<p><span class="tt">:</span>, <span class="tt">true</span>, <span class="tt">false</span>, <span class="tt">echo</span>, <span class="tt">printf</span>, <span class="tt">exec</span>, <span class="tt">pwd</span>, <span class="tt">cd</span>, <span class="tt">exit</span>, <span class="tt">return</span>, <span class="tt">break</span>, <span class="tt">continue</span>, <span class="tt">export</span>, <span class="tt">unset</span>, <span class="tt">shift</span>, <span class="tt">set</span>, <span class="tt">eval</span>, <span class="tt">source</span> / <span class="tt">.</span>, <span class="tt">type</span>, <span class="tt">command</span>, <span class="tt">read</span>, <span class="tt">test</span> / <span class="tt">[</span>, <span class="tt">local</span>, <span class="tt">alias</span>, <span class="tt">unalias</span>, <span class="tt">history</span>, <span class="tt">trap</span>, <span class="tt">getopts</span>, <span class="tt">declare</span> / <span class="tt">typeset</span>, <span class="tt">mapfile</span> / <span class="tt">readarray</span>, <span class="tt">shopt</span>, <span class="tt">let</span>, <span class="tt">umask</span>, <span class="tt">hash</span>, <span class="tt">times</span>, <span class="tt">caller</span>, <span class="tt">help</span>, <span class="tt">compgen</span>, <span class="tt">complete</span>, <span class="tt">compopt</span>, <span class="tt">readonly</span>, <span class="tt">jobs</span>, <span class="tt">wait</span>, <span class="tt">fg</span>, <span class="tt">bg</span>, <span class="tt">disown</span>.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md20"></a>
-Coreutils (built in, no external dependency)</h2>
-<p><span class="tt">ls</span>, <span class="tt">cat</span>, <span class="tt">clear</span>, <span class="tt">which</span>, <span class="tt">mkdir</span>, <span class="tt">rmdir</span>, <span class="tt">rm</span>, <span class="tt">cp</span>, <span class="tt">mv</span>, <span class="tt">touch</span>, <span class="tt">head</span>, <span class="tt">tail</span>, <span class="tt">wc</span>, <span class="tt">whoami</span>, <span class="tt">hostname</span>, <span class="tt">env</span>, <span class="tt">sleep</span>, <span class="tt">basename</span>, <span class="tt">dirname</span>, <span class="tt">sort</span>, <span class="tt">uniq</span>, <span class="tt">tr</span>, <span class="tt">cut</span>, <span class="tt">tee</span>, <span class="tt">paste</span>, <span class="tt">tac</span>, <span class="tt">rev</span>, <span class="tt">nl</span>, <span class="tt">date</span>, <span class="tt">seq</span>, <span class="tt">uname</span>, <span class="tt">id</span>, <span class="tt">realpath</span>, <span class="tt">readlink</span>, <span class="tt">expr</span>, <span class="tt">grep</span>, <span class="tt">find</span>, <span class="tt">xargs</span>, <span class="tt">pushd</span>, <span class="tt">popd</span>, <span class="tt">dirs</span>, <span class="tt">xxd</span>, <span class="tt">od</span>, <span class="tt">fold</span>, <span class="tt">column</span>, <span class="tt">expand</span>, <span class="tt">unexpand</span>, <span class="tt">comm</span>, <span class="tt">yes</span>, <span class="tt">nproc</span>, <span class="tt">tput</span>, <span class="tt">mktemp</span>, <span class="tt">kill</span>, <span class="tt">sed</span>, <span class="tt">awk</span> / <span class="tt">gawk</span>, <span class="tt">bc</span>, <span class="tt">gzip</span>, <span class="tt">gunzip</span>, <span class="tt">zcat</span>, <span class="tt">zip</span>, <span class="tt">unzip</span>, <span class="tt">stat</span>, <span class="tt">chmod</span>, <span class="tt">ln</span>, <span class="tt">cmp</span>, <span class="tt">diff</span>, <span class="tt">du</span>, <span class="tt">df</span>, <span class="tt">md5sum</span>, <span class="tt">sha1sum</span>, <span class="tt">sha256sum</span>, <span class="tt">sha512sum</span>, <span class="tt">base64</span>, <span class="tt">curl</span>, <span class="tt">tar</span>.</p>
-<p><span class="tt">git</span>, <span class="tt">vim</span>/<span class="tt">vi</span>, <span class="tt">less</span>, <span class="tt">ssh</span>, etc. are not bundled — wbsh expects them on PATH and auto-discovers <span class="tt">git</span> from the standard install locations (<span class="tt">Program Files\Git\cmd</span>, scoop, chocolatey, …).</p>
+<p>The same pages are published at <a href="https://tomas-trachta.github.io/wbsh/">tomas-trachta.github.io/wbsh</a>.</p>
 <hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md22"></a>
-Building from source</h1>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md23"></a>
-Requirements</h2>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md47"></a>
+Scoreboard</h1>
+<p>Measured, not claimed. Each number links to the committed raw data; the CI job that reproduces it is in <a href=".github/workflows/ci.yml"><span class="tt">.github/workflows/ci.yml</span></a>.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">metric  </th><th class="markdownTableHeadNone">wbsh  </th><th class="markdownTableHeadNone">data  </th><th class="markdownTableHeadNone">CI job  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Speed vs Git Bash (same machine)  </td><td class="markdownTableBodyNone">faster on every case: <span class="tt">$(...)</span> loop 39 vs 1,175 ms (30×), <span class="tt">while read</span> 88 vs 483 ms (5.5×), built-in pipeline 344 vs 1,265 ms (3.7×), <span class="tt">-c true</span> 24 vs 51 ms (2.1×)  </td><td class="markdownTableBodyNone">docs/bench/  </td><td class="markdownTableBodyNone"><span class="tt">bench</span> (perf gate)  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">GNU bash 5.3 upstream suites  </td><td class="markdownTableBodyNone"><b>68 / 86</b> byte-identical, 18 env-only, no real failures (2026-11-23)  </td><td class="markdownTableBodyNone">compat-ledger.md  </td><td class="markdownTableBodyNone"><span class="tt">bashtests</span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Differential corpus vs GNU bash  </td><td class="markdownTableBodyNone">420 / 426 cases identical (vs bash 4.4, 2026-11-12); CI floor 400 vs bash 5.3  </td><td class="markdownTableBodyNone">FINDINGS.md, <a href="tools/difftest/baseline.txt">baseline.txt</a>  </td><td class="markdownTableBodyNone"><span class="tt">difftest</span>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Real-world assets sourced cleanly  </td><td class="markdownTableBodyNone"><b>968 / 1,034</b> runs (93.6 %; Git Bash 969) over oh-my-bash, bash-it, bash-completion, nvm, sdkman, asdf and git's completion scripts (2026-11-24)  </td><td class="markdownTableBodyNone">corpus snapshot  </td><td class="markdownTableBodyNone">local only  </td></tr>
+</table>
+<p>docs/comparison.md puts these next to Git Bash, MSYS2 and WSL, with every cell sourced and dated.</p>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="autotoc_md49"></a>
+wbshterm</h1>
+<p>A terminal that hosts wbsh on a pseudoconsole, with tabs, tmux-style panes, themes, a config file, scrollback and selection, a status bar and shell integration. It bundles <span class="tt">wbsh.exe</span>, so it works on its own. See <a class="el" href="md_wbshterm_2_r_e_a_d_m_e.html" title="wbshterm">wbshterm/README.md</a>.</p>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="autotoc_md51"></a>
+Commands</h1>
+<p>Everything below is built in. docs/commands.md has flags, per-command notes, and what wbsh does where Windows differs from Linux: <span class="tt">exec</span>, signals, <span class="tt">/proc</span>, FIFOs, <span class="tt">nohup</span>, cron and more.</p>
+<p><b>Shell:</b> <span class="tt">:</span>, <span class="tt">true</span>, <span class="tt">false</span>, <span class="tt">echo</span>, <span class="tt">printf</span>, <span class="tt">exec</span>, <span class="tt">pwd</span>, <span class="tt">cd</span>, <span class="tt">exit</span>, <span class="tt">logout</span>, <span class="tt">return</span>, <span class="tt">break</span>, <span class="tt">continue</span>, <span class="tt">export</span>, <span class="tt">unset</span>, <span class="tt">shift</span>, <span class="tt">set</span>, <span class="tt">eval</span>, <span class="tt">source</span> / <span class="tt">.</span>, <span class="tt">type</span>, <span class="tt">command</span>, <span class="tt">builtin</span>, <span class="tt">enable</span>, <span class="tt">read</span>, <span class="tt">test</span> / <span class="tt">[</span>, <span class="tt">local</span>, <span class="tt">alias</span>, <span class="tt">unalias</span>, <span class="tt">history</span>, <span class="tt">fc</span>, <span class="tt">bind</span>, <span class="tt">trap</span>, <span class="tt">getopts</span>, <span class="tt">declare</span> / <span class="tt">typeset</span>, <span class="tt">mapfile</span> / <span class="tt">readarray</span>, <span class="tt">shopt</span>, <span class="tt">let</span>, <span class="tt">umask</span>, <span class="tt">ulimit</span>, <span class="tt">hash</span>, <span class="tt">times</span>, <span class="tt">caller</span>, <span class="tt">help</span>, <span class="tt">compgen</span>, <span class="tt">complete</span>, <span class="tt">compopt</span>, <span class="tt">readonly</span>, <span class="tt">jobs</span>, <span class="tt">wait</span>, <span class="tt">fg</span>, <span class="tt">bg</span>, <span class="tt">disown</span>, <span class="tt">suspend</span>, <span class="tt">pushd</span>, <span class="tt">popd</span>, <span class="tt">dirs</span>.</p>
+<p><b>Files:</b> <span class="tt">ls</span>, <span class="tt">cat</span>, <span class="tt">cp</span>, <span class="tt">mv</span>, <span class="tt">rm</span>, <span class="tt">mkdir</span>, <span class="tt">mkfifo</span>, <span class="tt">mknod</span>, <span class="tt">rmdir</span>, <span class="tt">touch</span>, <span class="tt">ln</span>, <span class="tt">link</span>, <span class="tt">unlink</span>, <span class="tt">stat</span>, <span class="tt">chmod</span>, <span class="tt">chown</span>, <span class="tt">chgrp</span>, <span class="tt">chattr</span>, <span class="tt">lsattr</span>, <span class="tt">install</span>, <span class="tt">file</span>, <span class="tt">du</span>, <span class="tt">df</span>, <span class="tt">realpath</span>, <span class="tt">readlink</span>, <span class="tt">basename</span>, <span class="tt">dirname</span>, <span class="tt">find</span>, <span class="tt">dd</span>, <span class="tt">split</span>, <span class="tt">truncate</span>, <span class="tt">shred</span>, <span class="tt">sync</span>, <span class="tt">fsync</span>, <span class="tt">flock</span>, <span class="tt">mktemp</span>.</p>
+<p><b>Text:</b> <span class="tt">head</span>, <span class="tt">tail</span>, <span class="tt">wc</span>, <span class="tt">sort</span>, <span class="tt">uniq</span>, <span class="tt">tr</span>, <span class="tt">cut</span>, <span class="tt">tee</span>, <span class="tt">paste</span>, <span class="tt">join</span>, <span class="tt">tac</span>, <span class="tt">rev</span>, <span class="tt">nl</span>, <span class="tt">fold</span>, <span class="tt">column</span>, <span class="tt">expand</span>, <span class="tt">unexpand</span>, <span class="tt">comm</span>, <span class="tt">shuf</span>, <span class="tt">tsort</span>, <span class="tt">strings</span>, <span class="tt">grep</span> / <span class="tt">egrep</span> / <span class="tt">fgrep</span>, <span class="tt">sed</span>, <span class="tt">awk</span> / <span class="tt">gawk</span>, <span class="tt">diff</span>, <span class="tt">cmp</span>, <span class="tt">patch</span>, <span class="tt">dos2unix</span>, <span class="tt">unix2dos</span>, <span class="tt">iconv</span>, <span class="tt">xargs</span>, <span class="tt">less</span>, <span class="tt">more</span>, <span class="tt">vi</span> / <span class="tt">view</span>, <span class="tt">ed</span>.</p>
+<p><b>Encoding and hashing:</b> <span class="tt">base64</span>, <span class="tt">base32</span>, <span class="tt">uuencode</span>, <span class="tt">uudecode</span>, <span class="tt">xxd</span>, <span class="tt">od</span>, <span class="tt">hexdump</span>, <span class="tt">hd</span>, <span class="tt">md5sum</span>, <span class="tt">sha1sum</span>, <span class="tt">sha256sum</span>, <span class="tt">sha384sum</span>, <span class="tt">sha512sum</span>, <span class="tt">sha3sum</span>, <span class="tt">cksum</span>, <span class="tt">sum</span>, <span class="tt">crc32</span>.</p>
+<p><b>Archives and compression:</b> <span class="tt">tar</span>, <span class="tt">gzip</span>, <span class="tt">gunzip</span>, <span class="tt">zcat</span>, <span class="tt">bzip2</span>, <span class="tt">bunzip2</span>, <span class="tt">bzcat</span>, <span class="tt">xz</span>, <span class="tt">unxz</span>, <span class="tt">xzcat</span>, <span class="tt">lzma</span>, <span class="tt">unlzma</span>, <span class="tt">lzcat</span>, <span class="tt">lzop</span>, <span class="tt">unlzop</span>, <span class="tt">lzopcat</span>, <span class="tt">uncompress</span>, <span class="tt">zip</span>, <span class="tt">unzip</span>, <span class="tt">cpio</span>, <span class="tt">ar</span>.</p>
+<p><b>Processes and system:</b> <span class="tt">ps</span>, <span class="tt">pgrep</span>, <span class="tt">pkill</span>, <span class="tt">pidof</span>, <span class="tt">kill</span>, <span class="tt">killall</span>, <span class="tt">top</span>, <span class="tt">nice</span>, <span class="tt">renice</span>, <span class="tt">nohup</span>, <span class="tt">setsid</span>, <span class="tt">timeout</span>, <span class="tt">watch</span>, <span class="tt">script</span>, <span class="tt">unbuffer</span>, <span class="tt">crontab</span>, <span class="tt">crond</span>, <span class="tt">uptime</span>, <span class="tt">free</span>, <span class="tt">nproc</span>, <span class="tt">env</span>, <span class="tt">printenv</span>, <span class="tt">whoami</span>, <span class="tt">logname</span>, <span class="tt">groups</span>, <span class="tt">id</span>, <span class="tt">su</span>, <span class="tt">sudo</span>, <span class="tt">hostname</span>, <span class="tt">uname</span>, <span class="tt">date</span>, <span class="tt">cal</span>, <span class="tt">sleep</span>, <span class="tt">usleep</span>, <span class="tt">stty</span>, <span class="tt">reset</span>, <span class="tt">tput</span>, <span class="tt">ttysize</span>, <span class="tt">clear</span>, <span class="tt">locale</span>.</p>
+<p><b>Network:</b> <span class="tt">curl</span>, <span class="tt">wget</span>, <span class="tt">nc</span> / <span class="tt">netcat</span>, <span class="tt">ftp</span>, <span class="tt">ftpget</span>, <span class="tt">ftpput</span>, <span class="tt">whois</span>, <span class="tt">httpd</span>.</p>
+<p><b>Git Bash helpers:</b> <span class="tt">cygpath</span>, <span class="tt">start</span>, <span class="tt">winpty</span>.</p>
+<p><b>Other:</b> <span class="tt">seq</span>, <span class="tt">expr</span>, <span class="tt">bc</span>, <span class="tt">dc</span>, <span class="tt">factor</span>, <span class="tt">getopt</span>, <span class="tt">uuidgen</span>, <span class="tt">ascii</span>, <span class="tt">ipcalc</span>, <span class="tt">ts</span>, <span class="tt">yes</span>, <span class="tt">which</span>, <span class="tt">make</span> / <span class="tt">gmake</span>, <span class="tt">man</span>, <span class="tt">apropos</span>, <span class="tt">whatis</span>, <span class="tt">fzf</span>, <span class="tt">tmux</span>, <span class="tt">utils</span>.</p>
+<p><span class="tt">git</span>, <span class="tt">vim</span>, <span class="tt">less</span>, <span class="tt">ssh</span> and the like are expected on PATH; <span class="tt">git</span> is auto-discovered from the standard install locations.</p>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="autotoc_md53"></a>
+Third-party utils</h1>
+<p>A util is a DLL dropped into <span class="tt">plugins</span>: its commands join the shell and its segments join the terminal's status bar, with no rebuild or registration.</p>
+<div class="fragment"><div class="line">$ utils</div>
+<div class="line">hello            1.0.0      A worked example: one command and one status segment.</div>
+<div class="line">$ hello Tomas | tr a-z A-Z</div>
+<div class="line">HELLO, TOMAS!</div>
+</div><!-- fragment --><table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Folder  </th><th class="markdownTableHeadNone">For  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">&lt;install&gt;\plugins\</span>  </td><td class="markdownTableBodyNone">Utils that ship with an install  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">APPDATA%\<a class="el" href="namespacewbsh.html">wbsh</a>\plugins\</span>  </td><td class="markdownTableBodyNone">A user's own, no administrator needed  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">each folder in <span class="tt">WBSH_PLUGINS</span>  </td><td class="markdownTableBodyNone">A developer's own build output  </td></tr>
+</table>
 <ul>
-<li>Windows 10 1903+ (for VT-mode console + immersive dark mode).</li>
-<li>Visual Studio 2022 or Build Tools 2022 with the <b>Desktop development with C++</b> workload (provides MSBuild + MSVC v143 + Windows 10 SDK).</li>
-<li>(Optional, for the installer) <a href="https://jrsoftware.org/isdl.php">Inno Setup 6</a> — install via <span class="tt">winget install JRSoftware.InnoSetup</span>.</li>
+<li><b>Commands:</b> a util's command redirects, pipes and sets <span class="tt">$?</span> like any other, has <span class="tt">help</span> text and Tab completion of its own, and cannot take a bundled command's name.</li>
+<li><b>Contract:</b> C (<span class="tt"><a class="el" href="wbshsdk_8h.html" title="The interface a third-party wbsh util is written against.">sdk/include/wbshsdk.h</a></span>), ABI-versioned and unlinked. The host hands a util a table of functions when it loads, so any compiler that makes a DLL will do.</li>
+<li><b>Failures:</b> a mismatched or non-util DLL is named and skipped without affecting the others, and <span class="tt">utils</span> says why.</li>
+<li><b>Development:</b> <span class="tt">utils load &lt;dll&gt;</span> and <span class="tt">utils reload</span> keep the edit-run loop inside one shell.</li>
+<li><b>Optional:</b> <span class="tt">wbsh.exe</span> reaches the SDK through <span class="tt">LoadLibrary</span>, so without <span class="tt">wbshsdk.dll</span> beside it the shell runs exactly as before.</li>
 </ul>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md24"></a>
-Compile</h2>
-<div class="fragment"><div class="line"># From the repo root.</div>
-<div class="line">&amp; &quot;$env:ProgramFiles\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe&quot; `</div>
-<div class="line">    .\wbsh.vcxproj -p:Configuration=Release -p:Platform=x64</div>
-</div><!-- fragment --><p>The binary lands at <span class="tt">x64\Release\wbsh.exe</span>.</p>
-<p>For a Debug build, swap <span class="tt">Release</span> → <span class="tt">Debug</span>. The Debug binary requires the Debug VC++ runtime (<span class="tt">/MDd</span>) and is not redistributable.</p>
-<h2 class="doxsection"><a class="anchor" id="autotoc_md25"></a>
-Build the installer + portable ZIP</h2>
-<div class="fragment"><div class="line">.\installer\build.ps1                        # default: 0.1.0</div>
-<div class="line">.\installer\build.ps1 -Version 0.2.0         # versioned</div>
-</div><!-- fragment --><p>This builds Release|x64, stages <span class="tt">wbsh.exe</span> plus the VC++ runtime DLLs, emits <span class="tt">installer\output\wbsh-&lt;ver&gt;-portable-x64.zip</span> and (if Inno Setup is installed) <span class="tt">installer\output\wbsh-setup-x64.exe</span>.</p>
+<p>Every release carries <span class="tt">wbsh-sdk-&lt;version&gt;.zip</span> with the header, a template project for MSBuild and CMake, the samples and the SDK's symbols. See <a class="el" href="md_sdk_2_r_e_a_d_m_e.html" title="wbsh SDK">sdk/README.md</a> to write one.</p>
 <hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md27"></a>
-Project layout</h1>
-<div class="fragment"><div class="line">src/</div>
-<div class="line">  main.cpp          REPL, CLI dispatch, prompt expansion, console setup</div>
-<div class="line">  lexer.cpp/h       POSIX shell tokenizer</div>
-<div class="line">  parser.cpp/h      Recursive-descent parser → AST</div>
-<div class="line">  ast.h             AST node definitions</div>
-<div class="line">  expander.cpp/h    Parameter / arithmetic / command / glob / brace expansion</div>
-<div class="line">  executor.cpp/h    Pipeline + redirection + process spawn + control flow</div>
-<div class="line">  environment.cpp/h Variable + export semantics</div>
-<div class="line">  builtins.cpp      Shell builtins (cd, export, declare, trap, jobs, …)</div>
-<div class="line">  coreutils.cpp     Bundled coreutils (ls, grep, sed, awk, tar, gzip, curl, …)</div>
-<div class="line">  awk.cpp/h         Embedded awk implementation</div>
-<div class="line">  inflate.cpp/h     gzip/zip decoder</div>
-<div class="line">  lineedit.cpp/h    Line editor: history, kill ring, completion hooks</div>
-<div class="line">  pathconv.cpp/h    POSIX ↔ Windows path translation</div>
-<div class="line">  printer.cpp/h     Token / AST dump pretty-printer</div>
-<div class="line">  source.h          Source-location helpers shared by lexer/parser</div>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md55"></a>
+Building from source</h1>
+<p>Requires Windows 10 1903+, Visual Studio 2022 or Build Tools 2022 with the <b>Desktop development with C++</b> workload, and optionally <a href="https://jrsoftware.org/isdl.php">Inno Setup 6</a> for the installer.</p>
+<div class="fragment"><div class="line">&amp; &quot;$env:ProgramFiles\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe&quot; `</div>
+<div class="line">    .\wbsh\wbsh.vcxproj -p:Configuration=Release -p:Platform=x64</div>
 <div class="line"> </div>
-<div class="line">tests/              Hand-written .sh smoke scripts (run via run.sh)</div>
-<div class="line"> </div>
-<div class="line">installer/</div>
-<div class="line">  wbsh.iss          Inno Setup script (per-user, PATH, context menu)</div>
-<div class="line">  wbsh-here.cmd     Wrapper used by the &quot;Open wbsh here&quot; verb</div>
-<div class="line">  build.ps1         Driver: builds Release, stages payload, runs ISCC</div>
-</div><!-- fragment --><hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md29"></a>
-Testing</h1>
-<div class="fragment"><div class="line"># After building wbsh.exe, from the tests/ directory:</div>
-<div class="line">..\x64\Release\wbsh.exe -r run.sh</div>
-</div><!-- fragment --><p>Each <span class="tt">tests/*.sh</span> script is a hand-written smoke check exercising one slice of behavior (pipelines, redirection, expansion, control flow, etc.). There is currently <b>no automated test runner or CI</b>; contributions to add one are welcome.</p>
+<div class="line">.\installer\build.ps1                        # installers, portable ZIPs and the SDK ZIP, version from version.props</div>
+</div><!-- fragment --><p>The binary lands at <span class="tt">x64\Release\wbsh.exe</span>; installer output goes to <span class="tt">installer\output\</span>. CONTRIBUTING.md has the repository layout, the architecture tour and the test suites: the golden suite, the differential tests against GNU bash, bash's own suites, the real-world corpus and the benchmark perf gate.</p>
 <hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md31"></a>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md57"></a>
 Comparison</h1>
 <table class="markdownTable">
 <tr class="markdownTableHead">
@@ -334,37 +314,45 @@ Comparison</h1>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><span class="tt">fork()</span> emulation  </td><td class="markdownTableBodyNone">spawn-only  </td><td class="markdownTableBodyNone">full (slow)  </td><td class="markdownTableBodyNone">full (slow)  </td><td class="markdownTableBodyNone">full (slow)  </td><td class="markdownTableBodyNone">n/a  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">Path translation  </td><td class="markdownTableBodyNone">yes  </td><td class="markdownTableBodyNone">yes  </td><td class="markdownTableBodyNone">yes  </td><td class="markdownTableBodyNone">yes  </td><td class="markdownTableBodyNone">yes  </td></tr>
-<tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">Real Linux syscalls  </td><td class="markdownTableBodyNone">no  </td><td class="markdownTableBodyNone">no  </td><td class="markdownTableBodyNone">no  </td><td class="markdownTableBodyNone">no  </td><td class="markdownTableBodyNone">yes  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Signals to programs  </td><td class="markdownTableBodyNone">wbsh only¹  </td><td class="markdownTableBodyNone">MSYS only  </td><td class="markdownTableBodyNone">MSYS only  </td><td class="markdownTableBodyNone">Cygwin only  </td><td class="markdownTableBodyNone">yes  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">pty for child programs  </td><td class="markdownTableBodyNone">console²  </td><td class="markdownTableBodyNone">MSYS pty  </td><td class="markdownTableBodyNone">MSYS pty  </td><td class="markdownTableBodyNone">Cygwin pty  </td><td class="markdownTableBodyNone">yes  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Permission bits  </td><td class="markdownTableBodyNone">emulated³  </td><td class="markdownTableBodyNone"><span class="tt">noacl</span>  </td><td class="markdownTableBodyNone"><span class="tt">noacl</span>  </td><td class="markdownTableBodyNone">NTFS ACLs  </td><td class="markdownTableBodyNone">yes  </td></tr>
 </table>
-<p>wbsh trades full POSIX behavior for being small, fast to start, and clean to integrate. If you need a real Linux environment, use WSL.</p>
+<p>¹ A wbsh can trap what another wbsh sends; any other program is terminated with exit code 128 + n. ² <span class="tt">script</span> and <span class="tt">unbuffer</span> give a command a ConPTY. ³ Read-only attribute plus mode bits kept in an NTFS stream, read only by wbsh and its commands.</p>
+<p>wbsh trades full POSIX behavior for being small, fast to start, and clean to integrate. If you need a real Linux environment, use WSL. What that trade means in practice is listed in docs/posix-differences.md; a sourced, dated comparison with the other ways to get bash on Windows is in docs/comparison.md.</p>
 <hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md33"></a>
-Roadmap</h1>
-<p>Major bets that are in progress or planned:</p>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md59"></a>
+Limitations</h1>
+<p>What wbsh does not do, or does differently, today. The compatibility numbers above are the authoritative list; this is the summary. The process, signal, permission, file-system and terminal differences are detailed in docs/posix-differences.md.</p>
 <ul>
-<li>True ConPTY for child processes (real PTY semantics, not just inherited console).</li>
-<li>Tab completion (programmable + filename + command + variable).</li>
-<li>Reverse-incremental search (<span class="tt">Ctrl-R</span>).</li>
-<li>Full job control (<span class="tt">Ctrl-Z</span>, <span class="tt">fg</span>, <span class="tt">bg</span>).</li>
-<li>Process substitution (<span class="tt">&lt;(...)</span>, <span class="tt">&gt;(...)</span>).</li>
-<li>Optional package manager for adding tools.</li>
-<li>Code-signed releases.</li>
+<li><b>Not GNU bash.</b> wbsh is its own implementation. It passes 68 of bash 5.3's 86 upstream suites byte for byte, and the other 18 differ only where Windows lacks a Unix path or file name, or where wbsh differs on purpose: <span class="tt">BASH_VERSION</span> 5.2, scripts run without an execute bit, <span class="tt">~/.wbsh_*</span> startup files instead of <span class="tt">~/.bash_logout</span>, its own history file format and its own <span class="tt">help</span> text. Every difference is listed in docs/compat-ledger.md.</li>
+<li><b>Frameworks.</b> oh-my-bash, bash-it, bash-completion, nvm, sdkman, asdf and git's completion and prompt scripts load, within one run of Git Bash over 1,034 files. The plugins that fail are almost all for tools that are not installed, and fail under Git Bash too. See the corpus snapshot.</li>
+<li><b>No <span class="tt">fork()</span>.</b> Subshells and command substitutions run in-process, pipeline stages of shell code in a child wbsh, and external programs start with <span class="tt">CreateProcess</span>. Scripts that depend on fork semantics (sharing file offsets with a forked child, <span class="tt">$BASHPID</span> of a forked copy of the shell) can behave differently.</li>
+<li><b>Windows file system.</b> Case-insensitive names; no <span class="tt">/usr</span>, <span class="tt">/bin</span> or <span class="tt">/etc</span>; <span class="tt">/dev</span>, <span class="tt">/proc</span> and FIFOs are emulated and visible only to wbsh and its commands; file names cannot contain <span class="tt">: * ? " &lt; &gt; |</span>; symlinks need Developer Mode or administrator rights.</li>
+<li><b>Permissions.</b> No uid/gid model and no setuid, setgid or sticky bits. <span class="tt">chmod</span> bits are kept in an NTFS stream that only wbsh and its commands read; NTFS ACLs decide who may open a file.</li>
+<li><b>Signals.</b> Only another wbsh can trap a signal; any other program is terminated with exit code 128 + n (<span class="tt">STOP</span> and <span class="tt">CONT</span> suspend and resume it).</li>
+<li><b>Bytes vs characters.</b> Strings are UTF-8; bytes that are not valid UTF-8 (for example from <span class="tt">$'ÿ'</span>) are not always kept byte for byte.</li>
+<li><b>Distribution.</b> Releases are not code-signed yet (prepared, see docs/signing.md); ARM64 builds are produced by CI but unproven on ARM64 hardware; the winget listing is pending.</li>
+<li><b>Interactive mode only for the REPL.</b> <span class="tt"><a class="el" href="namespacewbsh.html">wbsh</a> -i script.sh</span> and <span class="tt"><a class="el" href="namespacewbsh.html">wbsh</a> -i -c</span> do not set <span class="tt">i</span> in <span class="tt">$-</span>.</li>
 </ul>
 <hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md35"></a>
-Contributing</h1>
-<p>Pull requests welcome. Please:</p>
-<ol type="1">
-<li>Match the existing style (tabs for indentation in <span class="tt">src/</span>, 4-column tabs).</li>
-<li>Keep changes focused — one feature or fix per PR.</li>
-<li>Add or update a <span class="tt">tests/*.sh</span> script when changing executor behavior.</li>
-<li>Verify a clean Release build (<span class="tt">installer\build.ps1</span>) before opening the PR.</li>
-</ol>
-<p>Bug reports should include the wbsh version (<span class="tt"><a class="el" href="namespacewbsh.html">wbsh</a> --help</span>'s banner line), Windows build, and the smallest script that reproduces the issue.</p>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md61"></a>
+Roadmap</h1>
+<ul>
+<li>Raise the upstream-suite and corpus numbers in the scoreboard; the failures in docs/compat-ledger.md are the work list.</li>
+<li>winget-pkgs and Scoop extras listings, active code signing (SignPath), and ARM64 builds proven on ARM64 hardware.</li>
+</ul>
 <hr  />
-<h1 class="doxsection"><a class="anchor" id="autotoc_md37"></a>
+<h1 class="doxsection"><a class="anchor" id="autotoc_md63"></a>
+Contributing</h1>
+<p>Pull requests welcome; see CONTRIBUTING.md for the architecture tour, conventions, test harness and PR checklist. In short: match the existing style, one change per PR, add a test when changing executor behavior, and have a clean Release build, <span class="tt">python tools/check_style.py</span> and the golden suite green before opening it.</p>
+<p>Bug reports should include the wbsh version, Windows build, and the smallest reproducing script.</p>
+<hr  />
+<h1 class="doxsection"><a class="anchor" id="autotoc_md65"></a>
 License</h1>
 <p><a href="./LICENSE">MIT</a> © 2026 Tomas Trachta. </p>
 </div></div><!-- PageDoc -->

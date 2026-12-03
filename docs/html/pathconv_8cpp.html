@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/pathconv.cpp File Reference</title>
+<title>wbsh: wbsh/src/pathconv.cpp File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,12 +121,13 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('pathconv_8cpp.
 </div><!--header-->
 <div class="contents">
 
-<p>UTF-8/native and POSIX/Win32 path conversion implementation.  
+<p>UTF-8 ↔ native path conversion and POSIX ↔ Win32 path translation.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="pathconv_8h_source.html">pathconv.h</a>&quot;</code><br />
 <code>#include &lt;algorithm&gt;</code><br />
 <code>#include &lt;cctype&gt;</code><br />
 <code>#include &lt;cstdio&gt;</code><br />
+<code>#include &lt;cwchar&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
 </div>
 <p><a href="pathconv_8cpp_source.html">Go to the source code of this file.</a></p>
@@ -138,21 +139,54 @@ Namespaces</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:a2eb05627ffd017ad9484a568e78d18c5" id="r_a2eb05627ffd017ad9484a568e78d18c5"><td class="memItemLeft">std::wstring&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a2eb05627ffd017ad9484a568e78d18c5">wbsh::utf8ToWide</a> (const std::string &amp;s)</td></tr>
-<tr class="memdesc:a2eb05627ffd017ad9484a568e78d18c5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Convert a UTF-8 string to a UTF-16 wide string.  <br /></td></tr>
 <tr class="memitem:ab548ac1431884e06de503c525fdc4a1b" id="r_ab548ac1431884e06de503c525fdc4a1b"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab548ac1431884e06de503c525fdc4a1b">wbsh::wideToUtf8</a> (const std::wstring &amp;w)</td></tr>
-<tr class="memdesc:ab548ac1431884e06de503c525fdc4a1b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Convert a UTF-16 wide string to a UTF-8 string.  <br /></td></tr>
+<tr class="memitem:a378e33b22c54b5695f8ce0e29d5816c9" id="r_a378e33b22c54b5695f8ce0e29d5816c9"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a378e33b22c54b5695f8ce0e29d5816c9">wbsh::selfExecutablePath</a> ()</td></tr>
+<tr class="memdesc:a378e33b22c54b5695f8ce0e29d5816c9"><td class="mdescLeft">&#160;</td><td class="mdescRight">The running executable's own path (native form, any length); "wbsh.exe" when Windows cannot tell it.  <br /></td></tr>
+<tr class="memitem:ab9f0ae0792b8d78925a73e92e4208ba2" id="r_ab9f0ae0792b8d78925a73e92e4208ba2"><td class="memItemLeft">std::wstring&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab9f0ae0792b8d78925a73e92e4208ba2">wbsh::utf8ToFileWide</a> (const std::string &amp;s)</td></tr>
+<tr class="memdesc:ab9f0ae0792b8d78925a73e92e4208ba2"><td class="mdescLeft">&#160;</td><td class="mdescRight">utf8ToWide for a file name handed straight to a Win32 / CRT file API: a path longer than plain Win32 calls take gets its <span class="tt">\\?
+</span> <br /></td></tr>
+<tr class="memitem:ad3d2b02342d70bbcba14d245177128cb" id="r_ad3d2b02342d70bbcba14d245177128cb"><td class="memItemLeft">std::filesystem::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad3d2b02342d70bbcba14d245177128cb">wbsh::longPathSafe</a> (const std::filesystem::path &amp;p)</td></tr>
+<tr class="memdesc:ad3d2b02342d70bbcba14d245177128cb"><td class="mdescLeft">&#160;</td><td class="mdescRight"><code class="param">p</code> in its <span class="tt">\\?
+</span> <br /></td></tr>
+<tr class="memitem:a234a4deeba499b4bffa599caa0a832d2" id="r_a234a4deeba499b4bffa599caa0a832d2"><td class="memItemLeft">std::filesystem::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a234a4deeba499b4bffa599caa0a832d2">wbsh::withoutExtendedPrefix</a> (const std::filesystem::path &amp;p)</td></tr>
+<tr class="memdesc:a234a4deeba499b4bffa599caa0a832d2"><td class="mdescLeft">&#160;</td><td class="mdescRight"><code class="param">p</code> without a <span class="tt">\\?
+</span> <br /></td></tr>
+<tr class="memitem:aa37a6c00f061d3f00f6011f795eb504f" id="r_aa37a6c00f061d3f00f6011f795eb504f"><td class="memItemLeft">std::filesystem::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa37a6c00f061d3f00f6011f795eb504f">wbsh::expandShortNames</a> (const std::filesystem::path &amp;p)</td></tr>
+<tr class="memdesc:aa37a6c00f061d3f00f6011f795eb504f"><td class="mdescLeft">&#160;</td><td class="mdescRight"><code class="param">p</code> with 8.3 short names expanded to the long ones (GetLongPathName); <code class="param">p</code> unchanged when it cannot be resolved.  <br /></td></tr>
 <tr class="memitem:acc94eebb7fda6dced02e2527583f8061" id="r_acc94eebb7fda6dced02e2527583f8061"><td class="memItemLeft">std::filesystem::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acc94eebb7fda6dced02e2527583f8061">wbsh::utf8ToPath</a> (const std::string &amp;s)</td></tr>
-<tr class="memdesc:acc94eebb7fda6dced02e2527583f8061"><td class="mdescLeft">&#160;</td><td class="mdescRight">Build a <span class="tt">std::filesystem::path</span> from a UTF-8 string.  <br /></td></tr>
+<tr class="memdesc:acc94eebb7fda6dced02e2527583f8061"><td class="mdescLeft">&#160;</td><td class="mdescRight">Builds the path from the wide form, bypassing the CP_ACP interpretation that <span class="tt">path(std::string)</span> applies on MSVC.  <br /></td></tr>
 <tr class="memitem:ac47cd93f75b4c02b0f944243cd0c1895" id="r_ac47cd93f75b4c02b0f944243cd0c1895"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac47cd93f75b4c02b0f944243cd0c1895">wbsh::pathToUtf8</a> (const std::filesystem::path &amp;p)</td></tr>
-<tr class="memdesc:ac47cd93f75b4c02b0f944243cd0c1895"><td class="mdescLeft">&#160;</td><td class="mdescRight">Encode a <span class="tt">std::filesystem::path</span> as UTF-8.  <br /></td></tr>
+<tr class="memdesc:ac47cd93f75b4c02b0f944243cd0c1895"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reads the native (wide) form, bypassing the CP_ACP downgrade that <span class="tt">path::string()</span> applies on MSVC.  <br /></td></tr>
+<tr class="memitem:ad43ce0217e10eaca2a96b6212148c924" id="r_ad43ce0217e10eaca2a96b6212148c924"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad43ce0217e10eaca2a96b6212148c924">wbsh::statPath</a> (const std::string &amp;win32_path, struct stat &amp;info)</td></tr>
+<tr class="memdesc:ad43ce0217e10eaca2a96b6212148c924"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">stat</span> on a Win32-form path that also sees Windows App Execution Aliases (0-byte APPEXECLINK reparse points such as winget.exe): <span class="tt">::stat</span> and <span class="tt">std::filesystem::status</span> try to open those and fail, so the fallback synthesises the entry from file attributes.  <br /></td></tr>
+<tr class="memitem:a2cf02ae2955be96b48b6b815bbf86358" id="r_a2cf02ae2955be96b48b6b815bbf86358"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a2cf02ae2955be96b48b6b815bbf86358">wbsh::isDevicePath</a> (const std::filesystem::path &amp;native)</td></tr>
+<tr class="memdesc:a2cf02ae2955be96b48b6b815bbf86358"><td class="mdescLeft">&#160;</td><td class="mdescRight">True for a <span class="tt">\\.
+</span> <br /></td></tr>
+<tr class="memitem:a450fe45fdd3d1a0dedf1c3331c6c5dd6" id="r_a450fe45fdd3d1a0dedf1c3331c6c5dd6"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a450fe45fdd3d1a0dedf1c3331c6c5dd6">wbsh::isUnixSocketFile</a> (const std::filesystem::path &amp;native)</td></tr>
+<tr class="memdesc:a450fe45fdd3d1a0dedf1c3331c6c5dd6"><td class="mdescLeft">&#160;</td><td class="mdescRight">True for an AF_UNIX socket file (Windows 10 1803 and later): a reparse point with the AF_UNIX tag, which std::filesystem and <span class="tt">stat</span> take for an unreadable regular file.  <br /></td></tr>
+<tr class="memitem:a670231190ec0879c8ccb3d75d67969fd" id="r_a670231190ec0879c8ccb3d75d67969fd"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a670231190ec0879c8ccb3d75d67969fd">wbsh::entryWriteTime</a> (const std::filesystem::path &amp;native, std::filesystem::file_time_type &amp;time)</td></tr>
+<tr class="memdesc:a670231190ec0879c8ccb3d75d67969fd"><td class="mdescLeft">&#160;</td><td class="mdescRight">The last-write time of <code class="param">native</code> from its directory entry, which a socket file has although it cannot be opened.  <br /></td></tr>
 <tr class="memitem:ade25ebdd7a49f94b281dac79f4025395" id="r_ade25ebdd7a49f94b281dac79f4025395"><td class="memItemLeft">std::FILE *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ade25ebdd7a49f94b281dac79f4025395">wbsh::openUtf8</a> (const std::string &amp;utf8_path, const char *mode)</td></tr>
-<tr class="memdesc:ade25ebdd7a49f94b281dac79f4025395"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">fopen</span> wrapper that takes a UTF-8 path.  <br /></td></tr>
+<tr class="memdesc:ade25ebdd7a49f94b281dac79f4025395"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">fopen</span> on a UTF-8 path (<span class="tt">_wfopen</span> on Windows, long paths included).  <br /></td></tr>
 <tr class="memitem:a610c1ae4a8a343fa7e2f8a30594596e8" id="r_a610c1ae4a8a343fa7e2f8a30594596e8"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a610c1ae4a8a343fa7e2f8a30594596e8">wbsh::getTempDir</a> ()</td></tr>
 <tr class="memitem:a749a3688c2955a87b25a16f62133c2c7" id="r_a749a3688c2955a87b25a16f62133c2c7"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a749a3688c2955a87b25a16f62133c2c7">wbsh::slashesToBackslashes</a> (std::string &amp;s)</td></tr>
 <tr class="memitem:aa7f730402a20a86fe9bcc577276cd811" id="r_aa7f730402a20a86fe9bcc577276cd811"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa7f730402a20a86fe9bcc577276cd811">wbsh::backslashesToSlashes</a> (std::string &amp;s)</td></tr>
+<tr class="memitem:a380a08b685eb2f33fc8ae8f7f5c51a26" id="r_a380a08b685eb2f33fc8ae8f7f5c51a26"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a380a08b685eb2f33fc8ae8f7f5c51a26">wbsh::isAscii</a> (const std::string &amp;s)</td></tr>
+<tr class="memitem:a2915ed48cc869295e1ba055f17d83c59" id="r_a2915ed48cc869295e1ba055f17d83c59"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a2915ed48cc869295e1ba055f17d83c59">wbsh::isDriveLetterPath</a> (const std::string &amp;p)</td></tr>
+<tr class="memitem:a991218d547a05251c719cb94d27ffe56" id="r_a991218d547a05251c719cb94d27ffe56"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a991218d547a05251c719cb94d27ffe56">wbsh::isUncPath</a> (const std::string &amp;p)</td></tr>
+<tr class="memitem:a132e0a3cdea103e1185bd9c96d50acf1" id="r_a132e0a3cdea103e1185bd9c96d50acf1"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a132e0a3cdea103e1185bd9c96d50acf1">wbsh::joinMountTail</a> (const std::string &amp;win32_root, std::string tail)</td></tr>
+<tr class="memitem:a266a340287cf395e236e1546d1925a4f" id="r_a266a340287cf395e236e1546d1925a4f"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a266a340287cf395e236e1546d1925a4f">wbsh::appendListEntry</a> (std::string &amp;out, char separator, const std::string &amp;entry)</td></tr>
+<tr class="memitem:a0907e017a0d5765d63411531fc9a951c" id="r_a0907e017a0d5765d63411531fc9a951c"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0907e017a0d5765d63411531fc9a951c">wbsh::splitWin32PathList</a> (const std::string &amp;list)</td></tr>
+<tr class="memitem:a9d9bd9638bfb2fa02e68b22e1c1e769c" id="r_a9d9bd9638bfb2fa02e68b22e1c1e769c"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9d9bd9638bfb2fa02e68b22e1c1e769c">wbsh::splitPosixPathList</a> (const std::string &amp;list)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:ae611d4f146e27de50c32a8d2218003d0" id="r_ae611d4f146e27de50c32a8d2218003d0"><td class="memItemLeft">static const char&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ae611d4f146e27de50c32a8d2218003d0">wbsh::kWin32ListSeparator</a> = ';'</td></tr>
+<tr class="memitem:aef103911bbf2472d435c5d7566783c73" id="r_aef103911bbf2472d435c5d7566783c73"><td class="memItemLeft">static const char&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aef103911bbf2472d435c5d7566783c73">wbsh::kPosixListSeparator</a> = ':'</td></tr>
+<tr class="memitem:ac47c258ddb5755913f49d3fe9b8e62e8" id="r_ac47c258ddb5755913f49d3fe9b8e62e8"><td class="memItemLeft">static const std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac47c258ddb5755913f49d3fe9b8e62e8">wbsh::kPlainPathLimit</a> = 248</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>UTF-8/native and POSIX/Win32 path conversion implementation. </p>
+<div class="textblock"><p>UTF-8 ↔ native path conversion and POSIX ↔ Win32 path translation. </p>
 
 <p class="definition">Definition in file <a class="el" href="pathconv_8cpp_source.html">pathconv.cpp</a>.</p>
 </div></div><!-- contents -->
@@ -168,7 +202,7 @@ Functions</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="pathconv_8cpp.html">pathconv.cpp</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="pathconv_8cpp.html">pathconv.cpp</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

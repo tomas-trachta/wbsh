@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/inflate.h File Reference</title>
+<title>wbsh: wbsh/src/inflate.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('inflate_8h.htm
 </div><!--header-->
 <div class="contents">
 
-<p>Minimal RFC 1951 (DEFLATE) decoder.  
+<p>Minimal RFC 1951 (DEFLATE) decoder, puff-style: correctness over throughput.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &lt;cstddef&gt;</code><br />
 <code>#include &lt;cstdint&gt;</code><br />
@@ -135,12 +135,19 @@ Namespaces</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:a14a5499e7aaacac1504a4db93c3199c1" id="r_a14a5499e7aaacac1504a4db93c3199c1"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a14a5499e7aaacac1504a4db93c3199c1">wbsh::inflateStream</a> (<a class="el" href="classwbsh_1_1_input_buffer.html">InputBuffer</a> &amp;in, <a class="el" href="classwbsh_1_1_lz_window.html">LzWindow</a> &amp;out)</td></tr>
+<tr class="memdesc:a14a5499e7aaacac1504a4db93c3199c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Decodes one raw DEFLATE stream (RFC 1951, not the gzip / zlib wrapper) from <code class="param">in</code> into <code class="param">out</code>, reading nothing past its final block's last byte.  <br /></td></tr>
 <tr class="memitem:aaba61c2efcb1e6c36edc62de12d8c1f3" id="r_aaba61c2efcb1e6c36edc62de12d8c1f3"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aaba61c2efcb1e6c36edc62de12d8c1f3">wbsh::inflateRaw</a> (const std::uint8_t *in, std::size_t in_len, std::vector&lt; std::uint8_t &gt; &amp;out)</td></tr>
-<tr class="memdesc:aaba61c2efcb1e6c36edc62de12d8c1f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Inflate a raw DEFLATE bitstream.  <br /></td></tr>
+<tr class="memdesc:aaba61c2efcb1e6c36edc62de12d8c1f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Decodes a raw DEFLATE bitstream held in memory and appends to <span class="tt">out</span>.  <br /></td></tr>
+<tr class="memitem:a045281e9b8e295fd7f3dfc0a53de575d" id="r_a045281e9b8e295fd7f3dfc0a53de575d"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a045281e9b8e295fd7f3dfc0a53de575d">wbsh::inflateRawConsumed</a> (const std::uint8_t *in, std::size_t in_len, std::vector&lt; std::uint8_t &gt; &amp;out, std::size_t &amp;consumed)</td></tr>
+<tr class="memdesc:a045281e9b8e295fd7f3dfc0a53de575d"><td class="mdescLeft">&#160;</td><td class="mdescRight">inflateRaw that also adds the number of input bytes the stream took, through its final block's last partial byte, to <code class="param">consumed</code>.  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:ac1a1b19c889df904a0d4b9c53ccdc476" id="r_ac1a1b19c889df904a0d4b9c53ccdc476"><td class="memItemLeft">constexpr std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac1a1b19c889df904a0d4b9c53ccdc476">wbsh::kDeflateWindow</a> = 32768</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Minimal RFC 1951 (DEFLATE) decoder. </p>
-<p>Puff-style decoder that works on a bit-level stream and writes decompressed bytes into an output buffer. Used by <span class="tt">builtin_gunzip</span> / <span class="tt">zcat</span> to decompress gzip-wrapped DEFLATE streams. Optimised for correctness over throughput. </p>
+<div class="textblock"><p>Minimal RFC 1951 (DEFLATE) decoder, puff-style: correctness over throughput. </p>
 
 <p class="definition">Definition in file <a class="el" href="inflate_8h_source.html">inflate.h</a>.</p>
 </div></div><!-- contents -->
@@ -156,7 +163,7 @@ Functions</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="inflate_8h.html">inflate.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="inflate_8h.html">inflate.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

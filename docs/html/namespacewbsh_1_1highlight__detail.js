@@ -1,0 +1,45 @@
+var namespacewbsh_1_1highlight__detail =
+[
+    [ "Operator", "structwbsh_1_1highlight__detail_1_1_operator.html", "structwbsh_1_1highlight__detail_1_1_operator" ],
+    [ "Heredoc", "structwbsh_1_1highlight__detail_1_1_heredoc.html", "structwbsh_1_1highlight__detail_1_1_heredoc" ],
+    [ "State", "structwbsh_1_1highlight__detail_1_1_state.html", "structwbsh_1_1highlight__detail_1_1_state" ],
+    [ "Word", "structwbsh_1_1highlight__detail_1_1_word.html", "structwbsh_1_1highlight__detail_1_1_word" ],
+    [ "Scanner", "classwbsh_1_1highlight__detail_1_1_scanner.html", "classwbsh_1_1highlight__detail_1_1_scanner" ],
+    [ "Effect", "namespacewbsh_1_1highlight__detail.html#ada12706a2214510dbee062bd241f4ae8", [
+      [ "kSeparator", "namespacewbsh_1_1highlight__detail.html#ada12706a2214510dbee062bd241f4ae8acbd3f49bc03989a6a6018e75cc97d343", null ],
+      [ "kCaseBreak", "namespacewbsh_1_1highlight__detail.html#ada12706a2214510dbee062bd241f4ae8a9086adefccdacc9c32d902c845f5841e", null ],
+      [ "kClose", "namespacewbsh_1_1highlight__detail.html#ada12706a2214510dbee062bd241f4ae8a468c99c276e8322bbcb321d6f8a1c766", null ],
+      [ "kRedirect", "namespacewbsh_1_1highlight__detail.html#ada12706a2214510dbee062bd241f4ae8a5c48d581fa169cd2d25a74ed834acb4f", null ],
+      [ "kDuplicate", "namespacewbsh_1_1highlight__detail.html#ada12706a2214510dbee062bd241f4ae8a6f452aa7f3ec896b54fbc3b5a72a9ec6", null ],
+      [ "kHeredoc", "namespacewbsh_1_1highlight__detail.html#ada12706a2214510dbee062bd241f4ae8a82548ee8c355d43be41381f91e21a341", null ]
+    ] ],
+    [ "Next", "namespacewbsh_1_1highlight__detail.html#a8064ae914894021a9205b055391b4517", [
+      [ "kCommand", "namespacewbsh_1_1highlight__detail.html#a8064ae914894021a9205b055391b4517ab2d91e76914f511272426507e9d48e9a", null ],
+      [ "kArgument", "namespacewbsh_1_1highlight__detail.html#a8064ae914894021a9205b055391b4517a27b73118d3cfa96533f7a3d02f385090", null ],
+      [ "kLoopName", "namespacewbsh_1_1highlight__detail.html#a8064ae914894021a9205b055391b4517abf87ad6bc8fd36be426bb50f3bc288ec", null ],
+      [ "kCaseWord", "namespacewbsh_1_1highlight__detail.html#a8064ae914894021a9205b055391b4517aa61416b1cd802b493e221050209d024e", null ],
+      [ "kFunctionName", "namespacewbsh_1_1highlight__detail.html#a8064ae914894021a9205b055391b4517a729ba4acecf7cf724530d10454497c04", null ],
+      [ "kIn", "namespacewbsh_1_1highlight__detail.html#a8064ae914894021a9205b055391b4517adb7843524af7e7869b18c9838fd67675", null ],
+      [ "kPattern", "namespacewbsh_1_1highlight__detail.html#a8064ae914894021a9205b055391b4517af885d687ac9e8b32468314b8b815ab02", null ]
+    ] ],
+    [ "addLiteral", "namespacewbsh_1_1highlight__detail.html#a2b1c6230eca9011e52694b702ca2f0ae", null ],
+    [ "appendStyle", "namespacewbsh_1_1highlight__detail.html#ac3cf8bb20ab3ab4a8891f90a42ef4bbc", null ],
+    [ "applySpecEntry", "namespacewbsh_1_1highlight__detail.html#a04e820db1757dabc1341b371c286dc7a", null ],
+    [ "endsWord", "namespacewbsh_1_1highlight__detail.html#ad10aa5d7fdead74d74d64fb86a4ac6b5", null ],
+    [ "isBare", "namespacewbsh_1_1highlight__detail.html#aa45ebfe21441dabde983333d93e49071", null ],
+    [ "isBlank", "namespacewbsh_1_1highlight__detail.html#aca0c116466183927cbff77408b450d53", null ],
+    [ "isDescriptorWord", "namespacewbsh_1_1highlight__detail.html#a577569954a49123bc8f3ed4819f3d41c", null ],
+    [ "isDigit", "namespacewbsh_1_1highlight__detail.html#a6ae594d5b719df638808bd7d8a5918e9", null ],
+    [ "isNameChar", "namespacewbsh_1_1highlight__detail.html#a2fdcdeb03923b5f88bab7385983e5f18", null ],
+    [ "isNameStart", "namespacewbsh_1_1highlight__detail.html#ae7f32d23b29d9443552e473ff3eadbf3", null ],
+    [ "isOneOf", "namespacewbsh_1_1highlight__detail.html#a31b9fc797677757b43cfc3f769ebb54e", null ],
+    [ "isOperatorChar", "namespacewbsh_1_1highlight__detail.html#accbf8dfc5106513722f0da52c1cc136b", null ],
+    [ "isOption", "namespacewbsh_1_1highlight__detail.html#a82fa482671f3e2e3dc56b308aa78537c", null ],
+    [ "isSgrValue", "namespacewbsh_1_1highlight__detail.html#a3ddce17aec443a72e5739c44a44dde57", null ],
+    [ "isSpecialParameter", "namespacewbsh_1_1highlight__detail.html#a096b80c2ff60184d53a2a04386362262", null ],
+    [ "mayBePath", "namespacewbsh_1_1highlight__detail.html#a13d504604a278f7bc09902834b9c47d7", null ],
+    [ "kKeywords", "namespacewbsh_1_1highlight__detail.html#aa8c6145824b490a2f8749da4abc33e35", null ],
+    [ "kOperators", "namespacewbsh_1_1highlight__detail.html#ae55226bcf49d76e69e12c67f6bdcc7d3", null ],
+    [ "kPrecommands", "namespacewbsh_1_1highlight__detail.html#a7e877f9286c455708c1c665535662adc", null ],
+    [ "kRoleNames", "namespacewbsh_1_1highlight__detail.html#a39aafced3f9753610cad9cdebc08621e", null ]
+];

@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -126,30 +126,78 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('classwbsh_1_1_
 
 <p><code>#include &lt;<a class="el" href="expander_8h_source.html">expander.h</a>&gt;</code></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:Tagged" id="r_Tagged"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_expander_1_1_tagged.html">Tagged</a></td></tr>
+<tr class="memitem:WordQuoting" id="r_WordQuoting"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_expander_1_1_word_quoting.html">WordQuoting</a></td></tr>
+<tr class="memitem:ElementSlot" id="r_ElementSlot"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_expander_1_1_element_slot.html">ElementSlot</a></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:a85427f77ee16dbac0fa0fedd45e6b61b" id="r_a85427f77ee16dbac0fa0fedd45e6b61b"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a85427f77ee16dbac0fa0fedd45e6b61b">Expander</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="structwbsh_1_1_command_substitutor.html">CommandSubstitutor</a> *sub=nullptr)</td></tr>
-<tr class="memdesc:a85427f77ee16dbac0fa0fedd45e6b61b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct over <code class="param">env</code>, dispatching <span class="tt">$(...)</span> through <code class="param">sub</code>.  <br /></td></tr>
+<tr class="memitem:a85427f77ee16dbac0fa0fedd45e6b61b" id="r_a85427f77ee16dbac0fa0fedd45e6b61b"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a85427f77ee16dbac0fa0fedd45e6b61b">Expander</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="structwbsh_1_1_command_substitutor.html">CommandSubstitutor</a> *sub=<a class="el" href="module__nullptr.html">nullptr</a>)</td></tr>
+<tr class="memitem:a24b507bc8d1cca58cece20bbdf5a28d3" id="r_a24b507bc8d1cca58cece20bbdf5a28d3"><td class="memItemLeft">const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;&#160;</td><td class="memItemRight"><a class="el" href="#a24b507bc8d1cca58cece20bbdf5a28d3">environment</a> () const</td></tr>
 <tr class="memitem:a8afb27634913ead4be3283aede2410a9" id="r_a8afb27634913ead4be3283aede2410a9"><td class="memItemLeft">std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a8afb27634913ead4be3283aede2410a9">expandWord</a> (const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;w)</td></tr>
-<tr class="memdesc:a8afb27634913ead4be3283aede2410a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Full expansion of a command-position word.  <br /></td></tr>
 <tr class="memitem:a091910f9d04ca3889ba3b69a8874becd" id="r_a091910f9d04ca3889ba3b69a8874becd"><td class="memItemLeft">std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a091910f9d04ca3889ba3b69a8874becd">expandWordPostBrace</a> (const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;w)</td></tr>
-<tr class="memdesc:a091910f9d04ca3889ba3b69a8874becd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Same pipeline as <a class="el" href="#a8afb27634913ead4be3283aede2410a9" title="Full expansion of a command-position word.">expandWord()</a> minus brace expansion.  <br /></td></tr>
+<tr class="memdesc:a091910f9d04ca3889ba3b69a8874becd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Same pipeline as <a class="el" href="#a8afb27634913ead4be3283aede2410a9">expandWord()</a> minus brace expansion.  <br /></td></tr>
+<tr class="memitem:abab51bb734346a690e42ac872a81d11b" id="r_abab51bb734346a690e42ac872a81d11b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#abab51bb734346a690e42ac872a81d11b">expandBraceAlternative</a> (const std::string &amp;alt, const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;w, std::vector&lt; std::string &gt; &amp;out)</td></tr>
 <tr class="memitem:a19e1c99b9f0ac1ebe35df81d8f6e82b8" id="r_a19e1c99b9f0ac1ebe35df81d8f6e82b8"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a19e1c99b9f0ac1ebe35df81d8f6e82b8">expandStringValue</a> (const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;w)</td></tr>
 <tr class="memdesc:a19e1c99b9f0ac1ebe35df81d8f6e82b8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Expansion for non-splitting contexts.  <br /></td></tr>
+<tr class="memitem:aa40107b66f60907b829d67d376481a52" id="r_aa40107b66f60907b829d67d376481a52"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#aa40107b66f60907b829d67d376481a52">expandAssignmentValue</a> (const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;w)</td></tr>
+<tr class="memdesc:aa40107b66f60907b829d67d376481a52"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="#a19e1c99b9f0ac1ebe35df81d8f6e82b8" title="Expansion for non-splitting contexts.">expandStringValue()</a> for the value of <span class="tt">name=value</span>.  <br /></td></tr>
+<tr class="memitem:a2cabb5bea1e97b3525c7cfb6a40f2ba1" id="r_a2cabb5bea1e97b3525c7cfb6a40f2ba1"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a2cabb5bea1e97b3525c7cfb6a40f2ba1">expandPattern</a> (const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;w)</td></tr>
+<tr class="memdesc:a2cabb5bea1e97b3525c7cfb6a40f2ba1"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="#a19e1c99b9f0ac1ebe35df81d8f6e82b8" title="Expansion for non-splitting contexts.">expandStringValue()</a> for pattern contexts.  <br /></td></tr>
+<tr class="memitem:a4b5a35774d00504394d69272edd490c1" id="r_a4b5a35774d00504394d69272edd490c1"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a4b5a35774d00504394d69272edd490c1">expandRegex</a> (const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;w)</td></tr>
+<tr class="memdesc:a4b5a35774d00504394d69272edd490c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <span class="tt">[[ =~ ]]</span> right side as a POSIX ERE: quoted characters match literally.  <br /></td></tr>
 <tr class="memitem:a5f0634cf7d59bfb67896b401e58e3011" id="r_a5f0634cf7d59bfb67896b401e58e3011"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a5f0634cf7d59bfb67896b401e58e3011">expandHeredoc</a> (const std::string &amp;body, bool quoted)</td></tr>
 <tr class="memdesc:a5f0634cf7d59bfb67896b401e58e3011"><td class="mdescLeft">&#160;</td><td class="mdescRight">Expand a heredoc body.  <br /></td></tr>
+<tr class="memitem:a72ecdee0aa1451e91494b4cb5ece4742" id="r_a72ecdee0aa1451e91494b4cb5ece4742"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a72ecdee0aa1451e91494b4cb5ece4742">expandHeredocBody</a> (const std::string &amp;body, bool quoted)</td></tr>
+<tr class="memdesc:a72ecdee0aa1451e91494b4cb5ece4742"><td class="mdescLeft">&#160;</td><td class="mdescRight">A here-document's own body: an unterminated <span class="tt">$(</span> in it is reported on bash's here-document line.  <br /></td></tr>
+<tr class="memitem:a262eee538d8009e32b0beb25eb5c143a" id="r_a262eee538d8009e32b0beb25eb5c143a"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a262eee538d8009e32b0beb25eb5c143a">expandPromptText</a> (const std::string &amp;text)</td></tr>
+<tr class="memdesc:a262eee538d8009e32b0beb25eb5c143a"><td class="mdescLeft">&#160;</td><td class="mdescRight">A prompt string's promptvars expansion: as inside double quotes.  <br /></td></tr>
 <tr class="memitem:a3ce300d1985d467bd7318da06e797308" id="r_a3ce300d1985d467bd7318da06e797308"><td class="memItemLeft">long long&#160;</td><td class="memItemRight"><a class="el" href="#a3ce300d1985d467bd7318da06e797308">evalArith</a> (const std::string &amp;body)</td></tr>
-<tr class="memdesc:a3ce300d1985d467bd7318da06e797308"><td class="mdescLeft">&#160;</td><td class="mdescRight">Evaluate a <span class="tt">$((…))</span> arithmetic expression.  <br /></td></tr>
-<tr class="memitem:aa0ec66540df5c8acb287f0571d3c3719" id="r_aa0ec66540df5c8acb287f0571d3c3719"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="#aa0ec66540df5c8acb287f0571d3c3719">pendingTempFileWatermark</a> () const</td></tr>
-<tr class="memdesc:aa0ec66540df5c8acb287f0571d3c3719"><td class="mdescLeft">&#160;</td><td class="mdescRight">Watermark of pending <span class="tt">&lt;(...)</span> temp files.  <br /></td></tr>
-<tr class="memitem:a71fffdfb0d6ea6a02936f86cb7fb8675" id="r_a71fffdfb0d6ea6a02936f86cb7fb8675"><td class="memItemLeft">std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a71fffdfb0d6ea6a02936f86cb7fb8675">drainTempFilesSince</a> (std::size_t watermark)</td></tr>
-<tr class="memdesc:a71fffdfb0d6ea6a02936f86cb7fb8675"><td class="mdescLeft">&#160;</td><td class="mdescRight">Drain temp files produced after <code class="param">watermark</code>; caller now owns them.  <br /></td></tr>
+<tr class="memitem:a6ccf6cb7fd35dac47ca334fb10e70f1d" id="r_a6ccf6cb7fd35dac47ca334fb10e70f1d"><td class="memItemLeft">long long&#160;</td><td class="memItemRight"><a class="el" href="#a6ccf6cb7fd35dac47ca334fb10e70f1d">evalArithExpanded</a> (const std::string &amp;text)</td></tr>
+<tr class="memitem:ae807e626f4bed8d403257bf5932c0682" id="r_ae807e626f4bed8d403257bf5932c0682"><td class="memItemLeft">long long&#160;</td><td class="memItemRight"><a class="el" href="#ae807e626f4bed8d403257bf5932c0682">evalArithLiteral</a> (const std::string &amp;text)</td></tr>
+<tr class="memdesc:ae807e626f4bed8d403257bf5932c0682"><td class="mdescLeft">&#160;</td><td class="mdescRight">Text that is already a finished expression, as a variable's value or an expanded subscript is: nothing in it is expanded again.  <br /></td></tr>
+<tr class="memitem:aaa0616fbfac9f3da1fce3efd850910a1" id="r_aaa0616fbfac9f3da1fce3efd850910a1"><td class="memItemLeft">const std::string &amp;&#160;</td><td class="memItemRight"><a class="el" href="#aaa0616fbfac9f3da1fce3efd850910a1">lastArithText</a> () const</td></tr>
+<tr class="memdesc:aaa0616fbfac9f3da1fce3efd850910a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">With xtrace on: the expression the last evalArith evaluated, after its expansions, as <span class="tt">set -x</span> shows it.  <br /></td></tr>
+<tr class="memitem:a62c498a0ec4ff9de563711b9eec0276e" id="r_a62c498a0ec4ff9de563711b9eec0276e"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a62c498a0ec4ff9de563711b9eec0276e">ansiCText</a> (const std::string &amp;body)</td></tr>
+<tr class="memdesc:a62c498a0ec4ff9de563711b9eec0276e"><td class="mdescLeft">&#160;</td><td class="mdescRight">The value of a <span class="tt">$'...'</span> body.  <br /></td></tr>
+<tr class="memitem:aa0344753c14596756a04786edd6cb7dd" id="r_aa0344753c14596756a04786edd6cb7dd"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#aa0344753c14596756a04786edd6cb7dd">assocKeyText</a> (const std::string &amp;subscript)</td></tr>
+<tr class="memdesc:aa0344753c14596756a04786edd6cb7dd"><td class="mdescLeft">&#160;</td><td class="mdescRight">An associative key as written, expanded once into the key it is.  <br /></td></tr>
+<tr class="memitem:a3bb050e6b6a6c533d58dd073312e3c18" id="r_a3bb050e6b6a6c533d58dd073312e3c18"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a3bb050e6b6a6c533d58dd073312e3c18">failed</a> () const</td></tr>
+<tr class="memdesc:a3bb050e6b6a6c533d58dd073312e3c18"><td class="mdescLeft">&#160;</td><td class="mdescRight">Is a fatal expansion error pending?  <br /></td></tr>
+<tr class="memitem:a185f71fcb832dbf1f0201698f485af2c" id="r_a185f71fcb832dbf1f0201698f485af2c"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a185f71fcb832dbf1f0201698f485af2c">takeError</a> ()</td></tr>
+<tr class="memitem:a2e91eb2a514bf5576d17ab1ee9c5252a" id="r_a2e91eb2a514bf5576d17ab1ee9c5252a"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a2e91eb2a514bf5576d17ab1ee9c5252a">errorIsLocated</a> () const</td></tr>
+<tr class="memdesc:a2e91eb2a514bf5576d17ab1ee9c5252a"><td class="mdescLeft">&#160;</td><td class="mdescRight">The pending error already says where it happened, as a syntax error in a <span class="tt">$(...)</span> that only expansion parses does.  <br /></td></tr>
+<tr class="memitem:ab287d8d3495189ed6b6b05e8de0c4ac0" id="r_ab287d8d3495189ed6b6b05e8de0c4ac0"><td class="memItemLeft">const char *&#160;</td><td class="memItemRight"><a class="el" href="#ab287d8d3495189ed6b6b05e8de0c4ac0">errorLabel</a> (const char *command_label) const</td></tr>
+<tr class="memdesc:ab287d8d3495189ed6b6b05e8de0c4ac0"><td class="mdescLeft">&#160;</td><td class="mdescRight">The command name bash puts before an arithmetic error message: none for a fatal error or an assignment to a readonly variable.  <br /></td></tr>
+<tr class="memitem:afddf876f69e187619051c4fa019ab16a" id="r_afddf876f69e187619051c4fa019ab16a"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#afddf876f69e187619051c4fa019ab16a">fatalErrorPending</a> () const</td></tr>
+<tr class="memdesc:afddf876f69e187619051c4fa019ab16a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Was the error one that ends a non-interactive shell?  <br /></td></tr>
+<tr class="memitem:a1f5d72d5a137e5ad3b0a26b8508243f8" id="r_a1f5d72d5a137e5ad3b0a26b8508243f8"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a1f5d72d5a137e5ad3b0a26b8508243f8">takeFatalError</a> ()</td></tr>
+<tr class="memitem:a0c71bcc39c01682056fe53f40cde787a" id="r_a0c71bcc39c01682056fe53f40cde787a"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a0c71bcc39c01682056fe53f40cde787a">dropRestOfLine</a> ()</td></tr>
+<tr class="memdesc:a0c71bcc39c01682056fe53f40cde787a"><td class="mdescLeft">&#160;</td><td class="mdescRight">After a reported expansion error bash drops the rest of the input line; the executor takes this once the command has ended.  <br /></td></tr>
+<tr class="memitem:ae6203de61ad4cbf40fdb102b381ffa82" id="r_ae6203de61ad4cbf40fdb102b381ffa82"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ae6203de61ad4cbf40fdb102b381ffa82">dropLinePending</a> () const</td></tr>
+<tr class="memitem:a00199736125a47c7473258b1be3cb6f4" id="r_a00199736125a47c7473258b1be3cb6f4"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a00199736125a47c7473258b1be3cb6f4">arithSubscriptFailed</a> () const</td></tr>
+<tr class="memdesc:a00199736125a47c7473258b1be3cb6f4"><td class="mdescLeft">&#160;</td><td class="mdescRight">The last arithmetic failed inside an array subscript.  <br /></td></tr>
+<tr class="memitem:a7cb86606f3fed4b570def8dcf9c1633f" id="r_a7cb86606f3fed4b570def8dcf9c1633f"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a7cb86606f3fed4b570def8dcf9c1633f">takeDropLine</a> ()</td></tr>
+<tr class="memitem:a8621f22632836c5d9debe9577dac8793" id="r_a8621f22632836c5d9debe9577dac8793"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a8621f22632836c5d9debe9577dac8793">tryEvalArith</a> (const std::string &amp;body, long long &amp;out)</td></tr>
+<tr class="memdesc:a8621f22632836c5d9debe9577dac8793"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="#a3ce300d1985d467bd7318da06e797308">evalArith()</a> for contexts that swallow arithmetic errors.  <br /></td></tr>
+<tr class="memitem:a16d19e20f31b11376a5d3c121bd15c49" id="r_a16d19e20f31b11376a5d3c121bd15c49"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a16d19e20f31b11376a5d3c121bd15c49">isSpecialParam1</a> (char c) const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
+Static Public Attributes</h2></td></tr>
+<tr class="memitem:a34302ffc3255ac276acf5af76eb2e0c9" id="r_a34302ffc3255ac276acf5af76eb2e0c9"><td class="memItemLeft">static constexpr std::uint8_t&#160;</td><td class="memItemRight"><a class="el" href="#a34302ffc3255ac276acf5af76eb2e0c9">F_QUOTED</a> = 1u &lt;&lt; 0</td></tr>
+<tr class="memitem:a9d06d696938e37fddc34a80a53cf2149" id="r_a9d06d696938e37fddc34a80a53cf2149"><td class="memItemLeft">static constexpr std::uint8_t&#160;</td><td class="memItemRight"><a class="el" href="#a9d06d696938e37fddc34a80a53cf2149">F_FIELD_END</a> = 1u &lt;&lt; 1</td></tr>
+<tr class="memitem:a6201dc33bb35c1b0869ad2db73be1185" id="r_a6201dc33bb35c1b0869ad2db73be1185"><td class="memItemLeft">static constexpr std::uint8_t&#160;</td><td class="memItemRight"><a class="el" href="#a6201dc33bb35c1b0869ad2db73be1185">F_QUOTED_FIELD</a> = 1u &lt;&lt; 2</td></tr>
+<tr class="memitem:ac134e2dbb7f4dfea32ec0cfa1df404ff" id="r_ac134e2dbb7f4dfea32ec0cfa1df404ff"><td class="memItemLeft">static constexpr std::uint8_t&#160;</td><td class="memItemRight"><a class="el" href="#ac134e2dbb7f4dfea32ec0cfa1df404ff">F_NOSPLIT</a> = 1u &lt;&lt; 3</td></tr>
+<tr class="memitem:ab88209b04d4a1769bc58915e47b9a057" id="r_ab88209b04d4a1769bc58915e47b9a057"><td class="memItemLeft">static constexpr std::uint8_t&#160;</td><td class="memItemRight"><a class="el" href="#ab88209b04d4a1769bc58915e47b9a057">F_QUOTED_NULL</a> = 1u &lt;&lt; 4</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Word-expansion engine. </p>
-<p>Constructed with the active <a class="el" href="classwbsh_1_1_environment.html" title="Shell variable &amp; parameter store.">Environment</a> (variables, options) and an optional <a class="el" href="structwbsh_1_1_command_substitutor.html" title="Pluggable command-substitution callback.">CommandSubstitutor</a>. Methods correspond to the different contexts in which a <a class="el" href="structwbsh_1_1_word.html" title="A shell WORD: a sequence of segments with location info.">Word</a> can be expanded. </p>
+<p>Constructed with the active <a class="el" href="classwbsh_1_1_environment.html">Environment</a> (variables, options) and an optional <a class="el" href="structwbsh_1_1_command_substitutor.html" title="Pluggable command-substitution callback.">CommandSubstitutor</a>. Methods correspond to the different contexts in which a <a class="el" href="structwbsh_1_1_word.html">Word</a> can be expanded.</p>
+<p>Errors are reported as values: an unrecoverable expansion error (unbound variable under <span class="tt">set -u</span>, a failed <span class="tt">${name:?msg}</span>) sets a pending error message instead of throwing. Callers check <a class="el" href="#a3bb050e6b6a6c533d58dd073312e3c18" title="Is a fatal expansion error pending?">failed()</a> after any expansion call and consume the message with <a class="el" href="#a185f71fcb832dbf1f0201698f485af2c">takeError()</a>; the error sticks until consumed so it survives intermediate helper frames. </p>
 
-<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00063">63</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00103">103</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a85427f77ee16dbac0fa0fedd45e6b61b" name="a85427f77ee16dbac0fa0fedd45e6b61b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a85427f77ee16dbac0fa0fedd45e6b61b">&#9670;&#160;</a></span>Expander()</h2>
@@ -165,20 +213,18 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="structwbsh_1_1_command_substitutor.html">CommandSubstitutor</a> *</td>          <td class="paramname"><span class="paramname"><em>sub</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+          <td class="paramtype"><a class="el" href="structwbsh_1_1_command_substitutor.html">CommandSubstitutor</a> *</td>          <td class="paramname"><span class="paramname"><em>sub</em></span><span class="paramdefsep"> = </span><span class="paramdefval"><a class="el" href="module__nullptr.html">nullptr</a></span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Construct over <code class="param">env</code>, dispatching <span class="tt">$(...)</span> through <code class="param">sub</code>. </p>
-
-<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l00480">480</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01301">1301</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="a71fffdfb0d6ea6a02936f86cb7fb8675" name="a71fffdfb0d6ea6a02936f86cb7fb8675"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a71fffdfb0d6ea6a02936f86cb7fb8675">&#9670;&#160;</a></span>drainTempFilesSince()</h2>
+<a id="a62c498a0ec4ff9de563711b9eec0276e" name="a62c498a0ec4ff9de563711b9eec0276e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a62c498a0ec4ff9de563711b9eec0276e">&#9670;&#160;</a></span>ansiCText()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -187,9 +233,9 @@ Public Member Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">std::vector&lt; std::string &gt; wbsh::Expander::drainTempFilesSince </td>
+          <td class="memname">std::string wbsh::Expander::ansiCText </td>
           <td>(</td>
-          <td class="paramtype">std::size_t</td>          <td class="paramname"><span class="paramname"><em>watermark</em></span></td><td>)</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>body</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -200,9 +246,208 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Drain temp files produced after <code class="param">watermark</code>; caller now owns them. </p>
+<p>The value of a <span class="tt">$'...'</span> body. </p>
 
-<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00120">120</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00177">177</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a00199736125a47c7473258b1be3cb6f4" name="a00199736125a47c7473258b1be3cb6f4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a00199736125a47c7473258b1be3cb6f4">&#9670;&#160;</a></span>arithSubscriptFailed()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Expander::arithSubscriptFailed </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The last arithmetic failed inside an array subscript. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00230">230</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="aa0344753c14596756a04786edd6cb7dd" name="aa0344753c14596756a04786edd6cb7dd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa0344753c14596756a04786edd6cb7dd">&#9670;&#160;</a></span>assocKeyText()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::Expander::assocKeyText </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>subscript</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>An associative key as written, expanded once into the key it is. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00179">179</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="ae6203de61ad4cbf40fdb102b381ffa82" name="ae6203de61ad4cbf40fdb102b381ffa82"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae6203de61ad4cbf40fdb102b381ffa82">&#9670;&#160;</a></span>dropLinePending()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Expander::dropLinePending </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00228">228</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a0c71bcc39c01682056fe53f40cde787a" name="a0c71bcc39c01682056fe53f40cde787a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0c71bcc39c01682056fe53f40cde787a">&#9670;&#160;</a></span>dropRestOfLine()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void wbsh::Expander::dropRestOfLine </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>After a reported expansion error bash drops the rest of the input line; the executor takes this once the command has ended. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00227">227</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a24b507bc8d1cca58cece20bbdf5a28d3" name="a24b507bc8d1cca58cece20bbdf5a28d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a24b507bc8d1cca58cece20bbdf5a28d3">&#9670;&#160;</a></span>environment()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp; wbsh::Expander::environment </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00106">106</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a2e91eb2a514bf5576d17ab1ee9c5252a" name="a2e91eb2a514bf5576d17ab1ee9c5252a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2e91eb2a514bf5576d17ab1ee9c5252a">&#9670;&#160;</a></span>errorIsLocated()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Expander::errorIsLocated </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The pending error already says where it happened, as a syntax error in a <span class="tt">$(...)</span> that only expansion parses does. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00201">201</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="ab287d8d3495189ed6b6b05e8de0c4ac0" name="ab287d8d3495189ed6b6b05e8de0c4ac0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab287d8d3495189ed6b6b05e8de0c4ac0">&#9670;&#160;</a></span>errorLabel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const char * wbsh::Expander::errorLabel </td>
+          <td>(</td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>command_label</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The command name bash puts before an arithmetic error message: none for a fatal error or an assignment to a readonly variable. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00205">205</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
 
 </div>
 </div>
@@ -221,9 +466,97 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Evaluate a <span class="tt">$((…))</span> arithmetic expression. </p>
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01304">1304</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l00483">483</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+</div>
+</div>
+<a id="a6ccf6cb7fd35dac47ca334fb10e70f1d" name="a6ccf6cb7fd35dac47ca334fb10e70f1d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6ccf6cb7fd35dac47ca334fb10e70f1d">&#9670;&#160;</a></span>evalArithExpanded()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">long long wbsh::Expander::evalArithExpanded </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>text</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01319">1319</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ae807e626f4bed8d403257bf5932c0682" name="ae807e626f4bed8d403257bf5932c0682"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae807e626f4bed8d403257bf5932c0682">&#9670;&#160;</a></span>evalArithLiteral()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">long long wbsh::Expander::evalArithLiteral </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>text</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Text that is already a finished expression, as a variable's value or an expanded subscript is: nothing in it is expanded again. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01347">1347</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aa40107b66f60907b829d67d376481a52" name="aa40107b66f60907b829d67d376481a52"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa40107b66f60907b829d67d376481a52">&#9670;&#160;</a></span>expandAssignmentValue()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::Expander::expandAssignmentValue </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>w</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p><a class="el" href="#a19e1c99b9f0ac1ebe35df81d8f6e82b8" title="Expansion for non-splitting contexts.">expandStringValue()</a> for the value of <span class="tt">name=value</span>. </p>
+<p>Also expands a tilde prefix after each unquoted <span class="tt">:</span>, as in <span class="tt">PATH=$PATH:~/bin</span>. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l05681">5681</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+
+</div>
+</div>
+<a id="abab51bb734346a690e42ac872a81d11b" name="abab51bb734346a690e42ac872a81d11b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abab51bb734346a690e42ac872a81d11b">&#9670;&#160;</a></span>expandBraceAlternative()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void wbsh::Expander::expandBraceAlternative </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>alt</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>w</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::vector&lt; std::string &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l05617">5617</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
 
 </div>
 </div>
@@ -255,7 +588,96 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l00494">494</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01556">1556</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a72ecdee0aa1451e91494b4cb5ece4742" name="a72ecdee0aa1451e91494b4cb5ece4742"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a72ecdee0aa1451e91494b4cb5ece4742">&#9670;&#160;</a></span>expandHeredocBody()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::Expander::expandHeredocBody </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>body</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>quoted</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>A here-document's own body: an unterminated <span class="tt">$(</span> in it is reported on bash's here-document line. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01414">1414</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a2cabb5bea1e97b3525c7cfb6a40f2ba1" name="a2cabb5bea1e97b3525c7cfb6a40f2ba1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2cabb5bea1e97b3525c7cfb6a40f2ba1">&#9670;&#160;</a></span>expandPattern()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::Expander::expandPattern </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>w</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p><a class="el" href="#a19e1c99b9f0ac1ebe35df81d8f6e82b8" title="Expansion for non-splitting contexts.">expandStringValue()</a> for pattern contexts. </p>
+<p>Used for <span class="tt">case</span> patterns and the right side of <span class="tt">[[ == ]]</span>. Returns an fnmatch pattern in which quoted and backslash- escaped characters are escaped, so only unquoted glob characters (including those from unquoted expansions) match as wildcards. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l05704">5704</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a262eee538d8009e32b0beb25eb5c143a" name="a262eee538d8009e32b0beb25eb5c143a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a262eee538d8009e32b0beb25eb5c143a">&#9670;&#160;</a></span>expandPromptText()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::Expander::expandPromptText </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>text</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>A prompt string's promptvars expansion: as inside double quotes. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01568">1568</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a4b5a35774d00504394d69272edd490c1" name="a4b5a35774d00504394d69272edd490c1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4b5a35774d00504394d69272edd490c1">&#9670;&#160;</a></span>expandRegex()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::Expander::expandRegex </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="structwbsh_1_1_word.html">Word</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>w</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The <span class="tt">[[ =~ ]]</span> right side as a POSIX ERE: quoted characters match literally. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l05795">5795</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
 
 </div>
 </div>
@@ -277,7 +699,7 @@ Public Member Functions</h2></td></tr>
 <p>Expansion for non-splitting contexts. </p>
 <p>Used for assignment values, redirection targets, case subjects, etc. Same pipeline minus word splitting and pathname expansion. </p>
 
-<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01752">1752</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l05676">5676</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
 
 </div>
 </div>
@@ -296,10 +718,7 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Full expansion of a command-position word. </p>
-<p>Performs brace, tilde, parameter, command, arithmetic, ANSI-C, word splitting, pathname expansion, and quote removal. </p>
-
-<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01709">1709</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l05647">5647</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
 
 </div>
 </div>
@@ -318,15 +737,15 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Same pipeline as <a class="el" href="#a8afb27634913ead4be3283aede2410a9" title="Full expansion of a command-position word.">expandWord()</a> minus brace expansion. </p>
+<p>Same pipeline as <a class="el" href="#a8afb27634913ead4be3283aede2410a9">expandWord()</a> minus brace expansion. </p>
 <p>Used internally by the brace-expansion driver for each generated alternative. </p>
 
-<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l01735">1735</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l05664">5664</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
 
 </div>
 </div>
-<a id="aa0ec66540df5c8acb287f0571d3c3719" name="aa0ec66540df5c8acb287f0571d3c3719"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa0ec66540df5c8acb287f0571d3c3719">&#9670;&#160;</a></span>pendingTempFileWatermark()</h2>
+<a id="a3bb050e6b6a6c533d58dd073312e3c18" name="a3bb050e6b6a6c533d58dd073312e3c18"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3bb050e6b6a6c533d58dd073312e3c18">&#9670;&#160;</a></span>failed()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -335,7 +754,7 @@ Public Member Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">std::size_t wbsh::Expander::pendingTempFileWatermark </td>
+          <td class="memname">bool wbsh::Expander::failed </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td> const</td>
@@ -348,16 +767,330 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Watermark of pending <span class="tt">&lt;(...)</span> temp files. </p>
-<p>Used by the executor to scope temp-file cleanup so nested SimpleCommands only delete the files they themselves produced — without this they'd clobber outer files on the way out. </p>
+<p>Is a fatal expansion error pending? </p>
+<p><a class="el" href="structwbsh_1_1_set.html">Set</a> by <span class="tt">set -u</span> violations and failed <span class="tt">${name:?msg}</span> forms. The flag sticks until <a class="el" href="#a185f71fcb832dbf1f0201698f485af2c">takeError()</a> consumes it, so every caller that detects a failure must consume the message — even when it intends to ignore it. </p>
 
-<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00116">116</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00189">189</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="afddf876f69e187619051c4fa019ab16a" name="afddf876f69e187619051c4fa019ab16a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afddf876f69e187619051c4fa019ab16a">&#9670;&#160;</a></span>fatalErrorPending()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Expander::fatalErrorPending </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Was the error one that ends a non-interactive shell? </p>
+<p>True after a failed <span class="tt">${name?msg}</span> / <span class="tt">${name:?msg}</span> or a <span class="tt">set -u</span> unbound-variable error. Unlike the message, the flag outlives <a class="el" href="#a185f71fcb832dbf1f0201698f485af2c">takeError()</a>: it stays set until this call consumes it, so the executor sees it even where the message was handled locally. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00217">217</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a16d19e20f31b11376a5d3c121bd15c49" name="a16d19e20f31b11376a5d3c121bd15c49"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a16d19e20f31b11376a5d3c121bd15c49">&#9670;&#160;</a></span>isSpecialParam1()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Expander::isSpecialParam1 </td>
+          <td>(</td>
+          <td class="paramtype">char</td>          <td class="paramname"><span class="paramname"><em>c</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8cpp_source.html#l02301">2301</a> of file <a class="el" href="expander_8cpp_source.html">expander.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aaa0616fbfac9f3da1fce3efd850910a1" name="aaa0616fbfac9f3da1fce3efd850910a1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aaa0616fbfac9f3da1fce3efd850910a1">&#9670;&#160;</a></span>lastArithText()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const std::string &amp; wbsh::Expander::lastArithText </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>With xtrace on: the expression the last evalArith evaluated, after its expansions, as <span class="tt">set -x</span> shows it. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00175">175</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a7cb86606f3fed4b570def8dcf9c1633f" name="a7cb86606f3fed4b570def8dcf9c1633f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7cb86606f3fed4b570def8dcf9c1633f">&#9670;&#160;</a></span>takeDropLine()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Expander::takeDropLine </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00232">232</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a185f71fcb832dbf1f0201698f485af2c" name="a185f71fcb832dbf1f0201698f485af2c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a185f71fcb832dbf1f0201698f485af2c">&#9670;&#160;</a></span>takeError()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::Expander::takeError </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00191">191</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a1f5d72d5a137e5ad3b0a26b8508243f8" name="a1f5d72d5a137e5ad3b0a26b8508243f8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1f5d72d5a137e5ad3b0a26b8508243f8">&#9670;&#160;</a></span>takeFatalError()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Expander::takeFatalError </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00219">219</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a8621f22632836c5d9debe9577dac8793" name="a8621f22632836c5d9debe9577dac8793"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8621f22632836c5d9debe9577dac8793">&#9670;&#160;</a></span>tryEvalArith()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Expander::tryEvalArith </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>body</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">long long &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p><a class="el" href="#a3ce300d1985d467bd7318da06e797308">evalArith()</a> for contexts that swallow arithmetic errors. </p>
+<p>Used for array subscripts, slice bounds, and similar places where a bad expression falls back to a default instead of failing the command. Returns false on failure, consuming the error iff THIS evaluation raised it and it is not fatal; with an error already pending it refuses to evaluate and leaves that error alone. </p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00248">248</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a9d06d696938e37fddc34a80a53cf2149" name="a9d06d696938e37fddc34a80a53cf2149"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d06d696938e37fddc34a80a53cf2149">&#9670;&#160;</a></span>F_FIELD_END</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint8_t wbsh::Expander::F_FIELD_END = 1u &lt;&lt; 1</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00271">271</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="ac134e2dbb7f4dfea32ec0cfa1df404ff" name="ac134e2dbb7f4dfea32ec0cfa1df404ff"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac134e2dbb7f4dfea32ec0cfa1df404ff">&#9670;&#160;</a></span>F_NOSPLIT</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint8_t wbsh::Expander::F_NOSPLIT = 1u &lt;&lt; 3</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00277">277</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a34302ffc3255ac276acf5af76eb2e0c9" name="a34302ffc3255ac276acf5af76eb2e0c9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a34302ffc3255ac276acf5af76eb2e0c9">&#9670;&#160;</a></span>F_QUOTED</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint8_t wbsh::Expander::F_QUOTED = 1u &lt;&lt; 0</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00265">265</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a6201dc33bb35c1b0869ad2db73be1185" name="a6201dc33bb35c1b0869ad2db73be1185"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6201dc33bb35c1b0869ad2db73be1185">&#9670;&#160;</a></span>F_QUOTED_FIELD</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint8_t wbsh::Expander::F_QUOTED_FIELD = 1u &lt;&lt; 2</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00274">274</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="ab88209b04d4a1769bc58915e47b9a057" name="ab88209b04d4a1769bc58915e47b9a057"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab88209b04d4a1769bc58915e47b9a057">&#9670;&#160;</a></span>F_QUOTED_NULL</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::uint8_t wbsh::Expander::F_QUOTED_NULL = 1u &lt;&lt; 4</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00281">281</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this class was generated from the following files:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="expander_8h_source.html">expander.h</a></li>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="expander_8cpp_source.html">expander.cpp</a></li>
+<li>wbsh/src/<a class="el" href="expander_8h_source.html">expander.h</a></li>
+<li>wbsh/src/<a class="el" href="expander_8cpp_source.html">expander.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

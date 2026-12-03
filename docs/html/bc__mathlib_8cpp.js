@@ -1,0 +1,26 @@
+var bc__mathlib_8cpp =
+[
+    [ "wbsh::bc_detail::atanCore", "namespacewbsh_1_1bc__detail.html#a8cb8754a922cfef2d7c0552fdbd8f15f", null ],
+    [ "wbsh::bc_detail::atanhSeries", "namespacewbsh_1_1bc__detail.html#a96dc6423af61bf6fb90b12d4acc3b194", null ],
+    [ "wbsh::bc_detail::atanSeries", "namespacewbsh_1_1bc__detail.html#abf202af1bb3528d42955f99fb72fc3b8", null ],
+    [ "wbsh::bc_detail::besselFirstTerm", "namespacewbsh_1_1bc__detail.html#ab84dccff61ebb5074f43d75209cb44b5", null ],
+    [ "wbsh::bc_detail::besselSeries", "namespacewbsh_1_1bc__detail.html#a722f70d037ac8b0d942ce1ac2dc6f790", null ],
+    [ "wbsh::bc_detail::callMathLib", "namespacewbsh_1_1bc__detail.html#adeaa1399d37ad6fa3e3626a73949f6e4", null ],
+    [ "wbsh::bc_detail::expSeries", "namespacewbsh_1_1bc__detail.html#ab28c6e72eaac455d10c2e746317fb7d0", null ],
+    [ "wbsh::bc_detail::fromDecimal", "namespacewbsh_1_1bc__detail.html#ad0bea6a45fabbb0306cb383f84e6e4fd", null ],
+    [ "wbsh::bc_detail::isMathLibFunction", "namespacewbsh_1_1bc__detail.html#a439ff92f2ab0413931375d59b99b3fce", null ],
+    [ "wbsh::bc_detail::magnitude", "namespacewbsh_1_1bc__detail.html#a2aa0695892b0297d8e8b0548a355904c", null ],
+    [ "wbsh::bc_detail::mathAtan", "namespacewbsh_1_1bc__detail.html#a03d2cdde8406b91fc0b7ab6e8c84070e", null ],
+    [ "wbsh::bc_detail::mathBessel", "namespacewbsh_1_1bc__detail.html#a6922e6ebba0111f2b104d6580d276b54", null ],
+    [ "wbsh::bc_detail::mathCos", "namespacewbsh_1_1bc__detail.html#a65ec4a2b5dbdd5c8f0d72850ec3c38c4", null ],
+    [ "wbsh::bc_detail::mathExp", "namespacewbsh_1_1bc__detail.html#a2921a2f607ab25d439e0e725222e4d1e", null ],
+    [ "wbsh::bc_detail::mathLn", "namespacewbsh_1_1bc__detail.html#aba423499b2912297045b03eb96ec50a2", null ],
+    [ "wbsh::bc_detail::mathSin", "namespacewbsh_1_1bc__detail.html#ab19594ef260422267ccfd4599ca17339", null ],
+    [ "wbsh::bc_detail::product", "namespacewbsh_1_1bc__detail.html#a9328da92c4d9f7a2d30345fc8aa8ae8c", null ],
+    [ "wbsh::bc_detail::quotient", "namespacewbsh_1_1bc__detail.html#ab527eacb75057a7585ff22c9e9d2897a", null ],
+    [ "wbsh::bc_detail::reduceAngle", "namespacewbsh_1_1bc__detail.html#a3d44cc90048f33f6cb7bc3f0a68a3824", null ],
+    [ "wbsh::bc_detail::timesPowerOfTwo", "namespacewbsh_1_1bc__detail.html#a7cccbc9d1839bf3a2ba3c187c5e62a75", null ],
+    [ "wbsh::bc_detail::trigSeries", "namespacewbsh_1_1bc__detail.html#af8e53b074c55aeeed51c0970cca4da44", null ],
+    [ "wbsh::bc_detail::kGuardDigits", "namespacewbsh_1_1bc__detail.html#a79732dc4bb1b899aa5d5cac28815d393", null ],
+    [ "wbsh::bc_detail::kMagnitudeCap", "namespacewbsh_1_1bc__detail.html#a85536436d36b19cbb598a40827726d5f", null ]
+];

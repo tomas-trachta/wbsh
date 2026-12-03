@@ -1,9 +1,9 @@
 var searchData=
 [
-  ['command_20line_20interface_0',['Command-line interface',['../index.html#autotoc_md11',1,'']]],
-  ['comparison_1',['Comparison',['../index.html#autotoc_md31',1,'']]],
-  ['compile_2',['Compile',['../index.html#autotoc_md24',1,'']]],
-  ['configuration_3',['Configuration',['../index.html#autotoc_md13',1,'']]],
-  ['contributing_4',['Contributing',['../index.html#autotoc_md35',1,'']]],
-  ['coreutils_20built_20in_20no_20external_20dependency_5',['Coreutils (built in, no external dependency)',['../index.html#autotoc_md20',1,'']]]
+  ['bar_0',['The status bar',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md29',1,'']]],
+  ['bash_20exe_1',['Using it as bash.exe',['../index.html#autotoc_md44',1,'']]],
+  ['boundary_20keeps_2',['Rules the boundary keeps',['../md_sdk_2_r_e_a_d_m_e.html#autotoc_md7',1,'']]],
+  ['build_20and_20run_3',['Build and run',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md14',1,'']]],
+  ['building_20from_20source_4',['Building from source',['../index.html#autotoc_md55',1,'']]],
+  ['building_20one_5',['Building one',['../md_sdk_2_r_e_a_d_m_e.html#autotoc_md3',1,'']]]
 ];

@@ -1,7 +1,21 @@
 var searchData=
 [
-  ['ifclause_0',['IfClause',['../structwbsh_1_1_if_clause.html',1,'wbsh']]],
-  ['inflatehuffman_1',['InflateHuffman',['../structwbsh_1_1_inflate_huffman.html',1,'wbsh']]],
-  ['inflatestate_2',['InflateState',['../structwbsh_1_1_inflate_state.html',1,'wbsh']]],
-  ['item_3',['Item',['../structwbsh_1_1_case_clause_1_1_item.html',1,'wbsh::CaseClause']]]
+  ['getoptoutput_0',['GetoptOutput',['../structwbsh_1_1_getopt_output.html',1,'wbsh::GetoptOutput'],['../structwbsh_1_1system__detail_1_1_getopt_output.html',1,'wbsh::system_detail::GetoptOutput']]],
+  ['getoptsctx_1',['GetoptsCtx',['../structwbsh_1_1getopts__detail_1_1_getopts_ctx.html',1,'wbsh::getopts_detail']]],
+  ['getoptspec_2',['GetoptSpec',['../structwbsh_1_1_getopt_spec.html',1,'wbsh::GetoptSpec'],['../structwbsh_1_1system__detail_1_1_getopt_spec.html',1,'wbsh::system_detail::GetoptSpec']]],
+  ['gitcommand_3',['GitCommand',['../structwbsh_1_1gitprompt__detail_1_1_git_command.html',1,'wbsh::gitprompt_detail']]],
+  ['gitinfo_4',['GitInfo',['../structwbsh_1_1_git_info.html',1,'wbsh']]],
+  ['globcomp_5',['GlobComp',['../structwbsh_1_1glob__detail_1_1_glob_comp.html',1,'wbsh::glob_detail']]],
+  ['globmatchoptions_6',['GlobMatchOptions',['../structwbsh_1_1glob__detail_1_1_glob_match_options.html',1,'wbsh::glob_detail']]],
+  ['globplan_7',['GlobPlan',['../structwbsh_1_1glob__detail_1_1_glob_plan.html',1,'wbsh::glob_detail']]],
+  ['globskiprules_8',['GlobSkipRules',['../structwbsh_1_1_glob_skip_rules.html',1,'wbsh']]],
+  ['globwalk_9',['GlobWalk',['../structwbsh_1_1make__detail_1_1_glob_walk.html',1,'wbsh::make_detail']]],
+  ['grepline_10',['GrepLine',['../structwbsh_1_1grep__detail_1_1_grep_line.html',1,'wbsh::grep_detail::GrepLine'],['../structwbsh_1_1_grep_line.html',1,'wbsh::GrepLine']]],
+  ['grepoptions_11',['GrepOptions',['../structwbsh_1_1grep__detail_1_1_grep_options.html',1,'wbsh::grep_detail::GrepOptions'],['../structwbsh_1_1_grep_options.html',1,'wbsh::GrepOptions']]],
+  ['greprun_12',['GrepRun',['../structwbsh_1_1grep__detail_1_1_grep_run.html',1,'wbsh::grep_detail::GrepRun'],['../structwbsh_1_1_grep_run.html',1,'wbsh::GrepRun']]],
+  ['gridpoint_13',['GridPoint',['../structwbshterm_1_1_grid_point.html',1,'wbshterm']]],
+  ['group_14',['Group',['../structwbsh_1_1fnmatch__detail_1_1_group.html',1,'wbsh::fnmatch_detail']]],
+  ['grouprange_15',['GroupRange',['../structwbsh_1_1filter__detail_1_1_group_range.html',1,'wbsh::filter_detail::GroupRange'],['../structwbsh_1_1_group_range.html',1,'wbsh::GroupRange']]],
+  ['gsubscan_16',['GsubScan',['../structwbsh_1_1awk__detail_1_1_gsub_scan.html',1,'wbsh::awk_detail']]],
+  ['gzipcompressor_17',['GzipCompressor',['../classwbsh_1_1codecs__detail_1_1_gzip_compressor.html',1,'wbsh::codecs_detail']]]
 ];

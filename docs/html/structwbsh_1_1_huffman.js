@@ -1,5 +1,5 @@
 var structwbsh_1_1_huffman =
 [
-    [ "count", "structwbsh_1_1_huffman.html#ae7e15d119a53f3d6386cac9469376bfa", null ],
-    [ "symbol", "structwbsh_1_1_huffman.html#ad5b536bce849e9a695b49927cca410bf", null ]
+    [ "count", "structwbsh_1_1_huffman.html#a68a228410816ccd417db4eba25a678f4", null ],
+    [ "symbol", "structwbsh_1_1_huffman.html#a6e6bef121325c0f84eca042a780a2090", null ]
 ];

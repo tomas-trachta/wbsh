@@ -1,0 +1,37 @@
+var fifo_8cpp =
+[
+    [ "NOMINMAX", "fifo_8cpp.html#a9f918755b601cf4bffca775992e6fb90", null ],
+    [ "WIN32_LEAN_AND_MEAN", "fifo_8cpp.html#ac7bef5d85e3dcd73eef56ad39ffc84a9", null ],
+    [ "wbsh::fifo_detail::WriterState", "namespacewbsh_1_1fifo__detail.html#a8e39627ba8c018ca5baac5e2bd4caadf", [
+      [ "wbsh::fifo_detail::WriterState::Waiting", "namespacewbsh_1_1fifo__detail.html#a8e39627ba8c018ca5baac5e2bd4caadfa5706de961fb376d701be6e7762d8b09c", null ],
+      [ "wbsh::fifo_detail::WriterState::Arrived", "namespacewbsh_1_1fifo__detail.html#a8e39627ba8c018ca5baac5e2bd4caadfa168d3e51452f6d8988f75ed882e74eb6", null ],
+      [ "wbsh::fifo_detail::WriterState::Failed", "namespacewbsh_1_1fifo__detail.html#a8e39627ba8c018ca5baac5e2bd4caadfad7c8c85bf79bbe1b7188497c32c3b0ca", null ]
+    ] ],
+    [ "wbsh::WriterState", "namespacewbsh.html#a8e39627ba8c018ca5baac5e2bd4caadf", null ],
+    [ "wbsh::awaitKeptWriter", "namespacewbsh.html#a8ae449f5dd93671cc8de045162523503", null ],
+    [ "wbsh::awaitWriter", "namespacewbsh.html#ade6e0b7848a30627272178273362bb07", null ],
+    [ "wbsh::connectWriterEnd", "namespacewbsh.html#a9f81649b3357a1437f2aeedc56157e35", null ],
+    [ "wbsh::copyWriter", "namespacewbsh.html#aae8e2d8baf379543b7cf237eab824303", null ],
+    [ "wbsh::createFifoFile", "namespacewbsh.html#a011bff046981faf9ad9035f73bd52570", null ],
+    [ "wbsh::createInstance", "namespacewbsh.html#adafa50752eccbb599772462aaeb5859b", null ],
+    [ "wbsh::failWith", "namespacewbsh.html#ad5c5992ae42652d0daf6468480696e27", null ],
+    [ "wbsh::isFifoFile", "namespacewbsh.html#a97036c3d3619678cb1b34283931ef741", null ],
+    [ "wbsh::isReadOnly", "namespacewbsh.html#a48842a60048f1e9594770d9ff3dc9932", null ],
+    [ "wbsh::keepFifoOpen", "namespacewbsh.html#aaa3c505963853eda407795f0204fad72", null ],
+    [ "wbsh::keepOneWriter", "namespacewbsh.html#ab95cfec99e35ddb58a66dba7b46919da", null ],
+    [ "wbsh::lastError", "namespacewbsh.html#a85f2afdb35d7c4e9ea16652c8f9c1c4e", null ],
+    [ "wbsh::longPath", "namespacewbsh.html#a6a11b8821391efd6b2b592c577b45763", null ],
+    [ "wbsh::openFifo", "namespacewbsh.html#ab9cb502c99ecc6759c5981091b436161", null ],
+    [ "wbsh::passOn", "namespacewbsh.html#ad97b0d7911d000fa7de42c42b26f5b95", null ],
+    [ "wbsh::pipeNameFor", "namespacewbsh.html#abf1567fa5585c23f746b0797ffb13168", null ],
+    [ "wbsh::readerOpen", "namespacewbsh.html#ae7a53f9a36e11f75e5b5a40d254434e8", null ],
+    [ "wbsh::readMarker", "namespacewbsh.html#a5c02dfdb94877b4f03ecfbcfde0176ab", null ],
+    [ "wbsh::runKeeper", "namespacewbsh.html#aab69c6509beaa0dd0e4838df59f58f07", null ],
+    [ "wbsh::serveReaderEnd", "namespacewbsh.html#aba84755d4d058462ec82f89e8b72718f", null ],
+    [ "wbsh::writerState", "namespacewbsh.html#a468c5abcea50acf4fe332dc4db5e82a8", null ],
+    [ "wbsh::kMarker", "namespacewbsh.html#a22641ca6ab130b87f8935e1858f1cb6b", null ],
+    [ "wbsh::kMarkerBytes", "namespacewbsh.html#af3f75231cf2048994a27e02b5c4c8ba8", null ],
+    [ "wbsh::kPipeBufferBytes", "namespacewbsh.html#aa88acb9a6cf7431f434add4c13fd0416", null ],
+    [ "wbsh::kPollMs", "namespacewbsh.html#a019fd94b867c26bbade366e5f8e90b48", null ],
+    [ "wbsh::kShareAll", "namespacewbsh.html#a20bf7d25c89a7e3a0c11344492a419f1", null ]
+];

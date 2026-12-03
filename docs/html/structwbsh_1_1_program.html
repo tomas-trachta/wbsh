@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -123,30 +123,64 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:a00cfad59192eaeeb07f86382243d9e42" id="r_a00cfad59192eaeeb07f86382243d9e42"><td class="memItemLeft">std::vector&lt; <a class="el" href="structwbsh_1_1_rule.html">Rule</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a00cfad59192eaeeb07f86382243d9e42">rules</a></td></tr>
+<tr class="memitem:a304366120f180df9e8a4f1b7f7a4ef1d" id="r_a304366120f180df9e8a4f1b7f7a4ef1d"><td class="memItemLeft">std::vector&lt; <a class="el" href="structwbsh_1_1sed__detail_1_1_command.html">Command</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a304366120f180df9e8a4f1b7f7a4ef1d">commands</a></td></tr>
+<tr class="memitem:ac6e68d65b2fd84c39b9e9a5cd0c0e528" id="r_ac6e68d65b2fd84c39b9e9a5cd0c0e528"><td class="memItemLeft">std::vector&lt; <a class="el" href="classwbsh_1_1_posix_regex.html">PosixRegex</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ac6e68d65b2fd84c39b9e9a5cd0c0e528">regexes</a></td></tr>
+<tr class="memitem:a2b0714c7a03e3a25391479bc305b9d7b" id="r_a2b0714c7a03e3a25391479bc305b9d7b"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a2b0714c7a03e3a25391479bc305b9d7b">quiet</a> = false</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="awk_8cpp_source.html#l00163">163</a> of file <a class="el" href="awk_8cpp_source.html">awk.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils__sed_8cpp_source.html#l00113">113</a> of file <a class="el" href="coreutils__sed_8cpp_source.html">coreutils_sed.cpp</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
-<a id="a00cfad59192eaeeb07f86382243d9e42" name="a00cfad59192eaeeb07f86382243d9e42"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a00cfad59192eaeeb07f86382243d9e42">&#9670;&#160;</a></span>rules</h2>
+<a id="a304366120f180df9e8a4f1b7f7a4ef1d" name="a304366120f180df9e8a4f1b7f7a4ef1d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a304366120f180df9e8a4f1b7f7a4ef1d">&#9670;&#160;</a></span>commands</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::vector&lt;<a class="el" href="structwbsh_1_1_rule.html">Rule</a>&gt; wbsh::Program::rules</td>
+          <td class="memname">std::vector&lt;<a class="el" href="structwbsh_1_1sed__detail_1_1_command.html">Command</a>&gt; wbsh::sed_detail::Program::commands</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="awk_8cpp_source.html#l00164">164</a> of file <a class="el" href="awk_8cpp_source.html">awk.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="coreutils__sed_8cpp_source.html#l00114">114</a> of file <a class="el" href="coreutils__sed_8cpp_source.html">coreutils_sed.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a2b0714c7a03e3a25391479bc305b9d7b" name="a2b0714c7a03e3a25391479bc305b9d7b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2b0714c7a03e3a25391479bc305b9d7b">&#9670;&#160;</a></span>quiet</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::sed_detail::Program::quiet = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="coreutils__sed_8cpp_source.html#l00116">116</a> of file <a class="el" href="coreutils__sed_8cpp_source.html">coreutils_sed.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ac6e68d65b2fd84c39b9e9a5cd0c0e528" name="ac6e68d65b2fd84c39b9e9a5cd0c0e528"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac6e68d65b2fd84c39b9e9a5cd0c0e528">&#9670;&#160;</a></span>regexes</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt;<a class="el" href="classwbsh_1_1_posix_regex.html">PosixRegex</a>&gt; wbsh::sed_detail::Program::regexes</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="coreutils__sed_8cpp_source.html#l00115">115</a> of file <a class="el" href="coreutils__sed_8cpp_source.html">coreutils_sed.cpp</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="awk_8cpp_source.html">awk.cpp</a></li>
+<li>wbsh/src/<a class="el" href="coreutils__sed_8cpp_source.html">coreutils_sed.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

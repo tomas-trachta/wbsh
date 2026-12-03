@@ -1,4 +1,24 @@
 var searchData=
 [
-  ['question_0',['QUESTION',['../namespacewbsh.html#a2fe532b358110881c54752215a4319a4a2799482497469e61e6ce62588cc7b71f',1,'wbsh']]]
+  ['obase_0',['Obase',['../namespacewbsh_1_1bc__detail.html#a6f9791eb2a020ce498fbb1badca578a4a44b1a3bd19cb209bbaa645ec4dce06b3',1,'wbsh::bc_detail']]],
+  ['octal_1',['Octal',['../namespacewbsh_1_1dump__detail.html#aba7d1e9347bfc0c25dcfb2fecf004bcea919c181a7c4ea1da2e77d49e3c02d531',1,'wbsh::dump_detail']]],
+  ['odc_2',['Odc',['../namespacewbsh_1_1cpio__detail.html#a87c4f277fe71e24cb65a9815ccbd4f29a7e7b1a03bf06dfeb97bcc212917fb999',1,'wbsh::cpio_detail']]],
+  ['off_3',['Off',['../namespacewbsh_1_1shopt__detail.html#a0a873fce1350c91bd225d041fdd4fbf7ad15305d7a4e34e02489c74a5ef542f36',1,'wbsh::shopt_detail']]],
+  ['ok_4',['Ok',['../namespacewbsh_1_1bc__detail.html#a7b9f2923f5b1995f084925d9331cb8c9aa60852f204ed8028c1c58808b746d115',1,'wbsh::bc_detail']]],
+  ['on_5',['On',['../namespacewbsh_1_1shopt__detail.html#a0a873fce1350c91bd225d041fdd4fbf7a521c36a31c2762741cf0f8890cbe05e3',1,'wbsh::shopt_detail']]],
+  ['op_6',['Op',['../namespacewbsh_1_1bc__detail.html#a90baf43d7a86fabbe2574480200802e5a38c4658d5308897a92cef9e113aefc3a',1,'wbsh::bc_detail']]],
+  ['openabove_7',['OpenAbove',['../namespacewbsh_1_1vi__detail.html#a0defb0ee44a91226bae5e183b14914e8af47b814daa210558c002c31391992900',1,'wbsh::vi_detail']]],
+  ['openbelow_8',['OpenBelow',['../namespacewbsh_1_1vi__detail.html#a0defb0ee44a91226bae5e183b14914e8a5e2422f76bb36d1f79f32a6020568a9b',1,'wbsh::vi_detail']]],
+  ['openconfigfile_9',['OpenConfigFile',['../namespacewbshterm.html#afdcee2eb6fde3fed57c238cd87f979daa8c636f11b4b53b4b1f0e43312c322b0b',1,'wbshterm']]],
+  ['openscriptfile_10',['OpenScriptFile',['../namespacewbshterm.html#afdcee2eb6fde3fed57c238cd87f979daa01ed1d97bfac886302391927dc09aeb0',1,'wbshterm']]],
+  ['openthemesfolder_11',['OpenThemesFolder',['../namespacewbshterm.html#afdcee2eb6fde3fed57c238cd87f979daa176f82e8e24ab68c8fe95db1b995e005',1,'wbshterm']]],
+  ['optional_12',['Optional',['../namespacewbsh_1_1system__detail.html#a12db216feb2ffd7a316040289fe9b804aebb061953c0454b2c8ee7b0ac615ebcd',1,'wbsh::system_detail::Optional'],['../namespacewbsh.html#a85f35020b8de8c4e91fc460b214c5c86aebb061953c0454b2c8ee7b0ac615ebcd',1,'wbsh::Optional']]],
+  ['or_13',['Or',['../structwbsh_1_1_d_bracket_cond_1_1_expr.html#a9960298090ba5961553396ce1e7ab204a3a2d5fe857d8f9541136a124c2edec6c',1,'wbsh::DBracketCond::Expr::Or'],['../namespacewbsh_1_1awk__detail.html#ad6e92b3f90cc9f3e1b54116812677a42a3a2d5fe857d8f9541136a124c2edec6c',1,'wbsh::awk_detail::Or'],['../namespacewbsh_1_1awk__detail.html#a8a379ae783b3012f5cb7ff46328d4ce5a3a2d5fe857d8f9541136a124c2edec6c',1,'wbsh::awk_detail::Or'],['../namespacewbsh_1_1bc__detail.html#a6f9791eb2a020ce498fbb1badca578a4a3a2d5fe857d8f9541136a124c2edec6c',1,'wbsh::bc_detail::Or'],['../namespacewbsh_1_1find__detail.html#a459603b9aff453763c5d8fe81ef8b98ea3a2d5fe857d8f9541136a124c2edec6c',1,'wbsh::find_detail::Or']]],
+  ['orif_14',['OrIf',['../structwbsh_1_1_and_or.html#a619808be909ce55fc5990a4945856886a537c997386c93ba3fcebf9d62497ade4',1,'wbsh::AndOr::OrIf'],['../namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba537c997386c93ba3fcebf9d62497ade4',1,'wbsh::OrIf']]],
+  ['other_15',['Other',['../namespacewbsh.html#a716050ef8c01d5d308bd6b953bd1e9cba6311ae17c1ee52b36e68aaf4ad066387',1,'wbsh']]],
+  ['output_16',['Output',['../namespacewbsh_1_1curl__detail.html#a2db6b4b429220e71432cea5b4f6d9da9a29c2c02a361c9d7028472e5d92cd4a54',1,'wbsh::curl_detail']]],
+  ['outputdir_17',['OutputDir',['../namespacewbsh_1_1curl__detail.html#a2db6b4b429220e71432cea5b4f6d9da9ae130d97572632a28a6edb83e3caad669',1,'wbsh::curl_detail']]],
+  ['outputfailed_18',['OutputFailed',['../namespacewbsh.html#ab6b29bb68631ff18d41c44e08ffdb5c9adeae92be01991bb8b0151d357ad7eaf9',1,'wbsh']]],
+  ['outside_19',['Outside',['../namespacewbsh.html#af8eb03cbc05943ab9d6f6315513f4424a76fbf0ccd7fcd64879c2ff2119dc15a4',1,'wbsh']]],
+  ['override_20',['Override',['../namespacewbsh_1_1make__detail.html#afd172b7deb6766457d50351d0afdf88aa6da8e67225fdcfa78c3ea5dc3154b849',1,'wbsh::make_detail']]]
 ];

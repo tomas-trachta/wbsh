@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -124,13 +124,16 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a97236f5cea80cc33fb665bbc881ceb3c" id="r_a97236f5cea80cc33fb665bbc881ceb3c"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a97236f5cea80cc33fb665bbc881ceb3c">buffer</a></td></tr>
+<tr class="memitem:a32f820771db237909a7a2914809b17f2" id="r_a32f820771db237909a7a2914809b17f2"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#a32f820771db237909a7a2914809b17f2">history_entry</a></td></tr>
+<tr class="memitem:a3fa79e7c27dad4a36ebf48b0a2dbf2e6" id="r_a3fa79e7c27dad4a36ebf48b0a2dbf2e6"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a3fa79e7c27dad4a36ebf48b0a2dbf2e6">history_recorded</a> = false</td></tr>
+<tr class="memitem:a5bd7c88dc62b63c2c81c4fc2044a5475" id="r_a5bd7c88dc62b63c2c81c4fc2044a5475"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_history_substitution.html">HistorySubstitution</a>&#160;</td><td class="memItemRight"><a class="el" href="#a5bd7c88dc62b63c2c81c4fc2044a5475">last_substitution</a></td></tr>
 <tr class="memitem:a4d848859da603755712a139510ee1650" id="r_a4d848859da603755712a139510ee1650"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a4d848859da603755712a139510ee1650">waiting_for_more</a> = false</td></tr>
 <tr class="memitem:a5941389bbd54bbb09bff0522ae0f1cd1" id="r_a5941389bbd54bbb09bff0522ae0f1cd1"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a5941389bbd54bbb09bff0522ae0f1cd1">color_ok</a> = false</td></tr>
-<tr class="memitem:ad3087b784acf41d63a573cc9dd1c3609" id="r_ad3087b784acf41d63a573cc9dd1c3609"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#ad3087b784acf41d63a573cc9dd1c3609">histfile</a></td></tr>
+<tr class="memitem:aaac949bbfc0a232f112e42ac08bb8a35" id="r_aaac949bbfc0a232f112e42ac08bb8a35"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#aaac949bbfc0a232f112e42ac08bb8a35">command_lines</a> = false</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00057">57</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00074">74</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a97236f5cea80cc33fb665bbc881ceb3c" name="a97236f5cea80cc33fb665bbc881ceb3c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a97236f5cea80cc33fb665bbc881ceb3c">&#9670;&#160;</a></span>buffer</h2>
@@ -144,7 +147,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00058">58</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00075">75</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
 
 </div>
 </div>
@@ -160,23 +163,71 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00060">60</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00080">80</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
 
 </div>
 </div>
-<a id="ad3087b784acf41d63a573cc9dd1c3609" name="ad3087b784acf41d63a573cc9dd1c3609"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad3087b784acf41d63a573cc9dd1c3609">&#9670;&#160;</a></span>histfile</h2>
+<a id="aaac949bbfc0a232f112e42ac08bb8a35" name="aaac949bbfc0a232f112e42ac08bb8a35"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aaac949bbfc0a232f112e42ac08bb8a35">&#9670;&#160;</a></span>command_lines</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::string wbsh::ReplState::histfile</td>
+          <td class="memname">bool wbsh::ReplState::command_lines = false</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00061">61</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00081">81</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a32f820771db237909a7a2914809b17f2" name="a32f820771db237909a7a2914809b17f2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a32f820771db237909a7a2914809b17f2">&#9670;&#160;</a></span>history_entry</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string wbsh::ReplState::history_entry</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00076">76</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a3fa79e7c27dad4a36ebf48b0a2dbf2e6" name="a3fa79e7c27dad4a36ebf48b0a2dbf2e6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3fa79e7c27dad4a36ebf48b0a2dbf2e6">&#9670;&#160;</a></span>history_recorded</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::ReplState::history_recorded = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00077">77</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a5bd7c88dc62b63c2c81c4fc2044a5475" name="a5bd7c88dc62b63c2c81c4fc2044a5475"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5bd7c88dc62b63c2c81c4fc2044a5475">&#9670;&#160;</a></span>last_substitution</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="structwbsh_1_1_history_substitution.html">HistorySubstitution</a> wbsh::ReplState::last_substitution</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00078">78</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
 
 </div>
 </div>
@@ -192,12 +243,12 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00059">59</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="repl_8cpp_source.html#l00079">79</a> of file <a class="el" href="repl_8cpp_source.html">repl.cpp</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="repl_8cpp_source.html">repl.cpp</a></li>
+<li>wbsh/src/<a class="el" href="repl_8cpp_source.html">repl.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

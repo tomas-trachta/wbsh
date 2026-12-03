@@ -1,0 +1,25 @@
+var capturefile_8cpp =
+[
+    [ "wbsh::capturefile_detail::ObjectBasicInformation", "structwbsh_1_1capturefile__detail_1_1_object_basic_information.html", "structwbsh_1_1capturefile__detail_1_1_object_basic_information" ],
+    [ "WIN32_LEAN_AND_MEAN", "capturefile_8cpp.html#ac7bef5d85e3dcd73eef56ad39ffc84a9", null ],
+    [ "wbsh::capturefile_detail::QueryObjectFn", "namespacewbsh_1_1capturefile__detail.html#a1b87719698d600c87690a255d0614541", null ],
+    [ "wbsh::capturefile_detail::captureName", "namespacewbsh_1_1capturefile__detail.html#ad0ba607f2df38020523f9c32d3465041", null ],
+    [ "wbsh::capturefile_detail::createCaptureFile", "namespacewbsh_1_1capturefile__detail.html#adf6368bfcb253aeee5f6623e1e7cb647", null ],
+    [ "wbsh::capturefile_detail::createNamed", "namespacewbsh_1_1capturefile__detail.html#ab537612ddfde73168b220bdb0d88aff8", null ],
+    [ "wbsh::capturefile_detail::heldOnlyHere", "namespacewbsh_1_1capturefile__detail.html#a8d8e96bc81dd4ea379a34715b578f67f", null ],
+    [ "wbsh::openCaptureFd", "namespacewbsh.html#a67c378394839d6f5ea509a15894e8c21", null ],
+    [ "wbsh::capturefile_detail::queryObject", "namespacewbsh_1_1capturefile__detail.html#a7f083b0602302fbeb171abd2a12daac7", null ],
+    [ "wbsh::capturefile_detail::readAt", "namespacewbsh_1_1capturefile__detail.html#acdc983f7fceae0546cfdc6a0af5f1a1c", null ],
+    [ "wbsh::readCaptureFile", "namespacewbsh.html#ae7feab08fc51163e8660458100a7ff0d", null ],
+    [ "wbsh::releaseCaptureFile", "namespacewbsh.html#aed73a33a05848a7a45341994c9eb0b17", null ],
+    [ "wbsh::takeCaptureFile", "namespacewbsh.html#a2a7d0350785bdfe1446a7fbc0ae95faa", null ],
+    [ "wbsh::capturefile_detail::takeIdle", "namespacewbsh_1_1capturefile__detail.html#ac8aea8b9a2d7322c8fd79a0713f81018", null ],
+    [ "wbsh::capturefile_detail::tempDirectory", "namespacewbsh_1_1capturefile__detail.html#a91b4e42eb111ab458dc868d0f85ad8a2", null ],
+    [ "wbsh::capturefile_detail::truncate", "namespacewbsh_1_1capturefile__detail.html#ad2f9dee8a796c7015c64bc6026d2f827", null ],
+    [ "wbsh::capturefile_detail::g_idle", "namespacewbsh_1_1capturefile__detail.html#a03c6d752fc73c7a6b0b3e875ffa72db3", null ],
+    [ "wbsh::capturefile_detail::g_lock", "namespacewbsh_1_1capturefile__detail.html#ab173029d8d23603df88eae9cd3cd46e0", null ],
+    [ "wbsh::capturefile_detail::g_serial", "namespacewbsh_1_1capturefile__detail.html#a3e848fc2270e54d01a06f81cb9dbc73d", null ],
+    [ "wbsh::capturefile_detail::kMaxNameAttempts", "namespacewbsh_1_1capturefile__detail.html#a02f11404731cae2073f55ab4f9986679", null ],
+    [ "wbsh::capturefile_detail::kMaxReadChunk", "namespacewbsh_1_1capturefile__detail.html#a7b4dd20acba18c921d72134f9bb89170", null ],
+    [ "wbsh::capturefile_detail::kObjectBasicInformation", "namespacewbsh_1_1capturefile__detail.html#abd4dd64918f151d8b8751c6fc6d21916", null ]
+];

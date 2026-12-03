@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/environment.cpp File Reference</title>
+<title>wbsh: wbsh/src/environment.cpp File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,13 +121,19 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('environment_8c
 </div><!--header-->
 <div class="contents">
 
-<p>Environment / variable / array store implementation.  
+<p>Shell variable, array, and parameter store.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="environment_8h_source.html">environment.h</a>&quot;</code><br />
 <code>#include &lt;unistd.h&gt;</code><br />
+<code>#include &lt;algorithm&gt;</code><br />
+<code>#include &lt;cctype&gt;</code><br />
 <code>#include &lt;cstdio&gt;</code><br />
 <code>#include &lt;cstdlib&gt;</code><br />
+<code>#include &lt;iterator&gt;</code><br />
 <code>#include &lt;utility&gt;</code><br />
+<code>#include &quot;<a class="el" href="diagnostics_8h_source.html">diagnostics.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="numparse_8h_source.html">numparse.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="src_2utf8_8h_source.html">utf8.h</a>&quot;</code><br />
 </div>
 <p><a href="environment_8cpp_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
@@ -135,12 +141,55 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('environment_8c
 Namespaces</h2></td></tr>
 <tr class="memitem:wbsh" id="r_wbsh"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html">wbsh</a></td></tr>
 </table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+Functions</h2></td></tr>
+<tr class="memitem:a3f4d0c2465e54530d1c66b435317ad8a" id="r_a3f4d0c2465e54530d1c66b435317ad8a"><td class="memItemLeft">static unsigned int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a3f4d0c2465e54530d1c66b435317ad8a">wbsh::parkMillerNext</a> (unsigned int last)</td></tr>
+<tr class="memitem:af061c99c74fe37a2dbc2688a0817fc91" id="r_af061c99c74fe37a2dbc2688a0817fc91"><td class="memItemLeft">const std::vector&lt; <a class="el" href="structwbsh_1_1_set_option_spec.html">SetOptionSpec</a> &gt; &amp;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af061c99c74fe37a2dbc2688a0817fc91">wbsh::setOptionTable</a> ()</td></tr>
+<tr class="memdesc:af061c99c74fe37a2dbc2688a0817fc91"><td class="mdescLeft">&#160;</td><td class="mdescRight">Every <span class="tt">set -o</span> option, sorted by name; <span class="tt">letter</span> is 0 for long-only ones.  <br /></td></tr>
+<tr class="memitem:ac7cadfaa80d89ef53716618f66151857" id="r_ac7cadfaa80d89ef53716618f66151857"><td class="memItemLeft">const <a class="el" href="structwbsh_1_1_set_option_spec.html">SetOptionSpec</a> *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac7cadfaa80d89ef53716618f66151857">wbsh::findSetOption</a> (const std::string &amp;name)</td></tr>
+<tr class="memitem:a74b6574f7b0162c10e4677357b689575" id="r_a74b6574f7b0162c10e4677357b689575"><td class="memItemLeft">const <a class="el" href="structwbsh_1_1_set_option_spec.html">SetOptionSpec</a> *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a74b6574f7b0162c10e4677357b689575">wbsh::findSetFlag</a> (char letter)</td></tr>
+<tr class="memitem:adf74e3b72c2f2f70d5f3e642c4cb2289" id="r_adf74e3b72c2f2f70d5f3e642c4cb2289"><td class="memItemLeft">const std::vector&lt; <a class="el" href="structwbsh_1_1_shopt_spec.html">ShoptSpec</a> &gt; &amp;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#adf74e3b72c2f2f70d5f3e642c4cb2289">wbsh::shoptTable</a> ()</td></tr>
+<tr class="memdesc:adf74e3b72c2f2f70d5f3e642c4cb2289"><td class="mdescLeft">&#160;</td><td class="mdescRight">Every <span class="tt">shopt</span> flag, in the order <span class="tt">shopt</span> lists them.  <br /></td></tr>
+<tr class="memitem:a18ab3936460a3c496b8d48885b84e9f5" id="r_a18ab3936460a3c496b8d48885b84e9f5"><td class="memItemLeft">const <a class="el" href="structwbsh_1_1_shopt_spec.html">ShoptSpec</a> *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a18ab3936460a3c496b8d48885b84e9f5">wbsh::findShopt</a> (const std::string &amp;name)</td></tr>
+<tr class="memitem:ae0320e4a298e8fe001dd2023466e9db8" id="r_ae0320e4a298e8fe001dd2023466e9db8"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ae0320e4a298e8fe001dd2023466e9db8">wbsh::appendColonSeparated</a> (std::string &amp;list, const char *name)</td></tr>
+<tr class="memitem:aa90bc4e2af13c079697fc66e11af2551" id="r_aa90bc4e2af13c079697fc66e11af2551"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa90bc4e2af13c079697fc66e11af2551">wbsh::namesUtf8</a> (std::string locale)</td></tr>
+<tr class="memitem:a27939b8353eafeb1376c2e435a81ed73" id="r_a27939b8353eafeb1376c2e435a81ed73"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a27939b8353eafeb1376c2e435a81ed73">wbsh::chainReturns</a> (const std::unordered_map&lt; std::string, std::string &gt; &amp;namerefs, const std::string &amp;name)</td></tr>
+<tr class="memitem:a188fb7b251ba3e464babe8005644065f" id="r_a188fb7b251ba3e464babe8005644065f"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a188fb7b251ba3e464babe8005644065f">wbsh::isReadOnlyDynamicName</a> (const std::string &amp;name)</td></tr>
+<tr class="memitem:a09a7428cca289721bc846367f5c0546f" id="r_a09a7428cca289721bc846367f5c0546f"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a09a7428cca289721bc846367f5c0546f">wbsh::isNoAssignName</a> (const std::string &amp;name)</td></tr>
+<tr class="memitem:a978a804a64b61e65bf8a1d1abb3e008a" id="r_a978a804a64b61e65bf8a1d1abb3e008a"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a978a804a64b61e65bf8a1d1abb3e008a">wbsh::isRefName</a> (const std::string &amp;name)</td></tr>
+<tr class="memitem:acd1cef95694830c3586dea4e1b86fd00" id="r_acd1cef95694830c3586dea4e1b86fd00"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acd1cef95694830c3586dea4e1b86fd00">wbsh::isValidRefTarget</a> (const std::string &amp;target)</td></tr>
+<tr class="memitem:a059adca4d50e5fd43229c0cd27c80939" id="r_a059adca4d50e5fd43229c0cd27c80939"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a059adca4d50e5fd43229c0cd27c80939">wbsh::hasGlobIgnorePattern</a> (const std::string &amp;value)</td></tr>
+<tr class="memitem:a932475b3dfedb7068cb2b1ccab91e7b8" id="r_a932475b3dfedb7068cb2b1ccab91e7b8"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a932475b3dfedb7068cb2b1ccab91e7b8">wbsh::transformCase</a> (std::string &amp;value, bool upper)</td></tr>
+<tr class="memitem:a71fa24cc6c464869c75269cabdb30058" id="r_a71fa24cc6c464869c75269cabdb30058"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a71fa24cc6c464869c75269cabdb30058">wbsh::capitalize</a> (std::string &amp;value)</td></tr>
+<tr class="memitem:acb89acc1700c63781396c8917ffd804d" id="r_acb89acc1700c63781396c8917ffd804d"><td class="memTemplParams" colspan="2">template&lt;typename Map&gt; </td></tr>
+<tr class="memitem:acb89acc1700c63781396c8917ffd804d template"><td class="memItemLeft">static const Map::mapped_type *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acb89acc1700c63781396c8917ffd804d">wbsh::findEntry</a> (const Map &amp;map, const std::string &amp;name)</td></tr>
+<tr class="memitem:a0e360af53cc24950d0e64c7d4ee0a960" id="r_a0e360af53cc24950d0e64c7d4ee0a960"><td class="memTemplParams" colspan="2">template&lt;typename <a class="el" href="structwbsh_1_1tr__detail_1_1_set.html">Set</a>&gt; </td></tr>
+<tr class="memitem:a0e360af53cc24950d0e64c7d4ee0a960 template"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0e360af53cc24950d0e64c7d4ee0a960">wbsh::setMembership</a> (<a class="el" href="structwbsh_1_1tr__detail_1_1_set.html">Set</a> &amp;set, const std::string &amp;name, bool member)</td></tr>
+<tr class="memitem:a032df2936e26675181068f411ad3fa9a" id="r_a032df2936e26675181068f411ad3fa9a"><td class="memTemplParams" colspan="2">template&lt;typename Map&gt; </td></tr>
+<tr class="memitem:a032df2936e26675181068f411ad3fa9a template"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a032df2936e26675181068f411ad3fa9a">wbsh::dropEntriesNotIn</a> (Map &amp;current, const Map &amp;snapshot)</td></tr>
+<tr class="memitem:a39eac90490c82db896cbd8f8c24011a9" id="r_a39eac90490c82db896cbd8f8c24011a9"><td class="memTemplParams" colspan="2">template&lt;typename Map&gt; </td></tr>
+<tr class="memitem:a39eac90490c82db896cbd8f8c24011a9 template"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a39eac90490c82db896cbd8f8c24011a9">wbsh::restoreEntries</a> (Map &amp;current, const Map &amp;snapshot)</td></tr>
+<tr class="memitem:a572909a46cd5b754edffee612789cce3" id="r_a572909a46cd5b754edffee612789cce3"><td class="memItemLeft">static std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a572909a46cd5b754edffee612789cce3">wbsh::closingQuote</a> (const std::string &amp;text, std::size_t open)</td></tr>
+<tr class="memitem:a148d553e2b5a6de7475c53d6143119c8" id="r_a148d553e2b5a6de7475c53d6143119c8"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a148d553e2b5a6de7475c53d6143119c8">wbsh::isAssocKeyReference</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const std::string &amp;text)</td></tr>
+<tr class="memdesc:a148d553e2b5a6de7475c53d6143119c8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Under assoc_expand_once, <span class="tt">name[key]</span> names an element of the associative array <span class="tt">name</span> whatever brackets the key holds: it runs to the <span class="tt">]</span> that ends <code class="param">text</code>, as in bash.  <br /></td></tr>
+<tr class="memitem:a1321723bcdaee70d7d36847034d7f354" id="r_a1321723bcdaee70d7d36847034d7f354"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a1321723bcdaee70d7d36847034d7f354">wbsh::subscriptEnd</a> (const std::string &amp;text, std::size_t open, bool skips_quotes)</td></tr>
+<tr class="memdesc:a1321723bcdaee70d7d36847034d7f354"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <span class="tt">]</span> that closes the subscript opened at <code class="param">open</code>, as bash's skipsubscript finds it: nested brackets balance, and unless the subscript is taken as it is, quoted text hides brackets.  <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
 <tr class="memitem:aa006daaf11f1e2e45a6ababaf463212b" id="r_aa006daaf11f1e2e45a6ababaf463212b"><td class="memItemLeft">char **&#160;</td><td class="memItemRight"><a class="el" href="#aa006daaf11f1e2e45a6ababaf463212b">environ</a></td></tr>
+<tr class="memitem:afe87987ccd9b857f384cdc8a972a0bd7" id="r_afe87987ccd9b857f384cdc8a972a0bd7"><td class="memItemLeft">static const char *const&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#afe87987ccd9b857f384cdc8a972a0bd7">wbsh::kDefaultIfs</a> = &quot; \t\n&quot;</td></tr>
+<tr class="memitem:a984705b3dab34fcf47c53d08d49859ea" id="r_a984705b3dab34fcf47c53d08d49859ea"><td class="memItemLeft">static const long long&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a984705b3dab34fcf47c53d08d49859ea">wbsh::kParkMillerModulus</a> = 0x7fffffffLL</td></tr>
+<tr class="memitem:ab07b4aa22094bb7851b79bce926fc372" id="r_ab07b4aa22094bb7851b79bce926fc372"><td class="memItemLeft">static const long long&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab07b4aa22094bb7851b79bce926fc372">wbsh::kParkMillerMultiplier</a> = 16807</td></tr>
+<tr class="memitem:a0a01eb206c9eba1857512603acd68bc6" id="r_a0a01eb206c9eba1857512603acd68bc6"><td class="memItemLeft">static const long long&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0a01eb206c9eba1857512603acd68bc6">wbsh::kParkMillerQuotient</a> = 127773</td></tr>
+<tr class="memitem:a82f50324fcc49059fd1eacca8d2dda1f" id="r_a82f50324fcc49059fd1eacca8d2dda1f"><td class="memItemLeft">static const long long&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a82f50324fcc49059fd1eacca8d2dda1f">wbsh::kParkMillerRemainder</a> = 2836</td></tr>
+<tr class="memitem:a55a37034e5caf2f9720b0dda8ce85581" id="r_a55a37034e5caf2f9720b0dda8ce85581"><td class="memItemLeft">static const unsigned int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a55a37034e5caf2f9720b0dda8ce85581">wbsh::kZeroSeedReplacement</a> = 123459876u</td></tr>
+<tr class="memitem:a4ca10f04b37397df904344b6060e00e5" id="r_a4ca10f04b37397df904344b6060e00e5"><td class="memItemLeft">static const unsigned int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a4ca10f04b37397df904344b6060e00e5">wbsh::kRandomMask</a> = 32767u</td></tr>
+<tr class="memitem:afbfc26feb5efab83448e15abea8531bc" id="r_afbfc26feb5efab83448e15abea8531bc"><td class="memItemLeft">static const <a class="el" href="structwbsh_1_1_shopt_spec.html">ShoptSpec</a>&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#afbfc26feb5efab83448e15abea8531bc">wbsh::kShoptTable</a> []</td></tr>
+<tr class="memitem:a8211987c6000e7bad11f569850c9f869" id="r_a8211987c6000e7bad11f569850c9f869"><td class="memItemLeft">static const int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a8211987c6000e7bad11f569850c9f869">wbsh::kMaxNamerefDepth</a> = 8</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Environment / variable / array store implementation. </p>
+<div class="textblock"><p>Shell variable, array, and parameter store. </p>
 
 <p class="definition">Definition in file <a class="el" href="environment_8cpp_source.html">environment.cpp</a>.</p>
 </div><a name="doc-var-members" id="doc-var-members"></a><h2 id="header-doc-var-members" class="groupheader">Variable Documentation</h2>
@@ -179,7 +228,7 @@ Variables</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="environment_8cpp.html">environment.cpp</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="environment_8cpp.html">environment.cpp</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

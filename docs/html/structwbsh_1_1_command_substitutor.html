@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -142,12 +142,22 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aab2350e90668adce0a774cc108911957"><td class="mdescLeft">&#160;</td><td class="mdescRight">Run <code class="param">body</code> and return its captured stdout.  <br /></td></tr>
 <tr class="memitem:aa5aed5a579c317ab5751bf81c04b8258" id="r_aa5aed5a579c317ab5751bf81c04b8258"><td class="memItemLeft">virtual std::string&#160;</td><td class="memItemRight"><a class="el" href="#aa5aed5a579c317ab5751bf81c04b8258">runRaw</a> (const std::string &amp;body)</td></tr>
 <tr class="memdesc:aa5aed5a579c317ab5751bf81c04b8258"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like <a class="el" href="#aab2350e90668adce0a774cc108911957" title="Run body and return its captured stdout.">run()</a> but preserves stdout byte-for-byte.  <br /></td></tr>
+<tr class="memitem:a212a80e29d2e5b95a8dee4127ce0f702" id="r_a212a80e29d2e5b95a8dee4127ce0f702"><td class="memItemLeft">virtual std::string&#160;</td><td class="memItemRight"><a class="el" href="#a212a80e29d2e5b95a8dee4127ce0f702">runInCurrentShell</a> (const std::string &amp;body)</td></tr>
+<tr class="memdesc:a212a80e29d2e5b95a8dee4127ce0f702"><td class="mdescLeft">&#160;</td><td class="mdescRight">bash 5.3's <span class="tt">${ body; }</span>: <a class="el" href="#aab2350e90668adce0a774cc108911957" title="Run body and return its captured stdout.">run()</a> in the current shell instead of a subshell, so assignments and <span class="tt">cd</span> stay.  <br /></td></tr>
+<tr class="memitem:aa5107757142e002df909e67d62f1a4ae" id="r_aa5107757142e002df909e67d62f1a4ae"><td class="memItemLeft">virtual std::string&#160;</td><td class="memItemRight"><a class="el" href="#aa5107757142e002df909e67d62f1a4ae">runForReply</a> (const std::string &amp;)</td></tr>
+<tr class="memdesc:aa5107757142e002df909e67d62f1a4ae"><td class="mdescLeft">&#160;</td><td class="mdescRight">bash 5.3's <span class="tt">${| body; }</span>: run <code class="param">body</code> in the current shell without capturing anything; the value is what it left in <span class="tt">REPLY</span>, which is local to the substitution.  <br /></td></tr>
+<tr class="memitem:acba2310bc6efed980b838c9386b9634d" id="r_acba2310bc6efed980b838c9386b9634d"><td class="memItemLeft">virtual std::string&#160;</td><td class="memItemRight"><a class="el" href="#acba2310bc6efed980b838c9386b9634d">startProcessSubstitution</a> (const std::string &amp;, char)</td></tr>
+<tr class="memdesc:acba2310bc6efed980b838c9386b9634d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Start <span class="tt">&lt;(body)</span> / <span class="tt">&gt;(body)</span> and return the path that names it, or an empty string when it could not be started.  <br /></td></tr>
+<tr class="memitem:a3114a11cb9afc7a2250bab90a129e8bb" id="r_a3114a11cb9afc7a2250bab90a129e8bb"><td class="memItemLeft">virtual bool&#160;</td><td class="memItemRight"><a class="el" href="#a3114a11cb9afc7a2250bab90a129e8bb">interrupted</a> () const</td></tr>
+<tr class="memdesc:a3114a11cb9afc7a2250bab90a129e8bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Did a substitution raise shell control flow?  <br /></td></tr>
+<tr class="memitem:a4424cdda25f8d3ab7363fb9b6917ed87" id="r_a4424cdda25f8d3ab7363fb9b6917ed87"><td class="memItemLeft">virtual <a class="el" href="structwbsh_1_1_prompt_counts.html">PromptCounts</a>&#160;</td><td class="memItemRight"><a class="el" href="#a4424cdda25f8d3ab7363fb9b6917ed87">promptCounts</a> () const</td></tr>
+<tr class="memdesc:a4424cdda25f8d3ab7363fb9b6917ed87"><td class="mdescLeft">&#160;</td><td class="mdescRight">The counters <span class="tt">\j</span>, <span class="tt">\!</span> and <span class="tt">\#</span> show in a prompt string.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Pluggable command-substitution callback. </p>
 <p>The executor implements this; tests can stub it to return canned strings. When the <a class="el" href="classwbsh_1_1_expander.html" title="Word-expansion engine.">Expander</a> is constructed with a null substitutor, <span class="tt">$(...)</span> and backquotes expand to the empty string. </p>
 
-<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00034">34</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00035">35</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ad5e713288296d78cb9fcf770e12479e2" name="ad5e713288296d78cb9fcf770e12479e2"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad5e713288296d78cb9fcf770e12479e2">&#9670;&#160;</a></span>~CommandSubstitutor()</h2>
@@ -175,6 +185,69 @@ Public Member Functions</h2></td></tr>
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a3114a11cb9afc7a2250bab90a129e8bb" name="a3114a11cb9afc7a2250bab90a129e8bb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3114a11cb9afc7a2250bab90a129e8bb">&#9670;&#160;</a></span>interrupted()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool wbsh::CommandSubstitutor::interrupted </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Did a substitution raise shell control flow? </p>
+<p>The <a class="el" href="classwbsh_1_1_executor.html" title="AST executor and runtime registry.">Executor</a> reports a pending <span class="tt">exit</span> / <span class="tt">return</span> / <span class="tt">break</span> / <span class="tt">continue</span> signal here so the <a class="el" href="classwbsh_1_1_expander.html" title="Word-expansion engine.">Expander</a> stops expanding the rest of the word. </p>
+
+<p>Reimplemented in <a class="el" href="classwbsh_1_1_executor.html#afdd280e53b64a7b74484f3379e599874">wbsh::Executor</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00076">76</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a4424cdda25f8d3ab7363fb9b6917ed87" name="a4424cdda25f8d3ab7363fb9b6917ed87"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4424cdda25f8d3ab7363fb9b6917ed87">&#9670;&#160;</a></span>promptCounts()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="structwbsh_1_1_prompt_counts.html">PromptCounts</a> wbsh::CommandSubstitutor::promptCounts </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The counters <span class="tt">\j</span>, <span class="tt">\!</span> and <span class="tt">\#</span> show in a prompt string. </p>
+
+<p>Reimplemented in <a class="el" href="classwbsh_1_1_executor.html#af8a899e75f8b0b1404a9bb650cc69863">wbsh::Executor</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00078">78</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
 <a id="aab2350e90668adce0a774cc108911957" name="aab2350e90668adce0a774cc108911957"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aab2350e90668adce0a774cc108911957">&#9670;&#160;</a></span>run()</h2>
 
@@ -205,6 +278,68 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="aa5107757142e002df909e67d62f1a4ae" name="aa5107757142e002df909e67d62f1a4ae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa5107757142e002df909e67d62f1a4ae">&#9670;&#160;</a></span>runForReply()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual std::string wbsh::CommandSubstitutor::runForReply </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>bash 5.3's <span class="tt">${| body; }</span>: run <code class="param">body</code> in the current shell without capturing anything; the value is what it left in <span class="tt">REPLY</span>, which is local to the substitution. </p>
+
+<p>Reimplemented in <a class="el" href="classwbsh_1_1_executor.html#a0bf1b9f4238a488522b810f200469359">wbsh::Executor</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00060">60</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="a212a80e29d2e5b95a8dee4127ce0f702" name="a212a80e29d2e5b95a8dee4127ce0f702"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a212a80e29d2e5b95a8dee4127ce0f702">&#9670;&#160;</a></span>runInCurrentShell()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual std::string wbsh::CommandSubstitutor::runInCurrentShell </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>body</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>bash 5.3's <span class="tt">${ body; }</span>: <a class="el" href="#aab2350e90668adce0a774cc108911957" title="Run body and return its captured stdout.">run()</a> in the current shell instead of a subshell, so assignments and <span class="tt">cd</span> stay. </p>
+
+<p>Reimplemented in <a class="el" href="classwbsh_1_1_executor.html#a7d8e11e03a62888db695bca774f4688e">wbsh::Executor</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00054">54</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
 <a id="aa5aed5a579c317ab5751bf81c04b8258" name="aa5aed5a579c317ab5751bf81c04b8258"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa5aed5a579c317ab5751bf81c04b8258">&#9670;&#160;</a></span>runRaw()</h2>
 
@@ -229,16 +364,51 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Like <a class="el" href="#aab2350e90668adce0a774cc108911957" title="Run body and return its captured stdout.">run()</a> but preserves stdout byte-for-byte. </p>
-<p>Used for <span class="tt">&lt;(...)</span>. Defaults to <a class="el" href="#aab2350e90668adce0a774cc108911957" title="Run body and return its captured stdout.">run()</a> for substitutors that don't distinguish raw and trimmed output. </p>
+<p>Defaults to <a class="el" href="#aab2350e90668adce0a774cc108911957" title="Run body and return its captured stdout.">run()</a> for substitutors that don't distinguish raw and trimmed output. </p>
 
 <p>Reimplemented in <a class="el" href="classwbsh_1_1_executor.html#a120cada7a201001ee231c82232cca3ea">wbsh::Executor</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00048">48</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00049">49</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
+
+</div>
+</div>
+<a id="acba2310bc6efed980b838c9386b9634d" name="acba2310bc6efed980b838c9386b9634d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acba2310bc6efed980b838c9386b9634d">&#9670;&#160;</a></span>startProcessSubstitution()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual std::string wbsh::CommandSubstitutor::startProcessSubstitution </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">char</td>          <td class="paramname"><span class="paramname"><em></em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Start <span class="tt">&lt;(body)</span> / <span class="tt">&gt;(body)</span> and return the path that names it, or an empty string when it could not be started. </p>
+
+<p>Reimplemented in <a class="el" href="classwbsh_1_1_executor.html#a890711aebb0e32733a7512a668ad0526">wbsh::Executor</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="expander_8h_source.html#l00065">65</a> of file <a class="el" href="expander_8h_source.html">expander.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="expander_8h_source.html">expander.h</a></li>
+<li>wbsh/src/<a class="el" href="expander_8h_source.html">expander.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

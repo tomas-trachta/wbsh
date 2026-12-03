@@ -1,7 +1,6 @@
 var searchData=
 [
-  ['scoop_0',['winget / scoop',['../index.html#autotoc_md7',1,'']]],
-  ['shell_20builtins_1',['Shell builtins',['../index.html#autotoc_md19',1,'']]],
-  ['source_2',['Building from source',['../index.html#autotoc_md22',1,'']]],
-  ['start_3',['Quick start',['../index.html#autotoc_md9',1,'']]]
+  ['making_20it_20yours_0',['Making it yours',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md23',1,'']]],
+  ['modes_1',['Modes',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md15',1,'']]],
+  ['modules_2',['Modules',['../md_wbshterm_2_r_e_a_d_m_e.html#autotoc_md16',1,'']]]
 ];

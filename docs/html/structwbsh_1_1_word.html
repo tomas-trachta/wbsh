@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,25 +121,17 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 </div><!--header-->
 <div class="contents">
 
-<p>A shell WORD: a sequence of segments with location info.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="ast_8h_source.html">ast.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a0a69474ea6531282ef7ff2da88f36e6c" id="r_a0a69474ea6531282ef7ff2da88f36e6c"><td class="memItemLeft">std::vector&lt; <a class="el" href="structwbsh_1_1_word_segment.html">WordSegment</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a0a69474ea6531282ef7ff2da88f36e6c">segments</a></td></tr>
-<tr class="memdesc:a0a69474ea6531282ef7ff2da88f36e6c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Structured segments produced by the lexer.  <br /></td></tr>
 <tr class="memitem:aae985ad93983f89d026f8fcddaef5542" id="r_aae985ad93983f89d026f8fcddaef5542"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="#aae985ad93983f89d026f8fcddaef5542">raw</a></td></tr>
-<tr class="memdesc:aae985ad93983f89d026f8fcddaef5542"><td class="mdescLeft">&#160;</td><td class="mdescRight">Original spelling (diagnostics / debug).  <br /></td></tr>
 <tr class="memitem:aec584c20cd116b8af1988db339ca2924" id="r_aec584c20cd116b8af1988db339ca2924"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_source_loc.html">SourceLoc</a>&#160;</td><td class="memItemRight"><a class="el" href="#aec584c20cd116b8af1988db339ca2924">loc</a></td></tr>
-<tr class="memdesc:aec584c20cd116b8af1988db339ca2924"><td class="mdescLeft">&#160;</td><td class="mdescRight">Position in the source.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>A shell WORD: a sequence of segments with location info. </p>
-<p><span class="tt"><a class="el" href="#aae985ad93983f89d026f8fcddaef5542" title="Original spelling (diagnostics / debug).">raw</a></span> is the original spelling, kept for diagnostics. The actual semantics live in <span class="tt"><a class="el" href="#a0a69474ea6531282ef7ff2da88f36e6c" title="Structured segments produced by the lexer.">segments</a></span>; the expander walks those to produce the final string(s). </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00034">34</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00033">33</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="aec584c20cd116b8af1988db339ca2924" name="aec584c20cd116b8af1988db339ca2924"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aec584c20cd116b8af1988db339ca2924">&#9670;&#160;</a></span>loc</h2>
@@ -153,9 +145,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Position in the source. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00037">37</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00036">36</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -171,9 +161,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Original spelling (diagnostics / debug). </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00036">36</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00035">35</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -189,14 +177,12 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Structured segments produced by the lexer. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00035">35</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00034">34</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
+<li>wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

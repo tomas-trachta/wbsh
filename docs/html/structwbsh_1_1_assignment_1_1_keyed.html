@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,26 +121,39 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('structwbsh_1_1
 </div><!--header-->
 <div class="contents">
 
-<p><a class="el" href="structwbsh_1_1_assignment_1_1_keyed.html" title="Keyed array literal item.">Keyed</a> array literal item.  
- <a href="#details">More...</a></p>
-
 <p><code>#include &lt;<a class="el" href="ast_8h_source.html">ast.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:ab247fce11478260219935867d6dae724" id="r_ab247fce11478260219935867d6dae724"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#ab247fce11478260219935867d6dae724">has_key</a> = false</td></tr>
-<tr class="memdesc:ab247fce11478260219935867d6dae724"><td class="mdescLeft">&#160;</td><td class="mdescRight">True iff <span class="tt">[<a class="el" href="#a6ade70702b15a0630feabe3517eea7de" title="Key text; expanded at exec time.">key</a>]=</span> was present.  <br /></td></tr>
+<tr class="memitem:a2710c57c2bc6da3bf3121f057e599fdf" id="r_a2710c57c2bc6da3bf3121f057e599fdf"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a2710c57c2bc6da3bf3121f057e599fdf">append</a> = false</td></tr>
+<tr class="memdesc:a2710c57c2bc6da3bf3121f057e599fdf"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">[<a class="el" href="#a6ade70702b15a0630feabe3517eea7de" title="Key text; expanded at exec time.">key</a>]+=<a class="el" href="#a5ed13b6eadba31a6c20ca569c290e0e3">value</a></span>  <br /></td></tr>
 <tr class="memitem:a6ade70702b15a0630feabe3517eea7de" id="r_a6ade70702b15a0630feabe3517eea7de"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_word.html">Word</a>&#160;</td><td class="memItemRight"><a class="el" href="#a6ade70702b15a0630feabe3517eea7de">key</a></td></tr>
-<tr class="memdesc:a6ade70702b15a0630feabe3517eea7de"><td class="mdescLeft">&#160;</td><td class="mdescRight">Key text; expanded at exec time.  <br /></td></tr>
+<tr class="memdesc:a6ade70702b15a0630feabe3517eea7de"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_key.html">Key</a> text; expanded at exec time.  <br /></td></tr>
 <tr class="memitem:a5ed13b6eadba31a6c20ca569c290e0e3" id="r_a5ed13b6eadba31a6c20ca569c290e0e3"><td class="memItemLeft"><a class="el" href="structwbsh_1_1_word.html">Word</a>&#160;</td><td class="memItemRight"><a class="el" href="#a5ed13b6eadba31a6c20ca569c290e0e3">value</a></td></tr>
-<tr class="memdesc:a5ed13b6eadba31a6c20ca569c290e0e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">RHS value.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p><a class="el" href="structwbsh_1_1_assignment_1_1_keyed.html" title="Keyed array literal item.">Keyed</a> array literal item. </p>
-<p>Captures optional <span class="tt">[<a class="el" href="#a6ade70702b15a0630feabe3517eea7de" title="Key text; expanded at exec time.">key</a>]=</span> prefixes from the literal, preserving order and letting the executor decide whether they're indexed arithmetic subscripts or assoc-array string keys. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00098">98</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<div class="textblock">
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00083">83</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a2710c57c2bc6da3bf3121f057e599fdf" name="a2710c57c2bc6da3bf3121f057e599fdf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2710c57c2bc6da3bf3121f057e599fdf">&#9670;&#160;</a></span>append</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool wbsh::Assignment::Keyed::append = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p><span class="tt">[<a class="el" href="#a6ade70702b15a0630feabe3517eea7de" title="Key text; expanded at exec time.">key</a>]+=<a class="el" href="#a5ed13b6eadba31a6c20ca569c290e0e3">value</a></span> </p>
+
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00085">85</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+
+</div>
+</div>
 <a id="ab247fce11478260219935867d6dae724" name="ab247fce11478260219935867d6dae724"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ab247fce11478260219935867d6dae724">&#9670;&#160;</a></span>has_key</h2>
 
@@ -153,9 +166,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>True iff <span class="tt">[<a class="el" href="#a6ade70702b15a0630feabe3517eea7de" title="Key text; expanded at exec time.">key</a>]=</span> was present. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00099">99</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00084">84</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -171,9 +182,9 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Key text; expanded at exec time. </p>
+<p><a class="el" href="structwbsh_1_1_key.html">Key</a> text; expanded at exec time. </p>
 
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00100">100</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00086">86</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
@@ -189,14 +200,12 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>RHS value. </p>
-
-<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00101">101</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="ast_8h_source.html#l00087">87</a> of file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this struct was generated from the following file:<ul>
-<li>C:/Users/trach/Desktop/software_projects/wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
+<li>wbsh/src/<a class="el" href="ast_8h_source.html">ast.h</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

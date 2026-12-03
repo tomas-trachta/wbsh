@@ -1,4 +1,6 @@
 var structwbsh_1_1_program =
 [
-    [ "rules", "structwbsh_1_1_program.html#a00cfad59192eaeeb07f86382243d9e42", null ]
+    [ "commands", "structwbsh_1_1_program.html#a304366120f180df9e8a4f1b7f7a4ef1d", null ],
+    [ "quiet", "structwbsh_1_1_program.html#a2b0714c7a03e3a25391479bc305b9d7b", null ],
+    [ "regexes", "structwbsh_1_1_program.html#ac6e68d65b2fd84c39b9e9a5cd0c0e528", null ]
 ];

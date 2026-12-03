@@ -2,6 +2,7 @@ var lexer_8h =
 [
     [ "wbsh::WordSegment", "structwbsh_1_1_word_segment.html", "structwbsh_1_1_word_segment" ],
     [ "wbsh::Token", "structwbsh_1_1_token.html", "structwbsh_1_1_token" ],
+    [ "wbsh::AliasSplice", "structwbsh_1_1_alias_splice.html", "structwbsh_1_1_alias_splice" ],
     [ "wbsh::LexError", "structwbsh_1_1_lex_error.html", "structwbsh_1_1_lex_error" ],
     [ "wbsh::Lexer", "classwbsh_1_1_lexer.html", "classwbsh_1_1_lexer" ],
     [ "wbsh::TokKind", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155b", [
@@ -20,6 +21,7 @@ var lexer_8h =
       [ "wbsh::TokKind::PipeAmp", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba1e4c1b5430624aa73dc7c4485b6d639e", null ],
       [ "wbsh::TokKind::LParen", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba876a9d4efdf66785e41cb452f0402c79", null ],
       [ "wbsh::TokKind::RParen", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bad011e3feb19babda65e8951ff7189c0c", null ],
+      [ "wbsh::TokKind::DArithCmd", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba178d7376fceb5154280460327173b2b2", null ],
       [ "wbsh::TokKind::Less", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba1cfdf0e8d0c87a228c1f40d9bee7888b", null ],
       [ "wbsh::TokKind::Great", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba63191e4ece37523c9fe6bb62a5e64d45", null ],
       [ "wbsh::TokKind::DLess", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba6cc358b65ca2098313badf331a501c97", null ],
@@ -33,6 +35,8 @@ var lexer_8h =
       [ "wbsh::TokKind::AmpGreat", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155ba3aa4c61342cb7f0173b046a10ead3957", null ],
       [ "wbsh::TokKind::AmpDGreat", "namespacewbsh.html#a6bc5e5d9c9570afc39e526b28ded155bad36d4cfe7a4c90ad1053828093030216", null ]
     ] ],
+    [ "wbsh::offsetAfterAliases", "namespacewbsh.html#a4e912c89ef2d104ce9397d22603712d7", null ],
+    [ "wbsh::offsetBeforeAliases", "namespacewbsh.html#acf050236279ca27193564438bc105b60", null ],
     [ "wbsh::segKindName", "namespacewbsh.html#a6371f4e573c3eca7006469b5a9680951", null ],
     [ "wbsh::tokKindName", "namespacewbsh.html#a8c8b56e3ebba996203836d8eefeac413", null ]
 ];

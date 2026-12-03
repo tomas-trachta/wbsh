@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/printer.h Source File</title>
+<title>wbsh: wbsh/src/printer.h Source File</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -130,25 +130,25 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('printer_8h_sou
 <div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="preprocessor">#include &lt;vector&gt;</span></div>
 <div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span> </div>
 <div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespacewbsh.html">wbsh</a> {</div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span></div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="namespacewbsh.html#aa8b3f0bdfc7e7695040479d9694786a1">dumpTokens</a>(std::ostream&amp; os, <span class="keyword">const</span> std::vector&lt;Token&gt;&amp; tokens);</div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span></div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="namespacewbsh.html#a8c275397a04a4bc62065be2d6aad7ca1">dumpAst</a>(std::ostream&amp; os, <span class="keyword">const</span> <a class="code hl_struct" href="structwbsh_1_1_node.html">Node</a>&amp; node);</div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span> </div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>}  <span class="comment">// namespace wbsh</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span> </div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="namespacewbsh.html#aa8b3f0bdfc7e7695040479d9694786a1">dumpTokens</a>(std::ostream&amp; os, <span class="keyword">const</span> std::vector&lt;Token&gt;&amp; tokens);</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span> </div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    <span class="keywordtype">void</span> <a class="code hl_function" href="namespacewbsh.html#a8c275397a04a4bc62065be2d6aad7ca1">dumpAst</a>(std::ostream&amp; os, <span class="keyword">const</span> <a class="code hl_struct" href="structwbsh_1_1_node.html">Node</a>&amp; node);</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span> </div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>}  <span class="comment">// namespace wbsh</span></div>
 <div class="ttc" id="aast_8h_html"><div class="ttname"><a href="ast_8h.html">ast.h</a></div><div class="ttdoc">Abstract Syntax Tree node definitions for the wbsh shell.</div></div>
 <div class="ttc" id="alexer_8h_html"><div class="ttname"><a href="lexer_8h.html">lexer.h</a></div><div class="ttdoc">POSIX shell tokenizer.</div></div>
-<div class="ttc" id="anamespacewbsh_html"><div class="ttname"><a href="namespacewbsh.html">wbsh</a></div><div class="ttdef"><b>Definition</b> <a href="ast_8h_source.html#l00023">ast.h:23</a></div></div>
-<div class="ttc" id="anamespacewbsh_html_a8c275397a04a4bc62065be2d6aad7ca1"><div class="ttname"><a href="namespacewbsh.html#a8c275397a04a4bc62065be2d6aad7ca1">wbsh::dumpAst</a></div><div class="ttdeci">void dumpAst(std::ostream &amp;os, const Node &amp;node)</div><div class="ttdoc">Pretty-print an AST subtree rooted at node to os.</div><div class="ttdef"><b>Definition</b> <a href="printer_8cpp_source.html#l00262">printer.cpp:262</a></div></div>
-<div class="ttc" id="anamespacewbsh_html_aa8b3f0bdfc7e7695040479d9694786a1"><div class="ttname"><a href="namespacewbsh.html#aa8b3f0bdfc7e7695040479d9694786a1">wbsh::dumpTokens</a></div><div class="ttdeci">void dumpTokens(std::ostream &amp;os, const std::vector&lt; Token &gt; &amp;tokens)</div><div class="ttdoc">Pretty-print a token vector to os.</div><div class="ttdef"><b>Definition</b> <a href="printer_8cpp_source.html#l00241">printer.cpp:241</a></div></div>
-<div class="ttc" id="astructwbsh_1_1_node_html"><div class="ttname"><a href="structwbsh_1_1_node.html">wbsh::Node</a></div><div class="ttdoc">Base class for every AST node.</div><div class="ttdef"><b>Definition</b> <a href="ast_8h_source.html#l00117">ast.h:117</a></div></div>
+<div class="ttc" id="anamespacewbsh_html"><div class="ttname"><a href="namespacewbsh.html">wbsh</a></div><div class="ttdef"><b>Definition</b> <a href="archivepath_8cpp_source.html#l00013">archivepath.cpp:13</a></div></div>
+<div class="ttc" id="anamespacewbsh_html_a8c275397a04a4bc62065be2d6aad7ca1"><div class="ttname"><a href="namespacewbsh.html#a8c275397a04a4bc62065be2d6aad7ca1">wbsh::dumpAst</a></div><div class="ttdeci">void dumpAst(std::ostream &amp;os, const Node &amp;node)</div><div class="ttdef"><b>Definition</b> <a href="printer_8cpp_source.html#l00354">printer.cpp:354</a></div></div>
+<div class="ttc" id="anamespacewbsh_html_aa8b3f0bdfc7e7695040479d9694786a1"><div class="ttname"><a href="namespacewbsh.html#aa8b3f0bdfc7e7695040479d9694786a1">wbsh::dumpTokens</a></div><div class="ttdeci">void dumpTokens(std::ostream &amp;os, const std::vector&lt; Token &gt; &amp;tokens)</div><div class="ttdef"><b>Definition</b> <a href="printer_8cpp_source.html#l00339">printer.cpp:339</a></div></div>
+<div class="ttc" id="astructwbsh_1_1_node_html"><div class="ttname"><a href="structwbsh_1_1_node.html">wbsh::Node</a></div><div class="ttdef"><b>Definition</b> <a href="ast_8h_source.html#l00096">ast.h:96</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="printer_8h.html">printer.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="printer_8h.html">printer.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

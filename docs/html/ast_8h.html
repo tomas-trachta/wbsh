@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/ast.h File Reference</title>
+<title>wbsh: wbsh/src/ast.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -124,7 +124,6 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('ast_8h.html','
 <p>Abstract Syntax Tree node definitions for the wbsh shell.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="lexer_8h_source.html">lexer.h</a>&quot;</code><br />
-<code>#include &lt;memory&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
 </div>
@@ -133,47 +132,30 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('ast_8h.html','
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
 <tr class="memitem:wbsh_3A_3AWord" id="r_wbsh_3A_3AWord"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_word.html">wbsh::Word</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A shell WORD: a sequence of segments with location info.  <a href="structwbsh_1_1_word.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ARedirection" id="r_wbsh_3A_3ARedirection"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_redirection.html">wbsh::Redirection</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One redirection attached to a command or compound command.  <a href="structwbsh_1_1_redirection.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AAssignment" id="r_wbsh_3A_3AAssignment"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_assignment.html">wbsh::Assignment</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A <span class="tt"><a class="el" href="structwbsh_1_1_assignment.html#a523f11c815a5b6f31a14e78703cd6f55" title="Variable name.">name</a>=<a class="el" href="structwbsh_1_1_assignment.html#a72ddb5104b5ff330b4f8a4e0b8d43379" title="Scalar value; may be empty (foo=).">value</a></span> assignment in a <a class="el" href="structwbsh_1_1_simple_command.html" title="name=val ... cmd arg1 ... [redirs] — a leaf command node.">SimpleCommand</a> prefix.  <a href="structwbsh_1_1_assignment.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AAssignment_3A_3AKeyed" id="r_wbsh_3A_3AAssignment_3A_3AKeyed"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_assignment_1_1_keyed.html">wbsh::Assignment::Keyed</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_assignment_1_1_keyed.html" title="Keyed array literal item.">Keyed</a> array literal item.  <a href="structwbsh_1_1_assignment_1_1_keyed.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ANode" id="r_wbsh_3A_3ANode"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_node.html">wbsh::Node</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Base class for every AST node.  <a href="structwbsh_1_1_node.html#details">More...</a><br /></td></tr>
+<tr class="memitem:wbsh_3A_3ADeclarationArg" id="r_wbsh_3A_3ADeclarationArg"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_declaration_arg.html">wbsh::DeclarationArg</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A <span class="tt">name=value</span> operand of <span class="tt">local</span>, <span class="tt">declare</span>, <span class="tt">typeset</span>, <span class="tt">export</span> or <span class="tt">readonly</span>: it expands like an assignment, with no field splitting or globbing, into the single argument at <span class="tt"><a class="el" href="structwbsh_1_1_declaration_arg.html#a0ba2183dd7de3cede22f7155442c2d9b">word_index</a></span>.  <a href="structwbsh_1_1_declaration_arg.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ASimpleCommand" id="r_wbsh_3A_3ASimpleCommand"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_simple_command.html">wbsh::SimpleCommand</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">name=val ... cmd arg1 ... [<a class="el" href="structwbsh_1_1_simple_command.html#a38fea742dfece659fdd7f9ffb56d68b7" title="Attached redirections.">redirs</a>]</span> — a leaf command node.  <a href="structwbsh_1_1_simple_command.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3APipeline" id="r_wbsh_3A_3APipeline"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_pipeline.html">wbsh::Pipeline</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">[!] [time] cmd | cmd | cmd</span> — pipeline of N commands (N &gt;= 1).  <a href="structwbsh_1_1_pipeline.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AAndOr" id="r_wbsh_3A_3AAndOr"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_and_or.html">wbsh::AndOr</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">lhs &amp;&amp; rhs</span> or <span class="tt">lhs || rhs</span>.  <a href="structwbsh_1_1_and_or.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AListItem" id="r_wbsh_3A_3AListItem"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_list_item.html">wbsh::ListItem</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One entry in a <a class="el" href="structwbsh_1_1_list.html" title="Sequence of commands separated by ;, &amp;, or newlines.">List</a> node — a command plus its terminator semantics.  <a href="structwbsh_1_1_list_item.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AList" id="r_wbsh_3A_3AList"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_list.html">wbsh::List</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sequence of commands separated by <span class="tt">;</span>, <span class="tt">&amp;</span>, or newlines.  <a href="structwbsh_1_1_list.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ABraceGroup" id="r_wbsh_3A_3ABraceGroup"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_brace_group.html">wbsh::BraceGroup</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">{ list; }</span> — runs in the current shell.  <a href="structwbsh_1_1_brace_group.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ASubshell" id="r_wbsh_3A_3ASubshell"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_subshell.html">wbsh::Subshell</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">( list )</span> — runs in a subshell.  <a href="structwbsh_1_1_subshell.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AIfClause" id="r_wbsh_3A_3AIfClause"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_if_clause.html">wbsh::IfClause</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">if … then … [elif …]* [else …] fi</span>.  <a href="structwbsh_1_1_if_clause.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AIfClause_3A_3ABranch" id="r_wbsh_3A_3AIfClause_3A_3ABranch"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_if_clause_1_1_branch.html">wbsh::IfClause::Branch</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One <span class="tt">if</span> / <span class="tt">elif</span> arm (cond + body).  <a href="structwbsh_1_1_if_clause_1_1_branch.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AWhileClause" id="r_wbsh_3A_3AWhileClause"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_while_clause.html">wbsh::WhileClause</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">while … do … done</span> and <span class="tt"><a class="el" href="structwbsh_1_1_while_clause.html#a1a1c867d20ffd0a0ddd952fd49978baf" title="True iff this is until, not while.">until</a> … do … done</span> (distinguished by <span class="tt"><a class="el" href="structwbsh_1_1_while_clause.html#a1a1c867d20ffd0a0ddd952fd49978baf" title="True iff this is until, not while.">until</a></span>).  <a href="structwbsh_1_1_while_clause.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AForClause" id="r_wbsh_3A_3AForClause"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_for_clause.html">wbsh::ForClause</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">for <a class="el" href="structwbsh_1_1_for_clause.html#a149188543afb913c4bbd2adacda58941" title="Loop variable.">var</a> [in words]; do … done</span>.  <a href="structwbsh_1_1_for_clause.html#details">More...</a><br /></td></tr>
+<tr class="memitem:wbsh_3A_3AArithCommand" id="r_wbsh_3A_3AArithCommand"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_arith_command.html">wbsh::ArithCommand</a></td></tr>
+<tr class="memitem:wbsh_3A_3ACoprocCommand" id="r_wbsh_3A_3ACoprocCommand"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_coproc_command.html">wbsh::CoprocCommand</a></td></tr>
 <tr class="memitem:wbsh_3A_3ACaseClause" id="r_wbsh_3A_3ACaseClause"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_case_clause.html">wbsh::CaseClause</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">case <a class="el" href="structwbsh_1_1_case_clause.html#a4ac85fe4b390c7b1e32e96b1759035f1" title="Word being matched against.">subject</a> in pat) body;; … esac</span>.  <a href="structwbsh_1_1_case_clause.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ACaseClause_3A_3AItem" id="r_wbsh_3A_3ACaseClause_3A_3AItem"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_case_clause_1_1_item.html">wbsh::CaseClause::Item</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One pattern arm.  <a href="structwbsh_1_1_case_clause_1_1_item.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ADBracketCond" id="r_wbsh_3A_3ADBracketCond"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_d_bracket_cond.html">wbsh::DBracketCond</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt">[[ … ]]</span> — bash conditional expression.  <a href="structwbsh_1_1_d_bracket_cond.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3ADBracketCond_3A_3AExpr" id="r_wbsh_3A_3ADBracketCond_3A_3AExpr"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_d_bracket_cond_1_1_expr.html">wbsh::DBracketCond::Expr</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One node in the <span class="tt">[[ … ]]</span> expression tree.  <a href="structwbsh_1_1_d_bracket_cond_1_1_expr.html#details">More...</a><br /></td></tr>
 <tr class="memitem:wbsh_3A_3AFunctionDef" id="r_wbsh_3A_3AFunctionDef"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_function_def.html">wbsh::FunctionDef</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight"><span class="tt"><a class="el" href="structwbsh_1_1_function_def.html#a48115964b246898bd72501e53c40701d" title="Function name.">name()</a> { <a class="el" href="structwbsh_1_1_function_def.html#ace5db2c22d48407854ad2bc6c67c8c7c" title="Typically a BraceGroup or Subshell.">body</a>; }</span> function definition.  <a href="structwbsh_1_1_function_def.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
@@ -181,8 +163,8 @@ Namespaces</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-typedef-members" class="groupheader"><a id="typedef-members" name="typedef-members"></a>
 Typedefs</h2></td></tr>
-<tr class="memitem:a4aaf228bd1585021b87d60386d4fd2cb" id="r_a4aaf228bd1585021b87d60386d4fd2cb"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a4aaf228bd1585021b87d60386d4fd2cb">wbsh::NodePtr</a> = std::unique_ptr&lt;<a class="el" href="structwbsh_1_1_node.html">Node</a>&gt;</td></tr>
-<tr class="memdesc:a4aaf228bd1585021b87d60386d4fd2cb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Owning pointer used everywhere a child node is held.  <br /></td></tr>
+<tr class="memitem:a21527a2343e4abc10540a449a31ebb7d" id="r_a21527a2343e4abc10540a449a31ebb7d"><td class="memItemLeft">using&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a21527a2343e4abc10540a449a31ebb7d">wbsh::NodePtr</a> = <a class="el" href="structwbsh_1_1_node.html">Node</a>*</td></tr>
+<tr class="memdesc:a21527a2343e4abc10540a449a31ebb7d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Borrowed pointer used everywhere a child node is held.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
@@ -203,19 +185,17 @@ Enumerations</h2></td></tr>
 , <a class="el" href="namespacewbsh.html#aa9a6fed6dfb918cf152354fd72bfe170a29b9b4744b172b7f4b7e086ecfbd8ecf">wbsh::TLess</a>
 <br />
  }</td></tr>
-<tr class="memdesc:aa9a6fed6dfb918cf152354fd72bfe170"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="structwbsh_1_1_redirection.html" title="One redirection attached to a command or compound command.">Redirection</a> operator kind.  <a href="namespacewbsh.html#aa9a6fed6dfb918cf152354fd72bfe170">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:aed7968c0851386cef618d6d60d7f49b6" id="r_aed7968c0851386cef618d6d60d7f49b6"><td class="memItemLeft">const char *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aed7968c0851386cef618d6d60d7f49b6">wbsh::redirOpName</a> (<a class="el" href="namespacewbsh.html#aa9a6fed6dfb918cf152354fd72bfe170">RedirOp</a> o)</td></tr>
-<tr class="memdesc:aed7968c0851386cef618d6d60d7f49b6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Human-readable operator spelling for a <a class="el" href="namespacewbsh.html#aa9a6fed6dfb918cf152354fd72bfe170" title="Redirection operator kind.">RedirOp</a>.  <br /></td></tr>
 <tr class="memitem:ac2dc9ff576402a568c3b21a66a92501b" id="r_ac2dc9ff576402a568c3b21a66a92501b"><td class="memItemLeft">const char *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac2dc9ff576402a568c3b21a66a92501b">wbsh::nodeKindName</a> (<a class="el" href="structwbsh_1_1_node.html#af4c30e61b3e782aeab258eaf3b604b69">Node::Kind</a> k)</td></tr>
-<tr class="memdesc:ac2dc9ff576402a568c3b21a66a92501b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Human-readable name for a <a class="el" href="structwbsh_1_1_node.html#af4c30e61b3e782aeab258eaf3b604b69" title="Concrete subclass tag.">Node::Kind</a> (debug dumps, errors).  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Abstract Syntax Tree node definitions for the wbsh shell. </p>
-<p>Defines Word, Redirection, Assignment, and the Node hierarchy used by the parser and executor. Each Node carries its location and the shared-ownership source string it was parsed from, so the executor can slice the original text for self-spawned subshells and for <span class="tt">declare -f</span> output.</p>
-<p>The Node hierarchy uses tagged unions (Node::Kind) rather than RTTI because the executor dispatches with a switch on <span class="tt">kind</span>. </p>
+<p>Defines Word, Redirection, Assignment, and the Node hierarchy used by the parser and executor. Each Node carries its location and a borrowed pointer to the source string it was parsed from, so the executor can slice the original text for self-spawned subshells and for <span class="tt">declare -f</span> output.</p>
+<p>The Node hierarchy uses tagged unions (Node::Kind) rather than RTTI because the executor dispatches with a switch on <span class="tt">kind</span>.</p>
+<p>Ownership: nodes live in the Arena of the Parser that produced them (see <a class="el" href="arena_8h.html" title="Bump-pointer memory arena for node-heavy structures (ASTs).">arena.h</a>). All inter-node pointers — including the source-text pointer, which targets an arena-interned copy — are borrows into that arena, so keeping the Arena alive keeps the whole tree (and its source) valid. There is no per-node heap allocation, no vtable, and no reference counting. </p>
 
 <p class="definition">Definition in file <a class="el" href="ast_8h_source.html">ast.h</a>.</p>
 </div></div><!-- contents -->
@@ -231,7 +211,7 @@ Functions</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="ast_8h.html">ast.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="ast_8h.html">ast.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

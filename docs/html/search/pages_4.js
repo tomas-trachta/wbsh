@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['from_20source_0',['Building from source',['../index.html#autotoc_md22',1,'']]]
+  ['exe_0',['Using it as bash.exe',['../index.html#autotoc_md44',1,'']]]
 ];

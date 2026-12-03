@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/lineedit.h File Reference</title>
+<title>wbsh: wbsh/src/lineedit.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,27 +121,59 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('lineedit_8h.ht
 </div><!--header-->
 <div class="contents">
 
-<p>Interactive line editor with history, kill ring, and completion.  
+<p>Interactive line editor with readline's emacs keys, history, and completion.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="environment_8h_source.html">environment.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="executor_8h_source.html">executor.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="highlight_8h_source.html">highlight.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="src_2keymap_8h_source.html">keymap.h</a>&quot;</code><br />
+<code>#include &lt;cstddef&gt;</code><br />
+<code>#include &lt;deque&gt;</code><br />
+<code>#include &lt;filesystem&gt;</code><br />
+<code>#include &lt;functional&gt;</code><br />
+<code>#include &lt;map&gt;</code><br />
+<code>#include &lt;memory&gt;</code><br />
+<code>#include &lt;set&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
+<code>#include &lt;unordered_map&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
 </div>
 <p><a href="lineedit_8h_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
+<tr class="memitem:wbsh_3A_3ASearchHit" id="r_wbsh_3A_3ASearchHit"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_search_hit.html">wbsh::SearchHit</a></td></tr>
 <tr class="memitem:wbsh_3A_3ALineEditor" id="r_wbsh_3A_3ALineEditor"><td class="memItemLeft">class &#160;</td><td class="memItemRight"><a class="el" href="classwbsh_1_1_line_editor.html">wbsh::LineEditor</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Interactive line editor.  <a href="classwbsh_1_1_line_editor.html#details">More...</a><br /></td></tr>
+<tr class="memitem:wbsh_3A_3ALineEditor_3A_3AReplayOptions" id="r_wbsh_3A_3ALineEditor_3A_3AReplayOptions"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_line_editor_1_1_replay_options.html">wbsh::LineEditor::ReplayOptions</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
 <tr class="memitem:wbsh" id="r_wbsh"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html">wbsh</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-enum-members" class="groupheader"><a id="enum-members" name="enum-members"></a>
+Enumerations</h2></td></tr>
+<tr class="memitem:ad414b9f78edf25b4f8b3ce96cbda1dee" id="r_ad414b9f78edf25b4f8b3ce96cbda1dee"><td class="memItemLeft">enum class &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad414b9f78edf25b4f8b3ce96cbda1dee">wbsh::PathKind</a> : unsigned char { <a class="el" href="namespacewbsh.html#ad414b9f78edf25b4f8b3ce96cbda1deeacf5654d391f51afbdc947d31387dd666">wbsh::kMissing</a>
+, <a class="el" href="namespacewbsh.html#ad414b9f78edf25b4f8b3ce96cbda1deea19f1e519b9f1f6af86172b6b5f2c25e6">wbsh::kFile</a>
+, <a class="el" href="namespacewbsh.html#ad414b9f78edf25b4f8b3ce96cbda1deea76d424355601791a04e7f55c4276cd87">wbsh::kDirectory</a>
+, <a class="el" href="namespacewbsh.html#ad414b9f78edf25b4f8b3ce96cbda1deeacb6ad19296c39e476be47d10b816d9ca">wbsh::kUnreachable</a>
+ }</td></tr>
+<tr class="memitem:ae266c597fe67b4ce4c5ce265c072b0a1" id="r_ae266c597fe67b4ce4c5ce265c072b0a1"><td class="memItemLeft">enum class &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ae266c597fe67b4ce4c5ce265c072b0a1">wbsh::LineStatus</a> { <a class="el" href="namespacewbsh.html#ae266c597fe67b4ce4c5ce265c072b0a1aee669fa7b5a35d96a396d4ed648afb45">wbsh::kLine</a>
+, <a class="el" href="namespacewbsh.html#ae266c597fe67b4ce4c5ce265c072b0a1ad8acd5a5a296b4cc066e93798f0a2bc1">wbsh::kEof</a>
+, <a class="el" href="namespacewbsh.html#ae266c597fe67b4ce4c5ce265c072b0a1a6173092b28607c1559db94a72048616b">wbsh::kInterrupted</a>
+ }</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
+Functions</h2></td></tr>
+<tr class="memitem:a42c225209be5a4704f0efb27891fe761" id="r_a42c225209be5a4704f0efb27891fe761"><td class="memItemLeft">fs::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a42c225209be5a4704f0efb27891fe761">wbsh::findGitDir</a> ()</td></tr>
+<tr class="memitem:a268e99378660b0b7d720d2bd24e0532f" id="r_a268e99378660b0b7d720d2bd24e0532f"><td class="memItemLeft">std::filesystem::path&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a268e99378660b0b7d720d2bd24e0532f">wbsh::findGitCommonDir</a> (const std::filesystem::path &amp;git_dir)</td></tr>
+<tr class="memitem:aa37bdfb5cb686149517b1f35c7d615f8" id="r_aa37bdfb5cb686149517b1f35c7d615f8"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aa37bdfb5cb686149517b1f35c7d615f8">wbsh::usesRefTable</a> (const std::filesystem::path &amp;common_dir)</td></tr>
+<tr class="memitem:a53cb0f50ea199c2c2a34f91949050569" id="r_a53cb0f50ea199c2c2a34f91949050569"><td class="memItemLeft">std::size_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a53cb0f50ea199c2c2a34f91949050569">wbsh::findReverseSearchMatch</a> (const std::vector&lt; std::string &gt; &amp;history, const std::string &amp;query, std::size_t start_index, bool forward)</td></tr>
+<tr class="memitem:aaf881e169285dedd3f7d9097f5583356" id="r_aaf881e169285dedd3f7d9097f5583356"><td class="memItemLeft">std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#aaf881e169285dedd3f7d9097f5583356">wbsh::findInlinePrediction</a> (const std::vector&lt; std::string &gt; &amp;history, const std::vector&lt; int &gt; &amp;history_status, const std::string &amp;prefix)</td></tr>
+<tr class="memitem:a788c4d59666a170fd8ed693fc0899583" id="r_a788c4d59666a170fd8ed693fc0899583"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a788c4d59666a170fd8ed693fc0899583">wbsh::lineEditBuiltin</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const std::vector&lt; std::string &gt; &amp;args)</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Interactive line editor with history, kill ring, and completion. </p>
-<p>Reads one line of input at a time. On a real TTY console it runs the raw editor loop with cursor movement, backspace, persistent history (up/down), Tab completion (filename, command, and per-tool), kill-to-end / kill-to-start, clipboard paste, and Unicode-aware redraw. On a non-TTY stdin (piped scripts, tests) it falls back to a line-buffered <span class="tt">fgetc</span> loop so existing scripted usage works unchanged. </p>
+<div class="textblock"><p>Interactive line editor with readline's emacs keys, history, and completion. </p>
+<p>Reads one line of input at a time. On a real TTY console it runs the raw editor loop: every key is turned into the bytes a terminal sends for it and looked up in the shell's keymap (keymap.h), whose bindings name readline commands &ndash; cursor and word motion, the kill ring and yank, undo, transposition and case changes, history and reverse search, Tab completion, yank-last-arg, edit-and-execute &ndash; or type a macro, or run a shell command. On a non-TTY stdin (piped scripts, tests) it falls back to a line-buffered <span class="tt">fgetc</span> loop so existing scripted usage works unchanged. </p>
 
 <p class="definition">Definition in file <a class="el" href="lineedit_8h_source.html">lineedit.h</a>.</p>
 </div></div><!-- contents -->
@@ -157,7 +189,7 @@ Namespaces</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="lineedit_8h.html">lineedit.h</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="lineedit_8h.html">lineedit.h</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>

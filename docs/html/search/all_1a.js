@@ -1,6 +1,23 @@
 var searchData=
 [
-  ['_7ecommandsubstitutor_0',['~CommandSubstitutor',['../structwbsh_1_1_command_substitutor.html#ad5e713288296d78cb9fcf770e12479e2',1,'wbsh::CommandSubstitutor']]],
-  ['_7einterp_1',['~Interp',['../structwbsh_1_1_interp.html#ac6e809a56245458ebf41acf437fd7c9b',1,'wbsh::Interp']]],
-  ['_7enode_2',['~Node',['../structwbsh_1_1_node.html#adfaf99235bfe7f2f3f0ac61a8acbf9d3',1,'wbsh::Node']]]
+  ['zcommand_0',['zCommand',['../namespacewbsh_1_1vi__detail.html#a325520ec85ff1d1799442406ee85c6ff',1,'wbsh::vi_detail']]],
+  ['zero_1',['Zero',['../namespacewbsh_1_1sed__detail.html#ac03101717a0c4b183bae11967143ec74ad7ed4ee1df437474d005188535f74875',1,'wbsh::sed_detail']]],
+  ['zero_5fpass_2',['zero_pass',['../structwbsh_1_1fileops__detail_1_1_shred_options.html#abf695333e575686cefb0036c0b1c9ebf',1,'wbsh::fileops_detail::ShredOptions::zero_pass'],['../structwbsh_1_1_shred_options.html#abf695333e575686cefb0036c0b1c9ebf',1,'wbsh::ShredOptions::zero_pass']]],
+  ['zero_5fterminated_3',['zero_terminated',['../structwbsh_1_1filter__detail_1_1_shuf_options.html#a99c388577f00a591ecc837ad874c0704',1,'wbsh::filter_detail::ShufOptions::zero_terminated'],['../structwbsh_1_1_shuf_options.html#a99c388577f00a591ecc837ad874c0704',1,'wbsh::ShufOptions::zero_terminated']]],
+  ['zipcdentry_4',['ZipCdEntry',['../structwbsh_1_1zip__detail_1_1_zip_cd_entry.html',1,'wbsh::zip_detail::ZipCdEntry'],['../structwbsh_1_1_zip_cd_entry.html',1,'wbsh::ZipCdEntry']]],
+  ['zipentry_5',['ZipEntry',['../structwbsh_1_1magic__detail_1_1_zip_entry.html',1,'wbsh::magic_detail::ZipEntry'],['../structwbsh_1_1_zip_entry.html',1,'wbsh::ZipEntry']]],
+  ['zipentrynames_6',['zipEntryNames',['../namespacewbsh.html#a501f934d835770d38b37b29483b2f2ab',1,'wbsh']]],
+  ['zipfindeocd_7',['zipFindEocd',['../namespacewbsh.html#a16c96a4cc34c1728e7d8a1f312b33b59',1,'wbsh']]],
+  ['zipname_8',['ZipName',['../namespacewbsh_1_1unzip__detail.html#a06442a01a65d1d476b0b1288160ab1af',1,'wbsh::unzip_detail::ZipName'],['../namespacewbsh.html#a06442a01a65d1d476b0b1288160ab1af',1,'wbsh::ZipName']]],
+  ['zipoptions_9',['ZipOptions',['../structwbsh_1_1zip__detail_1_1_zip_options.html',1,'wbsh::zip_detail::ZipOptions'],['../structwbsh_1_1_zip_options.html',1,'wbsh::ZipOptions']]],
+  ['zipoutputname_10',['zipOutputName',['../namespacewbsh.html#a82a1a0cba1a28cb663da07b23185e9c9',1,'wbsh']]],
+  ['zipversiontext_11',['zipVersionText',['../namespacewbsh.html#af3c67289728f8108e0cc1cc69aa51273',1,'wbsh']]],
+  ['zlibcrc32_12',['zlibCrc32',['../namespacewbsh.html#a266d1b3d1ffbadcdd440d989b054b576',1,'wbsh']]],
+  ['zone_13',['zone',['../structwbsh_1_1cron__detail_1_1_search.html#a1e89ec57b5b9fc5fbbb02968ca1c3188',1,'wbsh::cron_detail::Search::zone'],['../structwbsh_1_1_search.html#a1e89ec57b5b9fc5fbbb02968ca1c3188',1,'wbsh::Search::zone']]],
+  ['zone_5fminutes_14',['zone_minutes',['../structwbsh_1_1dateparse__detail_1_1_parts.html#a92546ab2b108668df178b8bcf05ce5a1',1,'wbsh::dateparse_detail::Parts']]],
+  ['zoneoperand_15',['zoneOperand',['../namespacewbsh.html#adadc59dc169ea7ef582b9cf85168e1da',1,'wbsh']]],
+  ['zonestart_16',['zoneStart',['../namespacewbsh_1_1dateparse__detail.html#a3f528bbd619f01bf9872e81661a080f9',1,'wbsh::dateparse_detail']]],
+  ['zoom_17',['Zoom',['../namespacewbshterm.html#a4293fa7ec9ee42fe287a9c24792d07f6a4252b72e6ebcd4d4b4c2e46a786f03d2',1,'wbshterm']]],
+  ['zoomed_18',['zoomed',['../structwbshterm_1_1_title_bar_canvas.html#afa4e93b8d781b9bc26715c4cb097d341',1,'wbshterm::TitleBarCanvas::zoomed'],['../structwbshterm_1_1_status_context.html#aeaa1c31a0fecbe20f68eb1dbf4a46d24',1,'wbshterm::StatusContext::zoomed'],['../classwbshterm_1_1_pane_tree.html#a24c2b73ff445871d51102c7c45cd3be8',1,'wbshterm::PaneTree::zoomed()']]],
+  ['zoompane_19',['zoomPane',['../classwbshterm_1_1_script_actions.html#a91c06f03c5570e92d44954671c0827d6',1,'wbshterm::ScriptActions::zoomPane()'],['../classwbshterm_1_1test_1_1_recording_actions.html#a359a0c546c0335b17744821061f9aa3d',1,'wbshterm::test::RecordingActions::zoomPane()'],['../classwbshterm_1_1_terminal_window.html#a2f1a51db8c2b91de138738f9efe503d8',1,'wbshterm::TerminalWindow::zoomPane()']]]
 ];

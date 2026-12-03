@@ -1,6 +1,24 @@
 var searchData=
 [
-  ['_7eawkinterp_0',['~AwkInterp',['../structwbsh_1_1_awk_interp.html#aefac44bdb3a5e56cbf70ce0eee2a3cef',1,'wbsh::AwkInterp']]],
-  ['_7ecommandsubstitutor_1',['~CommandSubstitutor',['../structwbsh_1_1_command_substitutor.html#ad5e713288296d78cb9fcf770e12479e2',1,'wbsh::CommandSubstitutor']]],
-  ['_7enode_2',['~Node',['../structwbsh_1_1_node.html#adfaf99235bfe7f2f3f0ac61a8acbf9d3',1,'wbsh::Node']]]
+  ['x86destination_0',['x86Destination',['../namespacewbsh.html#a1e1f93939881474c5140494e600e743a',1,'wbsh']]],
+  ['x86maskrejects_1',['x86MaskRejects',['../namespacewbsh.html#a6dc974310750429c185e4322372e676e',1,'wbsh']]],
+  ['x86undonefirst_2',['x86UndoneFirst',['../classwbsh_1_1xz__detail_1_1_block_sink.html#a9094d717316c29e91c048462bee5cef9',1,'wbsh::xz_detail::BlockSink::x86UndoneFirst()'],['../classwbsh_1_1_block_sink.html#a9094d717316c29e91c048462bee5cef9',1,'wbsh::BlockSink::x86UndoneFirst()']]],
+  ['xargschildsignal_3',['xargsChildSignal',['../namespacewbsh.html#a40293f8e8f28a8a6ffab7f3c4417e154',1,'wbsh']]],
+  ['xargscommandexists_4',['xargsCommandExists',['../namespacewbsh.html#a879c4485463cf49f3bc170e3fe2eb99a',1,'wbsh']]],
+  ['xargscost_5',['xargsCost',['../namespacewbsh.html#a226fbe8639ac4744b80d90a611a56b28',1,'wbsh']]],
+  ['xargsescapeletter_6',['xargsEscapeLetter',['../namespacewbsh.html#aec251ca432f753dde2b2d6c4f2172b21',1,'wbsh']]],
+  ['xargsexitstatus_7',['xargsExitStatus',['../namespacewbsh.html#ad87a9e1b13272b91f58d8d045ef6afd6',1,'wbsh']]],
+  ['xargsfail_8',['xargsFail',['../namespacewbsh.html#a51db8eb278418e1de7360262c8d45496',1,'wbsh']]],
+  ['xargssubstitute_9',['xargsSubstitute',['../namespacewbsh.html#ac3c111721100da11bdd85cf95249343d',1,'wbsh']]],
+  ['xargswindowscost_10',['xargsWindowsCost',['../namespacewbsh.html#ac58a244acd5d8fa216abc3b56686e64f',1,'wbsh']]],
+  ['xparsecolor_11',['xParseColor',['../namespacewbshterm.html#ad31ee001dc0e27a2a5a92e89fece5c45',1,'wbshterm']]],
+  ['xtrace_12',['xtrace',['../classwbsh_1_1_environment.html#ad5eb8eb2cdbdb636d3b6c620c40f902d',1,'wbsh::Environment']]],
+  ['xxdemitdefault_13',['xxdEmitDefault',['../namespacewbsh.html#a9d92f201835d99c4c122aa58fc41166c',1,'wbsh']]],
+  ['xxdemitplain_14',['xxdEmitPlain',['../namespacewbsh.html#ac55e37143f73d8e22047209e7ce909b9',1,'wbsh']]],
+  ['xxdemitrevert_15',['xxdEmitRevert',['../namespacewbsh.html#a1899adbb87cfe54679960e9592decb3b',1,'wbsh']]],
+  ['xxdemitrow_16',['xxdEmitRow',['../namespacewbsh.html#adc37a7134a0ae6ea033ff268f5cc9f3d',1,'wbsh']]],
+  ['xxdhexcolumn_17',['xxdHexColumn',['../namespacewbsh.html#a265f98128ef350465fcc1c019996cfd5',1,'wbsh']]],
+  ['xxdrevertline_18',['xxdRevertLine',['../namespacewbsh.html#a9fa10b810200d4a7711ae2dfb3679513',1,'wbsh']]],
+  ['xzcompressor_19',['XzCompressor',['../classwbsh_1_1codecs__detail_1_1_xz_compressor.html#aba6204b167cb311276f6ec318391439e',1,'wbsh::codecs_detail::XzCompressor']]],
+  ['xzencoder_20',['XzEncoder',['../classwbsh_1_1_xz_encoder.html#a88ffb48146d4192a18c646740f1c90ca',1,'wbsh::XzEncoder']]]
 ];

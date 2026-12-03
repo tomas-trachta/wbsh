@@ -1,0 +1,36 @@
+var namespacewbsh_1_1histfile__detail =
+[
+    [ "BashReader", "structwbsh_1_1histfile__detail_1_1_bash_reader.html", "structwbsh_1_1histfile__detail_1_1_bash_reader" ],
+    [ "UnsavedEntry", "structwbsh_1_1histfile__detail_1_1_unsaved_entry.html", "structwbsh_1_1histfile__detail_1_1_unsaved_entry" ],
+    [ "Format", "namespacewbsh_1_1histfile__detail.html#ad7aece5c4caafd0d3941fd10891bb1e2", [
+      [ "kMissing", "namespacewbsh_1_1histfile__detail.html#ad7aece5c4caafd0d3941fd10891bb1e2acf5654d391f51afbdc947d31387dd666", null ],
+      [ "kLegacy", "namespacewbsh_1_1histfile__detail.html#ad7aece5c4caafd0d3941fd10891bb1e2a22c6fa77cac4f2832d2c8d9d172ca202", null ],
+      [ "kV2", "namespacewbsh_1_1histfile__detail.html#ad7aece5c4caafd0d3941fd10891bb1e2a99bb759166b80bceafecac4f43048396", null ],
+      [ "kV3", "namespacewbsh_1_1histfile__detail.html#ad7aece5c4caafd0d3941fd10891bb1e2a30efeebab3557b922a237ab8a19bd41b", null ]
+    ] ],
+    [ "addEntry", "namespacewbsh_1_1histfile__detail.html#a6945aaa92f9a4bb9ab0156058b7025be", null ],
+    [ "appendText", "namespacewbsh_1_1histfile__detail.html#aa6e5bf54f6ecd2520aed33b15f724fd4", null ],
+    [ "escapeCommand", "namespacewbsh_1_1histfile__detail.html#a777a0e4bab7d4c08431c2d5cc624b6e9", null ],
+    [ "formatBashEntries", "namespacewbsh_1_1histfile__detail.html#aac95dd05368006a76622f9ca312f3f2b", null ],
+    [ "formatEntries", "namespacewbsh_1_1histfile__detail.html#a9dbf19280847da93a07dec7d8c985369", null ],
+    [ "formatOf", "namespacewbsh_1_1histfile__detail.html#a93d098cb0a6191f1f73ad1865fa92834", null ],
+    [ "formatOfFile", "namespacewbsh_1_1histfile__detail.html#a68d8762f592d39305a2614098cf8f28b", null ],
+    [ "hasControl", "namespacewbsh_1_1histfile__detail.html#a823bf76c6ec2deea626a409eb1faf3dc", null ],
+    [ "ignoredByPattern", "namespacewbsh_1_1histfile__detail.html#a8106d0e20f0436714f8e33f3d2e221d2", null ],
+    [ "parseLine", "namespacewbsh_1_1histfile__detail.html#af48de9b90270306fd69863158e736e5b", null ],
+    [ "readBashLines", "namespacewbsh_1_1histfile__detail.html#a10694f9e46e9c9f5c51e8dfb7e207960", null ],
+    [ "readWbshLines", "namespacewbsh_1_1histfile__detail.html#abd9daef4230cb6113cf95bb990142e2b", null ],
+    [ "replaceFile", "namespacewbsh_1_1histfile__detail.html#a4e31c927b5069e955e0e3ce22bfb3ed0", null ],
+    [ "splitColons", "namespacewbsh_1_1histfile__detail.html#acb4e95aa03411b6c24efe63f5d487c43", null ],
+    [ "stripLineEnding", "namespacewbsh_1_1histfile__detail.html#a956f5571d7389617f76387d4cf0081cf", null ],
+    [ "takeBashLine", "namespacewbsh_1_1histfile__detail.html#af09769ac4b6c4371dbbd17335754af71", null ],
+    [ "temporarySibling", "namespacewbsh_1_1histfile__detail.html#a6334f3799c8601cbd61a4064a81ccb33", null ],
+    [ "timeLine", "namespacewbsh_1_1histfile__detail.html#aded48546d7b0fba7e276a17033fbc6ff", null ],
+    [ "unescapeCommand", "namespacewbsh_1_1histfile__detail.html#af5cbac49d5c3e88aeda8ab27f6a3a548", null ],
+    [ "unsavedEntry", "namespacewbsh_1_1histfile__detail.html#aecf0c620feb62d30aa9768e20778c57e", null ],
+    [ "upgradeToCurrentFormat", "namespacewbsh_1_1histfile__detail.html#a0810ebe0769b16b165340643c3d48aa4", null ],
+    [ "writeUnsavedEntry", "namespacewbsh_1_1histfile__detail.html#a7a5f50767e16e5960c5a8fbcb377d74b", null ],
+    [ "writeWhole", "namespacewbsh_1_1histfile__detail.html#a25142cd9628efee62770891ea331f8e1", null ],
+    [ "kV2Header", "namespacewbsh_1_1histfile__detail.html#ae4e02ac4e95e56c218dcead2dcec8591", null ],
+    [ "kV3Header", "namespacewbsh_1_1histfile__detail.html#a6c585ad1fc83967433a46ba20ab62fa3", null ]
+];

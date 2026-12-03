@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.17.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>wbsh: C:/Users/trach/Desktop/software_projects/wbsh/src/setup.cpp File Reference</title>
+<title>wbsh: wbsh/src/setup.cpp File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="codefolding.js"></script>
 <script type="text/javascript" src="clipboard.js"></script>
@@ -31,7 +31,7 @@ mermaid.initialize({ startOnLoad: true, theme: theme });
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="wbsh.ico"/></td>
   <td id="projectalign">
-   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.0.1</span>
+   <div id="projectname">wbsh<span id="projectnumber">&#160;v1.2.2</span>
    </div>
    <div id="projectbrief">Bash-compatible shell for Windows</div>
   </td>
@@ -121,36 +121,203 @@ document.addEventListener('DOMContentLoaded',() => { initNavTree('setup_8cpp.htm
 </div><!--header-->
 <div class="contents">
 
-<p>Implementation of the startup environment-seeding helpers.  
+<p>Process-environment seeding and child-shell state inheritance.  
 <a href="#details">More...</a></p>
 <div class="textblock"><code>#include &quot;<a class="el" href="setup_8h_source.html">setup.h</a>&quot;</code><br />
+<code>#include &lt;algorithm&gt;</code><br />
+<code>#include &lt;cctype&gt;</code><br />
 <code>#include &lt;cstdlib&gt;</code><br />
+<code>#include &lt;iterator&gt;</code><br />
 <code>#include &lt;filesystem&gt;</code><br />
+<code>#include &lt;fstream&gt;</code><br />
+<code>#include &lt;sstream&gt;</code><br />
 <code>#include &lt;string&gt;</code><br />
 <code>#include &lt;vector&gt;</code><br />
+<code>#include &quot;<a class="el" href="coreutils__internal_8h_source.html">coreutils_internal.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="numparse_8h_source.html">numparse.h</a>&quot;</code><br />
+<code>#include &quot;<a class="el" href="parentpid_8h_source.html">parentpid.h</a>&quot;</code><br />
 <code>#include &quot;<a class="el" href="pathconv_8h_source.html">pathconv.h</a>&quot;</code><br />
 </div>
 <p><a href="setup_8cpp_source.html">Go to the source code of this file.</a></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:wbsh_3A_3AToolDirProbe" id="r_wbsh_3A_3AToolDirProbe"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_tool_dir_probe.html">wbsh::ToolDirProbe</a></td></tr>
+<tr class="memitem:wbsh_3A_3AToolDirFilter" id="r_wbsh_3A_3AToolDirFilter"><td class="memItemLeft">struct &#160;</td><td class="memItemRight"><a class="el" href="structwbsh_1_1_tool_dir_filter.html">wbsh::ToolDirFilter</a></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
 <tr class="memitem:wbsh" id="r_wbsh"><td class="memItemLeft">namespace &#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html">wbsh</a></td></tr>
 </table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
+Macros</h2></td></tr>
+<tr class="memitem:abb2bbdc1ca1476b704f6c3a6eee04960" id="r_abb2bbdc1ca1476b704f6c3a6eee04960"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#abb2bbdc1ca1476b704f6c3a6eee04960">WBSH_VERSION_MAJOR</a>&#160;&#160;&#160;0</td></tr>
+<tr class="memitem:aa688f1703445016148dfe11ba739c79c" id="r_aa688f1703445016148dfe11ba739c79c"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#aa688f1703445016148dfe11ba739c79c">WBSH_VERSION_MINOR</a>&#160;&#160;&#160;0</td></tr>
+<tr class="memitem:afb9da11abd5d28c80a85c01ad67513e9" id="r_afb9da11abd5d28c80a85c01ad67513e9"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#afb9da11abd5d28c80a85c01ad67513e9">WBSH_VERSION_PATCH</a>&#160;&#160;&#160;0</td></tr>
+<tr class="memitem:a5dea026dc59425610603bffc8b20c8e5" id="r_a5dea026dc59425610603bffc8b20c8e5"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#a5dea026dc59425610603bffc8b20c8e5">WBSH_SETUP_VSTR2</a>(x)</td></tr>
+<tr class="memitem:ad0200299d47e0c281ae92383ab791347" id="r_ad0200299d47e0c281ae92383ab791347"><td class="memItemLeft">#define&#160;</td><td class="memItemRight"><a class="el" href="#ad0200299d47e0c281ae92383ab791347">WBSH_SETUP_VSTR</a>(x)</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:a13d8deb8e953762d0bfeae744f38d7b0" id="r_a13d8deb8e953762d0bfeae744f38d7b0"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a13d8deb8e953762d0bfeae744f38d7b0">wbsh::findGitDirs</a> ()</td></tr>
-<tr class="memitem:a1e88faa7014fd26618cc64f53041c5a1" id="r_a1e88faa7014fd26618cc64f53041c5a1"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a1e88faa7014fd26618cc64f53041c5a1">wbsh::findDockerDirs</a> ()</td></tr>
-<tr class="memitem:ab1ebcc87747c303591ecbef90351e330" id="r_ab1ebcc87747c303591ecbef90351e330"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab1ebcc87747c303591ecbef90351e330">wbsh::prependDirsToPath</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="classwbsh_1_1_path_conv.html">PathConv</a> &amp;pc, const std::vector&lt; std::string &gt; &amp;dirs)</td></tr>
+<tr class="memitem:a0950e58e2a6c479720418c19da1d4b77" id="r_a0950e58e2a6c479720418c19da1d4b77"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0950e58e2a6c479720418c19da1d4b77">wbsh::fileExists</a> (const std::filesystem::path &amp;path)</td></tr>
+<tr class="memitem:a814f5d9449d56710d88089426cab80bd" id="r_a814f5d9449d56710d88089426cab80bd"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a814f5d9449d56710d88089426cab80bd">wbsh::environmentUtf8</a> (const char *name)</td></tr>
+<tr class="memitem:a7dfa52f570f4bc39e968f0d9bfcacb43" id="r_a7dfa52f570f4bc39e968f0d9bfcacb43"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a7dfa52f570f4bc39e968f0d9bfcacb43">wbsh::alreadyOnPath</a> (const <a class="el" href="structwbsh_1_1_tool_dir_filter.html">ToolDirFilter</a> &amp;filter, const std::string &amp;dir)</td></tr>
+<tr class="memitem:a0cdf3e7e4d027c4d888ec25c689fd7da" id="r_a0cdf3e7e4d027c4d888ec25c689fd7da"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0cdf3e7e4d027c4d888ec25c689fd7da">wbsh::probeToolDirs</a> (const <a class="el" href="structwbsh_1_1_tool_dir_probe.html">ToolDirProbe</a> *probes, const char *marker_exe, const <a class="el" href="structwbsh_1_1_tool_dir_filter.html">ToolDirFilter</a> &amp;filter)</td></tr>
+<tr class="memitem:a448cf925e1336da823a155a64c65afa1" id="r_a448cf925e1336da823a155a64c65afa1"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a448cf925e1336da823a155a64c65afa1">wbsh::findGitDirs</a> (const <a class="el" href="structwbsh_1_1_tool_dir_filter.html">ToolDirFilter</a> &amp;filter)</td></tr>
+<tr class="memitem:a094c56965b158784e8900799becd74ff" id="r_a094c56965b158784e8900799becd74ff"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a094c56965b158784e8900799becd74ff">wbsh::findGitUnixDirs</a> (const <a class="el" href="structwbsh_1_1_tool_dir_filter.html">ToolDirFilter</a> &amp;filter)</td></tr>
+<tr class="memitem:a1f7307d96d9918745d97b36f07f93f37" id="r_a1f7307d96d9918745d97b36f07f93f37"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a1f7307d96d9918745d97b36f07f93f37">wbsh::findDockerDirs</a> (const <a class="el" href="structwbsh_1_1_tool_dir_filter.html">ToolDirFilter</a> &amp;filter)</td></tr>
+<tr class="memitem:a95094547616bc3ce268ed36cbf48b11f" id="r_a95094547616bc3ce268ed36cbf48b11f"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a95094547616bc3ce268ed36cbf48b11f">wbsh::missingPosixDirs</a> (const <a class="el" href="classwbsh_1_1_path_conv.html">PathConv</a> &amp;path_conv, const std::string &amp;path, const std::vector&lt; std::string &gt; &amp;dirs)</td></tr>
+<tr class="memitem:a6fd5a819ce019427a1b3d7d098eb8dc1" id="r_a6fd5a819ce019427a1b3d7d098eb8dc1"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a6fd5a819ce019427a1b3d7d098eb8dc1">wbsh::prependDirsToPath</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="classwbsh_1_1_path_conv.html">PathConv</a> &amp;path_conv, const std::vector&lt; std::string &gt; &amp;dirs)</td></tr>
+<tr class="memitem:a4ee227cb20b91f00c8d95aabda031070" id="r_a4ee227cb20b91f00c8d95aabda031070"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a4ee227cb20b91f00c8d95aabda031070">wbsh::seedHome</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="classwbsh_1_1_path_conv.html">PathConv</a> &amp;path_conv)</td></tr>
+<tr class="memitem:ac16654df3ad87aba78d13b19c9fb8e57" id="r_ac16654df3ad87aba78d13b19c9fb8e57"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac16654df3ad87aba78d13b19c9fb8e57">wbsh::seedPwd</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="classwbsh_1_1_path_conv.html">PathConv</a> &amp;path_conv)</td></tr>
+<tr class="memitem:a0f1672877fac8cb331b447e53855718f" id="r_a0f1672877fac8cb331b447e53855718f"><td class="memItemLeft">static <a class="el" href="structwbsh_1_1_tool_dir_filter.html">ToolDirFilter</a>&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0f1672877fac8cb331b447e53855718f">wbsh::currentPathFilter</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="classwbsh_1_1_path_conv.html">PathConv</a> &amp;path_conv)</td></tr>
+<tr class="memitem:acb2cf96dbb65ad0174ec3a8c1e5edf35" id="r_acb2cf96dbb65ad0174ec3a8c1e5edf35"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acb2cf96dbb65ad0174ec3a8c1e5edf35">wbsh::addDiscoveredToolDirs</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="classwbsh_1_1_path_conv.html">PathConv</a> &amp;path_conv)</td></tr>
+<tr class="memitem:af2ee1eb5a84fb3431355800b46ae0504" id="r_af2ee1eb5a84fb3431355800b46ae0504"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#af2ee1eb5a84fb3431355800b46ae0504">wbsh::isChildShell</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memdesc:af2ee1eb5a84fb3431355800b46ae0504"><td class="mdescLeft">&#160;</td><td class="mdescRight">Started by another wbsh as a subshell (a pipeline stage, <span class="tt">&amp;</span>, ...): PATH and the loaded utils come from the parent as they are.  <br /></td></tr>
+<tr class="memitem:ad710651753cce8c703eb3b9d0f58456a" id="r_ad710651753cce8c703eb3b9d0f58456a"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad710651753cce8c703eb3b9d0f58456a">wbsh::hostType</a> ()</td></tr>
+<tr class="memitem:adc214ae5eb95c91ad76ea47b0b575237" id="r_adc214ae5eb95c91ad76ea47b0b575237"><td class="memItemLeft">static std::string&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#adc214ae5eb95c91ad76ea47b0b575237">wbsh::shellParentPid</a> (const <a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:adcd994da677e654f78fb98e6ae36c1a6" id="r_adcd994da677e654f78fb98e6ae36c1a6"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#adcd994da677e654f78fb98e6ae36c1a6">wbsh::setReadonlyInteger</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const std::string &amp;name, std::string value)</td></tr>
+<tr class="memitem:a4b028dd2f28a1fff7825765e9d2ca554" id="r_a4b028dd2f28a1fff7825765e9d2ca554"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a4b028dd2f28a1fff7825765e9d2ca554">wbsh::seedIdentity</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a5410690c207ac99026ca9c3ab58491a2" id="r_a5410690c207ac99026ca9c3ab58491a2"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a5410690c207ac99026ca9c3ab58491a2">wbsh::seedShellLevel</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a388482e64521fb3e90008fbecfe63b5e" id="r_a388482e64521fb3e90008fbecfe63b5e"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a388482e64521fb3e90008fbecfe63b5e">wbsh::seedMsystem</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a4382cfc6f74cd4144819580bc13ecbfb" id="r_a4382cfc6f74cd4144819580bc13ecbfb"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a4382cfc6f74cd4144819580bc13ecbfb">wbsh::seedGetoptsVariables</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a2eedaa6da30bbfe669845041acf27af5" id="r_a2eedaa6da30bbfe669845041acf27af5"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a2eedaa6da30bbfe669845041acf27af5">wbsh::seedHashArrays</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a321e7cc4735ff5e0e06eb9514b9ef9ec" id="r_a321e7cc4735ff5e0e06eb9514b9ef9ec"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a321e7cc4735ff5e0e06eb9514b9ef9ec">wbsh::seedBashVariables</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const <a class="el" href="classwbsh_1_1_path_conv.html">PathConv</a> &amp;path_conv)</td></tr>
+<tr class="memitem:a0924489f94c361b4d559448ee09b1b6c" id="r_a0924489f94c361b4d559448ee09b1b6c"><td class="memItemLeft">static bool&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0924489f94c361b4d559448ee09b1b6c">wbsh::sameIgnoringCase</a> (const std::string &amp;a, const std::string &amp;b)</td></tr>
+<tr class="memitem:ad7cf925c95ca184204df8a9a84e8fc62" id="r_ad7cf925c95ca184204df8a9a84e8fc62"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad7cf925c95ca184204df8a9a84e8fc62">wbsh::seedUpperCaseNames</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a6eb025b4b3a871376699ba04956743b6" id="r_a6eb025b4b3a871376699ba04956743b6"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a6eb025b4b3a871376699ba04956743b6">wbsh::resetInheritedIfs</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:ac13b07bc51998e2a970090b35caaaf24" id="r_ac13b07bc51998e2a970090b35caaaf24"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac13b07bc51998e2a970090b35caaaf24">wbsh::unexportLastArgument</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a943b36d730fbdf1b2f51418eb921052e" id="r_a943b36d730fbdf1b2f51418eb921052e"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a943b36d730fbdf1b2f51418eb921052e">wbsh::seedPs4</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:a976a2ae3c76a6de13713e75dd987d258" id="r_a976a2ae3c76a6de13713e75dd987d258"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a976a2ae3c76a6de13713e75dd987d258">wbsh::applyInheritedOption</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const std::string &amp;word)</td></tr>
+<tr class="memitem:a2dac77594f06331b7c94d6da4ca9dde5" id="r_a2dac77594f06331b7c94d6da4ca9dde5"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a2dac77594f06331b7c94d6da4ca9dde5">wbsh::enableListedOptions</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const std::string &amp;variable)</td></tr>
 <tr class="memitem:ac674045f377e9cf8af35ef08df9ff456" id="r_ac674045f377e9cf8af35ef08df9ff456"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac674045f377e9cf8af35ef08df9ff456">wbsh::prepareEnv</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
 <tr class="memdesc:ac674045f377e9cf8af35ef08df9ff456"><td class="mdescLeft">&#160;</td><td class="mdescRight">Seed <code class="param">env</code> from the host process environment.  <br /></td></tr>
+<tr class="memitem:ae5acbed964c76f418db36361fc73eb26" id="r_ae5acbed964c76f418db36361fc73eb26"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ae5acbed964c76f418db36361fc73eb26">wbsh::unexportInheritedLocals</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, const std::string &amp;names)</td></tr>
+<tr class="memitem:acdebda58b3c8c085b75ff99b09652a93" id="r_acdebda58b3c8c085b75ff99b09652a93"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acdebda58b3c8c085b75ff99b09652a93">wbsh::replayInheritedText</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const char *var, const char *label)</td></tr>
+<tr class="memitem:a78b8f0918368ab63d257899f15950c8f" id="r_a78b8f0918368ab63d257899f15950c8f"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a78b8f0918368ab63d257899f15950c8f">wbsh::applyInheritedTraps</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:ac684720a3224421b4c3bb142dc2266f6" id="r_ac684720a3224421b4c3bb142dc2266f6"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac684720a3224421b4c3bb142dc2266f6">wbsh::applyInheritedDirStack</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:ae582a87db215765471aa058504e51266" id="r_ae582a87db215765471aa058504e51266"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ae582a87db215765471aa058504e51266">wbsh::applyInheritedReturnContext</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:a2d00e0794870fd5fd69984f42d14abd1" id="r_a2d00e0794870fd5fd69984f42d14abd1"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a2d00e0794870fd5fd69984f42d14abd1">wbsh::applyInheritedErrexitContext</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:a050cc123d9cf1b3f5938d5fcde4061c3" id="r_a050cc123d9cf1b3f5938d5fcde4061c3"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a050cc123d9cf1b3f5938d5fcde4061c3">wbsh::applyInheritedDisabledBuiltins</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:a47068bc99e1431adbfd243893f27d283" id="r_a47068bc99e1431adbfd243893f27d283"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a47068bc99e1431adbfd243893f27d283">wbsh::applyInheritedFunctionFiles</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:ac04e78941f69179abf531ff9669f6fce" id="r_ac04e78941f69179abf531ff9669f6fce"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ac04e78941f69179abf531ff9669f6fce">wbsh::applyInheritedOptions</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
+<tr class="memitem:acdc09f9929894be08b571414853b490d" id="r_acdc09f9929894be08b571414853b490d"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acdc09f9929894be08b571414853b490d">wbsh::applyInheritedShellParameters</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:afae37d66c9d8db0fda13064912f7d50f" id="r_afae37d66c9d8db0fda13064912f7d50f"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#afae37d66c9d8db0fda13064912f7d50f">wbsh::applyInheritedHistory</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:ad825ad6c86b0e4519f497012207b5998" id="r_ad825ad6c86b0e4519f497012207b5998"><td class="memItemLeft">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ad825ad6c86b0e4519f497012207b5998">wbsh::splitFields</a> (const std::string &amp;line, std::size_t count)</td></tr>
+<tr class="memitem:afce602929b89a5404eb4a18b07ee2e20" id="r_afce602929b89a5404eb4a18b07ee2e20"><td class="memItemLeft">static void *&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#afce602929b89a5404eb4a18b07ee2e20">wbsh::openJobProcess</a> (long long pid)</td></tr>
+<tr class="memitem:acb4dd8b95afa0350e95b5197856b2304" id="r_acb4dd8b95afa0350e95b5197856b2304"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acb4dd8b95afa0350e95b5197856b2304">wbsh::applyInheritedJob</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const std::string &amp;line)</td></tr>
+<tr class="memitem:a125286d3e1467197635e5108cc3f3f88" id="r_a125286d3e1467197635e5108cc3f3f88"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a125286d3e1467197635e5108cc3f3f88">wbsh::applyInheritedJobs</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memitem:a6dbf6faf9131e9e0eb52aef17daa524d" id="r_a6dbf6faf9131e9e0eb52aef17daa524d"><td class="memItemLeft">static void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a6dbf6faf9131e9e0eb52aef17daa524d">wbsh::applyInheritedSubshellLevel</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env)</td></tr>
 <tr class="memitem:a3612b00851447ed6129a7158cbdeb4c1" id="r_a3612b00851447ed6129a7158cbdeb4c1"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a3612b00851447ed6129a7158cbdeb4c1">wbsh::absorbInheritedState</a> (<a class="el" href="classwbsh_1_1_environment.html">Environment</a> &amp;env, <a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
 <tr class="memdesc:a3612b00851447ed6129a7158cbdeb4c1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Re-hydrate inherited shell state from <span class="tt">WBSH_*</span> env vars.  <br /></td></tr>
+<tr class="memitem:a9fe4f9ea6a5eb57f18b68d4f1d5a6d4b" id="r_a9fe4f9ea6a5eb57f18b68d4f1d5a6d4b"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a9fe4f9ea6a5eb57f18b68d4f1d5a6d4b">wbsh::sourceHomeFile</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec, const std::string &amp;name)</td></tr>
+<tr class="memdesc:a9fe4f9ea6a5eb57f18b68d4f1d5a6d4b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Run <span class="tt">$HOME/NAME</span> in <code class="param">exec</code> when that file exists (a startup file such as <span class="tt">.wbshrc</span>).  <br /></td></tr>
+<tr class="memitem:ab9b8098044213402a72a37f1349ad305" id="r_ab9b8098044213402a72a37f1349ad305"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#ab9b8098044213402a72a37f1349ad305">wbsh::startLoginShell</a> (<a class="el" href="classwbsh_1_1_executor.html">Executor</a> &amp;exec)</td></tr>
+<tr class="memdesc:ab9b8098044213402a72a37f1349ad305"><td class="mdescLeft">&#160;</td><td class="mdescRight">Start a login shell (<span class="tt"><a class="el" href="namespacewbsh.html">wbsh</a> -l</span>).  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
+Variables</h2></td></tr>
+<tr class="memitem:acf0858cf204c303de2bc2cf87cacae9e" id="r_acf0858cf204c303de2bc2cf87cacae9e"><td class="memItemLeft">static const char *const&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acf0858cf204c303de2bc2cf87cacae9e">wbsh::kBashVersInfo</a> [] = { &quot;5&quot;, &quot;2&quot;, &quot;37&quot;, &quot;1&quot;, &quot;release&quot; }</td></tr>
+<tr class="memitem:a793f8f66e2c40648d2bc21250d1e7aad" id="r_a793f8f66e2c40648d2bc21250d1e7aad"><td class="memItemLeft">static const char *const&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a793f8f66e2c40648d2bc21250d1e7aad">wbsh::kWbshVersion</a></td></tr>
+<tr class="memitem:acef8486f4216b038191903b6836b6cf4" id="r_acef8486f4216b038191903b6836b6cf4"><td class="memItemLeft">static const std::uint32_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#acef8486f4216b038191903b6836b6cf4">wbsh::kAliasHashBuckets</a> = 64</td></tr>
+<tr class="memitem:abc6f47329cf4d9edb51c1f1bd8ef6722" id="r_abc6f47329cf4d9edb51c1f1bd8ef6722"><td class="memItemLeft">static const std::uint32_t&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#abc6f47329cf4d9edb51c1f1bd8ef6722">wbsh::kCommandHashBuckets</a> = 256</td></tr>
+<tr class="memitem:a0b912594cd9cc6a4a636b30781f323c2" id="r_a0b912594cd9cc6a4a636b30781f323c2"><td class="memItemLeft">static const char *const&#160;</td><td class="memItemRight"><a class="el" href="namespacewbsh.html#a0b912594cd9cc6a4a636b30781f323c2">wbsh::kUpperCasedNames</a> []</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Implementation of the startup environment-seeding helpers. </p>
+<div class="textblock"><p>Process-environment seeding and child-shell state inheritance. </p>
 
 <p class="definition">Definition in file <a class="el" href="setup_8cpp_source.html">setup.cpp</a>.</p>
-</div></div><!-- contents -->
+</div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">Macro Definition Documentation</h2>
+<a id="ad0200299d47e0c281ae92383ab791347" name="ad0200299d47e0c281ae92383ab791347"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad0200299d47e0c281ae92383ab791347">&#9670;&#160;</a></span>WBSH_SETUP_VSTR</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_SETUP_VSTR</td>
+          <td>(</td>
+          <td class="paramtype"></td>          <td class="paramname"><span class="paramname"><em>x</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Value:</b><div class="fragment"><div class="line"><a class="code hl_define" href="#a5dea026dc59425610603bffc8b20c8e5">WBSH_SETUP_VSTR2</a>(x)</div>
+<div class="ttc" id="asetup_8cpp_html_a5dea026dc59425610603bffc8b20c8e5"><div class="ttname"><a href="#a5dea026dc59425610603bffc8b20c8e5">WBSH_SETUP_VSTR2</a></div><div class="ttdeci">#define WBSH_SETUP_VSTR2(x)</div><div class="ttdef"><b>Definition</b> <a href="setup_8cpp_source.html#l00261">setup.cpp:261</a></div></div>
+</div><!-- fragment -->
+<p class="definition">Definition at line <a class="el" href="setup_8cpp_source.html#l00262">262</a> of file <a class="el" href="setup_8cpp_source.html">setup.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a5dea026dc59425610603bffc8b20c8e5" name="a5dea026dc59425610603bffc8b20c8e5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5dea026dc59425610603bffc8b20c8e5">&#9670;&#160;</a></span>WBSH_SETUP_VSTR2</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_SETUP_VSTR2</td>
+          <td>(</td>
+          <td class="paramtype"></td>          <td class="paramname"><span class="paramname"><em>x</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Value:</b><div class="fragment"><div class="line"><span class="preprocessor">#x</span></div>
+</div><!-- fragment -->
+<p class="definition">Definition at line <a class="el" href="setup_8cpp_source.html#l00261">261</a> of file <a class="el" href="setup_8cpp_source.html">setup.cpp</a>.</p>
+
+</div>
+</div>
+<a id="abb2bbdc1ca1476b704f6c3a6eee04960" name="abb2bbdc1ca1476b704f6c3a6eee04960"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abb2bbdc1ca1476b704f6c3a6eee04960">&#9670;&#160;</a></span>WBSH_VERSION_MAJOR</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_VERSION_MAJOR&#160;&#160;&#160;0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="setup_8cpp_source.html#l00257">257</a> of file <a class="el" href="setup_8cpp_source.html">setup.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aa688f1703445016148dfe11ba739c79c" name="aa688f1703445016148dfe11ba739c79c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa688f1703445016148dfe11ba739c79c">&#9670;&#160;</a></span>WBSH_VERSION_MINOR</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_VERSION_MINOR&#160;&#160;&#160;0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="setup_8cpp_source.html#l00258">258</a> of file <a class="el" href="setup_8cpp_source.html">setup.cpp</a>.</p>
+
+</div>
+</div>
+<a id="afb9da11abd5d28c80a85c01ad67513e9" name="afb9da11abd5d28c80a85c01ad67513e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afb9da11abd5d28c80a85c01ad67513e9">&#9670;&#160;</a></span>WBSH_VERSION_PATCH</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define WBSH_VERSION_PATCH&#160;&#160;&#160;0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="setup_8cpp_source.html#l00259">259</a> of file <a class="el" href="setup_8cpp_source.html">setup.cpp</a>.</p>
+
+</div>
+</div>
+</div><!-- contents -->
 </div><!-- doc-content -->
 <div id="page-nav" class="page-nav-panel">
 <div id="page-nav-resize-handle"></div>
@@ -163,7 +330,7 @@ Functions</h2></td></tr>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="navelem"><a href="dir_68267d1309a1af8e8297ef4c3efbcdba.html">src</a></li><li class="navelem"><a href="setup_8cpp.html">setup.cpp</a></li>
+    <li class="navelem"><a href="dir_f6d3b2fe8827ec43783321e04cf8e667.html">wbsh</a></li><li class="navelem"><a href="dir_c8d94c85e2bf13cb63ed5840588145eb.html">src</a></li><li class="navelem"><a href="setup_8cpp.html">setup.cpp</a></li>
     <li class="footer">Generated by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.17.0 </li>
   </ul>
 </div>
