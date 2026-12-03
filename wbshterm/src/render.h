@@ -170,6 +170,7 @@ namespace wbshterm {
 		D2D1_POINT_2F originOf(const PaneCanvas& canvas) const;
 
 		void drawRowBackgrounds(const PaneCanvas& canvas, int absolute_row, int viewport_row);
+		void fillBackgroundRuns(const PaneCanvas& canvas, int absolute_row, int viewport_row);
 		void drawRowText(const PaneCanvas& canvas, int absolute_row, int viewport_row);
 		/** Where a run of text goes, in cells; centred text sits mid-span. */
 		struct RunPlacement {

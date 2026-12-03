@@ -746,7 +746,21 @@ namespace wbshterm {
 			brush_.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
 	}
 
+	// Cell edges rarely land on whole pixels and each row is clipped to
+	// whole pixels, so an anti-aliased fill would leave the boundary pixel
+	// half background: a visible seam between two selected rows. Aliased
+	// fills take exactly the pixels the clip does, so rows tile seamlessly.
 	void Renderer::drawRowBackgrounds(const PaneCanvas& canvas, int absolute_row,
+			int viewport_row) {
+		const D2D1_ANTIALIAS_MODE previous = canvas.target->GetAntialiasMode();
+		canvas.target->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
+
+		fillBackgroundRuns(canvas, absolute_row, viewport_row);
+
+		canvas.target->SetAntialiasMode(previous);
+	}
+
+	void Renderer::fillBackgroundRuns(const PaneCanvas& canvas, int absolute_row,
 			int viewport_row) {
 		const CellMetrics& cell_box = font_.metrics();
 		const D2D1_POINT_2F origin = originOf(canvas);
