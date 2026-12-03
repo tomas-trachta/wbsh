@@ -1,16 +1,16 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "A Bash-compatible shell for Windows: a drop-in replacement for Git Bash.",
   "homepage": "https://github.com/tomas-trachta/wbsh",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/tomas-trachta/wbsh/releases/download/v1.2.1/wbsh-1.2.1-portable-x64.zip",
-      "hash": "8f566259cb994211f2b5ef35caecfc3b687cbcd04d2d0afec20ef04d3f13e42f"
+      "url": "https://github.com/tomas-trachta/wbsh/releases/download/v1.2.2/wbsh-1.2.2-portable-x64.zip",
+      "hash": "1f402df2ecd71d0a414f327bdb96bbf64ee8bbcc7f8cc6d64e5db6ef38eef941"
     },
     "arm64": {
-      "url": "https://github.com/tomas-trachta/wbsh/releases/download/v1.2.1/wbsh-1.2.1-portable-arm64.zip",
-      "hash": "f8646ad3bfec3a0c30ebb06d2ba358b6ad146dea302b994f478281ae27bbd4ea"
+      "url": "https://github.com/tomas-trachta/wbsh/releases/download/v1.2.2/wbsh-1.2.2-portable-arm64.zip",
+      "hash": "82b431b05dc12dbc6fad1ac01a3fdbad3c03ed5e4930c4fdca17fecfe56a0126"
     }
   },
   "bin": [

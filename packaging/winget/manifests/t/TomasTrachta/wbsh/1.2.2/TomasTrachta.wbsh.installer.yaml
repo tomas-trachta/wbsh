@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+PackageIdentifier: TomasTrachta.wbsh
+PackageVersion: 1.2.2
+InstallerType: inno
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+ProductCode: '{F4B7E8C2-3A5D-4E1F-8B92-7D6C5A4E9F12}_is1'
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/tomas-trachta/wbsh/releases/download/v1.2.2/wbsh-setup-x64.exe
+    InstallerSha256: 7E3CF2D1E89ED0AC4C245B04E60AAACF11B1BEE25C298F8F01F8D39AA7B1712B
+  - Architecture: arm64
+    InstallerUrl: https://github.com/tomas-trachta/wbsh/releases/download/v1.2.2/wbsh-setup-arm64.exe
+    InstallerSha256: 121496DEB6D22669354E4D33C3BBA8A67DE4F3DC402FB14CFE20E99FDC9D8F3D
+ManifestType: installer
+ManifestVersion: 1.6.0
