@@ -59,6 +59,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Integration:"
 Name: "addtopath";   Description: "Add wbshterm to the user PATH"; GroupDescription: "Integration:"; Flags: unchecked
 Name: "explorer";    Description: "Add ""Open wbshterm here"" to the Explorer right-click menu"; GroupDescription: "Integration:"
+Name: "newwindowkey"; Description: "Open a window the moment Ctrl+Alt+T is pressed (a small listener starts at sign-in)"; GroupDescription: "Integration:"
 
 [Files]
 Source: "{#StageDir}\wbshterm.exe";      DestDir: "{app}"; Flags: ignoreversion
@@ -82,13 +83,16 @@ Source: "{#StageDir}\OpenConsole.exe";    DestDir: "{app}"; Flags: ignoreversion
 Name: "{app}\plugins"
 
 [Icons]
-; The Start Menu shortcut carries the Linux desktop's terminal key, so
-; Ctrl+Alt+T opens a window even when none is running; a running window
-; catches the key itself before Explorer can answer it with this.
-Name: "{userprograms}\wbshterm"; Filename: "{app}\wbshterm.exe"; WorkingDir: "%USERPROFILE%"; HotKey: "Ctrl+Alt+T"
+; Ctrl+Alt+T is the Linux desktop's terminal key. With no window running,
+; the listener answers it at once; without the listener the Start Menu
+; shortcut carries the key instead, which Explorer takes about three
+; seconds to answer. A running window catches the key itself before either.
+Name: "{userprograms}\wbshterm"; Filename: "{app}\wbshterm.exe"; WorkingDir: "%USERPROFILE%"; Tasks: newwindowkey
+Name: "{userprograms}\wbshterm"; Filename: "{app}\wbshterm.exe"; WorkingDir: "%USERPROFILE%"; HotKey: "Ctrl+Alt+T"; Tasks: not newwindowkey
 Name: "{userdesktop}\wbshterm";  Filename: "{app}\wbshterm.exe"; WorkingDir: "%USERPROFILE%"; Tasks: desktopicon
 
 [Run]
+Filename: "{app}\wbshterm.exe"; Parameters: "--listen"; Flags: nowait; Tasks: newwindowkey
 Filename: "{app}\wbshterm.exe"; Description: "Open wbshterm now"; \
   WorkingDir: "%USERPROFILE%"; Flags: nowait postinstall skipifsilent
 
@@ -119,12 +123,53 @@ Root: HKCU; Subkey: "Software\Classes\Directory\shell\wbshterm\command"; \
   ValueType: string; ValueName: ""; ValueData: """{app}\wbshterm-here.cmd"" ""%1"""; \
   Tasks: explorer; Flags: uninsdeletekey
 
+; --- The new-window key's listener, started at sign-in. ---
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
+  ValueType: string; ValueName: "wbshterm"; ValueData: """{app}\wbshterm.exe"" --listen"; \
+  Tasks: newwindowkey; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
+  ValueType: none; ValueName: "wbshterm"; Tasks: not newwindowkey; Flags: deletevalue
+
 [UninstallDelete]
 ; The settings file and any themes the user made are theirs: only the
 ; example this installer's build wrote is removed with the program.
 Type: files; Name: "{userappdata}\wbshterm\themes\example.conf.txt"
 
 [Code]
+const
+  WM_CLOSE = $0010;
+  ListenerClass = 'wbshtermListener';
+
+// A running listener keeps wbshterm.exe open; it is asked to quit, and
+// given two seconds to, before the file is replaced or removed.
+procedure StopListener;
+var
+  Listener: HWND;
+  Waited:   Integer;
+begin
+  Listener := FindWindowByClassName(ListenerClass);
+  if Listener = 0 then exit;
+  PostMessage(Listener, WM_CLOSE, 0, 0);
+  Waited := 0;
+  while (FindWindowByClassName(ListenerClass) <> 0) and (Waited < 2000) do
+  begin
+    Sleep(50);
+    Waited := Waited + 50;
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  StopListener;
+  Result := '';
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  StopListener;
+  Result := True;
+end;
+
 function NeedsAddPath(Param: string): Boolean;
 var
   OrigPath: string;

@@ -60,6 +60,9 @@ namespace wbshterm {
 	 */
 	bool parseKeyBinding(const std::string& text, KeyPress& out_key);
 
+	/** The binding's modifiers as RegisterHotKey wants them; a held key fires once. */
+	unsigned int hotkeyModifiers(const KeyPress& key);
+
 	/** The xterm modifier parameter: 1 + shift + 2*alt + 4*ctrl. */
 	int modifierParameter(const KeyPress& key);
 

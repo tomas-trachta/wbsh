@@ -59,6 +59,9 @@
     <ClInclude Include="src\keymap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\listener.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\pty.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -149,6 +152,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\keymap.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\listener.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\main.cpp">

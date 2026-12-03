@@ -5,6 +5,7 @@
 
 #include "config.h"
 #include "fetch.h"
+#include "listener.h"
 #include "script.h"
 #include "replay.h"
 #include "selftest.h"
@@ -29,6 +30,7 @@ namespace wbshterm {
 		SelfTest,
 		Replay,
 		Fetch,
+		Listen,
 	};
 
 	struct Options {
@@ -227,6 +229,7 @@ namespace wbshterm {
 			if (arg == L"--select")   { options.selection = argv[++i]; continue; }
 			if (arg == L"--config")   { options.config_path = argv[++i]; continue; }
 			if (arg == L"--fetch")    { options.mode = Mode::Fetch; continue; }
+			if (arg == L"--listen")   { options.mode = Mode::Listen; continue; }
 			if (arg == L"--replay") {
 				options.mode = Mode::Replay;
 				options.replay_path = argv[++i];
@@ -414,6 +417,29 @@ namespace wbshterm {
 		::SetEnvironmentVariableW(L"WBSHTERM_COMMAND_LINES", L"1");
 	}
 
+	static std::wstring quoted(const std::wstring& path) {
+		return L"\"" + path + L"\"";
+	}
+
+	// Only what the listener was given is passed on; anything else each
+	// window works out for itself when it opens, as it does from the shortcut.
+	static std::wstring forwardedWindowArguments(const Options& options) {
+		std::wstring arguments;
+		if (!options.config_path.empty()) arguments += L" --config " + quoted(options.config_path);
+		if (!options.shell_path.empty())  arguments += L" --shell " + quoted(options.shell_path);
+		return arguments;
+	}
+
+	static int runListen(const Options& options) {
+		ListenerRequest request;
+		request.config_path = options.config_path.empty()
+			? defaultConfigPath()
+			: options.config_path;
+		request.window_arguments = forwardedWindowArguments(options);
+
+		return runListener(request);
+	}
+
 	static int runWindow(const Options& options) {
 		const std::wstring config_path = options.config_path.empty()
 			? defaultConfigPath()
@@ -464,9 +490,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 		wbshterm::reportFailure(
 			"usage: wbshterm [--shell <path>] [--args <text>] [--record <file>]\n"
 			"       wbshterm --snapshot <png> [--feed <text>]... [--size <cols>x<rows>]\n"
-			"       wbshterm --selftest <report.txt>");
+			"       wbshterm --selftest <report.txt>\n"
+			"       wbshterm --listen [--config <path>] [--shell <path>]");
 		return 2;
 	}
+
+	if (options.mode == wbshterm::Mode::Listen) return wbshterm::runListen(options);
 
 	if (!options.record_path.empty()) wbshterm::startRecording(options.record_path);
 	if (options.shell_path.empty()) options.shell_path = wbshterm::locateShell();

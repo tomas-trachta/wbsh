@@ -407,14 +407,6 @@ namespace wbshterm {
 	KeyPress TerminalWindow::hook_key_      = {};
 	bool     TerminalWindow::hook_key_held_ = false;
 
-	static UINT hotkeyModifiers(const KeyPress& press) {
-		UINT modifiers = MOD_NOREPEAT;
-		if (press.control) modifiers |= MOD_CONTROL;
-		if (press.alt)     modifiers |= MOD_ALT;
-		if (press.shift)   modifiers |= MOD_SHIFT;
-		return modifiers;
-	}
-
 	static bool modifierDown(int key) {
 		return (::GetAsyncKeyState(key) & 0x8000) != 0;
 	}
@@ -426,11 +418,13 @@ namespace wbshterm {
 			&& modifierDown(VK_SHIFT) == binding.shift;
 	}
 
-	// The key is seen here before Explorer's own hotkey for the installer's
-	// shortcut gets it, which would otherwise only bring this window to
-	// the front. It is swallowed so nothing else acts on it, and a held key
-	// opens one window, not one per repeat. The newest window's hook is
-	// called first, so with several open exactly one of them answers.
+	// The key is seen here before any registered hotkey: the listener's
+	// would open a window without this one's --config or --shell, and
+	// Explorer's, when the installer's shortcut carries the key, would
+	// only bring this window to the front. It is swallowed so nothing
+	// else acts on it, and a held key opens one window, not one per
+	// repeat. The newest window's hook is called first, so with several
+	// open exactly one of them answers.
 	LRESULT CALLBACK TerminalWindow::keyboardHook(int code, WPARAM wparam, LPARAM lparam) {
 		if (code != HC_ACTION) return ::CallNextHookEx(hook_, code, wparam, lparam);
 
@@ -449,7 +443,7 @@ namespace wbshterm {
 
 	// A hook sees every key on the machine but acts on one, and is only
 	// there while a window is; should it be refused, RegisterHotKey is
-	// asked instead, which serves until the shortcut holds the same key.
+	// asked instead, which serves while nothing else holds the same key.
 	void TerminalWindow::armNewWindowHotkey() {
 		disarmNewWindowHotkey();
 		if (!parseKeyBinding(config_.keyboard.new_window, hook_key_)) return;

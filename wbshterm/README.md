@@ -80,6 +80,7 @@ checked in CI.
 | `--record <out.raw>` | With `--snapshot` or in the window, also writes every byte the pty produced. |
 | `--replay <in.raw>` | Parses a recording with no shell; `--dump <txt>` writes the grid as text, `--snapshot` (put it before `--replay`) paints it. |
 | `--fetch` | Prints the startup panel (see [The startup panel](#the-startup-panel)). |
+| `--listen` | Shows nothing; holds the new-window key and opens a window on it (see [Opening another window](#opening-another-window)). |
 | `--scroll <n>` | With `--snapshot`, scrolls back n lines before painting. |
 | `--select <r:c-r:c>` | With `--snapshot`, highlights a selection in absolute rows. |
 | `--config <path>` | Uses this settings file instead of the one in %APPDATA%. |
@@ -135,6 +136,7 @@ apart from a parsing bug by replaying the same bytes.
 | `uia.h/.cpp`, `uia_range.cpp`, `uia_text.h/.cpp`, `uia_host.h` | The UI Automation element with its text pattern and ranges, over a pure model of the text's units. |
 | `script.h/.cpp`, `script_config.cpp`, `script_actions.cpp`, `script_internal.h` | `init.lua`: the embedded Lua host, the config tables and `wbshterm.actions`. |
 | `fetch.h/.cpp` | The startup panel that `--fetch` prints. |
+| `listener.h/.cpp` | `--listen`: a hidden window holding the new-window key while no terminal window is open. |
 | `utils.h/.cpp` | Loads third-party utils through the SDK, and the status segments they add. |
 | `status.h/.cpp` | A status bar segment: a label, a value, and the colour it takes. |
 | `sysinfo.h/.cpp` | The machine's readings for the status bar: load, memory, disk, battery. |
@@ -228,12 +230,17 @@ characters are typed from the other layout, or not at all.
 ### Opening another window
 
 `Ctrl+Alt+T` opens a new wbshterm from anywhere, the way it does on a
-Linux desktop. The installer puts the key on the Start Menu shortcut, so
-it works with no window open. A running window watches for the key
-itself, with a keyboard hook, because Explorer would otherwise answer a
-shortcut's key by bringing the window that is already open to the front
-rather than opening another. The key is a setting, and an empty one turns
-it off:
+Linux desktop. With no window open, `wbshterm --listen` answers it: the
+installer starts it at sign-in (an entry under the user's `Run` key), and
+it shows nothing, follows the setting below, and opens each window in the
+profile folder with the user's current environment. Unticking the
+installer's option puts the key on the Start Menu shortcut instead, which
+works too but slowly: Explorer takes about three seconds to answer a
+shortcut's key. A running window watches for the key itself, with a
+keyboard hook, so the window it opens gets that window's `--config` and
+`--shell`, and so that Explorer cannot answer the shortcut's key by
+bringing the open window to the front instead. The key is a setting, and
+an empty one turns it off:
 
 ```ini
 [keyboard]

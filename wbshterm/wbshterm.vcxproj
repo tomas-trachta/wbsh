@@ -298,6 +298,7 @@
     <ClInclude Include="src\charwidth.h" />
     <ClInclude Include="src\charwidth_ucd.h" />
     <ClInclude Include="src\keymap.h" />
+    <ClInclude Include="src\listener.h" />
     <ClInclude Include="src\pty.h" />
     <ClInclude Include="src\render.h" />
     <ClInclude Include="src\replay.h" />
@@ -338,6 +339,7 @@
     <ClCompile Include="src\charwidth.cpp" />
     <ClCompile Include="src\charwidth_ucd.cpp" />
     <ClCompile Include="src\keymap.cpp" />
+    <ClCompile Include="src\listener.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\pty.cpp" />
     <ClCompile Include="src\render.cpp" />

@@ -338,4 +338,12 @@ namespace wbshterm {
 		return true;
 	}
 
+	unsigned int hotkeyModifiers(const KeyPress& key) {
+		unsigned int modifiers = MOD_NOREPEAT;
+		if (key.control) modifiers |= MOD_CONTROL;
+		if (key.alt)     modifiers |= MOD_ALT;
+		if (key.shift)   modifiers |= MOD_SHIFT;
+		return modifiers;
+	}
+
 } /* namespace wbshterm */

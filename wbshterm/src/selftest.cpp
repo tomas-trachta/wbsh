@@ -3128,6 +3128,11 @@ namespace wbshterm {
 				!parseKeyBinding("ctrl+a+b", ignored), "");
 			report.check("a binding naming an unknown key is refused",
 				!parseKeyBinding("ctrl+wibble", ignored), "");
+
+			KeyPress terminal_key;
+			parseKeyBinding("ctrl+alt+t", terminal_key);
+			report.check("a hotkey registers its modifiers and fires once while held",
+				hotkeyModifiers(terminal_key) == (MOD_CONTROL | MOD_ALT | MOD_NOREPEAT), "");
 		}
 
 		static TitleBar barOfWidth(float width, bool on_right) {
