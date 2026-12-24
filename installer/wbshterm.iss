@@ -7,7 +7,7 @@
 ; architecture.
 
 #ifndef AppVersion
-#define AppVersion "1.2.2"
+#define AppVersion "1.2.3"
 #endif
 
 #ifndef Arch
