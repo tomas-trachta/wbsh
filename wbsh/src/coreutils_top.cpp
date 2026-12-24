@@ -160,6 +160,7 @@ namespace wbsh {
 	static const double        kFirstSampleLimit  = 0.5;
 	static const std::int64_t  kTicksPerCentisecond = 100000;
 	static const std::size_t   kUserWidth         = 8;
+	static const std::size_t   kPercentWidth      = 5;
 	static const std::size_t   kTimeWidth         = 9;
 	static const int           kVirtualWidth      = 7;
 	static const int           kResidentWidth     = 6;
@@ -235,6 +236,15 @@ namespace wbsh {
 		return hit == previous.usage.end() ? 0 : hit->second.cpu_ticks;
 	}
 
+	// CPU times move in clock ticks, so over a very short interval they can
+	// add up to more than the processors can do. procps caps them as well.
+	static double cpuPercent(std::int64_t used, double elapsed) {
+		if (used <= 0 || elapsed <= 0.0) return 0.0;
+
+		const double most = 100.0 * ::GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
+		return std::min(static_cast<double>(used) * 100.0 / elapsed, most);
+	}
+
 	static Task makeTask(const ProcessInfo& info, const Snapshot& previous,
 	                     const Snapshot& current, std::uint64_t physical_bytes) {
 		Task task;
@@ -246,9 +256,7 @@ namespace wbsh {
 		const std::int64_t used = task.usage.cpu_ticks - previousCpuTicks(previous, info.pid);
 		const double elapsed = static_cast<double>(current.taken - previous.taken);
 		task.running = used > 0;
-		if (task.running && elapsed > 0.0) {
-			task.cpu_percent = static_cast<double>(used) * 100.0 / elapsed;
-		}
+		task.cpu_percent = cpuPercent(used, elapsed);
 
 		if (physical_bytes > 0) {
 			task.mem_percent = static_cast<double>(task.usage.working_set) * 100.0
@@ -499,16 +507,21 @@ namespace wbsh {
 		return line.empty() ? commandName(task) : line;
 	}
 
+	static std::string percentCell(double percent) {
+		const std::string precise = formatted("%5.1f", percent);
+		return precise.size() <= kPercentWidth ? precise : formatted("%5.0f", percent);
+	}
+
 	static std::string taskRow(const Top& top, const Task& task) {
 		const std::string priority = task.info.base_priority >= kRealtimeBase ? "rt"
 			: std::to_string(20 + task.niceness);
 		const std::string head = formatted("%7lu ", task.info.pid);
-		const std::string rest = formatted(" %3s %3d %7s %6s %c %5.1f %5.1f %9s ",
+		const std::string rest = formatted(" %3s %3d %7s %6s %c %s %s %9s ",
 			priority.c_str(), task.niceness,
 			scaledKibibytes(task.usage.pagefile, kVirtualWidth).c_str(),
 			scaledKibibytes(task.usage.working_set, kResidentWidth).c_str(),
-			task.running ? 'R' : 'S', task.cpu_percent, task.mem_percent,
-			cpuTimeText(task.usage.cpu_ticks).c_str());
+			task.running ? 'R' : 'S', percentCell(task.cpu_percent).c_str(),
+			percentCell(task.mem_percent).c_str(), cpuTimeText(task.usage.cpu_ticks).c_str());
 		return head + userCell(task.usage.user) + rest + commandCell(top, task);
 	}
 
