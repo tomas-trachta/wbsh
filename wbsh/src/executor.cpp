@@ -32,6 +32,7 @@
 #include <filesystem>
 #include <fstream>
 #include <initializer_list>
+#include <memory>
 #include <set>
 #include <sstream>
 #include <string>
@@ -42,6 +43,7 @@
 #include <vector>
 
 #include "capturefile.h"
+#include "capturepipe.h"
 #include "coreutils_internal.h"
 #include "devices.h"
 #include "diagnostics.h"
@@ -62,6 +64,7 @@
 #include "signals.h"
 #include "stdinsync.h"
 #include "testops.h"
+#include "textpipe.h"
 #include "timereport.h"
 #include "utf8.h"
 
@@ -3054,9 +3057,21 @@ namespace wbsh {
 		shellErrorf("%s: Bad file descriptor\n", badDupSourceName(redir, target).c_str());
 	}
 
+	bool Executor::installRedirFromPipedBody(std::string body, int target, RedirState& state) {
+		saveFd(state, target);
+		const int fd = openTextPipe(std::move(body));
+		if (fd < 0) {
+			shellErrorf("cannot create pipe for here-document: %s\n", std::strerror(errno));
+			return false;
+		}
+
+		moveFdTo(fd, target);
+		return true;
+	}
+
 	bool Executor::installRedirFromTempBody(std::string body, int target, RedirState& state) {
 		std::string temp_path = makeTempFile();
-		if (temp_path.empty()) return false;
+		if (temp_path.empty()) return installRedirFromPipedBody(std::move(body), target, state);
 		writeAllText(temp_path, body);
 
 		saveFd(state, target);
@@ -7698,15 +7713,49 @@ namespace wbsh {
 		return captureSubstitution(body, status);
 	}
 
+	// Exactly one of file and pipe is set.
+	struct SubstitutionCapture {
+		void*                        file = nullptr;
+		std::unique_ptr<CapturePipe> pipe;
+		int                          writer_fd = -1;
+	};
+
+	static bool beginFileCapture(SubstitutionCapture& capture) {
+		void* const file = takeCaptureFile();
+		if (file == nullptr) return false;
+
+		capture.writer_fd = openCaptureFd(file);
+		if (capture.writer_fd < 0) {
+			releaseCaptureFile(file);
+			return false;
+		}
+
+		capture.file = file;
+		return true;
+	}
+
+	static bool beginPipeCapture(SubstitutionCapture& capture) {
+		capture.pipe = CapturePipe::open();
+		if (capture.pipe == nullptr) return false;
+
+		capture.writer_fd = capture.pipe->writerFd();
+		return true;
+	}
+
+	static std::string endCapture(SubstitutionCapture& capture) {
+		if (capture.pipe != nullptr) return capture.pipe->finish();
+
+		std::string out = readCaptureFile(capture.file);
+		releaseCaptureFile(capture.file);
+		return out;
+	}
+
 	std::string Executor::captureSubstitution(const std::string& body, int& status,
 			bool in_current_shell) {
 		status = 1;
-		void* const capture_file = takeCaptureFile();
-		if (capture_file == nullptr) return {};
-
-		const int capture_fd = openCaptureFd(capture_file);
-		if (capture_fd < 0) {
-			releaseCaptureFile(capture_file);
+		SubstitutionCapture capture;
+		if (!beginFileCapture(capture) && !beginPipeCapture(capture)) {
+			shellErrorf("cannot make pipe for command substitution\n");
 			return {};
 		}
 
@@ -7714,17 +7763,16 @@ namespace wbsh {
 		const int saved_stdout = dupAboveUserFds(1);
 		const std::size_t hidden = hidden_fds_.size();
 		if (!in_current_shell) hidden_fds_.push_back(saved_stdout);
-		_dup2(capture_fd, 1);
-		_close(capture_fd);
+		_dup2(capture.writer_fd, 1);
+		_close(capture.writer_fd);
 		status = runSubstitutionBody(body, in_current_shell);
 		std::fflush(stdout);
 		showHiddenFds(hidden);
 		_dup2(saved_stdout, 1);
 		_close(saved_stdout);
 
-		std::string out;
-		if (!flowPending()) out = readCaptureFile(capture_file);
-		releaseCaptureFile(capture_file);
+		std::string out = endCapture(capture);
+		if (flowPending()) out.clear();
 		return out;
 	}
 

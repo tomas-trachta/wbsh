@@ -271,6 +271,8 @@
     <ClInclude Include="src\parser.h" />
     <ClInclude Include="src\parentpid.h" />
     <ClInclude Include="src\capturefile.h" />
+    <ClInclude Include="src\capturepipe.h" />
+    <ClInclude Include="src\textpipe.h" />
     <ClInclude Include="src\printer.h" />
     <ClInclude Include="src\jobcontrol.h" />
     <ClInclude Include="src\pipesecurity.h" />
@@ -356,6 +358,8 @@
     <ClCompile Include="src\parser.cpp" />
     <ClCompile Include="src\parentpid.cpp" />
     <ClCompile Include="src\capturefile.cpp" />
+    <ClCompile Include="src\capturepipe.cpp" />
+    <ClCompile Include="src\textpipe.cpp" />
     <ClCompile Include="src\printer.cpp" />
     <ClCompile Include="src\jobcontrol.cpp" />
     <ClCompile Include="src\pipesecurity.cpp" />

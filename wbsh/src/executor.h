@@ -1132,6 +1132,8 @@ namespace wbsh {
 		// Spill `body` into a temp file, redirect `target` to read from it,
 		// and remember the temp path so undoRedirections cleans it up.
 		bool installRedirFromTempBody(std::string body, int target, RedirState& s);
+		// Stands in for the temp file where none can be created.
+		bool installRedirFromPipedBody(std::string body, int target, RedirState& s);
 		bool applyLessRedir       (const Redirection& r, int target, RedirState& s);
 		bool refusesClobber(const std::string& path) const;
 		bool applyTruncOrClobber  (const Redirection& r, int target, RedirState& s);
