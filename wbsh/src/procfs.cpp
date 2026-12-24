@@ -18,6 +18,7 @@
 
 #include "numparse.h"
 #include "procfs_internal.h"
+#include "textpipe.h"
 
 namespace wbsh {
 
@@ -320,38 +321,6 @@ namespace wbsh {
 		return procfs_detail::processFileText(pid, parts[1]);
 	}
 
-	// Runs until the text is written or the reader has gone.
-	static void feedText(HANDLE write_end, std::string text) {
-		std::size_t sent = 0;
-		while (sent < text.size()) {
-			DWORD written = 0;
-			const DWORD chunk = static_cast<DWORD>(text.size() - sent);
-			if (::WriteFile(write_end, text.data() + sent, chunk, &written, nullptr) == 0) break;
-			sent += written;
-		}
-
-		::CloseHandle(write_end);
-	}
-
-	static int pipeReading(std::string text) {
-		HANDLE read_end = nullptr;
-		HANDLE write_end = nullptr;
-		if (::CreatePipe(&read_end, &write_end, nullptr, 0) == 0) {
-			errno = EMFILE;
-			return -1;
-		}
-
-		const int fd = _open_osfhandle(reinterpret_cast<intptr_t>(read_end), _O_RDONLY | _O_BINARY);
-		if (fd < 0) {
-			::CloseHandle(read_end);
-			::CloseHandle(write_end);
-			return -1;
-		}
-
-		std::thread(feedText, write_end, std::move(text)).detach();
-		return fd;
-	}
-
 	static int failWith(int error) {
 		errno = error;
 		return -1;
@@ -363,7 +332,7 @@ namespace wbsh {
 		if (node.fd >= 0) return _dup(node.fd);
 		if ((flags & (_O_WRONLY | _O_RDWR)) != 0) return failWith(EACCES);
 
-		return pipeReading(fileText(node));
+		return openTextPipe(fileText(node));
 	}
 
 	std::FILE* fopenProcNode(const PathConv& paths, const ProcNode& node, const char* mode) {

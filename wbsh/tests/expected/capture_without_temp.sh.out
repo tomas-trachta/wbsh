@@ -1,0 +1,17 @@
+scalar=<one.txt> array=2
+external=<hello>
+nested=<abc>
+pipeline=<a>
+current=<here>
+empty=<>
+status=3 <out>
+status=4 <>
+big=588894 last=100000
+loop done
+background=<started>
+here 2
+string
+read=<one two>
+50000
+1
+both=<inner>
