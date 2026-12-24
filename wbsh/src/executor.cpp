@@ -7571,6 +7571,15 @@ namespace wbsh {
 		return finishSubstitution(std::move(out), status);
 	}
 
+	// As Git Bash does, takes `\r\n` for a newline, since native programs
+	// end their lines with it. A CR without a newline after it is data.
+	static void dropTrailingNewlines(std::string& text) {
+		while (!text.empty() && text.back() == '\n') {
+			text.pop_back();
+			if (!text.empty() && text.back() == '\r') text.pop_back();
+		}
+	}
+
 	std::string Executor::finishSubstitution(std::string out, int status) {
 		if (!flowPending()) {
 			cmdsubst_ran_ = true;
@@ -7578,9 +7587,7 @@ namespace wbsh {
 			setLastStatus(status);
 		}
 
-		// `\r` is stripped along with `\n`: the child's CRT text mode may
-		// have written `\r\n`, and a stray CR corrupts captured values.
-		while (!out.empty() && (out.back() == '\n' || out.back() == '\r')) out.pop_back();
+		dropTrailingNewlines(out);
 		return out;
 	}
 

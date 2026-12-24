@@ -2285,12 +2285,6 @@ namespace wbsh {
 		return out;
 	}
 
-	// std::time reads the coarse system tick, which can still report the
-	// previous second after $EPOCHSECONDS (system_clock) has moved on.
-	static std::time_t preciseCurrentTime() {
-		return std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-	}
-
 	static int builtin_date(Executor&, const std::vector<std::string>& args) {
 		std::string fmt = "%a %b %e %H:%M:%S %Y";
 		bool utc = false;
@@ -2299,7 +2293,7 @@ namespace wbsh {
 			else if (!arg.empty() && arg[0] == '+') fmt = arg.substr(1);
 		}
 
-		const std::time_t now = preciseCurrentTime();
+		const std::time_t now = currentEpochTime();
 		fmt = substituteDateEpochSpecifier(fmt, now);
 		std::printf("%s\n", formatTime(brokenDownTime(now, utc), fmt.c_str()).c_str());
 		return 0;

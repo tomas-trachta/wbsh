@@ -797,7 +797,7 @@ namespace wbsh {
 	static std::time_t printfTimeArg(PrintfRun& run) {
 		const bool missing = run.next_arg >= run.args.size();
 		const long long value = missing ? -1 : printfIntegerArg(takePrintfArg(run), run);
-		if (value == -1) return std::time(nullptr);
+		if (value == -1) return currentEpochTime();
 		if (value == -2) return run.shell_start;
 		return static_cast<std::time_t>(value);
 	}

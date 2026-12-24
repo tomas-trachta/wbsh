@@ -135,8 +135,8 @@ syntax_cases=(
 )
 for c in "${syntax_cases[@]}"; do
 	echo "-- $c"
-	"$W" -c "$c" bash 2>&1
-	echo "status $?"
+	"$W" -c "$c" bash 2>&1 | sed 's/0m0\.[0-9]*s$/0m0.000s/'
+	echo "status ${PIPESTATUS[0]}"
 done
 
 echo "=== \${ list; } ends at a } where a command could start"

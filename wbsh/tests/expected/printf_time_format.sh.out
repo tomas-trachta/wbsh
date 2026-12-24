@@ -9,6 +9,9 @@
 -1 is now
 no argument is now
 -2 is the shell start
+=== the clock of $EPOCHSECONDS, right after it moves on
+printf is not behind
+date is not behind
 === printf -v
 year=2023
 === default format is %X
@@ -17,8 +20,8 @@ empty format is %X
 [NN|NN|NN|NN|am-or-pm]
 [%|~|TUE]
 === errors
-printf_time_format.sh: line 32: printf: abc: invalid number
+printf_time_format.sh: line 40: printf: abc: invalid number
 [1970]
 status 1
-printf_time_format.sh: line 34: printf: warning: `(': invalid time format specification
+printf_time_format.sh: line 42: printf: warning: `(': invalid time format specification
 [%(status 1

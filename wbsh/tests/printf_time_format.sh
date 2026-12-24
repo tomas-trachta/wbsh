@@ -16,6 +16,14 @@ t=$(printf '%(%s)T')
 t=$(printf '%(%s)T' -2)
 (( t <= now && now - t < 600 )) && echo "-2 is the shell start"
 
+echo "=== the clock of \$EPOCHSECONDS, right after it moves on"
+start=$EPOCHSECONDS
+while (( EPOCHSECONDS == start )); do :; done
+ticked=$EPOCHSECONDS
+printf -v shown '%(%s)T' -1
+(( shown >= ticked )) && echo "printf is not behind"
+(( $(date +%s) >= ticked )) && echo "date is not behind"
+
 echo "=== printf -v"
 printf -v year '%(%Y)T' 1700000000
 echo "year=$year"
