@@ -1,0 +1,23 @@
+=== a CR without a newline is kept
+\r               \r
+a\r              a \r
+a\r\r            a \r \r
+a\r\n\r          a \r \n \r
+a\n\r            a \n \r
+=== trailing newlines go, CRLF ones too
+\n              
+\r\n            
+a\n\n            a
+a\r\n            a
+a\r\n\r\n        a
+a\r\n\n          a
+a\n\r\n          a
+=== only one CR belongs to a newline
+a\r\r\n          a \r
+a\r\r\n\r\n      a \r
+a\r\nb\r\n       a \r \n b
+=== every form of substitution
+backquotes       a \r
+file             a \r
+current shell    a \r
+native program   a
