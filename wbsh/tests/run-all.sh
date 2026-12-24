@@ -68,6 +68,7 @@ run_one() {
         printf "  ok       %s\n" "$script"
     else
         printf "  FAIL rc  %s (got %d, want %d)\n" "$script" "$rc" "$expected_rc"
+        tail -60 "$out"
         FAIL_COUNT=$((FAIL_COUNT + 1))
         return
     fi
