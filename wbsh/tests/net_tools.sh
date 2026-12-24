@@ -37,7 +37,9 @@ contains() {
     esac
 }
 
-base=$(( ($$ % 15000) + 41000 ))
+# Below 49152: Windows hands out the ports from there up and reserves blocks
+# of them, in which no server can listen.
+base=$(( ($$ % 15000) + 21000 ))
 
 wait_port() {
     local file=$1
