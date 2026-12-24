@@ -12,6 +12,11 @@
 
 namespace wbsh {
 
+	/// Now, from the clock behind $EPOCHSECONDS. std::time reads the coarse
+	/// system tick, which can still report the previous second after that one
+	/// has moved on.
+	std::time_t currentEpochTime();
+
 	/**
 	 * @brief Format @p epoch as local time with a strftime @p format.
 	 *

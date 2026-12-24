@@ -6,6 +6,7 @@
 #include "timefmt.h"
 
 #include <cctype>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -120,6 +121,10 @@ namespace wbsh {
 		std::snprintf(nanos, sizeof(nanos), "%09ld", value.nanos);
 		return formatLocalTime("%Y-%m-%d %H:%M:%S.", epoch) + nanos
 			+ formatLocalTime(" %z", epoch);
+	}
+
+	std::time_t currentEpochTime() {
+		return std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
 	}
 
 	std::string formatLocalTime(const std::string& format, std::time_t epoch) {
