@@ -62,11 +62,12 @@ namespace wbsh {
 		// stops writing cannot keep the substitution from ending.
 		static void collectBuffered(Collector& collector, std::vector<char>& chunk) {
 			DWORD left = 0;
-			if (::PeekNamedPipe(collector.read_end, nullptr, 0, nullptr, &left, nullptr) == 0) return;
+			const HANDLE pipe = collector.read_end;
+			if (::PeekNamedPipe(pipe, nullptr, 0, nullptr, &left, nullptr) == 0) return;
 
 			while (left > 0) {
 				DWORD got = 0;
-				if (readChunk(collector.read_end, chunk, got) == ReadResult::Ended) return;
+				if (readChunk(pipe, chunk, got) == ReadResult::Ended) return;
 
 				collector.text.append(chunk.data(), got);
 				left -= got < left ? got : left;
@@ -93,9 +94,12 @@ namespace wbsh {
 
 	static int openPipeWriter(Collector& collector) {
 		HANDLE write_end = nullptr;
-		if (::CreatePipe(&collector.read_end, &write_end, nullptr, kCapturePipeBytes) == 0) return -1;
+		if (::CreatePipe(&collector.read_end, &write_end, nullptr, kCapturePipeBytes) == 0) {
+			return -1;
+		}
 
-		const int fd = _open_osfhandle(reinterpret_cast<intptr_t>(write_end), _O_WRONLY | _O_BINARY);
+		const intptr_t os_handle = reinterpret_cast<intptr_t>(write_end);
+		const int fd = _open_osfhandle(os_handle, _O_WRONLY | _O_BINARY);
 		if (fd < 0) ::CloseHandle(write_end);
 		return fd;
 	}
