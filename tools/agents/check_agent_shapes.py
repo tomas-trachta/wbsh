@@ -77,6 +77,7 @@ NASTY_STRINGS = (
     "-n",
     "--",
     "trailing backslash\\",
+    "backslash runs a\\b a\\\\b a\\\\\\b a\\\\\\\\b",
     "'",
     "\"",
     "  leading and trailing spaces  ",
@@ -478,6 +479,10 @@ def check_long_9k(box: Sandbox, shape: Shape, quick: bool) -> Outcome:
     return check_long(box, shape, 9 * 1024)
 
 
+def check_long_30k(box: Sandbox, shape: Shape, quick: bool) -> Outcome:
+    return check_long(box, shape, 30 * 1000)
+
+
 def check_long_40k(box: Sandbox, shape: Shape, quick: bool) -> Outcome:
     return check_long(box, shape, 40 * 1024)
 
@@ -611,6 +616,7 @@ CHECKS: tuple[tuple[str, Callable[[Sandbox, Shape, bool], Outcome]], ...] = (
     ("argv operands round-trip", check_operands),
     ("argv to native exe", check_native_argv),
     ("9 KB command", check_long_9k),
+    ("30 KB command", check_long_30k),
     ("40 KB command", check_long_40k),
     ("kill tree (taskkill /T)", check_kill_tree),
     ("kill shell only", check_kill_shell_only),

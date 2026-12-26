@@ -23,6 +23,8 @@ a modern line editor and about 180 built-in commands from the first launch.
 - **Works where Git Bash is expected.** A copy named `bash.exe` can stand in
   for Git Bash under git hooks, Makefiles, editor terminals and coding agents
   such as Claude Code and Codex CLI ([how, and what is verified](docs/agents.md)).
+  Unlike Git Bash, it neither cuts a `-c` command at 8,186 characters nor
+  halves its backslashes ([details](docs/claude-code.md#what-changes)).
 - **Your framework loads.** oh-my-bash, bash-it, bash-completion, nvm,
   sdkman, asdf and git's completion source cleanly in **968 of 1,034**
   runs, against Git Bash's 969 ([corpus](docs/corpus/2026-11-24-local.md)).
@@ -153,6 +155,7 @@ $ wbsh --json -c 'echo hi; echo oops >&2; exit 3'
 | [Line editing](docs/line-editing.md) | history, predictions, completion, syntax highlighting, every key binding, `~/.inputrc` |
 | [Configuration](docs/configuration.md) | startup files, variables, prompt escapes |
 | [Commands](docs/commands.md) | flags and Windows notes for every built-in command |
+| [Claude Code](docs/claude-code.md) | setting it up on wbsh, and what changes |
 | [Coding agents](docs/agents.md) | Claude Code, Codex CLI, OpenCode and others on wbsh |
 | [Differences from POSIX](docs/posix-differences.md) | processes, signals, permissions, file system |
 
