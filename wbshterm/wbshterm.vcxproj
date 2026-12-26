@@ -286,6 +286,7 @@
     <ClInclude Include="src\search.h" />
     <ClInclude Include="src\picker.h" />
     <ClInclude Include="src\box_input.h" />
+    <ClInclude Include="src\keyboard_hook.h" />
     <ClInclude Include="src\pane.h" />
     <ClInclude Include="src\pane_tree.h" />
     <ClInclude Include="src\titlebar.h" />
@@ -344,6 +345,7 @@
     <ClCompile Include="src\charwidth.cpp" />
     <ClCompile Include="src\charwidth_ucd.cpp" />
     <ClCompile Include="src\keymap.cpp" />
+    <ClCompile Include="src\keyboard_hook.cpp" />
     <ClCompile Include="src\listener.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\pty.cpp" />

@@ -35,6 +35,9 @@
     <ClInclude Include="src\box_input.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\keyboard_hook.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\fetch.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -134,6 +137,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\box_input.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\keyboard_hook.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\fetch.cpp">

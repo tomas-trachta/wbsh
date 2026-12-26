@@ -387,66 +387,27 @@ namespace wbshterm {
 		refreshSystemInfo();
 	}
 
-	HHOOK    TerminalWindow::hook_          = nullptr;
-	HWND     TerminalWindow::hook_owner_    = nullptr;
-	KeyPress TerminalWindow::hook_key_      = {};
-	bool     TerminalWindow::hook_key_held_ = false;
-
-	static bool modifierDown(int key) {
-		return (::GetAsyncKeyState(key) & 0x8000) != 0;
-	}
-
-	static bool hookEventMatches(const KBDLLHOOKSTRUCT& event, const KeyPress& binding) {
-		return event.vkCode == binding.virtual_key
-			&& modifierDown(VK_CONTROL) == binding.control
-			&& modifierDown(VK_MENU) == binding.alt
-			&& modifierDown(VK_SHIFT) == binding.shift;
-	}
-
-	// The key is seen here before any registered hotkey: the listener's
-	// would open a window without this one's --config or --shell, and
-	// Explorer's, when the installer's shortcut carries the key, would
-	// only bring this window to the front. It is swallowed so nothing
-	// else acts on it, and a held key opens one window, not one per
-	// repeat. The newest window's hook is called first, so with several
-	// open exactly one of them answers.
-	LRESULT CALLBACK TerminalWindow::keyboardHook(int code, WPARAM wparam, LPARAM lparam) {
-		if (code != HC_ACTION) return ::CallNextHookEx(hook_, code, wparam, lparam);
-
-		const auto& event = *reinterpret_cast<const KBDLLHOOKSTRUCT*>(lparam);
-		const bool down = wparam == WM_KEYDOWN || wparam == WM_SYSKEYDOWN;
-
-		if (!down && event.vkCode == hook_key_.virtual_key) hook_key_held_ = false;
-		if (!down || !hookEventMatches(event, hook_key_)) {
-			return ::CallNextHookEx(hook_, code, wparam, lparam);
-		}
-
-		if (!hook_key_held_) ::PostMessageW(hook_owner_, WM_HOTKEY, kHotkeyNewWindow, 0);
-		hook_key_held_ = true;
-		return 1;
-	}
-
-	// A hook sees every key on the machine but acts on one, and is only
-	// there while a window is; should it be refused, RegisterHotKey is
-	// asked instead, which serves while nothing else holds the same key.
+	// The key is seen by the hook before any registered hotkey: the
+	// listener's would open a window without this one's --config or
+	// --shell, and Explorer's, when the installer's shortcut carries the
+	// key, would only bring this window to the front. The newest window's
+	// hook is called first, so with several open exactly one of them
+	// answers; a reload that leaves the key alone leaves that order alone.
+	// Should the hook be refused, RegisterHotKey is asked instead, which
+	// serves while nothing else holds the same key.
 	void TerminalWindow::armNewWindowHotkey() {
+		KeyPress key;
+		const bool wanted = parseKeyBinding(config_.keyboard.new_window, key);
+		if (wanted && new_window_hook_.watches(key)) return;
+
 		disarmNewWindowHotkey();
-		if (!parseKeyBinding(config_.keyboard.new_window, hook_key_)) return;
+		if (!wanted || new_window_hook_.start(key, window_, kHotkeyNewWindow)) return;
 
-		hook_owner_ = window_;
-		hook_ = ::SetWindowsHookExW(WH_KEYBOARD_LL, &TerminalWindow::keyboardHook,
-			::GetModuleHandleW(nullptr), 0);
-		if (hook_ != nullptr) return;
-
-		::RegisterHotKey(window_, kHotkeyNewWindow, hotkeyModifiers(hook_key_),
-			hook_key_.virtual_key);
+		::RegisterHotKey(window_, kHotkeyNewWindow, hotkeyModifiers(key), key.virtual_key);
 	}
 
 	void TerminalWindow::disarmNewWindowHotkey() {
-		if (hook_ != nullptr) ::UnhookWindowsHookEx(hook_);
-
-		hook_ = nullptr;
-		hook_key_held_ = false;
+		new_window_hook_.stop();
 		::UnregisterHotKey(window_, kHotkeyNewWindow);
 	}
 
@@ -758,13 +719,6 @@ namespace wbshterm {
 		case VK_DOWN:  out_direction = PaneDirection::Down;  return true;
 		default:       return false;
 		}
-	}
-
-	static bool sameKey(const KeyPress& press, const KeyPress& binding) {
-		return press.virtual_key == binding.virtual_key
-			&& press.control == binding.control
-			&& press.alt == binding.alt
-			&& press.shift == binding.shift;
 	}
 
 	void TerminalWindow::focusNeighbour(PaneDirection direction) {

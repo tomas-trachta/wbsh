@@ -139,6 +139,7 @@ apart from a parsing bug by replaying the same bytes.
 | `uia.h/.cpp`, `uia_range.cpp`, `uia_text.h/.cpp`, `uia_host.h` | The UI Automation element with its text pattern and ranges, over a pure model of the text's units. |
 | `script.h/.cpp`, `script_config.cpp`, `script_actions.cpp`, `script_internal.h` | `init.lua`: the embedded Lua host, the config tables and `wbshterm.actions`. |
 | `fetch.h/.cpp` | The startup panel that `--fetch` prints. |
+| `keyboard_hook.h/.cpp` | The keyboard hook that sees the new-window key in every program, on a thread of its own. |
 | `listener.h/.cpp` | `--listen`: a hidden window holding the new-window key while no terminal window is open. |
 | `utils.h/.cpp` | Loads third-party utils through the SDK, and the status segments they add. |
 | `status.h/.cpp` | A status bar segment: a label, a value, and the colour it takes. |
@@ -242,7 +243,10 @@ works too but slowly: Explorer takes about three seconds to answer a
 shortcut's key. A running window watches for the key itself, with a
 keyboard hook, so the window it opens gets that window's `--config` and
 `--shell`, and so that Explorer cannot answer the shortcut's key by
-bringing the open window to the front instead. The key is a setting, and
+bringing the open window to the front instead. Windows asks such a hook
+about every key typed in any program and waits for the answer, so it has a
+thread of its own and a busy terminal holds nothing up. The key is a
+setting, and
 an empty one turns it off:
 
 ```ini

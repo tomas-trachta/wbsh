@@ -6,6 +6,7 @@
 #include "selftest_internal.h"
 
 #include "box_input.h"
+#include "keyboard_hook.h"
 #include "keymap.h"
 #include "mouse.h"
 #include "picker.h"
@@ -136,6 +137,50 @@ namespace wbshterm {
 			feedToScreen(ended, "ab\r\ncd");
 			const std::string separate = selectRows(ended, 0, 1);
 			report.check("a hard line break copies as CRLF", separate == "ab\r\ncd", separate);
+		}
+
+		static KeyPress newWindowKey() {
+			KeyPress press;
+			parseKeyBinding("ctrl+alt+t", press);
+			return press;
+		}
+
+		static void checkWatchedKeyFiresOnce(Report& report) {
+			using Verdict = KeyWatch::Verdict;
+			const KeyPress key = newWindowKey();
+			KeyWatch watch(key);
+
+			const bool first = watch.judge(key, true) == Verdict::Fire;
+			const bool held  = watch.judge(key, true) == Verdict::Swallow
+				&& watch.judge(key, true) == Verdict::Swallow;
+			report.check("the new-window key opens one window however long it is held",
+				first && held, "");
+
+			KeyPress lifted = key;
+			lifted.control = false;
+			const bool up = watch.judge(lifted, false) == Verdict::Pass;
+			report.check("letting go, modifiers first, makes the next press count again",
+				up && watch.judge(key, true) == Verdict::Fire, "");
+		}
+
+		static void checkOtherKeysPassTheWatch(Report& report) {
+			using Verdict = KeyWatch::Verdict;
+			KeyWatch watch(newWindowKey());
+
+			KeyPress plain = newWindowKey();
+			plain.control = false;
+			plain.alt     = false;
+			KeyPress shifted = newWindowKey();
+			shifted.shift = true;
+			KeyPress other = newWindowKey();
+			other.virtual_key = 'R';
+
+			report.check("the key without its modifiers, or with more, is typed as ever",
+				watch.judge(plain, true) == Verdict::Pass
+					&& watch.judge(shifted, true) == Verdict::Pass, "");
+			report.check("another key with the modifiers passes too",
+				watch.judge(other, true) == Verdict::Pass
+					&& watch.judge(other, false) == Verdict::Pass, "");
 		}
 
 		static BoxKey boxKeyOf(unsigned int virtual_key, bool control, bool alt, bool shift) {
@@ -403,6 +448,8 @@ namespace wbshterm {
 		test::checkCopiedTextIsUtf8(report);
 		test::checkCopiedWideAndClusteredCells(report);
 		test::checkCopiedWrappedLines(report);
+		test::checkWatchedKeyFiresOnce(report);
+		test::checkOtherKeysPassTheWatch(report);
 		test::checkOpenBoxTakesEveryKey(report);
 		test::checkPasteIntoABox(report);
 		test::checkPickerTakesAPaste(report);
