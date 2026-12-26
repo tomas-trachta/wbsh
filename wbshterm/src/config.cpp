@@ -32,6 +32,9 @@ namespace wbshterm {
 		"size = 11\n"
 		"# Row height as a multiple of the font's own. 1.15 breathes a little.\n"
 		"line_height = 1.0\n"
+		"# auto smooths glyph edges the way Windows is set to; cleartype and\n"
+		"# grayscale choose one of the two whatever it says.\n"
+		"antialias = auto\n"
 		"# Families used for glyphs this font lacks: emoji, CJK, icons.\n"
 		"fallback = Segoe UI Emoji, Microsoft YaHei UI, Segoe UI Symbol\n"
 		"\n"
@@ -277,11 +280,36 @@ namespace wbshterm {
 		return settings;
 	}
 
+	const char* antialiasName(TextAntialias mode) {
+		switch (mode) {
+		case TextAntialias::ClearType: return "cleartype";
+		case TextAntialias::Grayscale: return "grayscale";
+		case TextAntialias::Auto:
+		default:                       return "auto";
+		}
+	}
+
+	TextAntialias antialiasFrom(const std::string& name, TextAntialias fallback) {
+		static const TextAntialias kModes[] = {
+			TextAntialias::Auto, TextAntialias::ClearType, TextAntialias::Grayscale,
+		};
+
+		for (const TextAntialias mode : kModes) {
+			if (name == antialiasName(mode)) return mode;
+		}
+
+		return fallback;
+	}
+
 	static void applyFontSetting(const Setting& setting, Config& config) {
 		if (setting.key == "family") config.font.family = widen(setting.value);
 		if (setting.key == "size") config.font.size = parseFloat(setting.value, config.font.size);
 		if (setting.key == "line_height") {
 			config.font.line_height = parseFloat(setting.value, config.font.line_height);
+		}
+
+		if (setting.key == "antialias") {
+			config.font.antialias = antialiasFrom(setting.value, config.font.antialias);
 		}
 
 		if (setting.key == "fallback") {

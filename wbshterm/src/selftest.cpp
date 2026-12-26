@@ -1040,7 +1040,7 @@ namespace wbshterm {
 			FILE* file = nullptr;
 			if (_wfopen_s(&file, path.c_str(), L"wb") == 0 && file != nullptr) {
 				const char* text =
-					"[font]\nfamily = Consolas\nsize = 14\n"
+					"[font]\nfamily = Consolas\nsize = 14\nantialias = grayscale\n"
 					"[cursor]\nstyle = bar\nblink = false\n"
 					"[window]\npadding = 24\nopacity = 0.85\n"
 					"[keyboard]\nright_alt = meta\nnew_window = ctrl+shift+n\n"
@@ -1064,6 +1064,11 @@ namespace wbshterm {
 				&& edited.keyboard.new_window == "ctrl+shift+n";
 
 			report.check("the font is configurable", font, "");
+			report.check("text smoothing follows Windows unless the file says otherwise",
+				config.font.antialias == TextAntialias::Auto
+					&& edited.font.antialias == TextAntialias::Grayscale
+					&& antialiasFrom("blurry", TextAntialias::ClearType)
+						== TextAntialias::ClearType, "");
 			report.check("the right Alt key defaults to AltGr and can be Meta", keyboard, "");
 			report.check("the new-window hotkey is Ctrl+Alt+T unless the file says otherwise",
 				hotkey, "");
@@ -1564,6 +1569,7 @@ namespace wbshterm {
 		static void checkScriptOverridesConfig(Report& report, const std::wstring& directory) {
 			const ScriptFixture fixture = makeScriptFixture(directory,
 				"wbshterm.config.font.size = 13\n"
+				"wbshterm.config.font.antialias = \"cleartype\"\n"
 				"wbshterm.config.cursor.style = \"bar\"\n"
 				"wbshterm.config.theme.name = \"nord\"\n"
 				"wbshterm.config.theme.foreground = \"#ABCDEF\"\n"
@@ -1580,6 +1586,7 @@ namespace wbshterm {
 			findTheme(themesDirectory(fixture.config_path), "nord", nord);
 			report.check("the script's settings win over the file",
 				config.font.size == 13.0f && config.cursor.style == CursorStyle::Bar
+					&& config.font.antialias == TextAntialias::ClearType
 					&& !config.statusbar.clock && !config.tabs.confirm_close, "");
 			report.check("naming a theme from the script loads its palette",
 				config.theme_name == "nord" && config.palette.background == nord.background, "");
@@ -3384,6 +3391,7 @@ namespace wbshterm {
 		runTitleBarChecks(report);
 		runTabChecks(report, directory);
 		runCloseChecks(report);
+		runRenderChecks(report);
 		runSettingsChecks(report, directory);
 		runScriptChecks(report, directory);
 		runKeyChecks(report);

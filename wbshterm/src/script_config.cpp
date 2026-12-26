@@ -133,6 +133,7 @@ namespace wbshterm {
 			setField(state, "family", narrowUtf8(font.family));
 			setField(state, "size", static_cast<double>(font.size));
 			setField(state, "line_height", static_cast<double>(font.line_height));
+			setField(state, "antialias", std::string(antialiasName(font.antialias)));
 
 			lua_newtable(state);
 			for (std::size_t i = 0; i < font.fallback.size(); ++i) {
@@ -274,6 +275,8 @@ namespace wbshterm {
 				font.family      = widenUtf8(fieldString(state, -1, "family", current));
 				font.size        = fieldFloat(state, -1, "size", font.size);
 				font.line_height = fieldFloat(state, -1, "line_height", font.line_height);
+				font.antialias   = antialiasFrom(fieldString(state, -1, "antialias", ""),
+					font.antialias);
 				pullFallbackFonts(state, font);
 			}
 

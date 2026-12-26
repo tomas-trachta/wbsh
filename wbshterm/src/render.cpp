@@ -27,6 +27,21 @@ namespace wbshterm {
 	// forgotten along with the rest.
 	static const std::size_t kMaxGridCaches = 32;
 
+	D2D1_TEXT_ANTIALIAS_MODE textModeFor(TextAntialias wanted, bool system_cleartype) {
+		const bool cleartype = wanted == TextAntialias::ClearType
+			|| (wanted == TextAntialias::Auto && system_cleartype);
+		return cleartype ? D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE : D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE;
+	}
+
+	bool systemUsesClearType() {
+		BOOL smoothing = FALSE;
+		UINT type = 0;
+		if (!::SystemParametersInfoW(SPI_GETFONTSMOOTHING, 0, &smoothing, 0)) return false;
+		if (!::SystemParametersInfoW(SPI_GETFONTSMOOTHINGTYPE, 0, &type, 0)) return false;
+
+		return smoothing != FALSE && type == FE_FONTSMOOTHINGCLEARTYPE;
+	}
+
 	static D2D1_COLOR_F toColorF(std::uint32_t rgb, float alpha) {
 		const float red   = static_cast<float>((rgb >> 16) & 0xFF) / 255.0f;
 		const float green = static_cast<float>((rgb >> 8) & 0xFF) / 255.0f;
@@ -67,6 +82,7 @@ namespace wbshterm {
 			}
 		}
 
+		followSystemSmoothing();
 		for (LayoutCache& cache : layouts_) cache.clear();
 		for (LayoutCache& cache : older_layouts_) cache.clear();
 		++generation_;
@@ -109,7 +125,18 @@ namespace wbshterm {
 
 	void Renderer::applyConfig(const Config& config) {
 		config_ = config;
+		followSystemSmoothing();
 		++generation_;
+	}
+
+	bool Renderer::followSystemSmoothing() {
+		const D2D1_TEXT_ANTIALIAS_MODE mode = textModeFor(config_.font.antialias,
+			systemUsesClearType());
+		if (mode == text_mode_) return false;
+
+		text_mode_ = mode;
+		++generation_;
+		return true;
 	}
 
 	// A palette slot is resolved here rather than when the text was written,
@@ -140,6 +167,7 @@ namespace wbshterm {
 	}
 
 	bool Renderer::prepareBrush(ID2D1RenderTarget* target) {
+		target->SetTextAntialiasMode(text_mode_);
 		if (brush_owner_ == target && brush_) return true;
 
 		brush_.Reset();

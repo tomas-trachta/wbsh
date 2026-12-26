@@ -115,6 +115,7 @@ namespace wbshterm {
 		std::wstring captionText() const;
 		void applyWindowSettings();
 		void reloadConfigIfChanged();
+		void followFontSmoothing();
 		void onTimer(WPARAM timer);
 		void onBlinkTick();
 		bool advanceCursorBlink();

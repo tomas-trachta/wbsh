@@ -29,6 +29,18 @@ namespace wbshterm {
 	/** A colour @p amount of the way from @p from to @p to, channel by channel. */
 	std::uint32_t blend(std::uint32_t from, std::uint32_t to, float amount);
 
+	/**
+	 * @brief How text is to be smoothed on a target with an opaque background.
+	 *
+	 * Direct2D picks grayscale by itself for any target that has an alpha
+	 * channel, the retained grid among them, whatever has been painted on
+	 * it; so the choice is made here and set on every target.
+	 */
+	D2D1_TEXT_ANTIALIAS_MODE textModeFor(TextAntialias wanted, bool system_cleartype);
+
+	/** Whether Windows is set to smooth fonts with ClearType. */
+	bool systemUsesClearType();
+
 	/** One pane's rectangle in a target, and what it shows there. */
 	struct PaneCanvas {
 		ID2D1RenderTarget*  target  = nullptr;
@@ -99,6 +111,9 @@ namespace wbshterm {
 
 		/** Re-reads colours, padding and cursor style; fonts need create(). */
 		void applyConfig(const Config& config);
+
+		/** Re-reads Windows' font smoothing; true when text now looks different. */
+		bool followSystemSmoothing();
 
 		ID2D1Factory* factory() const { return factory_.Get(); }
 		const CellMetrics& metrics() const { return font_.metrics(); }
@@ -238,6 +253,8 @@ namespace wbshterm {
 		Config                                       config_;
 		bool                                         cursor_phase_ = true;
 		bool                                         color_fonts_  = false;
+		D2D1_TEXT_ANTIALIAS_MODE                     text_mode_    =
+			D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE;
 		D2D1_DRAW_TEXT_OPTIONS                       text_options_ =
 			D2D1_DRAW_TEXT_OPTIONS_CLIP;
 	};
