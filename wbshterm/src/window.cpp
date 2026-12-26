@@ -124,11 +124,6 @@ namespace wbshterm {
 		return press.virtual_key == 'F' && press.control && press.shift && !press.alt;
 	}
 
-	static bool isPasteShortcut(const KeyPress& press) {
-		if (press.virtual_key == 'V' && press.control && !press.alt) return true;
-		return press.virtual_key == VK_INSERT && press.shift && !press.control;
-	}
-
 	static std::string clipboardText() {
 		if (!::IsClipboardFormatAvailable(CF_UNICODETEXT)) return std::string();
 		if (!::OpenClipboard(nullptr)) return std::string();
@@ -2115,19 +2110,12 @@ namespace wbshterm {
 	// which is how a terminal spells Meta. A character AltGr produced is
 	// the layout's own and goes out as it is.
 	void TerminalWindow::onCharacter(char32_t character) {
+		if (boxOpen()) {
+			typeIntoBox(character);
+			return;
+		}
+
 		if (paneCharacterTaken(character)) return;
-
-		if (focused().picker().active()) {
-			focused().picker().typeCharacter(character);
-			::InvalidateRect(window_, nullptr, FALSE);
-			return;
-		}
-
-		if (search_.active()) {
-			search_.typeCharacter(character);
-			::InvalidateRect(window_, nullptr, FALSE);
-			return;
-		}
 
 		std::string bytes;
 		appendUtf8(bytes, character);
@@ -2146,22 +2134,20 @@ namespace wbshterm {
 		::InvalidateRect(window_, nullptr, FALSE);
 	}
 
-	bool TerminalWindow::pickerTakesKey(WPARAM key) {
-		if (!focused().picker().active()) return false;
+	bool TerminalWindow::pickerTakesKey(BoxKey key) {
+		Picker& picker = focused().picker();
 
 		switch (key) {
-		case VK_RETURN: answerPick(focused().picker().chosen()); return true;
-		case VK_ESCAPE: answerPick(std::string()); return true;
-		case VK_UP:     focused().picker().moveSelection(-1); break;
-		case VK_DOWN:   focused().picker().moveSelection(1); break;
-		case VK_PRIOR:  focused().picker().moveSelection(-10); break;
-		case VK_NEXT:   focused().picker().moveSelection(10); break;
-		case VK_BACK:   focused().picker().backspace(); break;
-		default:        return false;
+		case BoxKey::Confirm:  answerPick(picker.chosen()); return true;
+		case BoxKey::Dismiss:  answerPick(std::string()); return true;
+		case BoxKey::Up:       picker.moveSelection(-1); return true;
+		case BoxKey::Down:     picker.moveSelection(1); return true;
+		case BoxKey::PageUp:   picker.moveSelection(-10); return true;
+		case BoxKey::PageDown: picker.moveSelection(10); return true;
+		case BoxKey::Erase:    picker.backspace(); return true;
+		case BoxKey::Paste:    pasteFromClipboard(); return true;
+		default:               return false;
 		}
-
-		::InvalidateRect(window_, nullptr, FALSE);
-		return true;
 	}
 
 	// AltGr held, the layout may or may not have a character for the key.
@@ -2187,26 +2173,69 @@ namespace wbshterm {
 
 	// Enter finds the previous match, Shift+Enter the next. Escape stops
 	// a search still running, and closes the box when none is.
-	bool TerminalWindow::searchTakesKey(const KeyPress& press) {
-		if (!search_.active()) return false;
-
-		switch (press.virtual_key) {
-		case VK_RETURN:
-			runSearch(!press.shift);
-			break;
-		case VK_ESCAPE:
+	bool TerminalWindow::searchTakesKey(BoxKey key, bool shift) {
+		switch (key) {
+		case BoxKey::Confirm:
+			runSearch(!shift);
+			return true;
+		case BoxKey::Dismiss:
 			if (search_.searching()) search_.cancel();
 			else search_.close();
-			break;
-		case VK_BACK:
+			return true;
+		case BoxKey::Erase:
 			search_.backspace();
-			break;
+			return true;
+		case BoxKey::Paste:
+			pasteFromClipboard();
+			return true;
 		default:
 			return false;
 		}
+	}
+
+	bool TerminalWindow::boxOpen() const {
+		return focused().picker().active() || search_.active();
+	}
+
+	void TerminalWindow::openSearchBox() {
+		prefix_pending_ = false;
+		search_.open();
+		::InvalidateRect(window_, nullptr, FALSE);
+	}
+
+	// With a box open no key reaches the shell. The window's own keys, to
+	// change tabs, scroll, copy or resize the text, still work around it.
+	bool TerminalWindow::boxTakesKey(const KeyPress& press) {
+		const BoxKey key = boxKeyFor(press);
+		if (key == BoxKey::System) return false;
+
+		swallow_next_char_ = key != BoxKey::Text && alsoProducesCharacter(press);
+
+		const bool used = focused().picker().active()
+			? pickerTakesKey(key)
+			: searchTakesKey(key, press.shift);
+		if (!used && !tabKeyTaken(press)) handleViewShortcut(press);
 
 		::InvalidateRect(window_, nullptr, FALSE);
 		return true;
+	}
+
+	// Alt and a letter is a shortcut, not that letter.
+	void TerminalWindow::typeIntoBox(char32_t character) {
+		if (keyIsDown(VK_MENU) && !altGrIsDown()) return;
+
+		if (focused().picker().active()) focused().picker().typeCharacter(character);
+		else search_.typeCharacter(character);
+
+		::InvalidateRect(window_, nullptr, FALSE);
+	}
+
+	void TerminalWindow::pasteIntoBox(const std::string& text) {
+		const std::u32string line = pastedLine(text);
+		if (focused().picker().active()) focused().picker().typeText(line);
+		else search_.typeText(line);
+
+		::InvalidateRect(window_, nullptr, FALSE);
 	}
 
 	void TerminalWindow::runSearch(bool backwards) {
@@ -2249,26 +2278,16 @@ namespace wbshterm {
 
 	bool TerminalWindow::onKeyDown(WPARAM key, LPARAM lparam) {
 		flushPendingKey();
-		if (pickerTakesKey(key)) {
-			swallow_next_char_ = true;
-			return true;
-		}
-
 		const KeyPress press = currentKeyPress(key, lparam);
 		swallow_next_char_ = false;
 
-		if (isSearchShortcut(press)) {
-			search_.open();
-			swallow_next_char_ = true;
-			::InvalidateRect(window_, nullptr, FALSE);
-			return true;
-		}
-
-		if (searchTakesKey(press)) {
+		if (isSearchShortcut(press) && !focused().picker().active()) {
+			openSearchBox();
 			swallow_next_char_ = true;
 			return true;
 		}
 
+		if (boxOpen()) return boxTakesKey(press);
 		if (scriptKeyTaken(press)) return true;
 		if (paneKeyTaken(press)) return true;
 
@@ -2284,7 +2303,7 @@ namespace wbshterm {
 			return true;
 		}
 
-		if (isPasteShortcut(press)) {
+		if (isPasteKey(press)) {
 			pasteFromClipboard();
 			swallow_next_char_ = alsoProducesCharacter(press);
 			return true;
@@ -2310,6 +2329,11 @@ namespace wbshterm {
 	// text to paste and a picture waiting, a paste is spelled as that key.
 	void TerminalWindow::pasteFromClipboard() {
 		const std::string text = clipboardText();
+		if (boxOpen()) {
+			pasteIntoBox(text);
+			return;
+		}
+
 		if (text.empty()) {
 			if (clipboardHoldsImage()) sendBytes(kImagePasteKey.data(), kImagePasteKey.size());
 			return;
@@ -2524,7 +2548,7 @@ namespace wbshterm {
 	}
 
 	void TerminalWindow::openSearch() {
-		search_.open();
+		openSearchBox();
 	}
 
 	void TerminalWindow::jumpCommand(bool backwards) {
