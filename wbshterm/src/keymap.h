@@ -5,6 +5,7 @@
  * @brief Key presses to the bytes a terminal sends for them.
  */
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -15,7 +16,33 @@ namespace wbshterm {
 		bool         control     = false;
 		bool         alt         = false;
 		bool         shift       = false;
+		bool         repeat      = false;   ///< the key was already down; it is being held
 	};
+
+	/** What a key does to the tabs. */
+	enum class TabKey {
+		None,
+		NewTab,
+		DuplicateTab,
+		ClosePane,
+		NextTab,
+		PreviousTab,
+		MoveLeft,
+		MoveRight,
+		TabNumber,
+		LastTab,
+	};
+
+	/**
+	 * @brief Windows Terminal's tab keys, and with @p classic_keys the browser's.
+	 *
+	 * A browser's Ctrl+W is not among them: it deletes a word in every
+	 * shell and starts a window command in vim, so the hand that means
+	 * those would end the session. @p out_index is set for TabNumber.
+	 * Ctrl+Alt and a digit is not decided here, since the layout's AltGr
+	 * may own it.
+	 */
+	TabKey tabKeyFor(const KeyPress& press, bool classic_keys, std::size_t& out_index);
 
 	/** Modes the shell turns on that change what a key means. */
 	struct KeyModes {

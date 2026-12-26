@@ -346,4 +346,36 @@ namespace wbshterm {
 		return modifiers;
 	}
 
+	static bool isDigitFromOne(unsigned int virtual_key) {
+		return virtual_key >= '1' && virtual_key <= '9';
+	}
+
+	static TabKey classicTabKey(const KeyPress& press, std::size_t& out_index) {
+		if (press.virtual_key == 'T') return TabKey::NewTab;
+		if (press.virtual_key == '9') return TabKey::LastTab;
+		if (!isDigitFromOne(press.virtual_key)) return TabKey::None;
+
+		out_index = static_cast<std::size_t>(press.virtual_key - '1');
+		return TabKey::TabNumber;
+	}
+
+	TabKey tabKeyFor(const KeyPress& press, bool classic_keys, std::size_t& out_index) {
+		if (!press.control || press.alt) return TabKey::None;
+
+		if (press.virtual_key == VK_TAB) {
+			return press.shift ? TabKey::PreviousTab : TabKey::NextTab;
+		}
+
+		if (!press.shift) return classic_keys ? classicTabKey(press, out_index) : TabKey::None;
+
+		switch (press.virtual_key) {
+		case 'T':      return TabKey::NewTab;
+		case 'D':      return TabKey::DuplicateTab;
+		case 'W':      return TabKey::ClosePane;
+		case VK_PRIOR: return TabKey::MoveLeft;
+		case VK_NEXT:  return TabKey::MoveRight;
+		default:       return TabKey::None;
+		}
+	}
+
 } /* namespace wbshterm */

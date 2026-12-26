@@ -221,6 +221,18 @@ namespace wbshterm {
 		/** The shell is at a prompt with nothing running: its last block has no output yet. */
 		bool atPrompt() const;
 
+		/**
+		 * @brief Whether the shell said a command started and not yet that it ended.
+		 *
+		 * Unlike the blocks, this survives the command erasing its own
+		 * prompt or drawing on the alternate screen. A shell that sends
+		 * no marks is never known to run one.
+		 */
+		bool commandRunning() const { return command_running_; }
+
+		/** The running command's line, or empty when the shell did not send it. */
+		const std::string& runningCommand() const { return running_command_; }
+
 		/** Working directory as last reported by OSC 7, or empty. */
 		const std::string& workingDirectory() const { return working_directory_; }
 
@@ -478,6 +490,8 @@ namespace wbshterm {
 		std::string   title_;
 		std::string   working_directory_;
 		std::vector<CommandBlock> blocks_;
+		bool          command_running_ = false;
+		std::string   running_command_;
 		bool          application_cursor_ = false;
 		bool          bracketed_paste_    = false;
 		MouseModes    mouse_;

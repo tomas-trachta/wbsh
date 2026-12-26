@@ -63,12 +63,14 @@ namespace wbshterm {
 	 * @brief Tabs along the top; enabled false keeps the one-session window
 	 *        and its keys for the shell.
 	 *
-	 * classic_keys adds the browser's Ctrl+T, Ctrl+W and Ctrl+1 to 9, which
-	 * the shell otherwise has for transposing characters and deleting a word.
+	 * classic_keys adds the browser's Ctrl+T and Ctrl+1 to 9. Its Ctrl+W is
+	 * left out: the shell deletes a word with it. confirm_close asks before
+	 * a pane, tab or window goes in which a command is running.
 	 */
 	struct TabSettings {
-		bool enabled      = true;
-		bool classic_keys = true;
+		bool enabled       = true;
+		bool classic_keys  = true;
+		bool confirm_close = true;
 	};
 
 	struct PaneSettings {
