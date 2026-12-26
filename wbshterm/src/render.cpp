@@ -197,21 +197,30 @@ namespace wbshterm {
 		if (!prepareBrush(canvas.target)) return;
 
 		canvas.target->PushAxisAlignedClip(canvas.bounds, D2D1_ANTIALIAS_MODE_ALIASED);
-		if (!drawRetainedGrid(canvas) && prepareBrush(canvas.target)) drawGrid(canvas, true);
+		if (!drawRetainedGrid(canvas) && prepareBrush(canvas.target)) {
+			drawGrid(canvas, Damage::Whole);
+		}
 
 		if (prepareBrush(canvas.target)) drawCursor(canvas);
 		canvas.target->PopAxisAlignedClip();
 	}
 
-	void Renderer::drawGrid(const PaneCanvas& canvas, bool whole) {
-		if (whole) canvas.target->Clear(toColorF(config_.palette.background, 1.0f));
-
+	bool Renderer::rowNeedsDrawing(const PaneCanvas& canvas, int absolute_row, Damage damage) {
 		const Screen& screen = *canvas.screen;
-		const int top = canvas.view->topRow(screen);
-		for (int row = 0; row < screen.rows(); ++row) {
-			if (whole || screen.rowDirty(top + row - screen.scrollbackRows())) {
-				drawRow(canvas, top + row, row);
-			}
+		if (damage == Damage::Whole) return true;
+		if (screen.rowDirty(absolute_row - screen.scrollbackRows())) return true;
+
+		return damage == Damage::DirtyAndBlinkingRows && screen.rowBlinks(absolute_row);
+	}
+
+	void Renderer::drawGrid(const PaneCanvas& canvas, Damage damage) {
+		if (damage == Damage::Whole) {
+			canvas.target->Clear(toColorF(config_.palette.background, 1.0f));
+		}
+
+		const int top = canvas.view->topRow(*canvas.screen);
+		for (int row = 0; row < canvas.screen->rows(); ++row) {
+			if (rowNeedsDrawing(canvas, top + row, damage)) drawRow(canvas, top + row, row);
 		}
 	}
 
@@ -270,6 +279,15 @@ namespace wbshterm {
 			&& !cache.selection && !canvas.view->hasSelection();
 	}
 
+	Renderer::Damage Renderer::damageSince(const GridCache& cache,
+			const PaneCanvas& canvas) const {
+		if (!gridCacheIsCurrent(cache, canvas)) return Damage::Whole;
+
+		return cache.blinking_shown == blinking_shown_
+			? Damage::DirtyRows
+			: Damage::DirtyAndBlinkingRows;
+	}
+
 	void Renderer::rememberGrid(GridCache& cache, const PaneCanvas& canvas) const {
 		const Screen& screen = *canvas.screen;
 		cache.generation = generation_;
@@ -278,6 +296,7 @@ namespace wbshterm {
 		cache.columns    = screen.columns();
 		cache.rows       = screen.rows();
 		cache.selection  = canvas.view->hasSelection();
+		cache.blinking_shown = blinking_shown_;
 	}
 
 	// The grid is kept in a bitmap of the pane's size and only its damaged
@@ -293,7 +312,7 @@ namespace wbshterm {
 		if (!prepareBrush(inner.target)) return false;
 
 		inner.target->BeginDraw();
-		drawGrid(inner, !gridCacheIsCurrent(*cache, canvas));
+		drawGrid(inner, damageSince(*cache, canvas));
 		if (FAILED(inner.target->EndDraw())) {
 			grid_caches_.erase(canvas.screen);
 			return false;
@@ -890,9 +909,11 @@ namespace wbshterm {
 	void Renderer::drawRun(const PaneCanvas& canvas, const std::wstring& text, const Cell& style,
 			const RunPlacement& placement) {
 		if ((style.attributes & kAttrInvisible) != 0) return;
+		if ((style.attributes & kAttrBlink) != 0 && !blinking_shown_) return;
 
-		const std::uint16_t underline = underlineFor(style);
-		if (text.find_first_not_of(L' ') == std::wstring::npos && underline == 0) return;
+		const bool lined = underlineFor(style) != 0
+			|| (style.attributes & (kAttrStrike | kAttrOverline)) != 0;
+		if (text.find_first_not_of(L' ') == std::wstring::npos && !lined) return;
 
 		const CellMetrics& cell_box = font_.metrics();
 		const D2D1_POINT_2F origin = originOf(canvas);
@@ -900,25 +921,51 @@ namespace wbshterm {
 		const float top   = origin.y + static_cast<float>(placement.row) * cell_box.height;
 		const float right = left + cell_box.width * static_cast<float>(placement.cells);
 		const float alpha = (style.attributes & kAttrDim) != 0 ? kDimAlpha : 1.0f;
+		const D2D1_RECT_F box = D2D1::RectF(left, top, right, top + cell_box.height);
 
 		setBrushColor(resolveForeground(style), alpha);
+		drawRunText(canvas, text, style, box, placement.centred);
+		drawRunLines(canvas.target, style, box, alpha);
+	}
 
+	void Renderer::drawRunText(const PaneCanvas& canvas, const std::wstring& text,
+			const Cell& style, const D2D1_RECT_F& box, bool centred) {
 		IDWriteTextLayout* layout = layoutFor(text, (style.attributes & kAttrBold) != 0,
 			(style.attributes & kAttrItalic) != 0);
-		if (layout != nullptr) {
-			const float shift = placement.centred ? centringOffset(layout, right - left) : 0.0f;
-			canvas.target->DrawTextLayout(D2D1::Point2F(left + shift, top), layout,
-				brush_.Get(), text_options_);
+		if (layout == nullptr) return;
+
+		const float shift = centred ? centringOffset(layout, box.right - box.left) : 0.0f;
+		canvas.target->DrawTextLayout(D2D1::Point2F(box.left + shift, box.top), layout,
+			brush_.Get(), text_options_);
+	}
+
+	// The brush holds the text's colour, which the line over the text and
+	// the one through it share; only an underline may have its own.
+	void Renderer::drawRunLines(ID2D1RenderTarget* target, const Cell& style,
+			const D2D1_RECT_F& box, float alpha) {
+		const CellMetrics& cell_box = font_.metrics();
+
+		if ((style.attributes & kAttrStrike) != 0) {
+			const float middle = box.top + cell_box.strike;
+			target->DrawLine(D2D1::Point2F(box.left, middle), D2D1::Point2F(box.right, middle),
+				brush_.Get(), 1.0f);
 		}
 
+		if ((style.attributes & kAttrOverline) != 0) {
+			const float above = box.top + 1.0f;
+			target->DrawLine(D2D1::Point2F(box.left, above), D2D1::Point2F(box.right, above),
+				brush_.Get(), 1.0f);
+		}
+
+		const std::uint16_t underline = underlineFor(style);
 		if (underline == 0) return;
 
 		if (style.underline != kDefaultColor) {
 			setBrushColor(resolveColor(style.underline, config_.palette.foreground), alpha);
 		}
 
-		drawUnderline(canvas.target, underline,
-			D2D1::RectF(left, top + cell_box.ascent + 1.5f, right, top + cell_box.height));
+		drawUnderline(target, underline,
+			D2D1::RectF(box.left, box.top + cell_box.ascent + 1.5f, box.right, box.bottom));
 	}
 
 	void Renderer::drawCurlyUnderline(ID2D1RenderTarget* target, const D2D1_RECT_F& span) {

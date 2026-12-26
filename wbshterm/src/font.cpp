@@ -106,6 +106,7 @@ namespace wbshterm {
 		createTabFormat();
 		if (!measureCell(out_error)) return false;
 
+		metrics_.strike = metrics_.ascent - strikeAboveBaseline(size_dip);
 		metrics_.height *= (settings.line_height > 0.1f ? settings.line_height : 1.0f);
 		return true;
 	}
@@ -275,6 +276,20 @@ namespace wbshterm {
 
 		found->GetFirstMatchingFont(DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
 			DWRITE_FONT_STYLE_NORMAL, primary_font_.GetAddressOf());
+	}
+
+	float FontSet::strikeAboveBaseline(float size_dip) const {
+		static const float kUsualShare = 0.27f;
+		if (!primary_font_) return size_dip * kUsualShare;
+
+		DWRITE_FONT_METRICS design{};
+		primary_font_->GetMetrics(&design);
+		if (design.designUnitsPerEm == 0 || design.strikethroughPosition <= 0) {
+			return size_dip * kUsualShare;
+		}
+
+		return size_dip * static_cast<float>(design.strikethroughPosition)
+			/ static_cast<float>(design.designUnitsPerEm);
 	}
 
 	bool FontSet::coversCharacter(char32_t code) const {

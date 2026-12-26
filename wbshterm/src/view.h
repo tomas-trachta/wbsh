@@ -52,6 +52,9 @@ namespace wbshterm {
 		/** Absolute row shown at the top of the window. */
 		int topRow(const Screen& screen) const;
 
+		/** Whether any row in sight holds text that blinks. */
+		bool showsBlinkingText(const Screen& screen) const;
+
 		void beginSelection(GridPoint point);
 		void extendSelection(GridPoint point);
 		void selectWord(GridPoint point, const Screen& screen);

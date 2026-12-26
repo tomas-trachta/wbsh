@@ -119,6 +119,7 @@ namespace wbshterm {
 		void onTimer(WPARAM timer);
 		void onBlinkTick();
 		bool advanceCursorBlink();
+		bool advanceTextBlink();
 		void showCursorSolid();
 		bool anyPaneHoldingPaint();
 		void repaintAfterOutput();

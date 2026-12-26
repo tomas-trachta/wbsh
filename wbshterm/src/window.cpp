@@ -1151,7 +1151,8 @@ namespace wbshterm {
 	void TerminalWindow::onBlinkTick() {
 		const bool clock_changed = statusClockChanged();
 		const bool cursor_changed = advanceCursorBlink();
-		if (!clock_changed && !cursor_changed) return;
+		const bool text_changed = advanceTextBlink();
+		if (!clock_changed && !cursor_changed && !text_changed) return;
 
 		if (!anyPaneHoldingPaint()) ::InvalidateRect(window_, nullptr, FALSE);
 	}
@@ -1167,11 +1168,34 @@ namespace wbshterm {
 		return true;
 	}
 
+	static bool animationsAllowed() {
+		BOOL allowed = TRUE;
+		::SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &allowed, 0);
+		return allowed != FALSE;
+	}
+
+	// Text that blinks is steady when Windows is told not to animate.
+	// With none in sight there is nothing to repaint for.
+	bool TerminalWindow::advanceTextBlink() {
+		bool in_sight = false;
+		for (const PaneNode* leaf : panes().leaves()) {
+			if (leaf->pane()->view().showsBlinkingText(leaf->pane()->screen())) in_sight = true;
+		}
+
+		const bool shown = !in_sight || !renderer_.blinkingTextShown() || !animationsAllowed();
+		if (shown == renderer_.blinkingTextShown()) return false;
+
+		renderer_.setBlinkingTextShown(shown);
+		return true;
+	}
+
 	// Typing shows a solid cursor for a whole period before it blinks
-	// again, rather than one that may vanish on the very next tick.
+	// again, rather than one that may vanish on the very next tick. It
+	// puts that tick off, so text that blinks must not wait hidden for it.
 	void TerminalWindow::showCursorSolid() {
 		cursor_phase_ = true;
 		renderer_.setCursorVisible(true);
+		renderer_.setBlinkingTextShown(true);
 		::SetTimer(window_, kTimerBlink, kBlinkMs, nullptr);
 	}
 

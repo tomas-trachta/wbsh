@@ -130,6 +130,15 @@ namespace wbshterm {
 		return std::max(0, bottom_top - scroll_offset_);
 	}
 
+	bool TerminalView::showsBlinkingText(const Screen& screen) const {
+		const int top = topRow(screen);
+		for (int row = 0; row < screen.rows(); ++row) {
+			if (screen.rowBlinks(top + row)) return true;
+		}
+
+		return false;
+	}
+
 	void TerminalView::beginSelection(GridPoint point) {
 		anchor_        = point;
 		focus_         = point;

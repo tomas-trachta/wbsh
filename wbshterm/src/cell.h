@@ -32,6 +32,10 @@ namespace wbshterm {
 		kAttrUnderlineCurly  = 1 << 9,
 		kAttrUnderlineDotted = 1 << 10,
 		kAttrUnderlineDashed = 1 << 11,
+
+		kAttrStrike   = 1 << 12,
+		kAttrOverline = 1 << 13,
+		kAttrBlink    = 1 << 14,
 	};
 
 	/**

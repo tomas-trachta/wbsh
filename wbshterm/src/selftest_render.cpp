@@ -189,12 +189,71 @@ namespace wbshterm {
 				picture.paint(screen, view) == patched, "");
 		}
 
+		static std::size_t inkedPixels(const std::string& bytes, bool blinking_shown) {
+			Picture picture;
+			if (!picture.create(greyConfig(TextAntialias::Grayscale))) return 0;
+
+			Screen screen(30, 6);
+			TerminalView view;
+			feedToScreen(screen, "\x1b[?25l" + bytes);
+			view.followOutput(screen);
+			picture.renderer.setBlinkingTextShown(blinking_shown);
+
+			const std::vector<std::uint32_t> pixels = picture.paint(screen, view);
+			return static_cast<std::size_t>(std::count_if(pixels.begin(), pixels.end(),
+				[](std::uint32_t pixel) { return (pixel & 0xFFFFFF) != 0x202020; }));
+		}
+
+		static void checkLinesThroughAndOverText(Report& report) {
+			const std::size_t plain = inkedPixels("Hello", true);
+			report.check("struck-out text has a line through it",
+				inkedPixels("\x1b[9mHello", true) > plain, "");
+			report.check("overlined text has a line above it",
+				inkedPixels("\x1b[53mHello", true) > plain, "");
+			report.check("the lines cross blanks as well",
+				inkedPixels("\x1b[9m     ", true) > 0 && inkedPixels("\x1b[53m     ", true) > 0,
+				"");
+		}
+
+		static void checkHiddenPhaseOfBlinkingText(Report& report) {
+			report.check("blinking text is gone in the hidden phase, lines and all",
+				inkedPixels("\x1b[5;9;4mHello", true) > 0
+					&& inkedPixels("\x1b[5;9;4mHello", false) == 0, "");
+			report.check("text that does not blink stays",
+				inkedPixels("Hello", false) == inkedPixels("Hello", true), "");
+		}
+
+		static void checkBlinkRepaintsItsRows(Report& report) {
+			Picture picture;
+			if (!picture.create(greyConfig(TextAntialias::ClearType))) {
+				report.check("a picture for blinking text can be painted", false, "");
+				return;
+			}
+
+			Screen screen(30, 6);
+			TerminalView view;
+			feedToScreen(screen, "still\r\n\x1b[5mon and off\x1b[0m\r\nstill");
+			view.followOutput(screen);
+
+			const std::vector<std::uint32_t> shown = picture.paint(screen, view);
+			picture.renderer.setBlinkingTextShown(false);
+			const std::vector<std::uint32_t> hidden = picture.paint(screen, view);
+			picture.renderer.setBlinkingTextShown(true);
+			const std::vector<std::uint32_t> again = picture.paint(screen, view);
+
+			report.check("blinking text goes and comes back with no new output",
+				!shown.empty() && shown != hidden && shown == again, "");
+		}
+
 	} /* namespace test */
 
 	void runRenderChecks(test::Report& report) {
 		test::checkTextModeFollowsTheSetting(report);
 		test::checkGridIsDrawnWithClearType(report);
 		test::checkDamagedRowsMatchAFullRedraw(report);
+		test::checkLinesThroughAndOverText(report);
+		test::checkHiddenPhaseOfBlinkingText(report);
+		test::checkBlinkRepaintsItsRows(report);
 	}
 
 } /* namespace wbshterm */

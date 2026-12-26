@@ -29,6 +29,7 @@ namespace wbshterm {
 		float width   = 8.0f;
 		float height  = 16.0f;
 		float ascent  = 12.0f;
+		float strike  = 8.0f;   ///< from the cell's top to the line through its text
 	};
 
 	/**
@@ -65,6 +66,7 @@ namespace wbshterm {
 		void createTabFormat();
 		void applyFallback(const std::vector<std::wstring>& families);
 		bool measureCell(std::string& out_error);
+		float strikeAboveBaseline(float size_dip) const;
 		void findPrimaryFont(const std::wstring& family);
 
 		Microsoft::WRL::ComPtr<IDWriteFactory>    factory_;
