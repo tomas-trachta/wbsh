@@ -341,6 +341,7 @@
     <ClInclude Include="src\update.h" />
     <ClInclude Include="src\update_install.h" />
     <ClInclude Include="src\gitignore.h" />
+    <ClInclude Include="src\grep_feed.h" />
     <ClInclude Include="src\history.h" />
     <ClInclude Include="src\prompt.h" />
     <ClInclude Include="src\repl.h" />
@@ -425,6 +426,7 @@
     <ClCompile Include="src\curl_writeout.cpp" />
     <ClCompile Include="src\coreutils_hash.cpp" />
     <ClCompile Include="src\coreutils_grep.cpp" />
+    <ClCompile Include="src\grep_feed.cpp" />
     <ClCompile Include="src\coreutils_sed.cpp" />
     <ClCompile Include="src\posixregex.cpp" />
     <ClCompile Include="src\posixregex_backtrack.cpp" />

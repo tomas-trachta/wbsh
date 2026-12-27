@@ -23,7 +23,7 @@
 #include <vector>
 
 #include "executor.h"
-#include "fnmatch.h"
+#include "grep_feed.h"
 #include "numparse.h"
 #include "pathconv.h"
 #include "posixregex.h"
@@ -137,13 +137,16 @@ namespace wbsh {
 			bool any_selected = false;
 			bool any_error = false;
 			bool printed_group = false;
-			std::vector<FileIdentity> ancestors;
 		};
 
 	}  // namespace grep_detail
 
 	using grep_detail::BinaryMode;
+	using grep_detail::FeedItem;
+	using grep_detail::FeedKind;
+	using grep_detail::FeedRules;
 	using grep_detail::FileState;
+	using grep_detail::GrepFeed;
 	using grep_detail::GrepLine;
 	using grep_detail::GrepOptions;
 	using grep_detail::GrepRun;
@@ -1081,16 +1084,11 @@ namespace wbsh {
 		reportFile(run, file);
 	}
 
-	static void grepPath(Executor& exec, GrepRun& run, const std::string& path,
-	                     const std::string& shown) {
-		if (path == "-") {
-			grepStream(run, stdin, run.options->label);
-			return;
-		}
-
-		std::FILE* stream = fopenNative(exec, path, "rb");
+	static void grepOpened(GrepRun& run, std::FILE* stream, int error,
+	                       const std::string& shown) {
 		if (stream == nullptr) {
-			if (!run.options->no_messages) perr("grep", shown + ": " + std::strerror(errno));
+			std::fflush(stdout);
+			if (!run.options->no_messages) perr("grep", shown + ": " + std::strerror(error));
 			run.any_error = true;
 			return;
 		}
@@ -1099,110 +1097,80 @@ namespace wbsh {
 		std::fclose(stream);
 	}
 
-	static bool globListMatches(const std::vector<std::string>& globs, const std::string& name) {
-		for (const std::string& glob : globs) {
-			if (fnmatchFull(glob, name)) return true;
+	static void grepFile(Executor& exec, GrepRun& run, const FeedItem& item) {
+		if (item.path == "-") {
+			grepStream(run, stdin, run.options->label);
+			return;
 		}
 
-		return false;
+		if (item.opened) {
+			grepOpened(run, item.stream, item.error, item.shown);
+			return;
+		}
+
+		std::FILE* stream = fopenNative(exec, item.path, "rb");
+		grepOpened(run, stream, errno, item.shown);
 	}
 
-	static bool fileWanted(const GrepOptions& options, const std::string& name) {
-		if (!options.includes.empty() && !globListMatches(options.includes, name)) return false;
-		return !globListMatches(options.excludes, name);
-	}
+	static void grepItem(Executor& exec, GrepRun& run, const FeedItem& item) {
+		if (item.kind == FeedKind::File) {
+			grepFile(exec, run, item);
+			return;
+		}
 
-	static std::string childPath(const std::string& directory, const std::string& name) {
-		if (directory.empty() || directory == ".") return name;
-		if (directory.back() == '/') return directory + name;
-		return directory + "/" + name;
-	}
-
-	static void grepTree(Executor& exec, GrepRun& run, const std::string& directory,
-	                     const std::string& shown_base);
-
-	static bool isAncestor(const GrepRun& run, const FileIdentity& identity) {
-		const auto& ancestors = run.ancestors;
-		return std::find(ancestors.begin(), ancestors.end(), identity) != ancestors.end();
-	}
-
-	static void warnDirectoryLoop(const GrepRun& run, const std::string& shown) {
 		if (run.options->no_messages) return;
+
 		std::fflush(stdout);
-		std::fprintf(stderr, "grep: warning: %s: recursive directory loop\n", shown.c_str());
-	}
-
-	static void descendInto(Executor& exec, GrepRun& run, const std::string& path,
-	                        const std::string& shown) {
-		FileIdentity identity;
-		const bool tracked = run.options->dereference
-			&& queryFileIdentity(toNative(exec, path), identity);
-		if (!tracked) {
-			grepTree(exec, run, path, shown);
+		if (item.kind == FeedKind::DirectoryLoop) {
+			std::fprintf(stderr, "grep: warning: %s: recursive directory loop\n",
+				item.shown.c_str());
 			return;
 		}
 
-		if (isAncestor(run, identity)) {
-			warnDirectoryLoop(run, shown);
-			return;
-		}
-
-		run.ancestors.push_back(identity);
-		grepTree(exec, run, path, shown);
-		run.ancestors.pop_back();
+		std::fprintf(stderr, "grep: %s: Is a directory\n", item.shown.c_str());
 	}
 
-	static void grepTreeEntry(Executor& exec, GrepRun& run, const fs::directory_entry& entry,
-	                          const std::string& directory, const std::string& shown_base) {
-		const std::string name = pathToUtf8(entry.path().filename());
-		const std::string path = childPath(directory, name);
-		const std::string shown = childPath(shown_base, name);
+	static FeedItem operandItem(Executor& exec, const std::string& path, const std::string& shown) {
+		FeedItem item;
+		item.path = path;
+		item.shown = shown;
+		if (path != "-") item.native = toNative(exec, path);
+		return item;
+	}
 
+	static std::vector<FeedItem> operandItems(Executor& exec, const GrepOptions& options) {
+		std::vector<FeedItem> items;
+		if (options.files.empty()) items.push_back(operandItem(exec, ".", ""));
+		for (const std::string& file : options.files) items.push_back(operandItem(exec, file, file));
+		return items;
+	}
+
+	static FeedRules feedRules(const GrepOptions& options) {
+		FeedRules rules;
+		rules.includes = options.includes;
+		rules.excludes = options.excludes;
+		rules.exclude_dirs = options.exclude_dirs;
+		rules.recursive = options.recursive;
+		rules.dereference = options.dereference;
+		return rules;
+	}
+
+	static bool searchDone(const GrepRun& run) {
+		return stdoutFailed() || (run.options->quiet && run.any_selected);
+	}
+
+	static void grepOperands(Executor& exec, GrepRun& run) {
+		const GrepOptions& options = *run.options;
+		std::vector<FeedItem> operands = operandItems(exec, options);
 		std::error_code ec;
-		if (!run.options->dereference && isLinkStatus(entry.symlink_status(ec))) return;
-
-		if (entry.is_directory(ec)) {
-			const bool excluded = globListMatches(run.options->exclude_dirs, name);
-			if (!excluded) descendInto(exec, run, path, shown);
+		if (operands.size() == 1 && !fs::is_directory(operands.front().native, ec)) {
+			grepFile(exec, run, operands.front());
 			return;
 		}
 
-		if (entry.is_regular_file(ec) && fileWanted(*run.options, name)) {
-			grepPath(exec, run, path, shown);
-		}
-	}
-
-	static void grepTree(Executor& exec, GrepRun& run, const std::string& directory,
-	                     const std::string& shown_base) {
-		std::error_code ec;
-		std::vector<fs::directory_entry> entries;
-		for (fs::directory_iterator it(toNative(exec, directory), ec), end; !ec && it != end;
-		     it.increment(ec)) {
-			entries.push_back(*it);
-		}
-
-		std::sort(entries.begin(), entries.end());
-		for (const fs::directory_entry& entry : entries) {
-			if (stdoutFailed()) return;
-			grepTreeEntry(exec, run, entry, directory, shown_base);
-		}
-	}
-
-	static void grepOperand(Executor& exec, GrepRun& run, const std::string& operand) {
-		std::error_code ec;
-		const bool directory = operand != "-" && fs::is_directory(toNative(exec, operand), ec);
-		if (!directory) {
-			grepPath(exec, run, operand, operand);
-			return;
-		}
-
-		if (run.options->recursive) {
-			descendInto(exec, run, operand, operand);
-			return;
-		}
-
-		if (run.options->no_messages) return;
-		std::fprintf(stderr, "grep: %s: Is a directory\n", operand.c_str());
+		GrepFeed feed(feedRules(options), std::move(operands));
+		FeedItem item;
+		while (!searchDone(run) && feed.next(item)) grepItem(exec, run, item);
 	}
 
 	static int runGrep(Executor& exec, GrepOptions& options) {
@@ -1215,12 +1183,7 @@ namespace wbsh {
 		const bool many = implicit_tree || options.files.size() > 1 || options.recursive;
 		run.show_names = options.with_filename == 1 || (options.with_filename == -1 && many);
 
-		if (implicit_tree) descendInto(exec, run, ".", "");
-		for (const std::string& operand : options.files) {
-			if (stdoutFailed()) break;
-			grepOperand(exec, run, operand);
-		}
-
+		grepOperands(exec, run);
 		std::fflush(stdout);
 		if (run.matcher.perl_failed) {
 			perr("grep", "-P: pattern exceeded the matcher's stack or complexity limit");

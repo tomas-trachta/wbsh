@@ -1,0 +1,43 @@
+== order
+sorted
+299
+tree/a/f100.txt:line a 100
+tree/b/deep/f100.txt:line b/deep 100
+tree/c/f199.txt:line c 199
+== names, counts, missing
+tree/b/deep/f150.txt
+tree/c/data.bin
+tree/c/f199.log
+tree/b/deep/f150.txt:1
+tree/c/data.bin:1
+tree/c/f199.log:1
+tree/a/empty
+tree/b/deep/f150.txt
+tree/c/data.bin
+tree/c/f199.log
+== filters
+tree/c/f199.log:needle too
+tree/c/f199.log:needle too
+== operands
+line a 100
+line a 150
+line c 100
+line c 150
+tree/c/f199.log:needle too
+wbsh: grep: missing: No such file or directory
+grep: tree: Is a directory
+tree/b/deep/f150.txt:needle here
+status 2
+tree/c/f199.log:needle too
+status 2
+tree/c/f199.log:needle too
+(standard input):needle on stdin
+tree/b/deep/f150.txt:needle here
+== early exits
+status 0
+tree/a/f100.txt:line a 100
+tree/a/f101.txt:line a 101
+299
+status 1
+== files can go at once
+removed

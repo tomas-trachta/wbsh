@@ -59,6 +59,7 @@
     <ClInclude Include="src\update.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\update_install.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\gitignore.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\grep_feed.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\history.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\prompt.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\repl.h"><Filter>Header Files</Filter></ClInclude>
@@ -161,6 +162,7 @@
     <ClCompile Include="src\coreutils_encoding.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_archive.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_grep.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\grep_feed.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_sed.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\posixregex.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\posixregex_backtrack.cpp"><Filter>Source Files</Filter></ClCompile>
