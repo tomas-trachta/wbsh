@@ -285,6 +285,7 @@
     <ClInclude Include="src\history.h" />
     <ClInclude Include="src\search.h" />
     <ClInclude Include="src\picker.h" />
+    <ClInclude Include="src\box_input.h" />
     <ClInclude Include="src\pane.h" />
     <ClInclude Include="src\pane_tree.h" />
     <ClInclude Include="src\titlebar.h" />
@@ -327,6 +328,7 @@
     <ClCompile Include="src\history.cpp" />
     <ClCompile Include="src\search.cpp" />
     <ClCompile Include="src\picker.cpp" />
+    <ClCompile Include="src\box_input.cpp" />
     <ClCompile Include="src\pane.cpp" />
     <ClCompile Include="src\pane_tree.cpp" />
     <ClCompile Include="src\titlebar.cpp" />

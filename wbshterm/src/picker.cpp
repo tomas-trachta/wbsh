@@ -165,7 +165,13 @@ namespace wbshterm {
 	void Picker::typeCharacter(char32_t code) {
 		if (code < 0x20 || code == 0x7F) return;
 
-		appendUtf8(query_, code);
+		typeText(std::u32string(1, code));
+	}
+
+	void Picker::typeText(const std::u32string& text) {
+		if (text.empty()) return;
+
+		for (const char32_t code : text) appendUtf8(query_, code);
 		refilter(true);
 	}
 

@@ -5,6 +5,7 @@
  * @brief The terminal window: pty bytes in, painted grid out.
  */
 
+#include "box_input.h"
 #include "close_request.h"
 #include "config.h"
 #include "keymap.h"
@@ -185,8 +186,13 @@ namespace wbshterm {
 		POINT cursorPixels() const;
 		void positionImeWindow();
 		bool rightAltTakesKey(const KeyPress& press);
-		bool pickerTakesKey(WPARAM key);
-		bool searchTakesKey(const KeyPress& press);
+		bool boxOpen() const;
+		bool boxTakesKey(const KeyPress& press);
+		bool pickerTakesKey(BoxKey key);
+		bool searchTakesKey(BoxKey key, bool shift);
+		void typeIntoBox(char32_t character);
+		void pasteIntoBox(const std::string& text);
+		void openSearchBox();
 		void runSearch(bool backwards);
 		void continueSearch();
 		void showSearchHit(Pane& pane, const SearchHit& hit);

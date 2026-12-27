@@ -95,6 +95,9 @@ namespace wbshterm {
 
 	bool isModifierKey(unsigned int virtual_key);
 
+	/** Ctrl+V, with Shift or without, and Shift+Insert. */
+	bool isPasteKey(const KeyPress& press);
+
 	/** The modifier keys and locks held, as GetKeyState reports them. */
 	struct Win32KeyState {
 		bool left_alt      = false;

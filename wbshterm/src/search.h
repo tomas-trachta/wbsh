@@ -49,6 +49,7 @@ namespace wbshterm {
 		bool active() const { return active_; }
 
 		void typeCharacter(char32_t character);
+		void typeText(const std::u32string& text);
 		void backspace();
 
 		/** What the box shows: the query, and whether a search runs or failed. */

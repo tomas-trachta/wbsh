@@ -5,9 +5,11 @@
 
 #include "selftest_internal.h"
 
+#include "box_input.h"
 #include "keymap.h"
 #include "mouse.h"
 #include "picker.h"
+#include "search.h"
 #include "utf8.h"
 #include "view.h"
 
@@ -134,6 +136,69 @@ namespace wbshterm {
 			feedToScreen(ended, "ab\r\ncd");
 			const std::string separate = selectRows(ended, 0, 1);
 			report.check("a hard line break copies as CRLF", separate == "ab\r\ncd", separate);
+		}
+
+		static BoxKey boxKeyOf(unsigned int virtual_key, bool control, bool alt, bool shift) {
+			KeyPress press;
+			press.virtual_key = virtual_key;
+			press.control     = control;
+			press.alt         = alt;
+			press.shift       = shift;
+			return boxKeyFor(press);
+		}
+
+		static void checkOpenBoxTakesEveryKey(Report& report) {
+			report.check("Enter, Escape and Backspace drive an open box",
+				boxKeyOf(VK_RETURN, false, false, true) == BoxKey::Confirm
+					&& boxKeyOf(VK_ESCAPE, false, false, false) == BoxKey::Dismiss
+					&& boxKeyOf(VK_BACK, false, false, false) == BoxKey::Erase, "");
+			report.check("Ctrl+V, Ctrl+Shift+V and Shift+Insert paste into it",
+				boxKeyOf('V', true, false, false) == BoxKey::Paste
+					&& boxKeyOf('V', true, false, true) == BoxKey::Paste
+					&& boxKeyOf(VK_INSERT, false, false, true) == BoxKey::Paste, "");
+			report.check("letters and AltGr characters are typed into it",
+				boxKeyOf('V', false, false, false) == BoxKey::Text
+					&& boxKeyOf('V', true, true, false) == BoxKey::Text, "");
+			report.check("shortcuts are kept from the shell",
+				boxKeyOf('C', true, false, false) == BoxKey::Nothing
+					&& boxKeyOf('B', false, true, false) == BoxKey::Nothing, "");
+			report.check("Alt+F4 and the modifiers stay with Windows",
+				boxKeyOf(VK_F4, false, true, false) == BoxKey::System
+					&& boxKeyOf(VK_CONTROL, true, false, false) == BoxKey::System
+					&& boxKeyOf(VK_F4, false, false, false) != BoxKey::System, "");
+		}
+
+		static void checkPasteIntoABox(Report& report) {
+			report.check("a box takes the first line of a paste",
+				pastedLine("one two\r\nrm -rf x\r\n") == U"one two", "");
+			report.check("line breaks before that line are skipped",
+				pastedLine("\r\n\nfound") == U"found", "");
+			report.check("a box takes no control characters",
+				pastedLine("a\x1b[31mb\tc\x7f\xc2\x9b" "d") == U"a[31mbcd", "");
+			report.check("a box takes characters outside the BMP whole",
+				pastedLine("\xf0\x9f\x98\x80x") == U"\U0001F600x", "");
+			report.check("a paste of nothing types nothing", pastedLine("").empty(), "");
+			report.check("an endless line is cut",
+				pastedLine(std::string(100000, 'x')).size() == 1024, "");
+
+			SearchBox search;
+			search.open();
+			search.typeText(pastedLine("Needle\nmore"));
+			report.check("the search box shows what was pasted",
+				search.caption().find(L"needle") != std::wstring::npos
+					|| search.caption().find(L"Needle") != std::wstring::npos, "");
+		}
+
+		static void checkPickerTakesAPaste(Report& report) {
+			Picker picker;
+			picker.begin("pick");
+			picker.addItem("src/main.cpp");
+			picker.addItem("src/menu.cpp");
+			picker.finish();
+
+			picker.typeText(U"main");
+			report.check("pasted text narrows the picker's list",
+				picker.query() == "main" && picker.matches().size() == 1, picker.query());
 		}
 
 		static void checkPickerTakesNonAscii(Report& report) {
@@ -338,6 +403,9 @@ namespace wbshterm {
 		test::checkCopiedTextIsUtf8(report);
 		test::checkCopiedWideAndClusteredCells(report);
 		test::checkCopiedWrappedLines(report);
+		test::checkOpenBoxTakesEveryKey(report);
+		test::checkPasteIntoABox(report);
+		test::checkPickerTakesAPaste(report);
 		test::checkPickerTakesNonAscii(report);
 		test::checkWheelNotchesScrollWholeLines(report);
 		test::checkTouchpadDeltasAccumulate(report);

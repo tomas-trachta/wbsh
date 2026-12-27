@@ -85,6 +85,11 @@ namespace wbshterm {
 		}
 	}
 
+	bool isPasteKey(const KeyPress& press) {
+		if (press.virtual_key == 'V' && press.control && !press.alt) return true;
+		return press.virtual_key == VK_INSERT && press.shift && !press.control;
+	}
+
 	unsigned int win32ControlState(const Win32KeyState& state) {
 		unsigned int flags = 0;
 		if (state.right_alt) flags |= RIGHT_ALT_PRESSED;

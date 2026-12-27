@@ -103,11 +103,15 @@ namespace wbshterm {
 	}
 
 	void SearchBox::typeCharacter(char32_t character) {
-		if (character < 0x20) return;
+		if (character < 0x20 || character == 0x7F) return;
 		query_.push_back(foldCase(character));
 		missed_    = false;
 		have_hit_  = false;
 		searching_ = false;
+	}
+
+	void SearchBox::typeText(const std::u32string& text) {
+		for (const char32_t character : text) typeCharacter(character);
 	}
 
 	void SearchBox::backspace() {
