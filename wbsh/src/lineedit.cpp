@@ -434,11 +434,15 @@ namespace wbsh {
 		return utf8;
 	}
 
-	static bool readInputRecord(HANDLE input, INPUT_RECORD& record) {
-		if (input == INVALID_HANDLE_VALUE) return false;
+	static std::vector<INPUT_RECORD> readInputRecords(HANDLE input, DWORD limit) {
+		if (input == INVALID_HANDLE_VALUE) return {};
 
+		std::vector<INPUT_RECORD> records(limit);
 		DWORD read = 0;
-		return ::ReadConsoleInputW(input, &record, 1, &read) && read != 0;
+		if (!::ReadConsoleInputW(input, records.data(), limit, &read)) read = 0;
+
+		records.resize(read);
+		return records;
 	}
 
 	static void appendCursorUp(std::string& out, std::size_t rows) {
@@ -699,7 +703,7 @@ namespace wbsh {
 	std::string LineEditor::wideCharacter(wchar_t ch) {
 		if (headless_) return replayCharacter(ch);
 
-		return readConsoleCharacter(::GetStdHandle(STD_INPUT_HANDLE), ch);
+		return readConsoleCharacter(::GetStdHandle(STD_INPUT_HANDLE), read_ahead_, ch);
 	}
 
 	// As readline, the search moves through the places a query occurs, not
@@ -1108,6 +1112,7 @@ namespace wbsh {
 	void LineEditor::leaveRawMode() {
 		if (headless_) return;
 
+		giveBackReadAhead();
 		if (bracketedPasteWanted()) emit("\x1b[?2004l");
 		refresh_detail::g_reading_keys.store(false);
 		::SetConsoleMode(::GetStdHandle(STD_INPUT_HANDLE), cooked_input_mode_);
@@ -1116,29 +1121,51 @@ namespace wbsh {
 	DWORD LineEditor::pendingInputRecords() const {
 		if (headless_) return 0;
 
+		const DWORD taken = static_cast<DWORD>(read_ahead_.size());
 		DWORD count = 0;
-		if (!::GetNumberOfConsoleInputEvents(::GetStdHandle(STD_INPUT_HANDLE), &count)) return 0;
+		if (!::GetNumberOfConsoleInputEvents(::GetStdHandle(STD_INPUT_HANDLE), &count)) return taken;
 
-		return count;
+		return taken + count;
+	}
+
+	// What was typed behind the line belongs to the next program that reads
+	// the console, ahead of anything that has come in since.
+	void LineEditor::giveBackReadAhead() {
+		if (read_ahead_.empty()) return;
+
+		const HANDLE input = ::GetStdHandle(STD_INPUT_HANDLE);
+		std::vector<INPUT_RECORD> records(read_ahead_.begin(), read_ahead_.end());
+		read_ahead_.clear();
+
+		DWORD waiting = 0;
+		if (::GetNumberOfConsoleInputEvents(input, &waiting) && waiting > 0) {
+			const std::vector<INPUT_RECORD> later = readInputRecords(input, waiting);
+			records.insert(records.end(), later.begin(), later.end());
+		}
+
+		DWORD written = 0;
+		::WriteConsoleInputW(input, records.data(), static_cast<DWORD>(records.size()), &written);
 	}
 
 	bool LineEditor::keysWaiting() const {
-		return pendingInputRecords() > 0;
+		return !read_ahead_.empty() || pendingInputRecords() > 0;
 	}
 
-	static bool keyDownQueued(HANDLE input) {
+	static bool isKeyDown(const INPUT_RECORD& record) {
+		return record.EventType == KEY_EVENT && record.Event.KeyEvent.bKeyDown;
+	}
+
+	bool LineEditor::keyDownQueued() const {
 		static const DWORD kPeekLimit = 64;
+
+		if (std::any_of(read_ahead_.begin(), read_ahead_.end(), isKeyDown)) return true;
 
 		INPUT_RECORD records[kPeekLimit];
 		DWORD count = 0;
+		const HANDLE input = ::GetStdHandle(STD_INPUT_HANDLE);
 		if (!::PeekConsoleInputW(input, records, kPeekLimit, &count)) return false;
 
-		for (DWORD i = 0; i < count; ++i) {
-			const INPUT_RECORD& record = records[i];
-			if (record.EventType == KEY_EVENT && record.Event.KeyEvent.bKeyDown) return true;
-		}
-
-		return false;
+		return std::any_of(records, records + count, isKeyDown);
 	}
 
 	// A console that knows no bracketed paste types a paste as keys, all
@@ -1150,7 +1177,7 @@ namespace wbsh {
 
 		const bool plain_enter = key.wVirtualKeyCode == VK_RETURN
 			&& !keys_detail::ctrlHeld(key) && !keys_detail::altHeld(key);
-		return plain_enter && keyDownQueued(::GetStdHandle(STD_INPUT_HANDLE));
+		return plain_enter && keyDownQueued();
 	}
 
 	void LineEditor::requestPromptRefresh() {
@@ -1399,8 +1426,27 @@ namespace wbsh {
 		if (redraw_due_ && !keysWaiting()) redraw();
 		if (prompt_refresh_due_ && !revsearch_active_) refreshPrompt();
 
-		if (!readInputRecord(::GetStdHandle(STD_INPUT_HANDLE), record)) return false;
+		if (!takeConsoleRecord(record)) return false;
 		if (typeahead_records_ > 0) --typeahead_records_;
+		return true;
+	}
+
+	// A paste comes as keys, two events each, and a console call for each
+	// event makes a long one take seconds. Keys typed ahead run commands,
+	// before each of which the rest would have to be given back.
+	bool LineEditor::takeConsoleRecord(INPUT_RECORD& record) {
+		static const DWORD kBatch = 2048;
+
+		if (read_ahead_.empty()) {
+			const std::vector<INPUT_RECORD> records = readInputRecords(
+				::GetStdHandle(STD_INPUT_HANDLE), typeahead_records_ > 0 ? 1 : kBatch);
+			read_ahead_.assign(records.begin(), records.end());
+		}
+
+		if (read_ahead_.empty()) return false;
+
+		record = read_ahead_.front();
+		read_ahead_.pop_front();
 		return true;
 	}
 

@@ -179,6 +179,9 @@ namespace wbsh {
 		bool nextKeyDown(::KEY_EVENT_RECORD& key);
 		bool nextInputRecord(::INPUT_RECORD& record);
 		bool takeReplayRecord(::INPUT_RECORD& record);
+		bool takeConsoleRecord(::INPUT_RECORD& record);
+		void giveBackReadAhead();
+		bool keyDownQueued() const;
 		void resizeScreen(const ::INPUT_RECORD& record);
 		::DWORD pendingInputRecords() const;
 		bool keysWaiting() const;
@@ -216,6 +219,7 @@ namespace wbsh {
 		void runEditCommand(const std::string& name, EditCommand command);
 		void typeMacro(const std::string& text);
 		void runShellBinding(const std::string& command);
+		bool continuesInsertRun(const std::string& name) const;
 		void recordUndo(const UndoPoint& before, const std::string& name);
 		void ding();
 
@@ -556,6 +560,7 @@ namespace wbsh {
 		std::string accepted_;
 #ifdef _WIN32
 		std::deque<::INPUT_RECORD> replay_keys_;
+		std::deque<::INPUT_RECORD> read_ahead_;   // taken from the console, not handled yet
 		::DWORD cooked_input_mode_ = 0;
 		::DWORD typeahead_records_ = 0;   // input queued before the prompt was shown
 #endif

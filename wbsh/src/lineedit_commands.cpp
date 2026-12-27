@@ -299,9 +299,15 @@ namespace wbsh {
 			return;
 		}
 
-		const UndoPoint before = { buffer_, cursor_ };
-		runEditCommand(name, command);
-		recordUndo(before, name);
+		if (continuesInsertRun(name)) {
+			runEditCommand(name, command);
+			++insert_run_;
+		} else {
+			const UndoPoint before = { buffer_, cursor_ };
+			runEditCommand(name, command);
+			recordUndo(before, name);
+		}
+
 		last_command_ = name;
 		last_was_tab_ = name == "complete";
 		viSettleCursor();
@@ -353,6 +359,16 @@ namespace wbsh {
 		redraw();
 	}
 
+	// One undo takes back a whole paste. Remembering the line every few
+	// keys would copy a long one thousands of times.
+	bool LineEditor::continuesInsertRun(const std::string& name) const {
+		if (name != "self-insert" || last_command_ != name || undo_.empty()) return false;
+
+		if (insert_run_ < commands_detail::kInsertRunLimit) return true;
+
+		return !headless_ && keyDownQueued();
+	}
+
 	void LineEditor::recordUndo(const UndoPoint& before, const std::string& name) {
 		if (name == "undo" || name == "revert-line") return;
 		if (commands_detail::movesThroughHistory(name)) {
@@ -363,16 +379,8 @@ namespace wbsh {
 
 		if (buffer_ == before.buffer) return;
 
-		const bool typing = name == "self-insert";
-		const bool continues = typing && last_command_ == "self-insert" && !undo_.empty()
-			&& insert_run_ < commands_detail::kInsertRunLimit;
-		if (continues) {
-			++insert_run_;
-			return;
-		}
-
 		undo_.push_back(before);
-		insert_run_ = typing ? 1 : 0;
+		insert_run_ = name == "self-insert" ? 1 : 0;
 	}
 
 	void LineEditor::ding() {
