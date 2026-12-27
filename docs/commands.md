@@ -55,6 +55,11 @@ A command named by its path (`./gradlew`, `"$HOME/bin/tool"`) runs that file,
 as in bash, when it starts with `#!` or is a Windows program. Without such a
 file, the path gets the same extensions as a PATH lookup.
 
+wbsh adds the folders of the PATH stored in the registry when the inherited PATH
+lacks them, so a tool installed a moment ago is found. They go behind the
+inherited ones: an activated virtualenv, or a build script's own tools, keep
+their place in front.
+
 A file test on a missing name also finds the name with `.exe` added, as in Git
 Bash: `[ -x "$JAVA_HOME/bin/java" ]` is true when `java.exe` exists.
 
