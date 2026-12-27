@@ -1,0 +1,146 @@
+@json,@text,@csv?,@html,@uri,@sh,@base64
+    "null"
+    "null"
+    "null"
+    "null"
+    "null"
+    "bnVsbA=="
+try (1,error("x"),2) catch .
+    1
+    "x"
+try error(null) catch .
+    null
+splits
+    jq: error: splits/0 is not defined at <top-level>, line 1:
+    splits
+    jq: 1 compile error
+@sh "a \("x y" , 1)"
+    "a 'x y'"
+    "a 1"
+.a.b.c,.a[1:2],.["x"]?,(.a|.[0]?)
+    null
+    null
+    null
+    null
+break $x
+    jq: error: $*label-x is not defined at <top-level>, line 1:
+    break $x
+    jq: 1 compile error
+@foo
+    jq: error (at <unknown>): foo is not a valid format
+1 == 1 == 1
+    jq: error: syntax error, unexpected == (Unix shell quoting issues?) at <top-level>, line 1:
+    1 == 1 == 1
+    jq: 1 compile error
+@text
+    "null"
+"\x"
+    jq: error: Invalid escape at line 1, column 4 (while parsing '"\x"') at <top-level>, line 1:
+    "\x"
+    jq: 1 compile error
+1.2.3
+    jq: error: syntax error, unexpected LITERAL, expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    1.2.3
+    jq: 1 compile error
+.[1
+    jq: error: syntax error, unexpected end of file, expecting ']' (Unix shell quoting issues?) at <top-level>, line 1:
+    .[1
+    jq: 1 compile error
+[1,]
+    jq: error: syntax error, unexpected ']' (Unix shell quoting issues?) at <top-level>, line 1:
+    [1,]
+    jq: 1 compile error
+.a.
+    jq: error: syntax error, unexpected '.', expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    .a.
+    jq: 1 compile error
+..a
+    jq: error: syntax error, unexpected IDENT, expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    ..a
+    jq: 1 compile error
+.a..b
+    jq: error: syntax error, unexpected .., expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    .a..b
+    jq: 1 compile error
+if 1 then 2
+    jq: error: syntax error, unexpected end of file, expecting elif or else or end (Unix shell quoting issues?) at <top-level>, line 1:
+    if 1 then 2
+    jq: error: Possibly unterminated 'if' statement at <top-level>, line 1:
+    if 1 then 2
+    jq: 2 compile errors
+reduce 1 as $x
+    jq: error: syntax error, unexpected end of file, expecting '(' (Unix shell quoting issues?) at <top-level>, line 1:
+    reduce 1 as $x
+    jq: 1 compile error
+def f: 1
+    jq: error: syntax error, unexpected end of file, expecting ';' (Unix shell quoting issues?) at <top-level>, line 1:
+    def f: 1
+    jq: 1 compile error
+%
+    jq: error: syntax error, unexpected '%' (Unix shell quoting issues?) at <top-level>, line 1:
+    %
+    jq: 1 compile error
+1 as x | 2
+    jq: error: syntax error, unexpected IDENT, expecting BINDING or '[' or '{' (Unix shell quoting issues?) at <top-level>, line 1:
+    1 as x | 2
+    jq: 1 compile error
+}
+    jq: error: syntax error, unexpected INVALID_CHARACTER (Unix shell quoting issues?) at <top-level>, line 1:
+    }
+    jq: 1 compile error
+try
+    jq: error: syntax error, unexpected end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    try
+    jq: 1 compile error
+"a" "b"
+    jq: error: syntax error, unexpected QQSTRING_START, expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    "a" "b"
+    jq: 1 compile error
+and
+    jq: error: syntax error, unexpected and (Unix shell quoting issues?) at <top-level>, line 1:
+    and
+    jq: 1 compile error
+$
+    jq: error: syntax error, unexpected '$' (Unix shell quoting issues?) at <top-level>, line 1:
+    $
+    jq: 1 compile error
+@
+    jq: error: syntax error, unexpected INVALID_CHARACTER (Unix shell quoting issues?) at <top-level>, line 1:
+    @
+    jq: 1 compile error
+?//
+    jq: error: syntax error, unexpected ?// (Unix shell quoting issues?) at <top-level>, line 1:
+    ?//
+    jq: 1 compile error
+import "a" as b; 1
+    jq: error: module not found: a
+    jq: 1 compile error
+include "a"; 1
+    jq: error: module not found: a
+    jq: 1 compile error
+limit(3; 1
+    jq: error: syntax error, unexpected end of file, expecting ')' (Unix shell quoting issues?) at <top-level>, line 1:
+    limit(3; 1
+    jq: 1 compile error
+1;2
+    jq: error: syntax error, unexpected ';', expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    1;2
+    jq: 1 compile error
+a::b
+    jq: error: a::b/0 is not defined at <top-level>, line 1:
+    a::b
+    jq: 1 compile error
+$a::b
+    jq: error: $a::b is not defined at <top-level>, line 1:
+    $a::b
+    jq: 1 compile error
+0x10
+    jq: error: syntax error, unexpected IDENT, expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    0x10
+    jq: 1 compile error
+1_000
+    jq: error: syntax error, unexpected IDENT, expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    1_000
+    jq: 1 compile error
+.a."b"?
+    null

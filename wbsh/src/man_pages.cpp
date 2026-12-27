@@ -201,6 +201,8 @@ namespace wbsh {
 			"jobs [-lnprs] [JOBSPEC ...]\njobs -x COMMAND [ARGS]", false },
 		{ "join", kUtil, "join lines of two files on a common field",
 			"join [OPTION]... FILE1 FILE2", false },
+		{ "jq", kUtil, "command-line JSON processor",
+			"jq [OPTION]... FILTER [FILE]...\njq [OPTION]... --args FILTER [STRING]...", true },
 		{ "kill", kShell, "send a signal to a job",
 			"kill [-s SIGSPEC | -n SIGNUM | -SIGSPEC] PID | JOBSPEC ...\n"
 			"kill -l [SIGSPEC]", false },
