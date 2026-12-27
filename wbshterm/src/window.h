@@ -15,6 +15,7 @@
 #include "menu.h"
 #include "mouse.h"
 #include "pane_tree.h"
+#include "placement.h"
 #include "render.h"
 #include "script.h"
 #include "search.h"
@@ -75,6 +76,7 @@ namespace wbshterm {
 		void splitPane(SplitAxis axis) override;
 		void closePane() override;
 		void zoomPane() override;
+		void toggleFullScreen() override;
 		void movePane(PaneMove move) override;
 		void reloadSettings() override;
 		void newTab() override;
@@ -172,6 +174,7 @@ namespace wbshterm {
 		void paintStatusBar();
 		void paintCaption();
 		void onResize();
+		void onDestroy();
 		void onPtyData();
 		bool drainEveryPane();
 		void closeExitedPanes();
@@ -294,6 +297,7 @@ namespace wbshterm {
 		PaneTree& panes();
 		const PaneTree& panes() const;
 		std::vector<PaneNode*> everyLeaf() const;
+		bool tabsInUse() const;
 		bool tabStripShown() const;
 		float tabBandHeight() const;
 		void layoutTabStrip(const D2D1_SIZE_F& size);
@@ -332,6 +336,17 @@ namespace wbshterm {
 		PaneNode* linkLeafAt(D2D1_POINT_2F point) const;
 		HoveredLink linkUnderPointer();
 		void refreshLinkHover();
+
+		// window_placement.cpp: full screen, and where the last window was.
+		void enterFullScreen();
+		void leaveFullScreen();
+		void coverMonitor();
+		bool fullScreenKeyTaken(const KeyPress& press);
+		bool loadPlace(WindowPlace& out_place) const;
+		void savePlace() const;
+		void restorePlace();
+		void rememberWindow() const;
+		void noteSessionEnd(bool ending);
 
 		// window_close.cpp: closing panes and tabs, and asking before it.
 		void closeFocused();
@@ -396,6 +411,10 @@ namespace wbshterm {
 		D2D1_RECT_F  status_bounds_{};
 		TitleBar     title_bar_;
 		bool         dwm_rounds_corners_ = false;
+		bool         full_screen_ = false;
+		bool         open_maximized_ = false;
+		WINDOWPLACEMENT windowed_{};
+		LONG_PTR     windowed_style_ = 0;
 		bool         tmux_mode_ = false;
 		bool         sync_grace_armed_ = false;
 		KeyPress     prefix_;

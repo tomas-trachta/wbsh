@@ -43,8 +43,12 @@ namespace wbshterm {
 		"padding = 10\n"
 		"# 1.0 is opaque; 0.9 lets the desktop through.\n"
 		"opacity = 1.0\n"
+		"# The size of a window in cells, until one has been closed.\n"
 		"columns = 100\n"
 		"rows = 30\n"
+		"# Open where the last window was closed, and as large. A change to\n"
+		"# columns or rows wins over the remembered size.\n"
+		"remember = true\n"
 		"\n"
 		"[cursor]\n"
 		"# block, bar or underline\n"
@@ -73,6 +77,8 @@ namespace wbshterm {
 		"# Linux desktop, for as long as one wbshterm is running. Leave it\n"
 		"# empty to turn it off.\n"
 		"new_window = ctrl+alt+t\n"
+		"# Full screen, and back. Leave it empty to give the key to programs.\n"
+		"full_screen = f11\n"
 		"\n"
 		"[tabs]\n"
 		"# Tabs along the top, the way Windows Terminal has them. Ctrl+Shift+T\n"
@@ -338,6 +344,7 @@ namespace wbshterm {
 
 	static void applyKeyboardSetting(const Setting& setting, Config& config) {
 		if (setting.key == "new_window") config.keyboard.new_window = setting.value;
+		if (setting.key == "full_screen") config.keyboard.full_screen = setting.value;
 		if (setting.key != "right_alt") return;
 
 		config.keyboard.right_alt = setting.value == "meta"
@@ -404,6 +411,7 @@ namespace wbshterm {
 		}
 
 		if (setting.key == "rows") config.window.rows = parseInt(setting.value, config.window.rows);
+		if (setting.key == "remember") config.window.remember = parseBool(setting.value);
 	}
 
 	static void applyCursorSetting(const Setting& setting, Config& config) {

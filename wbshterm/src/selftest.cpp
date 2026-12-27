@@ -1042,8 +1042,9 @@ namespace wbshterm {
 				const char* text =
 					"[font]\nfamily = Consolas\nsize = 14\nantialias = grayscale\n"
 					"[cursor]\nstyle = bar\nblink = false\n"
-					"[window]\npadding = 24\nopacity = 0.85\n"
+					"[window]\npadding = 24\nopacity = 0.85\nremember = false\n"
 					"[keyboard]\nright_alt = meta\nnew_window = ctrl+shift+n\n"
+					"full_screen = ctrl+f11\n"
 					"[theme]\nname = nord\nforeground = #ABCDEF\n";
 				std::fwrite(text, 1, std::strlen(text), file);
 				std::fclose(file);
@@ -1063,7 +1064,13 @@ namespace wbshterm {
 			const bool hotkey = config.keyboard.new_window == "ctrl+alt+t"
 				&& edited.keyboard.new_window == "ctrl+shift+n";
 
+			const bool placement = config.window.remember && !edited.window.remember
+				&& config.keyboard.full_screen == "f11"
+				&& edited.keyboard.full_screen == "ctrl+f11";
+
 			report.check("the font is configurable", font, "");
+			report.check("the remembered place and the full-screen key are configurable",
+				placement, "");
 			report.check("text smoothing follows Windows unless the file says otherwise",
 				config.font.antialias == TextAntialias::Auto
 					&& edited.font.antialias == TextAntialias::Grayscale
@@ -1530,6 +1537,7 @@ namespace wbshterm {
 			}
 			void closePane() override { log_ += "close_pane;"; }
 			void zoomPane() override { log_ += "zoom;"; }
+			void toggleFullScreen() override { log_ += "full_screen;"; }
 			void movePane(PaneMove move) override {
 				log_ += move == PaneMove::Next ? "focus(next);" : "focus;";
 			}
@@ -1704,6 +1712,7 @@ namespace wbshterm {
 				"    wbshterm.actions.send(\"ls\\r\")\n"
 				"    wbshterm.actions.font_size(2)\n"
 				"    wbshterm.actions.focus(\"next\")\n"
+				"    wbshterm.actions.full_screen()\n"
 				"end)\n");
 
 			Config config;
@@ -1716,7 +1725,8 @@ namespace wbshterm {
 			RecordingActions actions;
 			const bool ran = host.runBinding(pressOf("ctrl+shift+s"), actions);
 			report.check("a binding drives the window",
-				ran && actions.log() == "split(rows);send(ls\r);font(2);focus(next);",
+				ran && actions.log()
+					== "split(rows);send(ls\r);font(2);focus(next);full_screen;",
 				actions.log() + " " + host.lastError());
 			report.check("an unbound key is passed on",
 				!host.runBinding(pressOf("ctrl+n"), actions), "");
@@ -3387,6 +3397,7 @@ namespace wbshterm {
 		runMarkChecks(report);
 		runLinkChecks(report);
 		runSearchChecks(report);
+		runPlacementChecks(report);
 		runPickerChecks(report, directory);
 		runViewChecks(report);
 		runLayoutChecks(report);

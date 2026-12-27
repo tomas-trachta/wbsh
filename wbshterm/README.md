@@ -139,6 +139,7 @@ apart from a parsing bug by replaying the same bytes.
 | `window_mouse.cpp`, `window_keys.cpp`, `window_uia.cpp` | The window's mouse reports, win32-input-mode keys, focus reports and IME placement, and its answers to the accessibility provider. |
 | `window_tabs.cpp` | The window's tabs: opening and switching them, and the keys, clicks and menu that do it. |
 | `window_links.cpp` | Ctrl and the mouse on a link: the underline, the hand, and what a click opens. |
+| `window_placement.cpp`, `placement.h/.cpp` | Full screen, and opening a window where the last one was closed. |
 | `window_close.cpp` | Closing panes, tabs and the window, and asking first while a command runs. |
 | `mouse.h/.cpp` | Mouse arithmetic: pixels to DIPs, wheel deltas to lines, and the reports a program gets. |
 | `uia.h/.cpp`, `uia_range.cpp`, `uia_text.h/.cpp`, `uia_host.h` | The UI Automation element with its text pattern and ranges, over a pure model of the text's units. |
@@ -236,6 +237,20 @@ right_alt = meta   # altgr is the default described above
 With `meta` the right Alt is plain Alt everywhere, and the layout's AltGr
 characters are typed from the other layout, or not at all.
 
+### Full screen
+
+`F11` covers the whole monitor, taskbar included, and `F11` again puts the
+window back as it was. The caption and the tabs are hidden meanwhile; the
+tab keys go on working. The right-click menu has it too, and
+`wbshterm.actions.full_screen()` does the same from `init.lua`. Programs
+that want F11 for themselves get it with an empty setting, or it can be
+another key:
+
+```ini
+[keyboard]
+full_screen = f11
+```
+
 ### Opening another window
 
 `Ctrl+Alt+T` opens a new wbshterm from anywhere, the way it does on a
@@ -317,8 +332,9 @@ fallback = Segoe UI Emoji, Microsoft YaHei UI, Segoe UI Symbol
 [window]
 padding = 10
 opacity = 0.95
-columns = 100      # the size of a new window, in cells
+columns = 100      # the size of a window in cells, until one has been closed
 rows = 30
+remember = true    # open where the last window was closed, and as large
 
 [cursor]
 style = bar        # block, bar or underline
@@ -476,6 +492,7 @@ wbshterm.bind("f12", function() wbshterm.actions.theme("dracula") end)
 | `split("columns"` or `"rows")`, `close_pane()`, `zoom()`, `focus("left"` … `"next")` | The pane commands, without the prefix |
 | `new_tab()`, `duplicate_tab()`, `close_tab()`, `next_tab()`, `previous_tab()` | The tab keys |
 | `tab(n)`, `move_tab(delta)` | Shows the nth tab, counting from 1; moves the shown tab along the strip |
+| `full_screen()` | The F11 key |
 | `reload()` | Re-reads the config and this script |
 
 The standard Lua libraries are all there, and `require` looks in the
@@ -561,7 +578,7 @@ restore_session = false
 With `restore_session` on, a closing window writes its tabs, their panes
 and each one's directory to `session.txt` beside the config file, and the
 next start lays them out again — splits in pane mode — with the tab that
-was shown shown again.
+was shown shown again. Signing out or restarting Windows saves them too.
 
 ### The picker
 
@@ -646,6 +663,19 @@ reaches for a fallback face. When the window is too narrow for both ends,
 parts of the right-hand text are dropped from its start, the way tmux
 cuts status-right: a util's segments go first, the clock at the far edge
 stays.
+
+## Where a window opens
+
+A window opens where the last one was closed, as large, and maximised if
+that one was. The place is kept in `window.txt` beside the config file,
+and with `remember = false` under `[window]` it is neither read nor
+written: every window then has `columns` and `rows` and the position
+Windows gives it. Changing `columns` or `rows` overrules the remembered
+size, and one closed in full screen is remembered as it was before that.
+
+When the monitor it was on has gone, the window opens on the nearest one
+that is left, cut to its size if need be. A window that would cover
+another one exactly opens a little below and to the right of it.
 
 ## The window's own frame
 

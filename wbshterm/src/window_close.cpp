@@ -53,9 +53,12 @@ namespace wbshterm {
 		switch (message) {
 		case WM_CLOSE:         requestClose(CloseRequest()); return true;
 		case kMessageAskClose: askToClose(); return true;
-		case WM_ENDSESSION:    session_ending_ = wparam != FALSE; return true;
-		default:               return false;
+		case WM_ENDSESSION:    noteSessionEnd(wparam != FALSE); return true;
+		default:               break;
 		}
+
+		if (message == WM_QUERYENDSESSION) noteSessionEnd(true);
+		return false;
 	}
 
 	// The question waits for the message loop. Asked for by a key, its

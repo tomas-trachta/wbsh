@@ -24,6 +24,7 @@ namespace wbshterm {
 	static const int kCommandBlockOutput = 108;
 	static const int kCommandBlockSelect = 109;
 	static const int kCommandBlockRerun  = 110;
+	static const int kCommandFullScreen  = 111;
 
 	static const int kCommandThemeBase   = 200;
 	static const int kCommandCursorBase  = 300;
@@ -165,6 +166,15 @@ namespace wbshterm {
 		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 	}
 
+	// Its key can be turned off or given to something else, so the label
+	// names the one that is set.
+	static std::wstring fullScreenLabel(const Config& config) {
+		const std::string& key = config.keyboard.full_screen;
+		if (key == "f11") return L"Full screen\tF11";
+
+		return key.empty() ? L"Full screen" : L"Full screen\t" + widen(key);
+	}
+
 	HMENU buildTerminalMenu(const Config& config, const MenuLists& lists,
 			bool has_selection, bool has_blocks, bool on_block, bool can_rerun) {
 		HMENU menu = ::CreatePopupMenu();
@@ -184,6 +194,7 @@ namespace wbshterm {
 		appendSubMenu(menu, buildOpacityMenu(config), L"Opacity");
 		appendSubMenu(menu, buildPaddingMenu(config), L"Padding");
 		appendItem(menu, kCommandStatusBar, L"Status bar", config.statusbar.enabled);
+		appendItem(menu, kCommandFullScreen, fullScreenLabel(config), lists.full_screen);
 
 		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 		::AppendMenuW(menu, MF_STRING, kCommandOpenConfig, L"Edit configuration file…");
@@ -227,6 +238,7 @@ namespace wbshterm {
 		case kCommandBlockSelect: out_choice.action = MenuAction::SelectBlockOutput; return true;
 		case kCommandBlockRerun:  out_choice.action = MenuAction::RerunBlock; return true;
 		case kCommandStatusBar:  out_choice.action = MenuAction::ToggleStatusBar; return true;
+		case kCommandFullScreen: out_choice.action = MenuAction::ToggleFullScreen; return true;
 		default:                 return false;
 		}
 	}

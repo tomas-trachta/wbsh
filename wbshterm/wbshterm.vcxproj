@@ -305,6 +305,7 @@
     <ClInclude Include="src\charwidth_ucd.h" />
     <ClInclude Include="src\keymap.h" />
     <ClInclude Include="src\listener.h" />
+    <ClInclude Include="src\placement.h" />
     <ClInclude Include="src\pty.h" />
     <ClInclude Include="src\render.h" />
     <ClInclude Include="src\replay.h" />
@@ -398,6 +399,9 @@
       <UndefinePreprocessorDefinitions>WIN32_LEAN_AND_MEAN</UndefinePreprocessorDefinitions>
     </ClCompile>
     <ClCompile Include="src\window_links.cpp" />
+    <ClCompile Include="src\placement.cpp" />
+    <ClCompile Include="src\window_placement.cpp" />
+    <ClCompile Include="src\selftest_placement.cpp" />
     <ClCompile Include="src\layout_store.cpp" />
     <ClCompile Include="src\selftest_marks.cpp" />
     <ClCompile Include="src\selftest_links.cpp" />

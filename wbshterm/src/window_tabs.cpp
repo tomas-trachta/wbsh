@@ -102,8 +102,12 @@ namespace wbshterm {
 
 	// Turning tabs off leaves a window that already has several showing
 	// them, so none of its sessions drops out of sight.
-	bool TerminalWindow::tabStripShown() const {
+	bool TerminalWindow::tabsInUse() const {
 		return config_.tabs.enabled || tabs_.count() > 1;
+	}
+
+	bool TerminalWindow::tabStripShown() const {
+		return tabsInUse() && !full_screen_;
 	}
 
 	// The custom caption has room for the tabs; the system frame does not,
@@ -265,7 +269,7 @@ namespace wbshterm {
 	}
 
 	bool TerminalWindow::tabKeyTaken(const KeyPress& press) {
-		if (!tabStripShown()) return false;
+		if (!tabsInUse()) return false;
 
 		std::size_t number = 0;
 		const TabKey key = tabKeyFor(press, config_.tabs.classic_keys, number);

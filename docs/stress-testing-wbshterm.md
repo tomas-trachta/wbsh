@@ -123,6 +123,8 @@ Do this in the real window, on a 100 % and a high-DPI monitor.
 - [ ] **Links:** `printf '\e]8;;file:///C:/Windows/System32/calc.exe\e\\calc\e]8;;\e\\\n'`, then Ctrl+click: nothing opens. An `https://` link opens the browser. Holding Ctrl over it, over `http://localhost:3000` in plain text and over the name of a file that exists underlines all of it and shows a hand; letting go ends both, and AltGr shows neither.
 - [ ] **OSC 52:** `printf '\e]52;c;%s\a' "$(printf hijacked | base64)"`: decide if the clipboard may change without a prompt.
 - [ ] Resize quickly during `seq 1 1000000`, in `vi`, `less` and `top`; drag between monitors with different DPI.
+- [ ] Full screen: F11 and back from a normal, a maximised and a snapped window, on each monitor; the taskbar is covered, the tab keys work, a click at the very edge reaches the program.
+- [ ] Place: close a window, open one, on each monitor and maximised; unplug the monitor in between; open two in a row. With `restore_session = true`, sign out with three tabs open and sign in again.
 - [ ] Panes: split ten times, close in random order, resize the dividers, run output in all of them.
 - [ ] Selection and copy: across wrapped lines, wide characters, the alternate screen; copy a command's output on its own.
 - [ ] IME (Japanese, Chinese) and dead keys / AltGr on a Czech keyboard.

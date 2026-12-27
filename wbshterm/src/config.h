@@ -43,11 +43,13 @@ namespace wbshterm {
 		};
 	};
 
+	/** remember opens a window with the size and place of the last one closed. */
 	struct WindowSettings {
 		int   padding = 10;
 		float opacity = 1.0f;
 		int   columns = 100;
 		int   rows    = 30;
+		bool  remember = true;
 	};
 
 	struct CursorSettings {
@@ -67,10 +69,11 @@ namespace wbshterm {
 		Meta,
 	};
 
-	/** new_window is a system-wide hotkey; empty turns it off. */
+	/** new_window is a system-wide hotkey, full_screen this window's; empty turns one off. */
 	struct KeyboardSettings {
 		RightAltRole right_alt  = RightAltRole::AltGr;
 		std::string  new_window = "ctrl+alt+t";
+		std::string  full_screen = "f11";
 	};
 
 	/**

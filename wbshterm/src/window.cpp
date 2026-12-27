@@ -455,12 +455,12 @@ namespace wbshterm {
 	// window. That edge is hard, but at this radius it reads as a
 	// rounded corner rather than as a staircase.
 	//
-	// A maximised window is square on both, the way every other one is.
+	// A window that fills the screen is square on both, as every other one is.
 	void TerminalWindow::applyCornerRegion() {
 		if (dwm_rounds_corners_ || !customFrame()) return;
 		if (::IsIconic(window_) != 0) return;
 
-		if (::IsZoomed(window_) != 0) {
+		if (::IsZoomed(window_) != 0 || full_screen_) {
 			::SetWindowRgn(window_, nullptr, FALSE);
 			return;
 		}
@@ -482,7 +482,9 @@ namespace wbshterm {
 	}
 
 	float TerminalWindow::titleHeight() const {
-		return customFrame() ? static_cast<float>(config_.titlebar.height) : 0.0f;
+		if (!customFrame() || full_screen_) return 0.0f;
+
+		return static_cast<float>(config_.titlebar.height);
 	}
 
 	int TerminalWindow::resizeBorder() const {
@@ -509,7 +511,7 @@ namespace wbshterm {
 	// Nothing is left to grab once the frame is gone, so the edges are
 	// handed back by hand. Maximised there is nothing to resize.
 	LRESULT TerminalWindow::frameEdgeAt(int x, int y, const RECT& client) const {
-		if (::IsZoomed(window_) != 0) return HTNOWHERE;
+		if (::IsZoomed(window_) != 0 || full_screen_) return HTNOWHERE;
 
 		const int grip = resizeBorder();
 		const bool left = x < grip;
@@ -876,7 +878,7 @@ namespace wbshterm {
 	// With tabs in the caption each one names its own session, so the
 	// centred title would only repeat the shown tab's.
 	void TerminalWindow::paintCaption() {
-		if (!customFrame()) return;
+		if (!customFrame() || full_screen_) return;
 
 		TitleBarCanvas caption;
 		caption.target = target_.Get();
@@ -1080,7 +1082,7 @@ namespace wbshterm {
 		armScriptTimer();
 		armNewWindowHotkey();
 
-		::ShowWindow(window_, SW_SHOW);
+		::ShowWindow(window_, open_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOW);
 		::UpdateWindow(window_);
 		return true;
 	}
@@ -1305,6 +1307,7 @@ namespace wbshterm {
 
 		sizeWindowForDpi(client_dips);
 		applyFrameAppearance();
+		restorePlace();
 		::DragAcceptFiles(window_, TRUE);
 		return true;
 	}
@@ -1499,6 +1502,9 @@ namespace wbshterm {
 			positionImeWindow();
 			break;
 		case WM_DPICHANGED:  onDpiChanged(wparam, lparam); return 0;
+		case WM_DISPLAYCHANGE:
+			if (full_screen_) coverMonitor();
+			break;
 		case WM_EXITSIZEMOVE: commitGridSizes(); return 0;
 		case WM_SETCURSOR:
 			if (LOWORD(lparam) == HTCLIENT && onSetCursor()) return TRUE;
@@ -1525,18 +1531,20 @@ namespace wbshterm {
 		case WM_HOTKEY:      openAnotherWindow(); return 0;
 		case kMessagePtyData: onPtyData(); return 0;
 		case kMessageReload:  config_stamp_ = 0; reloadConfigIfChanged(); return 0;
-		case WM_DESTROY:
-			accessibility_.disconnect(window_);
-			disarmNewWindowHotkey();
-			saveLayout();
-			stopEveryPane();
-			::PostQuitMessage(0);
-			return 0;
+		case WM_DESTROY:     onDestroy(); return 0;
 		default:
 			break;
 		}
 
 		return ::DefWindowProcW(window_, message, wparam, lparam);
+	}
+
+	void TerminalWindow::onDestroy() {
+		accessibility_.disconnect(window_);
+		disarmNewWindowHotkey();
+		if (!session_ending_) rememberWindow();
+		stopEveryPane();
+		::PostQuitMessage(0);
 	}
 
 	// Two clicks in the same cell inside the double-click time select a
@@ -1811,6 +1819,7 @@ namespace wbshterm {
 		MenuLists lists;
 		lists.themes = availableThemeNames(themesDirectory(config_path_));
 		lists.fonts  = menuFontFamilies(config_, installedMonospaceFamilies());
+		lists.full_screen = full_screen_;
 
 		POINT client = where;
 		::ScreenToClient(window_, &client);
@@ -1852,6 +1861,11 @@ namespace wbshterm {
 
 		if (choice.action == MenuAction::OpenScriptFile) {
 			openScriptFile();
+			return;
+		}
+
+		if (choice.action == MenuAction::ToggleFullScreen) {
+			toggleFullScreen();
 			return;
 		}
 
@@ -1981,6 +1995,11 @@ namespace wbshterm {
 
 	void TerminalWindow::onDpiChanged(WPARAM wparam, LPARAM lparam) {
 		applyWindowDpi(LOWORD(wparam));
+		if (full_screen_) {
+			coverMonitor();
+			onResize();
+			return;
+		}
 
 		const RECT* suggested = reinterpret_cast<const RECT*>(lparam);
 		::SetWindowPos(window_, nullptr, suggested->left, suggested->top,
@@ -2365,6 +2384,7 @@ namespace wbshterm {
 		if (boxOpen()) return boxTakesKey(press);
 		if (scriptKeyTaken(press)) return true;
 		if (paneKeyTaken(press)) return true;
+		if (fullScreenKeyTaken(press)) return true;
 
 		if (tabKeyTaken(press)) {
 			swallow_next_char_ = alsoProducesCharacter(press);
