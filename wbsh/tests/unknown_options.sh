@@ -6,17 +6,26 @@
 WBSH=$(cd ../../x64/Release 2>/dev/null && pwd)/wbsh.exe
 [ -x "$WBSH" ] || WBSH=$(cd ../../x64/Debug && pwd)/wbsh.exe
 
-mkdir -p _run_tmp/unknown_options && cd _run_tmp/unknown_options || exit 1
+# A copy without wbshsdk.dll beside it loads no utils, whose commands would
+# otherwise be listed as built in.
+rm -rf _run_tmp/unknown_options _run_tmp/unknown_options_bin
+mkdir -p _run_tmp/unknown_options _run_tmp/unknown_options_bin
+cp "$WBSH" _run_tmp/unknown_options_bin/wbsh.exe
+WBSH=$PWD/_run_tmp/unknown_options_bin/wbsh.exe
+cd _run_tmp/unknown_options || exit 1
 
 # Accepted as in bash and GNU:
 #   : [ echo expr let test true          any word is data to them
 #   break continue                       nothing to break out of is no failure
 #   false                                fails, and has nothing to say
 
-# Run programs, open windows or are test hooks.
-not_run='^(start|sudo|su|winpty|fzf|__.*)$'
+# Run programs or open windows.
+not_run='^(start|sudo|su|winpty|fzf)$'
 
-builtins=$(enable -a | while read -r _ name; do echo "$name"; done | sort -u)
+# Names that start with __ are hooks for the tests.
+builtins=$("$WBSH" --norc -c 'enable -a' | while read -r _ name; do
+	[[ $name == __* ]] || echo "$name"
+done | sort -u)
 
 twice='"$1" --bogus-option; echo $? >&3; "$1" --bogus-option f f; echo $? >&3'
 
@@ -45,4 +54,4 @@ for name in $builtins; do
 	done
 done
 
-cd ../.. && rm -rf _run_tmp/unknown_options
+cd ../.. && rm -rf _run_tmp/unknown_options _run_tmp/unknown_options_bin
