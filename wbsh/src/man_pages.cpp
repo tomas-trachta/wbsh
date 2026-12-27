@@ -105,7 +105,7 @@ namespace wbsh {
 		{ "declare", kShell, "set variable values and attributes",
 			"declare [-aAfFgiIlnrtux] [NAME[=VALUE] ...]", false },
 		{ "df", kUtil, "report file system space usage", "df [-h] [FILE]...", false },
-		{ "diff", kUtil, "compare files line by line", "diff [-qrNu] FILE1 FILE2", false },
+		{ "diff", kUtil, "compare files line by line", "diff [OPTION]... FILES", false },
 		{ "dirname", kUtil, "strip last component from file name", "dirname NAME...", false },
 		{ "dirs", kShell, "display directory stack", "dirs [-clpv] [+N] [-N]", false },
 		{ "disown", kShell, "remove jobs from current shell",

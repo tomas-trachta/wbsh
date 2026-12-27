@@ -247,6 +247,7 @@ namespace wbsh {
 	/// coreutils_stat.cpp: touch, stat.
 	void registerStatBuiltins(Executor& exec);
 	void registerDateBuiltin(Executor& exec);
+	void registerDiffBuiltin(Executor& exec);
 
 	void registerRemoveBuiltin(Executor& exec);
 
