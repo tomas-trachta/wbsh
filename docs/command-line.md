@@ -13,6 +13,7 @@ wbsh [options] <file> [arg ...]        run the file ($1.. = args)
 wbsh [options] -s [arg ...]            run stdin (also a lone -)
 wbsh [options] --ec <base64> [name [arg ...]]
 wbsh --json [options] -c <command>     one JSON line: status, stdout, stderr
+wbsh update [--check]                  install the latest release, or only look for one
 
   -c, -s, -i, -l                       as in bash
   -abefhkmnptuvxBCEHPT                 the `set` letters (+x turns one off)
@@ -38,6 +39,27 @@ agent that wants Git Bash can be pointed at it (for Claude Code:
 
 A login shell (`-l`) reads `~/.wbsh_profile`, never the `~/.profile` written
 for Git Bash or Linux; an interactive one then reads `~/.wbshrc` too.
+
+## Updating
+
+`wbsh update` looks for the latest release on GitHub, downloads its installer,
+compares it with the release's `SHA256SUMS.txt` and runs it without a window,
+with the options chosen at the last install. Nothing has to be closed: shells
+that are open go on with the old version until they are restarted. When wbsh
+and wbshterm are both installed, both are updated, because each has a
+`wbsh.exe` of its own; any other copy on `PATH` is named.
+
+- `wbsh update --check` only says whether there is a newer release.
+- A copy from Scoop or from the portable ZIP is left alone; the command says
+  what to run or download instead.
+- In a folder with a script called `update`, `wbsh update` runs the script, as
+  bash would. `wbsh --update` always means the command.
+- The exit status is 0 when everything is up to date or was updated, and 1 when
+  not.
+
+`WBSH_UPDATE_CHECK=1` in `~/.wbshrc` makes interactive shells mention a newer
+release when they start. It is off unless you set it, because it contacts
+github.com, at most once a day and in the background.
 
 ## Quote-proof commands
 

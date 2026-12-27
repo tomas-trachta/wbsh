@@ -38,6 +38,8 @@ PS1='\[\e[35;1m\]\w\[\e[0m\]\g \$ '
 | `MSYS2_ARG_CONV_EXCL` | `*`, or `;`-separated prefixes of arguments to pass on untranslated, as in Git Bash. See [argument translation](commands.md#arguments-for-native-programs). |
 | `MSYSTEM` | Exported as `MINGW64` when not set; picks the `uname -s` prefix. |
 | `WBSH_UNAME_S` | Replaces what `uname -s` prints (default `MINGW64_NT-10.0-<build>`). |
+| `WBSH_UPDATE_CHECK` | `1` in `~/.wbshrc`: look for a new release at most once a day, in the background, and mention it when a shell starts. Off by default. See [updating](command-line.md#updating). |
+| `WBSH_UPDATE_URL` | Where `wbsh update` looks instead of the GitHub releases page, for a mirror with the same layout. |
 | `WBSH_PAGER` | `builtin` makes `less` use the bundled pager even when a `less` is on PATH. |
 
 ## Prompt escapes

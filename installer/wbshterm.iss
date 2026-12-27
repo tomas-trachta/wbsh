@@ -131,6 +131,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
   ValueType: none; ValueName: "wbshterm"; Tasks: not newwindowkey; Flags: deletevalue
 
 [UninstallDelete]
+; Files of running copies that `wbsh update` moved aside.
+Type: files; Name: "{app}\*.old*"
 ; The settings file and any themes the user made are theirs: only the
 ; example this installer's build wrote is removed with the program.
 Type: files; Name: "{userappdata}\wbshterm\themes\example.conf.txt"
@@ -204,6 +206,14 @@ begin
   if (Length(Wrapped) > 0) and (Wrapped[Length(Wrapped)] = ';') then
     Delete(Wrapped, Length(Wrapped), 1);
   RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Wrapped);
+end;
+
+#include "other-copy.iss"
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    CheckOtherCopy;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

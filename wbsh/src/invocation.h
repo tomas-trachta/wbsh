@@ -24,6 +24,7 @@ namespace wbsh {
 		PrintHelp,
 		PrintAgentInfo,
 		PrintVersion,
+		Update,
 	};
 
 	enum class InvocationSource {
@@ -53,6 +54,9 @@ namespace wbsh {
 
 	/// Fills @p out; on a bad command line returns false with bash's message.
 	bool parseInvocation(int argc, char** argv, Invocation& out, std::string& out_error);
+
+	/// `wbsh update [arg ...]`, when no script called `update` is meant.
+	bool looksLikeUpdateCommand(const Invocation& invocation);
 
 	/// argv[0]'s base name without `.exe`, which bash's `$0` and error
 	/// prefix use: a copy run as `bash.exe` calls itself `bash`.

@@ -36,6 +36,7 @@
 #include "signalbox.h"
 #include "source.h"
 #include "startup.h"
+#include "update.h"
 
 using namespace wbsh;
 
@@ -92,6 +93,8 @@ static void printHelp() {
 		"  --ast                 dump the parse tree\n"
 		"  --expand              dump expanded words\n"
 		"\n"
+		"  update [--check]      install the latest release, or only look for one\n"
+		"                        (--update where a script is called `update`)\n"
 		"  -h, --help            show this help\n"
 		"  --version             print version and build\n"
 		"  --agent-info          print a longer brief for scripts/tools/AI agents\n";
@@ -388,6 +391,10 @@ static int runScriptAction(const Invocation& invocation) {
 	return runCapturedAsJson([&invocation] { return loadAndRunScript(invocation); });
 }
 
+static bool meansUpdateCommand(const Invocation& invocation) {
+	return looksLikeUpdateCommand(invocation) && !isRegularFile(locateScript(invocation.file_path));
+}
+
 static bool startsInteractive(const Invocation& invocation) {
 	if (invocation.source != InvocationSource::Unset || invocation.json) return false;
 
@@ -477,6 +484,8 @@ static int runShell(int argc, char** argv) {
 		invocation.action = InvocationAction::RunInteractive;
 	}
 
+	if (meansUpdateCommand(invocation)) invocation.action = InvocationAction::Update;
+
 	invocation.startup.forced_interactive = invocation.interactive;
 	switch (invocation.action) {
 	case InvocationAction::PrintHelp:
@@ -488,6 +497,8 @@ static int runShell(int argc, char** argv) {
 	case InvocationAction::PrintVersion:
 		printVersion();
 		return 0;
+	case InvocationAction::Update:
+		return wbsh::runUpdate(invocation.operands);
 	case InvocationAction::RunInteractive:
 		return runInteractive(invocation.startup, invocation.shell_name);
 	case InvocationAction::RunScript:

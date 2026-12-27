@@ -74,6 +74,8 @@ scoop install https://raw.githubusercontent.com/tomas-trachta/wbsh/main/packagin
   | Set `SHELL` to wbsh for your user | off |
   | Install MinGit with winget, offered only when no `git.exe` is found | off |
 
+- **Updates:** `wbsh update` installs the latest release over the installed one
+  ([details](docs/command-line.md#updating)).
 - **winget:** manifests are generated with every release (see
   [packaging/README.md](packaging/README.md)); they become
   `winget install TomasTrachta.wbsh` once accepted into `microsoft/winget-pkgs`.

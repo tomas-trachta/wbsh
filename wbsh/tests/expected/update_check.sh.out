@@ -1,0 +1,22 @@
+== a newer release
+wbsh 99.0.0 is available, this is CURRENT. Run `wbsh update` to install it.
+status 0
+99.0.0
+== a copy without an installer
+wbsh 99.0.0 is available, but no installer put this copy here. Get the ZIP:
+file:///WORK/releases/download/v99.0.0/wbsh-99.0.0-portable-ARCH.zip
+status 1
+== numbers compare as numbers
+wbsh CURRENT is up to date.
+wbsh CURRENT is up to date.
+== a script called update wins
+my script: --check
+wbsh CURRENT is up to date.
+== errors
+wbsh: update: unrecognized option '--bogus'
+status 2
+wbsh: update: extra operand 'now'
+status 2
+wbsh: update: cannot read the latest release
+status 1
+1
