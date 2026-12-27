@@ -22,6 +22,24 @@ namespace wbshterm {
 		return (left < 0 && right > 0) || (left > 0 && right < 0);
 	}
 
+	SelectPress selectPressFor(int clicks, bool shift, bool program_has_mouse) {
+		if (clicks >= 3) return SelectPress::Line;
+		if (clicks == 2) return SelectPress::Word;
+		if (!shift) return SelectPress::Begin;
+
+		return program_has_mouse ? SelectPress::GrowOnRelease : SelectPress::Grow;
+	}
+
+	int edgeScrollLines(float y, float top, float bottom, float cell_height) {
+		static const int kFarthestStep = 10;
+		if (cell_height <= 0.0f || (y >= top && y <= bottom)) return 0;
+
+		const float past = y < top ? top - y : y - bottom;
+		const int step = std::min(kFarthestStep, 1 + static_cast<int>(past / cell_height));
+		const int lines = step * (step + 1) / 2;
+		return y < top ? lines : -lines;
+	}
+
 	int WheelAccumulator::linesFor(int delta, int lines_per_notch) {
 		if (lines_per_notch <= 0) {
 			remainder_ = 0;

@@ -163,6 +163,13 @@ namespace wbshterm {
 			lua_setfield(state, -2, "cursor");
 		}
 
+		static void pushSelection(lua_State* state, const SelectionSettings& selection) {
+			lua_newtable(state);
+			setField(state, "copy_on_select", selection.copy_on_select);
+			setField(state, "ctrl_c_copies", selection.ctrl_c_copies);
+			lua_setfield(state, -2, "selection");
+		}
+
 		static void pushTitleBar(lua_State* state, const TitleBarSettings& titlebar) {
 			lua_newtable(state);
 			setField(state, "custom", titlebar.custom);
@@ -246,6 +253,7 @@ namespace wbshterm {
 			lua_newtable(state);
 			pushFont(state, config.font);
 			pushWindow(state, config.window);
+			pushSelection(state, config.selection);
 			pushCursor(state, config.cursor);
 			pushTitleBar(state, config.titlebar);
 			pushKeyboard(state, config.keyboard);
@@ -302,6 +310,17 @@ namespace wbshterm {
 				cursor.style = cursorStyleFrom(fieldString(state, -1, "style",
 					cursorStyleName(cursor.style)));
 				cursor.blink = fieldBool(state, -1, "blink", cursor.blink);
+			}
+
+			lua_pop(state, 1);
+		}
+
+		static void pullSelection(lua_State* state, SelectionSettings& selection) {
+			if (lua_getfield(state, -1, "selection") == LUA_TTABLE) {
+				selection.copy_on_select = fieldBool(state, -1, "copy_on_select",
+					selection.copy_on_select);
+				selection.ctrl_c_copies = fieldBool(state, -1, "ctrl_c_copies",
+					selection.ctrl_c_copies);
 			}
 
 			lua_pop(state, 1);
@@ -456,6 +475,7 @@ namespace wbshterm {
 
 			pullFont(state, config.font);
 			pullWindow(state, config.window);
+			pullSelection(state, config.selection);
 			pullCursor(state, config.cursor);
 			pullTitleBar(state, config.titlebar);
 			pullKeyboard(state, config.keyboard);

@@ -7,6 +7,7 @@
 
 #include "screen.h"
 
+#include <cstdint>
 #include <string>
 
 namespace wbshterm {
@@ -16,6 +17,21 @@ namespace wbshterm {
 		int row    = 0;
 		int column = 0;
 	};
+
+	enum class SelectionShape {
+		Text,    ///< from one point to the other in reading order
+		Block,   ///< the rectangle between the two
+	};
+
+	/** The cell a selection was begun on and the one it has reached. */
+	struct Selection {
+		GridPoint      anchor;
+		GridPoint      focus;
+		SelectionShape shape = SelectionShape::Text;
+	};
+
+	/** Whether double click and copy mode take the cell as part of a word. */
+	bool isWordCell(const Screen& screen, int row, int column);
 
 	/**
 	 * @brief View state, kept apart from the terminal state it looks at.
@@ -41,6 +57,12 @@ namespace wbshterm {
 		/** Scrolls only when the rows are out of sight, and then shows some text above them. */
 		void reveal(int first_row, int last_row, const Screen& screen);
 
+		/** Scrolls by no more than it takes to have @p absolute_row in the window. */
+		void keepInSight(int absolute_row, const Screen& screen);
+
+		/** Pinned, the view holds still under new output even at the bottom. */
+		void pin(bool pinned) { pinned_ = pinned; }
+
 		/**
 		 * @brief The command before or after the one at the top of the window.
 		 *
@@ -58,8 +80,22 @@ namespace wbshterm {
 		/** Whether any row in sight holds text that blinks. */
 		bool showsBlinkingText(const Screen& screen) const;
 
-		void beginSelection(GridPoint point);
+		void beginSelection(GridPoint point, SelectionShape shape = SelectionShape::Text);
 		void extendSelection(GridPoint point);
+
+		/**
+		 * @brief Takes @p point into the selection, and drags on from there.
+		 *
+		 * Outside it the far end stays, so nothing selected is lost; of a
+		 * rectangle it is the corner it was begun on that stays. With nothing
+		 * selected it starts at the last click, if there was one.
+		 */
+		void growSelection(GridPoint point);
+
+		/** Selects exactly this, a single cell included. */
+		void select(const Selection& selection);
+		const Selection& selection() const { return selection_; }
+
 		void selectWord(GridPoint point, const Screen& screen);
 		void selectLine(GridPoint point, const Screen& screen);
 		void clearSelection();
@@ -77,15 +113,20 @@ namespace wbshterm {
 
 	private:
 		int maxScrollOffset(const Screen& screen) const;
+		void moveSelectionUp(int rows);
+		bool blockHolds(int absolute_row, int column) const;
+		std::string blockText(const Screen& screen) const;
 
 		int  scroll_offset_ = 0;
 		int  last_total_    = 0;
 		int  last_rest_     = 0;
 		bool selecting_     = false;
 		bool has_selection_ = false;
+		bool has_anchor_    = false;
+		bool pinned_        = false;
 
-		GridPoint anchor_;
-		GridPoint focus_;
+		Selection     selection_;
+		std::uint64_t last_forgotten_ = 0;
 	};
 
 } /* namespace wbshterm */

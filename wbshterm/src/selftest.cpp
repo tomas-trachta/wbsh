@@ -1023,6 +1023,21 @@ namespace wbshterm {
 				std::to_string(builtInThemeNames().size()));
 		}
 
+		static void checkWindowSettings(Report& report, const Config& defaults,
+				const Config& edited) {
+			report.check("the remembered place and the full-screen key are configurable",
+				defaults.window.remember && !edited.window.remember
+					&& defaults.keyboard.full_screen == "f11"
+					&& edited.keyboard.full_screen == "ctrl+f11", "");
+		}
+
+		static void checkSelectionSettings(Report& report, const SelectionSettings& defaults,
+				const SelectionSettings& edited) {
+			report.check("copying on select and with Ctrl+C is off until asked for",
+				!defaults.copy_on_select && !defaults.ctrl_c_copies
+					&& edited.copy_on_select && edited.ctrl_c_copies, "");
+		}
+
 		static void checkConfigRoundTrip(Report& report, const std::wstring& directory) {
 			const std::wstring path = directory + L"wbshterm-test.conf";
 			if (!writeDefaultConfig(path)) {
@@ -1045,6 +1060,7 @@ namespace wbshterm {
 					"[window]\npadding = 24\nopacity = 0.85\nremember = false\n"
 					"[keyboard]\nright_alt = meta\nnew_window = ctrl+shift+n\n"
 					"full_screen = ctrl+f11\n"
+					"[selection]\ncopy_on_select = true\nctrl_c_copies = true\n"
 					"[theme]\nname = nord\nforeground = #ABCDEF\n";
 				std::fwrite(text, 1, std::strlen(text), file);
 				std::fclose(file);
@@ -1064,13 +1080,7 @@ namespace wbshterm {
 			const bool hotkey = config.keyboard.new_window == "ctrl+alt+t"
 				&& edited.keyboard.new_window == "ctrl+shift+n";
 
-			const bool placement = config.window.remember && !edited.window.remember
-				&& config.keyboard.full_screen == "f11"
-				&& edited.keyboard.full_screen == "ctrl+f11";
-
 			report.check("the font is configurable", font, "");
-			report.check("the remembered place and the full-screen key are configurable",
-				placement, "");
 			report.check("text smoothing follows Windows unless the file says otherwise",
 				config.font.antialias == TextAntialias::Auto
 					&& edited.font.antialias == TextAntialias::Grayscale
@@ -1082,6 +1092,8 @@ namespace wbshterm {
 			report.check("the cursor style and blink are configurable", cursor, "");
 			report.check("padding and opacity are configurable", window, "");
 			report.check("a theme applies and single colours override it", theme, "");
+			checkWindowSettings(report, config, edited);
+			checkSelectionSettings(report, config.selection, edited.selection);
 
 			_wremove(path.c_str());
 		}
@@ -1537,6 +1549,7 @@ namespace wbshterm {
 			}
 			void closePane() override { log_ += "close_pane;"; }
 			void zoomPane() override { log_ += "zoom;"; }
+			void copyMode() override { log_ += "copy_mode;"; }
 			void toggleFullScreen() override { log_ += "full_screen;"; }
 			void movePane(PaneMove move) override {
 				log_ += move == PaneMove::Next ? "focus(next);" : "focus;";
@@ -1713,6 +1726,7 @@ namespace wbshterm {
 				"    wbshterm.actions.font_size(2)\n"
 				"    wbshterm.actions.focus(\"next\")\n"
 				"    wbshterm.actions.full_screen()\n"
+				"    wbshterm.actions.copy_mode()\n"
 				"end)\n");
 
 			Config config;
@@ -1726,7 +1740,7 @@ namespace wbshterm {
 			const bool ran = host.runBinding(pressOf("ctrl+shift+s"), actions);
 			report.check("a binding drives the window",
 				ran && actions.log()
-					== "split(rows);send(ls\r);font(2);focus(next);full_screen;",
+					== "split(rows);send(ls\r);font(2);focus(next);full_screen;copy_mode;",
 				actions.log() + " " + host.lastError());
 			report.check("an unbound key is passed on",
 				!host.runBinding(pressOf("ctrl+n"), actions), "");
@@ -3398,6 +3412,7 @@ namespace wbshterm {
 		runLinkChecks(report);
 		runSearchChecks(report);
 		runPlacementChecks(report);
+		runSelectionChecks(report);
 		runPickerChecks(report, directory);
 		runViewChecks(report);
 		runLayoutChecks(report);

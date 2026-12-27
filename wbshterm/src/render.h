@@ -6,6 +6,7 @@
  */
 
 #include "config.h"
+#include "copy_mode.h"
 #include "font.h"
 #include "picker.h"
 #include "search.h"
@@ -137,6 +138,9 @@ namespace wbshterm {
 
 		/** A tint over every match in sight; the one selected keeps its own colour. */
 		void drawSearchHits(const PaneCanvas& canvas, const std::vector<SearchHit>& hits);
+
+		/** Copy mode's own cursor and its name in the corner; nothing when it is off. */
+		void drawCopyMode(const PaneCanvas& canvas, const CopyMode& mode);
 
 		/** A lit bar is one under the pointer or being dragged. */
 		void drawScrollbar(const PaneCanvas& canvas, const ScrollbarShape& shape, bool lit);

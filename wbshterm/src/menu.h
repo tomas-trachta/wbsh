@@ -37,6 +37,7 @@ namespace wbshterm {
 		SelectBlockOutput,
 		RerunBlock,
 		ToggleFullScreen,
+		CopyMode,
 	};
 
 	/**

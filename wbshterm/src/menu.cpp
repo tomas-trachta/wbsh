@@ -25,6 +25,7 @@ namespace wbshterm {
 	static const int kCommandBlockSelect = 109;
 	static const int kCommandBlockRerun  = 110;
 	static const int kCommandFullScreen  = 111;
+	static const int kCommandCopyMode    = 112;
 
 	static const int kCommandThemeBase   = 200;
 	static const int kCommandCursorBase  = 300;
@@ -185,6 +186,8 @@ namespace wbshterm {
 		::AppendMenuW(menu, MF_STRING, kCommandPaste, L"Paste\tCtrl+V");
 		::AppendMenuW(menu, MF_STRING | (has_blocks ? 0 : MF_GRAYED), kCommandLastOutput,
 			L"Copy last command output");
+		::AppendMenuW(menu, MF_STRING, kCommandCopyMode,
+			L"Select with the keyboard\tCtrl+Shift+M");
 		::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 
 		appendSubMenu(menu, buildThemeMenu(config, lists.themes), L"Theme");
@@ -238,6 +241,7 @@ namespace wbshterm {
 		case kCommandBlockSelect: out_choice.action = MenuAction::SelectBlockOutput; return true;
 		case kCommandBlockRerun:  out_choice.action = MenuAction::RerunBlock; return true;
 		case kCommandStatusBar:  out_choice.action = MenuAction::ToggleStatusBar; return true;
+		case kCommandCopyMode:   out_choice.action = MenuAction::CopyMode; return true;
 		case kCommandFullScreen: out_choice.action = MenuAction::ToggleFullScreen; return true;
 		default:                 return false;
 		}

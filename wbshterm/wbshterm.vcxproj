@@ -306,6 +306,7 @@
     <ClInclude Include="src\keymap.h" />
     <ClInclude Include="src\listener.h" />
     <ClInclude Include="src\placement.h" />
+    <ClInclude Include="src\copy_mode.h" />
     <ClInclude Include="src\pty.h" />
     <ClInclude Include="src\render.h" />
     <ClInclude Include="src\replay.h" />
@@ -400,6 +401,9 @@
     </ClCompile>
     <ClCompile Include="src\window_links.cpp" />
     <ClCompile Include="src\placement.cpp" />
+    <ClCompile Include="src\copy_mode.cpp" />
+    <ClCompile Include="src\window_select.cpp" />
+    <ClCompile Include="src\selftest_select.cpp" />
     <ClCompile Include="src\window_placement.cpp" />
     <ClCompile Include="src\selftest_placement.cpp" />
     <ClCompile Include="src\layout_store.cpp" />

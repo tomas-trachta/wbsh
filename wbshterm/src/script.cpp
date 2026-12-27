@@ -482,7 +482,7 @@ namespace wbshterm {
 		"-- Other actions: copy(), paste(), copy_last_output(), scroll(lines),\n"
 		"-- copy_command_output() and rerun_command() (the command at the top\n"
 		"-- of the view, or the last one),\n"
-		"-- font_size(delta), search(), previous_command(), next_command(),\n"
+		"-- font_size(delta), search(), copy_mode(), previous_command(), next_command(),\n"
 		"-- close_pane(), zoom(), focus(\"left\"|\"right\"|\"up\"|\"down\"|\"next\"),\n"
 		"-- full_screen(), reload(),\n"
 		"-- new_tab(), duplicate_tab(), close_tab(), next_tab(), previous_tab(),\n"

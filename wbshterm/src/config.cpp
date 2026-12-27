@@ -130,6 +130,13 @@ namespace wbshterm {
 		"# Reopen the last window's panes in their directories at start.\n"
 		"restore_session = false\n"
 		"\n"
+		"[selection]\n"
+		"# Copy as soon as the mouse button is let go.\n"
+		"copy_on_select = false\n"
+		"# Ctrl+C copies while text is selected, and lets go of it, so that the\n"
+		"# next one interrupts as always.\n"
+		"ctrl_c_copies = false\n"
+		"\n"
 		"[scrollback]\n"
 		"# Rows kept in memory; older rows are swapped out to a temp file\n"
 		"# and read back when scrolled to. Search covers both.\n"
@@ -383,6 +390,12 @@ namespace wbshterm {
 		}
 	}
 
+	static void applySelectionSetting(const Setting& setting, Config& config) {
+		SelectionSettings& selection = config.selection;
+		if (setting.key == "copy_on_select") selection.copy_on_select = parseBool(setting.value);
+		if (setting.key == "ctrl_c_copies")  selection.ctrl_c_copies  = parseBool(setting.value);
+	}
+
 	static void applyStatusBarSetting(const Setting& setting, Config& config) {
 		StatusBarSettings& bar = config.statusbar;
 		if (setting.key == "enabled") bar.enabled = parseBool(setting.value);
@@ -530,6 +543,7 @@ namespace wbshterm {
 		if (setting.section == "titlebar") applyTitleBarSetting(setting, config);
 		if (setting.section == "statusbar") applyStatusBarSetting(setting, config);
 		if (setting.section == "shell") applyShellSetting(setting, config);
+		if (setting.section == "selection") applySelectionSetting(setting, config);
 		if (setting.section == "theme")  applyThemeSetting(setting, config);
 		if (setting.section == "startup" && setting.key == "fetch") {
 			config.startup_fetch = parseBool(setting.value);

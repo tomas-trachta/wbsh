@@ -139,6 +139,7 @@ apart from a parsing bug by replaying the same bytes.
 | `window_mouse.cpp`, `window_keys.cpp`, `window_uia.cpp` | The window's mouse reports, win32-input-mode keys, focus reports and IME placement, and its answers to the accessibility provider. |
 | `window_tabs.cpp` | The window's tabs: opening and switching them, and the keys, clicks and menu that do it. |
 | `window_links.cpp` | Ctrl and the mouse on a link: the underline, the hand, and what a click opens. |
+| `window_select.cpp`, `copy_mode.h/.cpp` | Selecting with the mouse, scrolling past an edge, and with the keyboard. |
 | `window_placement.cpp`, `placement.h/.cpp` | Full screen, and opening a window where the last one was closed. |
 | `window_close.cpp` | Closing panes, tabs and the window, and asking first while a command runs. |
 | `mouse.h/.cpp` | Mouse arithmetic: pixels to DIPs, wheel deltas to lines, and the reports a program gets. |
@@ -488,6 +489,7 @@ wbshterm.bind("f12", function() wbshterm.actions.theme("dracula") end)
 | `scroll(lines)` | Scrolls the view up by `lines`, down when negative |
 | `font_size(delta)` | Steps the font size; `font_size(0)` puts it back |
 | `theme(name)` | Switches theme, and says whether the name was known |
+| `copy_mode()` | Copy mode, on or off |
 | `search()`, `previous_command()`, `next_command()` | The Ctrl+Shift+F / Ctrl+PageUp / Ctrl+PageDown shortcuts |
 | `split("columns"` or `"rows")`, `close_pane()`, `zoom()`, `focus("left"` … `"next")` | The pane commands, without the prefix |
 | `new_tab()`, `duplicate_tab()`, `close_tab()`, `next_tab()`, `previous_tab()` | The tab keys |
@@ -811,6 +813,7 @@ there — this does not replace it and does not pretend to.
 | `"` or `-` | Split into rows, one above the other |
 | Arrows, or `h` `j` `k` `l` | Move the focus that way |
 | `o` | Focus the next pane |
+| `[` | Copy mode |
 | `z` | Zoom the focused pane to the window, or put it back |
 | `x` | Close the focused pane |
 | `c` | Open a tab — tmux's windows are the tabs |
@@ -903,7 +906,8 @@ on no matter what arrives afterwards.
 | --- | --- |
 | Scroll | Wheel, Shift+PageUp/PageDown, Ctrl+Shift+Up/Down, or drag the scrollbar |
 | Search the session | Ctrl+Shift+F and type; Enter for older, Shift+Enter for newer, Alt+C for case, Alt+R for expressions, Esc to stop / close |
-| Select | Drag; double click for a word, triple for the line |
+| Select | Drag, also past the edge; double click for a word, triple for the line; Shift+click up to a point; Alt+drag for a rectangle |
+| Select with the keyboard | Ctrl+Shift+M, see [Copy mode](#copy-mode) |
 | Copy | Ctrl+Shift+C, Ctrl+Insert |
 | Paste | Ctrl+V, Shift+Insert; a picture goes out as Alt+V for the program to fetch |
 | Drop files | Their paths are pasted into the pane they land on |
@@ -942,6 +946,40 @@ it. Ctrl+V, Shift+Insert and the menu's Paste put the first line of the
 clipboard into the box, without control characters. The window's own keys
 for tabs, scrolling, copying and font size still work; Lua bindings and the
 pane prefix wait until the box is closed.
+
+A selection dragged past the top or bottom edge scrolls the text, faster the
+farther out the pointer is. Shift+click takes everything up to the click into
+the selection; with nothing selected it starts at the last click. Where a
+program takes the mouse, Shift is needed for any selection, so there a
+Shift+drag begins a new one and a Shift+click without a drag extends it.
+Alt+drag selects a rectangle, copied as one line per row (Shift+Alt+drag past
+a program). Two habits from elsewhere are off until asked for:
+
+```ini
+[selection]
+copy_on_select = false   # copy as soon as the mouse button is let go
+ctrl_c_copies = false    # Ctrl+C copies a selection, and interrupts without one
+```
+
+### Copy mode
+
+`Ctrl+Shift+M` (or the prefix and `[` in pane mode, the menu, or
+`wbshterm.actions.copy_mode()`) gives the pane a cursor of its own, drawn as
+a frame, to select with. It starts at the selection if there is one, such as
+a match the search has found, else where the shell's cursor is. Output does
+not move the view meanwhile, and no key reaches the shell.
+
+| Key | What it does |
+| --- | --- |
+| Arrows, `h` `j` `k` `l` | Move by a cell or a row |
+| Ctrl+Left / Right, `b` / `w` | By a word |
+| Home / End, `0` / `$` | To the start or the end of the row's text |
+| PageUp / PageDown | By a page |
+| Ctrl+Home / End, `g` / `G` | To the oldest or the newest row |
+| Shift with any of the keys above | Select while moving |
+| `v` or Space, `V`, `r` or Ctrl+V | Select text, whole lines or a rectangle from here on; again to stop |
+| Enter, `y`, Ctrl+C or Ctrl+Shift+C | Copy and leave |
+| Esc, `q` | Let go of the selection (Esc only), then leave |
 
 A thin scrollbar sits in each pane's right margin once there is history to
 scroll into. It lights up under the pointer, the thumb drags, and a press on
