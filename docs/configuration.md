@@ -20,6 +20,22 @@ alias gs='git status'
 PS1='\[\e[35;1m\]\w\[\e[0m\]\g \$ '
 ```
 
+## Coming from bash or PowerShell
+
+`wbsh-import` brings over what you already have:
+
+- `wbsh-import settings` copies the `alias NAME=...` and `export NAME=...`
+  commands of `~/.bashrc` and `~/.bash_aliases` to the end of `~/.wbshrc` and
+  runs them. Commands inside an `if` or a function are left out, and so is every
+  name that `~/.wbshrc` sets itself.
+- `wbsh-import history` puts the commands of `~/.bash_history` and of
+  PowerShell's PSReadLine in front of wbsh's own history, each once.
+- `wbsh-import` alone does both, and `-n` only shows what it would do.
+
+It can be run again at any time and then adds only what is new. The first
+interactive start without a `~/.wbshrc` says so when it finds any of these files.
+Nothing is copied unasked.
+
 ## Variables
 
 | Variable | Effect |

@@ -50,6 +50,7 @@
 #include "pathconv.h"
 #include "prompt.h"
 #include "setup.h"
+#include "shellimport.h"
 #include "startup.h"
 #include "update.h"
 
@@ -765,6 +766,14 @@ namespace wbsh {
 		sourceRcFile(exec, startup);
 	}
 
+	static void announceNews(const Environment& env, Executor& exec, const ShellStartup& startup) {
+		announceUpdate(env);
+		if (!startup.read_rc || !startup.rcfile.empty()) return;
+
+		const std::string hint = importHint(exec);
+		if (!hint.empty()) std::printf("%s\n", hint.c_str());
+	}
+
 	int runInteractive(const ShellStartup& startup, const std::string& shell_name) {
 		Environment env;
 		prepareEnv(env);
@@ -782,7 +791,7 @@ namespace wbsh {
 		initHistoryVariables(env);
 
 		readStartupFiles(exec, startup);
-		if (stdinIsTty()) announceUpdate(env);
+		if (stdinIsTty()) announceNews(env, exec, startup);
 		loadHistory(exec);
 		runInitCommand(env, exec);
 		int init_status = 0;

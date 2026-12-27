@@ -420,6 +420,8 @@ namespace wbsh {
 			"wait [-fn] [-p VAR] [ID ...]", false },
 		{ "watch", kUtil, "execute a program periodically, showing output fullscreen",
 			"watch [-n SECS] [-t] COMMAND...", false },
+		{ "wbsh-import", kUtil, "bring over aliases, exports and history of bash and PowerShell",
+			"wbsh-import [-n] [settings] [history]", true },
 		{ "wbsh", ManKind::Program, "a bash-compatible shell for Windows",
 			"wbsh [OPTION]... [SCRIPT [ARG]...]\nwbsh -c COMMAND [ARG]...", false },
 		{ "wc", kUtil, "print newline, word, and byte counts for each file",

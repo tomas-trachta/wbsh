@@ -89,6 +89,7 @@ get the shape of the codebase:
 | Updating | `wbsh/src/update.cpp/h`, `update_install.cpp/h` | `wbsh update` and the opt-in notice: the latest release's version and checksums, download through the curl builtin; installed copies from the registry, running files moved aside while the installer replaces them. |
 | REPL | `wbsh/src/repl.cpp`, `wbsh/src/prompt.cpp/h`, `wbsh/src/lineedit.cpp`, `wbsh/src/lineedit_search.cpp` | Interactive loop: console / VT mode setup, prompt escapes and promptvars expansion, PROMPT_COMMAND, raw-mode line editor (history, completion, `Ctrl-R`, inline predictions). |
 | Setup | `wbsh/src/setup.cpp` | Startup environment seeding: registry PATH merge, git / docker install discovery, `WBSH_*` state inheritance from a parent wbsh. |
+| Import | `wbsh/src/shellimport.cpp/h` | `wbsh-import`: aliases, exported variables and history of a bash or PowerShell used before, and the hint at the first start. |
 | Debug | `wbsh/src/printer.cpp` | Token / AST pretty-printer for the `--tokens` and `--ast` dump modes. |
 | Support | `wbsh/src/fnmatch.h`, `wbsh/src/fuzzymatch.cpp/h`, `wbsh/src/numparse.h`, `wbsh/src/optscan.h`, `wbsh/src/regexutil.h`, `wbsh/src/source.h` | Leaf helpers: glob matcher, fuzzy matching, error-as-value numeric parsing, getopt_long-style option scanning, error-as-value regex adapters, source locations. |
 

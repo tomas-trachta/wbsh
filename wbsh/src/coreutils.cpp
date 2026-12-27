@@ -2963,6 +2963,7 @@ namespace wbsh {
 		registerBcBuiltin(exec);
 		registerHashBuiltins(exec);
 		registerFzfBuiltin(exec);
+		registerImportBuiltin(exec);
 		registerTmuxBuiltin(exec);
 		registerUtilsBuiltin(exec);
 		registerSessionBuiltins(exec);

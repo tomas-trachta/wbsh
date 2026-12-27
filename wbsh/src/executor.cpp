@@ -7031,6 +7031,18 @@ namespace wbsh {
 		trimHistoryTo(history_, history_saved_, history_base_, historyLimit(env_.get("HISTSIZE")));
 	}
 
+	void Executor::prependHistory(const HistoryList& older) {
+		HistoryList joined = older;
+		for (std::size_t i = 0; i < history_.commands.size(); ++i) {
+			addToHistoryList(joined, history_.commands[i], history_.statuses[i], history_.times[i],
+				history_.runs[i]);
+		}
+
+		history_ = std::move(joined);
+		history_saved_ += older.commands.size();
+		trimHistoryTo(history_, history_saved_, history_base_, historyLimit(env_.get("HISTSIZE")));
+	}
+
 	void Executor::replaceLastHistoryEntry(std::string line) {
 		if (history_.commands.empty() || line.empty()) return;
 
