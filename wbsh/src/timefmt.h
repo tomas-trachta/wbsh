@@ -17,14 +17,25 @@ namespace wbsh {
 	/// has moved on.
 	std::time_t currentEpochTime();
 
+	/// The same clock with its fraction of a second (100 ns steps on Windows).
+	DateValue currentDateValue();
+
 	/**
-	 * @brief Format @p epoch as local time with a strftime @p format.
+	 * @brief Format @p when as GNU date does, in the C locale.
 	 *
-	 * On top of what the C runtime knows: `%s` (epoch seconds), `%k` / `%l`
-	 * (space-padded 24 / 12 hour), `%P` (lowercase am/pm) and the GNU flags
-	 * `-` (no padding), `_` (space padding), `0` (zero padding) and `^`
-	 * (upper case). A conversion the runtime does not know stays as written.
-	 * Empty when @p epoch has no local time (before 1970 on Windows).
+	 * Every conversion of strftime plus `%N`, `%q`, `%P`, `%k`, `%l`, `%s`
+	 * and `%:z` to `%:::z`; after the `%` any of the flags `-` `_` `0` `+`
+	 * `^` `#`, a field width and an E or O modifier. What is not a
+	 * conversion stays as written. False when the year does not fit.
+	 */
+	bool formatGnuTime(const std::string& format, const DateValue& when, bool utc,
+	                   std::string& out);
+
+	/**
+	 * @brief Format @p epoch as local time as the C library's strftime does.
+	 *
+	 * Like formatGnuTime, without date's own `%N`, `%q`, `%:z` and `+` flag,
+	 * which stay as written. Empty when the year does not fit.
 	 */
 	std::string formatLocalTime(const std::string& format, std::time_t epoch);
 

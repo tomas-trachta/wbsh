@@ -2,10 +2,9 @@
 
 /**
  * @file dateparse.h
- * @brief The date strings `touch -d` and `touch -t` take.
+ * @brief The date strings `date -d`, `touch -d` and `touch -t` take.
  */
 
-#include <ctime>
 #include <string>
 
 namespace wbsh {
@@ -19,15 +18,19 @@ namespace wbsh {
 	/**
 	 * @brief Parse a GNU-style date string relative to @p now.
 	 *
-	 * Understands `@EPOCH[.frac]`, `now` / `today` / `yesterday` /
-	 * `tomorrow`, `YYYY-MM-DD`, a time `HH:MM[:SS[.frac]]` (alone, after a
-	 * space or after `T`), a zone `Z` / `UTC` / `GMT` / `+HH[:]MM`, and
-	 * relative items such as `2 days ago`, `+3 hours` or `1 week`. Without a
-	 * zone the time is local.
+	 * Takes what GNU date takes, apart from a `TZ="..."` prefix: calendar
+	 * dates (`2026-12-26`, `20261226`, `12/26/2026`, `26 Dec 2026`), times
+	 * (`10:00`, `10:00:00.5`, `10pm`), both joined by `T`, zones (`Z`, `CET`,
+	 * `+01:00`), weekdays (`next friday`), relative items (`2 days ago`,
+	 * `+3 hours`, `yesterday`) and `@EPOCH[.frac]`. The items may come in any
+	 * order. As in GNU date, a signed number right after a time is a zone:
+	 * `10:00 +2 days` is a day after 10:00 at +02:00. With @p utc the string
+	 * is read as UTC instead of local time.
 	 */
-	bool parseDateString(const std::string& text, std::time_t now, DateValue& out);
+	bool parseDateString(const std::string& text, const DateValue& now, bool utc,
+	                     DateValue& out);
 
 	/// Parse a `touch -t` stamp, `[[CC]YY]MMDDhhmm[.ss]`, as local time.
-	bool parseTouchStamp(const std::string& text, std::time_t now, DateValue& out);
+	bool parseTouchStamp(const std::string& text, const DateValue& now, DateValue& out);
 
 }  // namespace wbsh

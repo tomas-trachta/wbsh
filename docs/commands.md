@@ -380,6 +380,14 @@ finds Windows:
 - wbsh exports `MSYSTEM=MINGW64` when the environment has no `MSYSTEM`, and
   sets `OSTYPE` to `msys`.
 
+**`date`** follows GNU date: `-d`, `-f`, `-r`, `-I`, `-R`, `--rfc-3339`, `-u`
+and every `+FORMAT` conversion with its flags and widths, `%N` and `%:z`
+included. `-d` (and `touch -d`) reads what GNU date reads, except a `TZ="..."`
+prefix. As there, a signed number right after a time is a time zone: write
+`2026-12-26 10:00 2 days`, not `10:00 +2 days`. Names are always English, and
+`%Z` is the usual abbreviation (`CET`, `EST`) or, for a zone that has none, the
+offset (`+03`). Setting the clock (`-s`) is not supported.
+
 ### Priorities
 
 `nice`, `renice`, `ps` and `top` share one mapping between niceness and Windows
