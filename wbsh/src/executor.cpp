@@ -4555,6 +4555,29 @@ namespace wbsh {
 #endif
 	}
 
+	static bool startsLikeProgram(const std::filesystem::path& path) {
+		std::ifstream file(path, std::ios::binary);
+		char head[2] = {};
+		file.read(head, sizeof(head));
+		if (file.gcount() < 2) return false;
+
+		const bool shebang = head[0] == '#' && head[1] == '!';
+		return shebang || (head[0] == 'M' && head[1] == 'Z');
+	}
+
+	// Within one directory a program comes first, then a script of that exact
+	// name, and a batch file only without one: `npm.cmd` beside `npm` is
+	// there for cmd.exe, which cannot run the script.
+	static std::string executableInDirectory(const std::filesystem::path& base) {
+#ifdef _WIN32
+		std::filesystem::path program = base;
+		program += ".exe";
+		if (isExistingFile(program)) return pathToUtf8(linkedProgram(program));
+		if (isExistingFile(base) && startsLikeProgram(base)) return pathToUtf8(base);
+#endif
+		return tryExecutableWithExtensions(base);
+	}
+
 	std::vector<std::string> splitPathList(const std::string& path) {
 		std::vector<std::string> dirs;
 		std::string current;
@@ -4592,12 +4615,52 @@ namespace wbsh {
 		return ec ? path : resolved;
 	}
 
+	// Whether @p target, followed from @p pwd, climbs with `..` out of the
+	// root of a drive.
+	static bool climbsAboveDrive(const std::string& pwd, const std::string& target) {
+		if (pwd.empty() || target.find_first_of(":\\") != std::string::npos) return false;
+
+		const bool absolute = !target.empty() && target[0] == '/';
+		if (absolute && target.find("..") == std::string::npos) return false;
+
+		std::size_t depth = 0;
+		std::istringstream names(absolute ? target : pwd + "/" + target);
+		for (std::string name; std::getline(names, name, '/');) {
+			if (name.empty() || name == ".") continue;
+			if (name != "..") ++depth;
+			else if (depth > 0) --depth;
+		}
+
+		return depth == 0;
+	}
+
+	bool atRootAboveDrives(Executor& exec) {
+		std::error_code ec;
+		const std::filesystem::path cwd = std::filesystem::current_path(ec);
+		return !ec && exec.env().get("PWD") == "/" && !cwd.has_relative_path();
+	}
+
+	std::string returnDirectory(Executor& exec) {
+		if (!atRootAboveDrives(exec)) return exec.env().get("PWD");
+
+		std::error_code ec;
+		return exec.pathConv().toPosix(pathToUtf8(std::filesystem::current_path(ec)));
+	}
+
+	// Scripts look for a file in each directory above, until `pwd` says `/`.
+	static std::string directoryName(Executor& exec, const std::filesystem::path& cwd,
+	                                 const std::string& pwd, const std::string& target) {
+		if (!cwd.has_relative_path() && climbsAboveDrive(pwd, target)) return "/";
+		return exec.pathConv().toPosix(pathToUtf8(cwd));
+	}
+
 	bool changeDirectory(Executor& exec, const std::string& target, std::string& err,
 	                     bool physical) {
 		namespace fs = std::filesystem;
 		fs::path win_target = withoutExtendedPrefix(utf8ToPath(exec.pathConv().toWin32(target)));
 		if (physical) win_target = physicalPath(win_target);
 
+		const std::string old_pwd = returnDirectory(exec);
 		std::error_code ec;
 		fs::current_path(win_target, ec);
 		if (ec) {
@@ -4605,12 +4668,12 @@ namespace wbsh {
 			return false;
 		}
 
-		const std::string old_pwd = exec.env().get("PWD");
 		const fs::path cwd = fs::current_path(ec);
 		if (ec) return true;
 
+		const std::string name = directoryName(exec, cwd, exec.env().get("PWD"), target);
 		if (!old_pwd.empty()) exec.env().set("OLDPWD", old_pwd);
-		exec.env().set("PWD", exec.pathConv().toPosix(pathToUtf8(cwd)));
+		exec.env().set("PWD", name);
 		return true;
 	}
 
@@ -4624,7 +4687,7 @@ namespace wbsh {
 			const std::string dir = pathElement(element);
 			std::filesystem::path base = utf8ToPath(path_conv_.toWin32(dir));
 			base /= utf8ToPath(name);
-			const std::string resolved = tryExecutableWithExtensions(base);
+			const std::string resolved = executableInDirectory(base);
 			if (resolved.empty()) continue;
 
 			exec_path_cache_.emplace(name, resolved);
@@ -4655,27 +4718,16 @@ namespace wbsh {
 			const std::string dir = pathElement(element);
 			std::filesystem::path base = utf8ToPath(path_conv_.toWin32(dir));
 			base /= utf8ToPath(name);
-			const std::string resolved = tryExecutableWithExtensions(base);
+			const std::string resolved = executableInDirectory(base);
 			if (!resolved.empty()) found.push_back(resolved);
 		}
 
 		return found;
 	}
 
-	static bool startsLikeProgram(const std::filesystem::path& path) {
-		std::ifstream file(path, std::ios::binary);
-		char head[2] = {};
-		file.read(head, sizeof(head));
-		if (file.gcount() < 2) return false;
-
-		const bool shebang = head[0] == '#' && head[1] == '!';
-		return shebang || (head[0] == 'M' && head[1] == 'Z');
-	}
-
 	// A file named by its path runs as named when it is a script or a
 	// program, as in bash: `./gradlew` beside `gradlew.bat` is the script.
-	// A PATH lookup keeps the Windows order (.exe, .cmd, .bat first). A
-	// device path is not probed: a `<(...)` pipe takes one stat only.
+	// A device path is not probed: a `<(...)` pipe takes one stat only.
 	static std::string explicitExecutable(const std::filesystem::path& path) {
 		const bool probe = !isDevicePath(path) && isExistingFile(path);
 		if (probe && startsLikeProgram(path)) return pathToUtf8(path);

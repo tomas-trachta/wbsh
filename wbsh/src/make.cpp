@@ -343,7 +343,7 @@ namespace wbsh {
 
 	static void restoreDirectory(Executor& exec, const std::string& pwd, const std::string& oldpwd) {
 		std::string error;
-		if (exec.env().get("PWD") == pwd) return;
+		if (returnDirectory(exec) == pwd) return;
 
 		changeDirectory(exec, pwd, error);
 		exec.env().set("OLDPWD", oldpwd);
@@ -364,7 +364,7 @@ namespace wbsh {
 		}
 
 		const ScopedCtrlCCapture capture;
-		const std::string pwd = exec.env().get("PWD");
+		const std::string pwd = returnDirectory(exec);
 		const std::string oldpwd = exec.env().get("OLDPWD");
 		const int status = runInDirectories(exec, options, makeLevel(exec));
 		restoreDirectory(exec, pwd, oldpwd);

@@ -597,7 +597,7 @@ namespace wbsh {
 	// working directory (and $OLDPWD) back.
 	static int applyInDirectory(Executor& exec, const std::vector<FilePatch>& patches,
 	                            const PatchOptions& options) {
-		const std::string home = exec.env().get("PWD");
+		const std::string home = returnDirectory(exec);
 		const std::string previous = exec.env().get("OLDPWD");
 		std::string error;
 		if (!changeDirectory(exec, options.directory, error)) {
