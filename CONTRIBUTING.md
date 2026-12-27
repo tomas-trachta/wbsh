@@ -88,6 +88,7 @@ get the shape of the codebase:
 | CLI | `wbsh/src/main.cpp`, `wbsh/src/invocation.cpp/h`, `wbsh/src/startup.cpp/h`, `wbsh/src/script.cpp` | Entry point: UTF-8 argv decoding, bash's command-line grammar (option clusters, `-o`/`-O`, `--ec`), startup options and profile / rc files, the non-interactive run / dump driver. |
 | Updating | `wbsh/src/update.cpp/h`, `update_install.cpp/h` | `wbsh update` and the opt-in notice: the latest release's version and checksums, download through the curl builtin; installed copies from the registry, running files moved aside while the installer replaces them. |
 | Completion specs | `wbsh/src/completion.cpp/h`, `completion_helpers.cpp` | `complete`, `compgen` and `compopt`, the matches a spec generates, and the helpers of the bash-completion project that tools' own scripts call (`_get_comp_words_by_ref`, `_init_completion`, `_filedir`, `__ltrim_colon_completions`). |
+| Tool completions | `wbsh/src/completion_tools.cpp/h`, `completion_options.cpp`, `completion_loader.cpp`, `lineedit_tools.cpp` | Tab after a command without a spec: the carried commands' long options, make targets, ssh hosts, signals and processes; running and keeping the script a tool prints (`gh completion -s bash`); and seeing through variables, aliases and `sudo CMD`. |
 | REPL | `wbsh/src/repl.cpp`, `wbsh/src/prompt.cpp/h`, `wbsh/src/lineedit.cpp`, `wbsh/src/lineedit_search.cpp` | Interactive loop: console / VT mode setup, prompt escapes and promptvars expansion, PROMPT_COMMAND, raw-mode line editor (history, completion, `Ctrl-R`, inline predictions). |
 | REPL | `wbsh/src/repl.cpp`, `wbsh/src/prompt.cpp/h`, `wbsh/src/lineedit.cpp` | Interactive loop: console / VT mode setup, prompt escapes and promptvars expansion, PROMPT_COMMAND, raw-mode line editor (history, completion, `Ctrl-R`, inline predictions). `promptadvice.cpp/h`: "did you mean", `cdspell`, lost backslashes. |
 | Setup | `wbsh/src/setup.cpp` | Startup environment seeding: registry PATH merge, git / docker install discovery, `WBSH_*` state inheritance from a parent wbsh. |
@@ -399,8 +400,8 @@ land cleanly today:
   job control.
 - The `executor.cpp` split (see above) — pure mechanical refactor,
   well-bounded, a good way to get familiar with the codebase.
-- More per-tool tab completions in `lineedit.cpp` (the git / docker /
-  npm / cargo / kubectl tables are easy to extend).
+- More tools whose completion script wbsh can load by itself: the table is
+  in `completion_loader.cpp`.
 
 If you want to take on one of the roadmap items (ConPTY, `Ctrl-Z` job
 control), open an issue first so we can align on scope before you sink

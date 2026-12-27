@@ -60,6 +60,7 @@
     <ClInclude Include="src\utf8.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\setup.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\completion.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\completion_tools.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\gitprompt.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\jq_ast.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\jq_borrowed.h"><Filter>Header Files</Filter></ClInclude>
@@ -369,6 +370,7 @@
     <ClCompile Include="src\lineedit.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\lineedit_commands.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\lineedit_complete.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\lineedit_tools.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\lineedit_highlight.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\lineedit_menu.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\shellimport.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -389,6 +391,9 @@
     <ClCompile Include="src\setup.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\completion.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\completion_helpers.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\completion_loader.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\completion_options.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\completion_tools.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\gitprompt.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\update.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\update_install.cpp"><Filter>Source Files</Filter></ClCompile>

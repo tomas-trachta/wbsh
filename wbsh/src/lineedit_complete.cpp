@@ -17,6 +17,8 @@
 #include <vector>
 
 #include "completion.h"
+#include "completion_tools.h"
+#include "interrupt.h"
 #include "keymap.h"
 #include "man_pages.h"
 #include "numparse.h"
@@ -480,6 +482,7 @@ namespace wbsh {
 
 	std::vector<std::string> LineEditor::pathCompletions(const std::string& prefix) {
 		filename_matches_ = true;
+		typed_directory_ = directoryWithVariables(currentToken());
 		const std::size_t slash = prefix.find_last_of("/\\");
 		if (!prefix.empty() && prefix[0] == '~' && slash == std::string::npos) {
 			return userNameCompletions(prefix);
@@ -494,7 +497,8 @@ namespace wbsh {
 		}
 
 		const std::string home = exec_.env().get("HOME");
-		const std::string lookup_dir = expandTildeDir(dir, home, exec_.pathConv());
+		const std::string lookup_dir = typed_directory_.expanded.empty()
+			? expandTildeDir(dir, home, exec_.pathConv()) : typed_directory_.expanded;
 		const fs::path native = utf8ToPath(exec_.pathConv().toWin32(lookup_dir));
 
 		std::vector<std::string> matches;
@@ -537,6 +541,7 @@ namespace wbsh {
 	std::vector<std::string> LineEditor::completionsFor(const std::string& prefix,
 	                                                    bool command_pos) {
 		filename_matches_ = false;
+		typed_directory_ = TypedDirectory();
 		completion_nospace_ = false;
 		spec_answered_ = false;
 		command_matches_ = command_pos;
@@ -672,7 +677,7 @@ namespace wbsh {
 
 		const std::string& head = prev.front();
 		const CompletionSpec* spec = specFor(head);
-		if (spec != nullptr) {
+		if (spec != nullptr && !spec->loaded_by_tab) {
 			const CompletionSpec copy = *spec;
 			return specCompletions(copy, prefix, tok, prev);
 		}
@@ -682,10 +687,44 @@ namespace wbsh {
 			return pluginCompletions(*plugin, prefix, prev);
 		}
 
-		std::vector<std::string> matches = builtinToolCompletions(head, prefix, prev);
-		if (!matches.empty()) return matches;
+		const std::size_t start = complete_detail::commandWordsBefore(buffer_, tok.start).start;
+		std::vector<std::string> matches = aliasCompletions(head, start);
+		if (!matches.empty() || spec_answered_) return matches;
+
+		if (wrapsCommand(head)) return wrappedCommandCompletions(head, start);
+
+		return ownCompletions(prefix, tok, prev);
+	}
+
+	std::vector<std::string> LineEditor::ownCompletions(const std::string& prefix, const Tok& tok,
+	                                                    const std::vector<std::string>& prev) {
+		const std::string& head = prev.front();
+		std::vector<std::string> matches = optionCompletions(prefix, head);
+		if (matches.empty()) matches = builtinToolCompletions(head, prefix, prev);
+		if (matches.empty()) matches = knownCommandCompletions(prefix, prev);
+		if (!matches.empty() || spec_answered_) return matches;
+
+		matches = loadedCompletions(prefix, tok, prev);
+		if (!matches.empty() || spec_answered_) return matches;
 
 		return defaultSpecCompletions(prefix, tok, prev);
+	}
+
+	// A tool's own script, loaded at the first Tab the shell has no words
+	// for. A -D spec means that the user has a loader of their own.
+	std::vector<std::string> LineEditor::loadedCompletions(const std::string& prefix,
+	                                                       const Tok& tok,
+	                                                       const std::vector<std::string>& prev) {
+		const std::string& head = prev.front();
+		if (exec_.completionSpec(kDefaultCompletionName) != nullptr) return {};
+		if (asked_completions_.insert(head).second) loadToolCompletion(exec_, head);
+		if (ctrlCPending()) asked_completions_.erase(head);
+
+		const CompletionSpec* const spec = specFor(head);
+		if (spec == nullptr) return {};
+
+		const CompletionSpec copy = *spec;
+		return specCompletions(copy, prefix, tok, prev);
 	}
 
 	std::vector<std::string> LineEditor::builtinToolCompletions(
@@ -694,6 +733,7 @@ namespace wbsh {
 		if (head == "git")     return gitCompletions(prefix, prev);
 		if (head == "docker")  return dockerCompletions(prefix, prev);
 		if (head == "npm")     return npmCompletions(prefix, prev);
+		if (head == "yarn")    return yarnCompletions(prefix, prev);
 		if (head == "cargo")   return cargoCompletions(prefix, prev);
 		if (head == "kubectl" || head == "k") return kubectlCompletions(prefix, prev);
 		return {};
@@ -910,6 +950,34 @@ namespace wbsh {
 		return count;
 	}
 
+	static std::vector<std::string> gitSecondLevel(const std::string& sub) {
+		if (sub == "stash") {
+			return { "apply", "branch", "clear", "create", "drop", "list", "pop", "push", "show",
+				"store" };
+		}
+
+		if (sub == "remote") {
+			return { "add", "get-url", "prune", "remove", "rename", "set-branches", "set-head",
+				"set-url", "show", "update" };
+		}
+
+		if (sub == "worktree") {
+			return { "add", "list", "lock", "move", "prune", "remove", "repair", "unlock" };
+		}
+
+		if (sub == "submodule") {
+			return { "absorbgitdirs", "add", "deinit", "foreach", "init", "set-branch", "set-url",
+				"status", "summary", "sync", "update" };
+		}
+
+		if (sub == "bisect") {
+			return { "bad", "good", "log", "new", "old", "replay", "reset", "run", "skip", "start",
+				"visualize" };
+		}
+
+		return {};
+	}
+
 	std::vector<std::string> LineEditor::gitCompletions(const std::string& prefix,
 	                                                    const std::vector<std::string>& prev) {
 		if (prev.size() == 1) {
@@ -935,6 +1003,14 @@ namespace wbsh {
 		if (sub == "checkout") return filterPrefix(gitRefTargets(true, true), prefix);
 		if (sub == "switch")   return filterPrefix(gitRefTargets(false, true), prefix);
 		if (sub == "branch")   return filterPrefix(gitBranches(), prefix);
+
+		if (sub == "tag" && prev.size() > 2) return filterPrefix(gitRefs("refs/tags"), prefix);
+		if (sub == "remote" && prev.size() > 2 && prev[2] != "add") {
+			return filterPrefix(gitRemotes(), prefix);
+		}
+
+		const std::vector<std::string> second_level = gitSecondLevel(sub);
+		if (prev.size() == 2 && !second_level.empty()) return filterPrefix(second_level, prefix);
 
 		static const char* const kRefSubs[] = {
 			"merge", "rebase", "reset", "diff", "log", "show", "cherry-pick", "revert",
@@ -1068,6 +1144,18 @@ namespace wbsh {
 		return {};
 	}
 
+	std::vector<std::string> LineEditor::yarnCompletions(const std::string& prefix,
+	                                                     const std::vector<std::string>& prev) {
+		std::vector<std::string> words;
+		if (prev.size() == 1) words = yarnCommands();
+		if (prev.size() == 1 || (prev.size() == 2 && prev[1] == "run")) {
+			appendAll(words, packageJsonScripts());
+		}
+
+		sortUnique(words);
+		return filterPrefix(words, prefix);
+	}
+
 	std::vector<std::string> LineEditor::cargoCompletions(const std::string& prefix,
 	                                                      const std::vector<std::string>& prev) {
 		if (prev.size() != 1) return {};
@@ -1181,8 +1269,8 @@ namespace wbsh {
 		// inside an open '...' or "...", or -- for file names -- with
 		// backslashes before what the shell would read specially.
 		static std::string quotedForLine(const std::string& text, char quote, bool file_name) {
-			if (quote == '\'') return "'" + singleQuoteBody(text);
-			if (quote == '"') return "\"" + escaped(text, kDoubleQuoteSpecials);
+			if (quote == '\'') return singleQuoteBody(text);
+			if (quote == '"') return escaped(text, kDoubleQuoteSpecials);
 			if (!file_name) return text;
 
 			return escaped(text, kShellSpecials);
@@ -1368,8 +1456,12 @@ namespace wbsh {
 	// A whole match is finished off -- its quote closed and a space after
 	// it -- unless it is a directory, which the next Tab goes into.
 	void LineEditor::insertMatch(const Tok& tok, const std::string& match, bool whole) {
-		std::string replacement =
-			complete_detail::quotedForLine(match, tok.quote, filename_matches_);
+		const std::string& typed = typed_directory_.word;
+		const bool in_typed = !typed.empty() && match.compare(0, typed.size(), typed) == 0;
+		std::string replacement = in_typed ? typed_directory_.in_line
+			: std::string(tok.quote == 0 ? 0 : 1, tok.quote);
+		replacement += complete_detail::quotedForLine(
+			in_typed ? match.substr(typed.size()) : match, tok.quote, filename_matches_);
 		const bool directory = !match.empty() && match.back() == '/';
 		if (whole && !directory) {
 			if (tok.quote != 0) replacement.push_back(tok.quote);

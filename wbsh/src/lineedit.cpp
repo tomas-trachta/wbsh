@@ -28,6 +28,7 @@
 
 #include "consolekeys.h"
 #include "fuzzymatch.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "pathconv.h"
 #include "strscan.h"
@@ -386,8 +387,50 @@ namespace wbsh {
 		}
 	}
 
+#ifdef _WIN32
+
+	namespace lineedit_detail {
+
+		// Ctrl+C is a key while a line is edited. Completing it can run
+		// programs, and those it has to reach as a signal.
+		class CtrlCAsSignal {
+		public:
+			explicit CtrlCAsSignal(bool wanted) : input_(::GetStdHandle(STD_INPUT_HANDLE)) {
+				changed_ = wanted && ::GetConsoleMode(input_, &saved_)
+					&& ::SetConsoleMode(input_, saved_ | ENABLE_PROCESSED_INPUT);
+			}
+
+			~CtrlCAsSignal() {
+				if (changed_) ::SetConsoleMode(input_, saved_);
+			}
+
+			CtrlCAsSignal(const CtrlCAsSignal&) = delete;
+			CtrlCAsSignal& operator=(const CtrlCAsSignal&) = delete;
+
+		private:
+			HANDLE input_;
+			DWORD saved_ = 0;
+			bool changed_ = false;
+		};
+
+	}  // namespace lineedit_detail
+
+#endif /* _WIN32 */
+
+	std::vector<std::string> LineEditor::matchesFor(Tok& tok) {
+#ifdef _WIN32
+		const lineedit_detail::CtrlCAsSignal reach_programs(!headless_);
+#endif /* _WIN32 */
+		const std::vector<std::string> variables = variableCompletions(tok);
+		return variables.empty() ? completionsFor(tok.word, tok.first) : variables;
+	}
+
 	std::vector<std::string> LineEditor::currentMatches(Tok& tok) {
-		return completionsFor(tok.word, tok.first);
+		const std::vector<std::string> matches = matchesFor(tok);
+		if (!takeCtrlC()) return matches;
+
+		interrupt();
+		return {};
 	}
 
 #ifdef _WIN32
