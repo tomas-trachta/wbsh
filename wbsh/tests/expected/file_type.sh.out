@@ -79,7 +79,7 @@ a.tar:    POSIX tar archive
 a.cpio:   ASCII cpio archive (SVR4 with no CRC)
 odc.cpio: ASCII cpio archive (pre-SVR4 or odc)
 a.a:      current ar archive
-a.zip:    Zip archive data, at least v2.0 to extract, compression method=store
+a.zip:    Zip archive data, at least v1.0 to extract, compression method=store
 old.Z:   compress'd data 16 bits
 a.zst:   Zstandard compressed data (v0.8+), Dictionary ID: None
 a.7z:    7-zip archive data, version 0.4

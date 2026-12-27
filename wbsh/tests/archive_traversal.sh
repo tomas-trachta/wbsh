@@ -17,15 +17,19 @@ u32() {
     u16 $(( ($1 >> 16) & 65535 ))
 }
 
+crc_of() {
+    printf %s "$1" | crc32 | cut -d " " -f 1
+}
+
 # A stored entry: the name is written verbatim, whatever it contains.
 local_entry() {
-    printf 'PK\003\004'; u16 20; u16 0; u16 0; u32 0; u32 0
+    printf 'PK\003\004'; u16 20; u16 0; u16 0; u32 0; u32 "0x$(crc_of "$2")"
     u32 ${#2}; u32 ${#2}; u16 ${#1}; u16 0
     printf '%s%s' "$1" "$2"
 }
 
 central_entry() {
-    printf 'PK\001\002'; u16 20; u16 20; u16 0; u16 0; u32 0; u32 0
+    printf 'PK\001\002'; u16 20; u16 20; u16 0; u16 0; u32 0; u32 "0x$(crc_of "$2")"
     u32 ${#2}; u32 ${#2}; u16 ${#1}; u16 0; u16 0; u16 0; u16 0; u32 0; u32 $3
     printf '%s' "$1"
 }

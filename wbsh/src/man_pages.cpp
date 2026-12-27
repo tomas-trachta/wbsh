@@ -389,7 +389,7 @@ namespace wbsh {
 		{ "unxz", kUtil, "Compress or decompress .xz and .lzma files",
 			"unxz [OPTION]... [FILE]...", false },
 		{ "unzip", kUtil, "list, test and extract compressed files in a ZIP archive",
-			"unzip [-lo] [-d DIR] ZIPFILE", false },
+			"unzip [-lvtpczZ1] [-qonfujCDX] ZIPFILE [MEMBER...] [-x MEMBER...] [-d DIR]", false },
 		{ "uptime", kUtil, "tell how long the system has been running", "uptime", false },
 		{ "usleep", kUtil, "sleep some number of microseconds", "usleep MICROSECONDS", false },
 		{ "utils", kUtil, "load third-party wbsh utils",
@@ -427,7 +427,9 @@ namespace wbsh {
 			"xzcat [OPTION]... [FILE]...", false },
 		{ "yes", kUtil, "output a string repeatedly until killed", "yes [STRING]...", false },
 		{ "zcat", kUtil, "compress or expand files", "zcat [-fhLV] [NAME...]", false },
-		{ "zip", kUtil, "package and compress (archive) files", "zip [-r] ZIPFILE FILE...", false },
+		{ "zip", kUtil, "package and compress (archive) files",
+			"zip [-rqvjDufdmTX@0..9] [-O OUTPUT] ZIPFILE [FILE...] [-x PATTERN...] [-i PATTERN...]",
+			false },
 	};
 
 	const ManPage* findManPage(const std::string& name) {

@@ -1,11 +1,12 @@
 === unzip
 status 1
-  inflating: good.txt
-  inflating: sub/inner.txt
-  inflating: wbsh-zipslip-rooted.txt
-  inflating: wbsh-zipslip-drive.txt
-  inflating: wbsh-zipslip-relative.txt
-  inflating: wbsh-zipslip-server/share/unc.txt
+Archive:  ../../evil.zip
+ extracting: good.txt
+ extracting: sub/inner.txt
+ extracting: wbsh-zipslip-rooted.txt
+ extracting: wbsh-zipslip-drive.txt
+ extracting: wbsh-zipslip-relative.txt
+ extracting: wbsh-zipslip-server/share/unc.txt
 wbsh: unzip: skipping: ../up.txt: path leads outside the destination
 wbsh: unzip: skipping: sub/../../up2.txt: path leads outside the destination
 wbsh: unzip: skipping: ..\back.txt: path leads outside the destination
@@ -32,8 +33,9 @@ b/dest/wbsh-zipslip-relative.txt
 b/dest/wbsh-zipslip-rooted.txt
 b/dest/wbsh-zipslip-server/share/unc.txt
 === unzip of a clean archive still exits 0
-  inflating: one.txt
-  inflating: dir/two.txt
+Archive:  clean.zip
+ extracting: c/one.txt
+ extracting: c/dir/two.txt
 status 0
 === tar refuses .. members
 ../src/f
