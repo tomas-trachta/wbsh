@@ -285,6 +285,8 @@ namespace wbsh {
 		bool  writesHistoryTimes() const;
 		void  addHistoryEntry(std::string line);
 		void  eraseHistoryEntries(const std::string& line);
+		/// Puts the entries of @p older before the first one, as saved ones.
+		void  prependHistory(const HistoryList& older);
 		/// The newest entry becomes @p line, as when `fc` runs a command again.
 		void  replaceLastHistoryEntry(std::string line);
 		/// Whether the command running now, read at the prompt, is the newest entry.

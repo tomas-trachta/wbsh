@@ -281,6 +281,8 @@ namespace wbsh {
 	void registerFilterBuiltins(Executor& exec);
 
 	void registerFzfBuiltin(Executor& exec);
+
+	void registerImportBuiltin(Executor& exec);
 	void registerTmuxBuiltin(Executor& exec);
 	void registerUtilsBuiltin(Executor& exec);
 

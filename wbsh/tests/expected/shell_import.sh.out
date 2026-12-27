@@ -1,0 +1,71 @@
+=== nothing to bring over
+[]
+settings: nothing new in ~/.bashrc and ~/.bash_aliases
+history: 0 commands from PowerShell
+history: 0 commands from ~/.bash_history
+=== the first start tells what there is
+[Found ~/.bashrc: `wbsh-import` brings them over, `wbsh-import -n` shows what it would do.]
+[Found ~/.bashrc and ~/.bash_history: `wbsh-import` brings them over, `wbsh-import -n` shows what it would do.]
+[Found ~/.bashrc, ~/.bash_history and a PowerShell history: `wbsh-import` brings them over, `wbsh-import -n` shows what it would do.]
+=== -n only shows it
+settings: 7 from ~/.bashrc and ~/.bash_aliases to ~/.wbshrc
+alias ll='ls -l' la='ls -A'
+export EDITOR=vim
+export PATH="$HOME/bin:$PATH"
+export PATH="$HOME/tools:$PATH"
+alias gs='git status'
+export GREETING='two
+lines'
+alias extra='echo extra'
+history: 2 commands from PowerShell
+history: 2 commands from ~/.bash_history
+.bash_aliases
+.bash_history
+.bashrc
+roaming
+=== the settings, for this shell and the next one
+settings: 6 from ~/.bashrc and ~/.bash_aliases to ~/.wbshrc
+alias ll='ls -l'
+vim
+alias gs="mine"
+
+# Copied from ~/.bashrc and ~/.bash_aliases by wbsh-import
+alias ll='ls -l' la='ls -A'
+export EDITOR=vim
+export PATH="$HOME/bin:$PATH"
+export PATH="$HOME/tools:$PATH"
+export GREETING='two
+lines'
+alias extra='echo extra'
+[]
+=== the history, older than wbsh's own
+history: 2 commands from PowerShell
+history: 1 command from ~/.bash_history
+    1  Get-Item 
+x
+    2  Get-Date
+    3  git status
+#!wbsh-history-v3
+0	Get-Item \nx
+0	Get-Date
+#1700000000
+0	git status
+#1800000000
+0	make
+1	false
+=== a second run finds nothing new
+settings: nothing new in ~/.bashrc and ~/.bash_aliases
+history: 0 commands from PowerShell
+history: 0 commands from ~/.bash_history
+=== the history limit drops imported commands first
+history: 2 commands from PowerShell
+history: 2 commands from ~/.bash_history
+    3  git status
+    4  make
+=== bad usage
+Usage: wbsh-import [-n] [settings] [history]
+Copies aliases and exports from ~/.bashrc and ~/.bash_aliases to ~/.wbshrc
+(settings), and the history of bash and PowerShell in front of wbsh's own
+(history).
+  -n, --dry-run   only show what there is
+status 2

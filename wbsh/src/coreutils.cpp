@@ -3806,6 +3806,7 @@ namespace wbsh {
 		registerHashBuiltins(exec);
 		registerCurlBuiltin(exec);
 		registerFzfBuiltin(exec);
+		registerImportBuiltin(exec);
 		registerTmuxBuiltin(exec);
 		registerUtilsBuiltin(exec);
 		registerSessionBuiltins(exec);
