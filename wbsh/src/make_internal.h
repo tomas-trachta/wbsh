@@ -4,10 +4,11 @@
  * @file make_internal.h
  * @brief What the translation units of `make` share: the variable and rule
  *        database, the run state, and the entry points of reading, expansion,
- *        functions, implicit-rule search, updating and recipes.
+ *        functions, implicit-rule search, updating, recipes and jobs.
  */
 
 #include <cstddef>
+#include <functional>
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -111,6 +112,7 @@ namespace wbsh::make_detail {
 		std::string stem;
 		std::vector<DoubleColonRule> double_colon_rules;
 		std::vector<std::string> group;
+		std::vector<std::string> after_wait;
 		VarTable vars;
 
 		bool is_target = false;
@@ -125,6 +127,7 @@ namespace wbsh::make_detail {
 		bool ignore_errors = false;
 		bool assume_old = false;
 		bool assume_new = false;
+		bool not_parallel = false;
 
 		bool implicit_searched = false;
 		std::vector<std::string> implicit_prereqs;
@@ -137,6 +140,12 @@ namespace wbsh::make_detail {
 		FileTime mtime;
 		std::string vpath_name;
 		std::string needed_by;
+
+		/// The files this one waits for while it is Running; a circle in them
+		/// is a circular dependency.
+		std::vector<FileNode*> waits_for;
+		/// The target whose recipe makes this one too, while that runs.
+		const FileNode* made_with = nullptr;
 	};
 
 	struct PatternRule {
@@ -160,6 +169,8 @@ namespace wbsh::make_detail {
 		bool missing = false;
 	};
 
+	enum class OutputSync { None, Line, Target, Recurse };
+
 	struct MakeOptions {
 		std::vector<std::string> makefiles;
 		std::vector<std::string> directories;
@@ -169,7 +180,12 @@ namespace wbsh::make_detail {
 		std::vector<std::string> evals;
 		std::vector<std::string> old_files;
 		std::vector<std::string> new_files;
+		std::string job_server;
+		std::string output_lock;
+		OutputSync output_sync = OutputSync::None;
+		/// How many recipes may run at once; 0 is no limit.
 		int jobs = 1;
+		bool jobs_given = false;
 		bool dry_run = false;
 		bool silent = false;
 		bool keep_going = false;
@@ -197,7 +213,10 @@ namespace wbsh::make_detail {
 		bool ignore_all = false;
 		bool secondary_all = false;
 		bool second_expansion = false;
+		bool not_parallel = false;
 	};
+
+	struct JobScheduler;
 
 	struct Make {
 		explicit Make(Executor& executor) : exec(executor) {}
@@ -219,6 +238,9 @@ namespace wbsh::make_detail {
 		Location where;
 		std::vector<const Variable*> expanding;
 		std::string self_path;
+		JobScheduler* jobs = nullptr;
+		void* job_pool = nullptr;
+		void* output_lock = nullptr;
 		int level = 0;
 		int restarts = 0;
 		int commands_started = 0;
@@ -228,6 +250,8 @@ namespace wbsh::make_detail {
 		bool computing_environment = false;
 		bool fatal = false;
 		bool interrupted = false;
+		/// Each piece of output gets its own "Entering directory" lines.
+		bool brackets_output = false;
 	};
 
 	inline bool operator==(const FileTime& a, const FileTime& b) {
@@ -249,6 +273,8 @@ namespace wbsh::make_detail {
 	void reportWarning(const Make& make, const Location& where, const std::string& message);
 	void reportError(const Make& make, const std::string& message);
 	void reportMessage(const Make& make, const std::string& message);
+	void reportPlainWarning(int level, const std::string& message);
+	void announceDirectory(const Make& make, const char* verb);
 	void printLine(const std::string& text);
 
 	// make_text.cpp
@@ -340,6 +366,7 @@ namespace wbsh::make_detail {
 		std::vector<std::string> targets;
 		std::vector<std::string> prereqs;
 		std::vector<std::string> order_only;
+		std::vector<std::string> after_wait;
 		std::string target_pattern;
 		bool static_pattern = false;
 		bool double_colon = false;
@@ -461,8 +488,10 @@ namespace wbsh::make_detail {
 		bool control_c = false;
 	};
 
+	struct HeldOutput;
+
 	ShellResult runShellLine(Make& make, const ShellProgram& shell, const std::string& line,
-	                         const NameValueList& environment);
+	                         const NameValueList& environment, const HeldOutput& held);
 	bool captureShell(Make& make, const std::string& command, const ExpandContext& ctx,
 	                  std::string& output, int& status);
 
@@ -471,6 +500,60 @@ namespace wbsh::make_detail {
 	bool absorbMakeflags(const std::string& value, MakeOptions& options);
 	bool absorbMakefileSwitches(const std::string& value, MakeOptions& options);
 	std::string composeMakeflags(const MakeOptions& options);
+
+	// make_jobs.cpp
+	struct JobFiber;
+
+	/// Updates started together; finishJobs() has to be called before it ends.
+	struct JobGroup {
+		int active = 0;
+		int commands_started = 0;
+		JobFiber* waiter = nullptr;
+	};
+
+	void runWithJobs(Make& make, const std::function<void()>& work);
+	void startJob(Make& make, JobGroup& group, std::function<void()> work);
+	void finishJobs(Make& make, JobGroup& group);
+	/// False when no new recipe may start because another one failed.
+	bool takeJobSlot(Make& make);
+	void returnJobSlot(Make& make);
+	void waitForProcess(Make& make, void* process);
+	void waitForFile(Make& make, const FileNode& file);
+	void fileSettled(Make& make, const FileNode& file);
+	bool isStopping(const Make& make);
+	void noteFailure(Make& make);
+	/// Only one of the jobs running at once reads make's stdin.
+	bool claimStdin(Make& make);
+	void releaseStdin(Make& make);
+
+	// make_jobserver.cpp
+	void checkInheritedJobs(MakeOptions& options, int level);
+	void openJobServer(Make& make);
+	void closeJobServer(Make& make);
+	void* jobServerHandle(const Make& make);
+
+	// make_output.cpp
+	struct HeldOutput {
+		void* out = nullptr;
+		void* err = nullptr;
+	};
+
+	bool openHeldOutput(HeldOutput& held);
+	void printHeldOutput(Make& make, HeldOutput& held);
+
+	/// Sends stdout and stderr to @p held, if it is open, while it lives.
+	class OutputRedirect {
+	public:
+		explicit OutputRedirect(const HeldOutput& held);
+		~OutputRedirect();
+
+		OutputRedirect(const OutputRedirect&) = delete;
+		OutputRedirect& operator=(const OutputRedirect&) = delete;
+
+	private:
+		int saved_out_ = -1;
+		int saved_err_ = -1;
+	};
 
 	// make_dump.cpp
 	void printDatabase(Make& make);

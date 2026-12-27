@@ -293,13 +293,13 @@ make: *** No targets specified and no makefile found.  Stop.
 [2]
 === misc options
 making mid
-all []
+all [-j4 --jobserver-auth=<name>]
 rm mid
 [0]
 Makefile
 make: Entering directory '<top>/w'
 making mid
-all [-rw]
+all [-rw -j2 --jobserver-auth=<name>]
 rm mid
 make: Leaving directory '<top>/w'
 [0]
@@ -350,7 +350,8 @@ top flags [s -- V=p$$q W=1]
 [0]
 [k -- W=1]
 [0]
-[k]
+make: warning: jobserver unavailable: using -j1.  Add '+' to parent make rule.
+[k -j1]
 [0]
 has path
 [0]

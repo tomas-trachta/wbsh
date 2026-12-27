@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -22,7 +23,7 @@ namespace wbsh::make_detail {
 		kOptHelp, kOptIgnoreErrors, kOptIncludeDir, kOptJobs, kOptKeepGoing, kOptDryRun,
 		kOptOldFile, kOptPrintDatabase, kOptQuestion, kOptNoBuiltinRules, kOptNoBuiltinVars,
 		kOptSilent, kOptStop, kOptTouch, kOptVersion, kOptPrintDirectory, kOptNoPrintDirectory,
-		kOptNewFile, kOptWarnUndefined,
+		kOptNewFile, kOptWarnUndefined, kOptOutputSync, kOptJobServer, kOptOutputLock,
 	};
 
 	static const std::vector<OptDef>& makeOptionDefs() {
@@ -49,7 +50,7 @@ namespace wbsh::make_detail {
 			{ kOptDryRun,           0,   "recon",                     OptArg::None },
 			{ kOptOldFile,          'o', "old-file",                  OptArg::Required },
 			{ kOptOldFile,          0,   "assume-old",                OptArg::Required },
-			{ kOptIgnored,          'O', "output-sync",               OptArg::Optional },
+			{ kOptOutputSync,       'O', "output-sync",               OptArg::Optional },
 			{ kOptPrintDatabase,    'p', "print-data-base",           OptArg::None },
 			{ kOptQuestion,         'q', "question",                  OptArg::None },
 			{ kOptNoBuiltinRules,   'r', "no-builtin-rules",          OptArg::None },
@@ -67,10 +68,10 @@ namespace wbsh::make_detail {
 			{ kOptNewFile,          0,   "new-file",                  OptArg::Required },
 			{ kOptNewFile,          0,   "assume-new",                OptArg::Required },
 			{ kOptWarnUndefined,    0,   "warn-undefined-variables",  OptArg::None },
-			{ kOptIgnored,          0,   "jobserver-auth",            OptArg::Optional },
+			{ kOptJobServer,        0,   "jobserver-auth",            OptArg::Optional },
 			{ kOptIgnored,          0,   "jobserver-fds",             OptArg::Optional },
 			{ kOptIgnored,          0,   "jobserver-style",           OptArg::Optional },
-			{ kOptIgnored,          0,   "sync-mutex",                OptArg::Optional },
+			{ kOptOutputLock,       0,   "sync-mutex",                OptArg::Optional },
 			{ kOptIgnored,          0,   "shuffle",                   OptArg::Optional },
 		};
 		return defs;
@@ -103,12 +104,52 @@ namespace wbsh::make_detail {
 		return joined;
 	}
 
-	static void applyJobs(const OptHit& hit, MakeOptions& options) {
+	static bool applyJobs(const OptHit& hit, MakeOptions& options) {
 		int jobs = 0;
-		options.jobs = hit.has_value && parseInt(hit.value, jobs) && jobs > 0 ? jobs : 0;
+		if (hit.has_value && (!parseInt(hit.value, jobs) || jobs <= 0)) {
+			std::fputs("make: the '-j' option requires a positive integer argument\n", stderr);
+			return false;
+		}
+
+		options.jobs = jobs;
+		options.jobs_given = true;
+		return true;
 	}
 
-	static void applyValueOption(const OptHit& hit, MakeOptions& options) {
+	struct OutputSyncName {
+		const char* name;
+		OutputSync sync;
+	};
+
+	static const OutputSyncName kOutputSyncNames[] = {
+		{ "none",    OutputSync::None },
+		{ "line",    OutputSync::Line },
+		{ "target",  OutputSync::Target },
+		{ "recurse", OutputSync::Recurse },
+	};
+
+	static bool applyOutputSync(const OptHit& hit, MakeOptions& options) {
+		const std::string wanted = hit.has_value ? hit.value : "target";
+		for (const OutputSyncName& known : kOutputSyncNames) {
+			if (wanted != known.name) continue;
+
+			options.output_sync = known.sync;
+			return true;
+		}
+
+		std::fprintf(stderr, "make: *** unknown output-sync type '%s'.  Stop.\n", wanted.c_str());
+		return false;
+	}
+
+	static std::string outputSyncName(OutputSync sync) {
+		for (const OutputSyncName& known : kOutputSyncNames) {
+			if (sync == known.sync) return known.name;
+		}
+
+		return {};
+	}
+
+	static bool applyValueOption(const OptHit& hit, MakeOptions& options) {
 		switch (hit.id) {
 			case kOptDirectory:
 				options.directories.push_back(hit.value);
@@ -129,11 +170,20 @@ namespace wbsh::make_detail {
 				options.new_files.push_back(hit.value);
 				break;
 			case kOptJobs:
-				applyJobs(hit, options);
+				return applyJobs(hit, options);
+			case kOptOutputSync:
+				return applyOutputSync(hit, options);
+			case kOptJobServer:
+				options.job_server = hit.value;
+				break;
+			case kOptOutputLock:
+				options.output_lock = hit.value;
 				break;
 			default:
 				break;
 		}
+
+		return true;
 	}
 
 	struct FlagOption {
@@ -178,7 +228,8 @@ namespace wbsh::make_detail {
 		if (!scanOptions("make", attachOptionalNumbers(args), makeOptionDefs(), scanned)) return false;
 
 		for (const OptHit& hit : scanned.hits) {
-			if (!applyFlagOption(hit.id, options)) applyValueOption(hit, options);
+			if (applyFlagOption(hit.id, options)) continue;
+			if (!applyValueOption(hit, options)) return false;
 		}
 
 		for (const std::string& operand : scanned.operands) {
@@ -307,6 +358,17 @@ namespace wbsh::make_detail {
 		return letters;
 	}
 
+	static void addJobWords(const MakeOptions& options, std::vector<std::string>& words) {
+		if (options.jobs == 0) words.push_back("-j");
+		else if (options.jobs_given) words.push_back("-j" + std::to_string(options.jobs));
+
+		if (options.output_sync != OutputSync::None) {
+			words.push_back("-O" + outputSyncName(options.output_sync));
+		}
+
+		if (!options.job_server.empty()) words.push_back("--jobserver-auth=" + options.job_server);
+	}
+
 	// As in GNU make: the single-letter flags as one word without a dash,
 	// then the other options, then `--` and the command-line variables; a
 	// value without letters starts with a blank.
@@ -315,8 +377,10 @@ namespace wbsh::make_detail {
 		const std::string letters = flagLetters(options);
 		words.push_back(letters);
 		for (const std::string& dir : options.include_dirs) words.push_back("-I" + escapeBlanks(dir));
+		addJobWords(options, words);
 		if (options.no_print_directory) words.push_back("--no-print-directory");
 		if (options.warn_undefined) words.push_back("--warn-undefined-variables");
+		if (!options.output_lock.empty()) words.push_back("--sync-mutex=" + options.output_lock);
 		if (!options.assignments.empty()) words.push_back("--");
 		for (const std::string& assignment : options.assignments) {
 			words.push_back(escapeBlanks(assignment));

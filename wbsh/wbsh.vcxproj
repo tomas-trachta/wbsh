@@ -550,6 +550,9 @@
     <ClCompile Include="src\make_report.cpp" />
     <ClCompile Include="src\make_rule.cpp" />
     <ClCompile Include="src\make_second.cpp" />
+    <ClCompile Include="src\make_jobs.cpp" />
+    <ClCompile Include="src\make_jobserver.cpp" />
+    <ClCompile Include="src\make_output.cpp" />
     <ClCompile Include="src\make_shell.cpp" />
     <ClCompile Include="src\make_text.cpp" />
     <ClCompile Include="src\make_update.cpp" />

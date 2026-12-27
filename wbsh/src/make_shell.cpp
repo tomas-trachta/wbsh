@@ -162,16 +162,53 @@ namespace wbsh::make_detail {
 		return code;
 	}
 
+	// An empty stdin for a job that runs beside the one that reads make's.
+	class ClosedStdin {
+	public:
+		explicit ClosedStdin(bool closed) {
+			if (!closed) return;
+
+			const int empty = _open("NUL", _O_RDONLY | _O_BINARY | _O_NOINHERIT);
+			if (empty < 0) return;
+
+			saved_ = _dup(0);
+			_dup2(empty, 0);
+			_close(empty);
+		}
+
+		~ClosedStdin() {
+			if (saved_ < 0) return;
+
+			_dup2(saved_, 0);
+			_close(saved_);
+		}
+
+		ClosedStdin(const ClosedStdin&) = delete;
+		ClosedStdin& operator=(const ClosedStdin&) = delete;
+
+	private:
+		int saved_ = -1;
+	};
+
+	static HANDLE spawnRecipeLine(Make& make, const ShellProgram& shell, const std::string& line,
+	                              const NameValueList& environment, const HeldOutput& held) {
+		const OutputRedirect redirect(held);
+		const ClosedStdin input(!claimStdin(make));
+		return make.exec.spawnWithEnvironment(shell.exe, shellCommandLine(shell, line), environment);
+	}
+
 	ShellResult runShellLine(Make& make, const ShellProgram& shell, const std::string& line,
-	                         const NameValueList& environment) {
+	                         const NameValueList& environment, const HeldOutput& held) {
 		ShellResult result;
-		const HANDLE process = make.exec.spawnWithEnvironment(shell.exe,
-			shellCommandLine(shell, line), environment);
+		const HANDLE process = spawnRecipeLine(make, shell, line, environment, held);
 		if (process == INVALID_HANDLE_VALUE) {
+			releaseStdin(make);
 			result.status = kStatusCannotRun;
 			return result;
 		}
 
+		waitForProcess(make, process);
+		releaseStdin(make);
 		const DWORD code = waitForExitCode(process);
 		result.status = shellStatusFromExitCode(code);
 		result.control_c = code == STATUS_CONTROL_C_EXIT;

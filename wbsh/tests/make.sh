@@ -5,13 +5,16 @@
 # recipe prefixes and errors, -n -s -k -i -q -t -B -W -o -e, recursion,
 # SHELL / .SHELLFLAGS, .ONESHELL, .DELETE_ON_ERROR and Ctrl+C.
 
+WBSH=$(cd ../../x64/Release 2>/dev/null && pwd)/wbsh.exe
+[ -x "$WBSH" ] || WBSH=$(cd ../../x64/Debug && pwd)/wbsh.exe
+
 D=_make_tmp
 rm -rf $D 2>/dev/null
 mkdir -p $D
 cd $D || exit 1
 TOP=$PWD
 
-run() { make "$@" 2>&1 | sed "s|$TOP|<top>|g"; echo "[${PIPESTATUS[0]}]"; }
+run() { make "$@" 2>&1 | sed -E "s|$TOP|<top>|g; s/gmake_[a-z]+_[0-9_]+/<name>/g"; echo "[${PIPESTATUS[0]}]"; }
 fresh() { cd "$TOP"; rm -rf w; mkdir -p w; cd w; }
 
 echo "=== basic build and up to date"
@@ -397,8 +400,7 @@ test -e out.txt && echo kept || echo deleted
 cat > Makefile <<'MK'
 out: ; @echo partial > $@; sleep 5
 MK
-__ctrlc 1000
-make 2>&1; echo "[$?]"
+"$WBSH" --norc -c '__ctrlc 1000; make; echo not reached' 2>&1; echo "[$?]"
 test -e out && echo kept || echo deleted
 
 echo "=== question, touch, dry run, always"
