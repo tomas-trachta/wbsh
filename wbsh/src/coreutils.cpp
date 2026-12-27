@@ -2917,9 +2917,19 @@ namespace wbsh {
 		registerIdentityBuiltins(exec);
 	}
 
+	static void registerNetworkFamilies(Executor& exec) {
+		registerCurlBuiltin(exec);
+		registerWgetBuiltin(exec);
+		registerNcBuiltin(exec);
+		registerFtpBuiltins(exec);
+		registerWhoisBuiltin(exec);
+		registerHttpdBuiltin(exec);
+	}
+
 	void registerCoreutils(Executor& exec) {
 		registerFileBuiltins(exec);
 		registerBasicFamilies(exec);
+		registerNetworkFamilies(exec);
 		registerHeadTailBuiltins(exec);
 		registerExprBuiltin(exec);
 		registerTextBuiltins(exec);
@@ -2934,7 +2944,6 @@ namespace wbsh {
 		registerTarBuiltin(exec);
 		registerPatchBuiltin(exec);
 		registerPagerBuiltins(exec);
-		registerWgetBuiltin(exec);
 		registerMiscBuiltins(exec);
 		registerCpioBuiltin(exec);
 		registerArBuiltin(exec);
@@ -2953,7 +2962,6 @@ namespace wbsh {
 		registerFilterBuiltins(exec);
 		registerBcBuiltin(exec);
 		registerHashBuiltins(exec);
-		registerCurlBuiltin(exec);
 		registerFzfBuiltin(exec);
 		registerTmuxBuiltin(exec);
 		registerUtilsBuiltin(exec);
@@ -2968,10 +2976,6 @@ namespace wbsh {
 		registerEdBuiltin(exec);
 		registerViBuiltin(exec);
 		registerMakeBuiltin(exec);
-		registerNcBuiltin(exec);
-		registerFtpBuiltins(exec);
-		registerWhoisBuiltin(exec);
-		registerHttpdBuiltin(exec);
 		registerCronBuiltins(exec);
 		registerScriptBuiltins(exec);
 		registerFifoBuiltins(exec);
