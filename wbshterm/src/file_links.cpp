@@ -33,7 +33,8 @@ namespace wbshterm {
 			return cell.empty() || cell == " ";
 		}
 
-		static std::string wordAround(const std::vector<std::string>& cells, int column) {
+		static std::string wordAround(const std::vector<std::string>& cells, int column,
+				FileLink& link) {
 			int first = column;
 			int last = column;
 			while (first > 0 && isWordCell(cells[static_cast<std::size_t>(first - 1)])) --first;
@@ -41,6 +42,9 @@ namespace wbshterm {
 				&& isWordCell(cells[static_cast<std::size_t>(last + 1)])) {
 				++last;
 			}
+
+			link.first_cell = first;
+			link.last_cell  = last;
 
 			std::string word;
 			for (int at = first; at <= last; ++at) word += cells[static_cast<std::size_t>(at)];
@@ -67,14 +71,24 @@ namespace wbshterm {
 			return std::strchr(kTrailingJunk, word.back()) != nullptr;
 		}
 
-		static void trimJunk(std::string& word) {
+		static int trimLeadingJunk(std::string& word) {
+			int trimmed = 0;
 			while (!word.empty() && std::strchr(kLeadingJunk, word.front()) != nullptr) {
 				word.erase(0, 1);
+				++trimmed;
 			}
 
+			return trimmed;
+		}
+
+		static int trimTrailingJunk(std::string& word) {
+			int trimmed = 0;
 			while (endsInJunk(word)) {
 				word.pop_back();
+				++trimmed;
 			}
+
+			return trimmed;
 		}
 
 		// MSVC's file(42) and file(42,7).
@@ -167,13 +181,14 @@ namespace wbshterm {
 		if (column < 0 || column >= static_cast<int>(cells.size())) return false;
 		if (links_detail::isBlank(cells[static_cast<std::size_t>(column)])) return false;
 
-		std::string word = links_detail::wordAround(cells, column);
-		links_detail::trimJunk(word);
-
 		FileLink link;
+		std::string word = links_detail::wordAround(cells, column, link);
+		link.first_cell += links_detail::trimLeadingJunk(word);
+		link.last_cell  -= links_detail::trimTrailingJunk(word);
+
 		if (!links_detail::takeParenthesised(word, link)) {
 			links_detail::takeColonNumbers(word, link);
-			links_detail::trimJunk(word);
+			links_detail::trimTrailingJunk(word);
 		}
 
 		if (!links_detail::looksLikePath(word)) return false;

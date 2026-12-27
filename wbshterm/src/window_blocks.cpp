@@ -1,20 +1,16 @@
 /**
  * @file window_blocks.cpp
  * @brief What the window does with the shell's marks and its directory:
- *        copying or re-running one command, opening a printed path with
- *        Ctrl+click, and keeping the panes for the next start.
+ *        copying or re-running one command, and keeping the panes for the
+ *        next start.
  */
 
 #include "window.h"
 
-#include "file_links.h"
 #include "layout_store.h"
 #include "utf8.h"
 
-#include <shellapi.h>
-
 #include <algorithm>
-#include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <vector>
@@ -24,82 +20,6 @@ namespace wbshterm {
 	namespace blocks_detail {
 
 		static const char kLineDiscard = '\x15';
-
-		static std::vector<std::string> rowCells(const Screen& screen, int absolute_row) {
-			std::vector<std::string> cells;
-			cells.reserve(static_cast<std::size_t>(screen.columns()));
-			for (int column = 0; column < screen.columns(); ++column) {
-				const Cell& cell = screen.cellAt(absolute_row, column);
-				std::string text;
-				if ((cell.attributes & kAttrWideTail) == 0) screen.appendCellText(text, cell);
-				cells.push_back(text);
-			}
-
-			return cells;
-		}
-
-		static bool pathExists(const std::string& path, bool& out_directory) {
-			const DWORD attributes = ::GetFileAttributesW(widenUtf8(path).c_str());
-			if (attributes == INVALID_FILE_ATTRIBUTES) return false;
-
-			out_directory = (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-			return true;
-		}
-
-		static std::wstring backslashed(const std::string& path) {
-			std::wstring wide = widenUtf8(path);
-			for (wchar_t& letter : wide) {
-				if (letter == L'/') letter = L'\\';
-			}
-
-			return wide;
-		}
-
-		static std::string homeDirectory() {
-			wchar_t* profile = nullptr;
-			std::size_t length = 0;
-			if (_wdupenv_s(&profile, &length, L"USERPROFILE") != 0 || profile == nullptr) {
-				return std::string();
-			}
-
-			std::string home = narrowUtf16(profile);
-			std::free(profile);
-			for (char& letter : home) {
-				if (letter == '\\') letter = '/';
-			}
-
-			return home;
-		}
-
-		// The editor runs through cmd, as typing it would: `code` is a
-		// batch file, and CreateProcess alone cannot start one.
-		static void runEditor(const std::string& command) {
-			std::wstring line = L"cmd.exe /d /c " + widenUtf8(command);
-			STARTUPINFOW startup{};
-			startup.cb = sizeof(startup);
-			PROCESS_INFORMATION process{};
-			if (!::CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE,
-					CREATE_NO_WINDOW, nullptr, nullptr, &startup, &process)) {
-				return;
-			}
-
-			::CloseHandle(process.hThread);
-			::CloseHandle(process.hProcess);
-		}
-
-		// A program or script is shown in Explorer rather than run: a click
-		// on text a command printed must never start anything.
-		static void showFile(const std::string& path, bool directory) {
-			const std::wstring native = backslashed(path);
-			if (directory || !linkRunsSomething(path)) {
-				::ShellExecuteW(nullptr, L"open", native.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-				return;
-			}
-
-			const std::wstring select = L"/select,\"" + native + L"\"";
-			::ShellExecuteW(nullptr, L"open", L"explorer.exe", select.c_str(), nullptr,
-				SW_SHOWNORMAL);
-		}
 
 	}  // namespace blocks_detail
 
@@ -155,32 +75,6 @@ namespace wbshterm {
 	void TerminalWindow::rerunCommand() {
 		const CommandBlock* block = currentBlock();
 		if (block != nullptr) rerunBlock(*block);
-	}
-
-	// Ctrl+click on a path the shell or a tool printed: the file, in the
-	// configured editor at its line when there is one, else as Windows
-	// opens it. Relative paths are read from the shell's directory.
-	bool TerminalWindow::openPathAt(const PaneNode& leaf, const GridPoint& point) {
-		if ((::GetKeyState(VK_CONTROL) & 0x8000) == 0) return false;
-
-		const Screen& screen = leaf.pane()->screen();
-		FileLink link;
-		if (!findFileLink(blocks_detail::rowCells(screen, point.row), point.column, link)) {
-			return false;
-		}
-
-		const std::string path = resolveLinkPath(link.path, screen.workingDirectory(),
-			blocks_detail::homeDirectory());
-		bool directory = false;
-		if (!blocks_detail::pathExists(path, directory)) return false;
-
-		if (!directory && !config_.shell.editor.empty()) {
-			blocks_detail::runEditor(editorCommandFor(config_.shell.editor, path, link));
-		} else {
-			blocks_detail::showFile(path, directory);
-		}
-
-		return true;
 	}
 
 	void TerminalWindow::saveLayout() const {

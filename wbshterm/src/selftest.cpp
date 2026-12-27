@@ -3385,6 +3385,7 @@ namespace wbshterm {
 		runGridChecks(report);
 		runVtChecks(report);
 		runMarkChecks(report);
+		runLinkChecks(report);
 		runPickerChecks(report, directory);
 		runViewChecks(report);
 		runLayoutChecks(report);

@@ -4,12 +4,14 @@
  *        left margin beside each prompt, green or red by how the command
  *        ended, and how long it took at the right end of its command line.
  *
- * Both are drawn over the retained grid every frame rather than into it,
- * so a block that finishes needs no row of the grid redrawn.
+ * The line under a pointed-at link is drawn here too. All of them go over
+ * the retained grid every frame rather than into it, so a block that
+ * finishes or a pointer that moves needs no row of the grid redrawn.
  */
 
 #include "render.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 
@@ -82,6 +84,32 @@ namespace wbshterm {
 		}
 
 	}  // namespace marks_detail
+
+	void Renderer::drawLinkUnderline(const PaneCanvas& canvas, GridPoint first,
+			GridPoint last) {
+		if (!prepareBrush(canvas.target)) return;
+
+		const Screen& screen = *canvas.screen;
+		const CellMetrics& cell = font_.metrics();
+		const D2D1_POINT_2F origin = originOf(canvas);
+		const int top = canvas.view->topRow(screen);
+		const int final_row = std::min(last.row, top + screen.rows() - 1);
+
+		canvas.target->PushAxisAlignedClip(canvas.bounds, D2D1_ANTIALIAS_MODE_ALIASED);
+		for (int row = std::max(first.row, top); row <= final_row; ++row) {
+			const int from = row == first.row ? first.column : 0;
+			const int to   = row == last.row ? last.column : screen.columns() - 1;
+			const float above = origin.y + static_cast<float>(row - top) * cell.height;
+			const D2D1_RECT_F span = D2D1::RectF(
+				origin.x + static_cast<float>(from) * cell.width, above + cell.ascent + 1.5f,
+				origin.x + static_cast<float>(to + 1) * cell.width, above + cell.height);
+
+			setBrushColor(resolveForeground(screen.cellAt(row, from)), 1.0f);
+			drawUnderline(canvas.target, kAttrUnderline, span);
+		}
+
+		canvas.target->PopAxisAlignedClip();
+	}
 
 	void Renderer::drawCommandMarks(const PaneCanvas& canvas) {
 		const Screen& screen = *canvas.screen;

@@ -141,6 +141,9 @@ namespace wbshterm {
 		/** Each marked command's status in the margin and its time beside it. */
 		void drawCommandMarks(const PaneCanvas& canvas);
 
+		/** A line under the cells from @p first to @p last, both in absolute rows. */
+		void drawLinkUnderline(const PaneCanvas& canvas, GridPoint first, GridPoint last);
+
 		void drawDivider(ID2D1RenderTarget* target, const D2D1_RECT_F& bounds);
 		void drawStatusBar(const StatusBarCanvas& canvas);
 		void drawTitleBar(const TitleBarCanvas& canvas);

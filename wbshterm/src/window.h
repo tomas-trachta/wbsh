@@ -8,6 +8,7 @@
 #include "box_input.h"
 #include "close_request.h"
 #include "config.h"
+#include "file_links.h"
 #include "keyboard_hook.h"
 #include "keymap.h"
 #include "layout_store.h"
@@ -33,6 +34,13 @@ namespace wbshterm {
 
 	/** An OSC 7 directory as CreateProcess wants it: backslashes, UTF-16. */
 	std::wstring nativeDirectory(const std::string& reported);
+
+	/** The link Ctrl is held over, in absolute rows; no pane when there is none. */
+	struct HoveredLink {
+		const Pane* pane = nullptr;
+		GridPoint   first;
+		GridPoint   last;
+	};
 
 	/**
 	 * @brief One window hosting a tree of panes, each with its own shell.
@@ -213,6 +221,7 @@ namespace wbshterm {
 		void onMouseTilt(WPARAM wparam, LPARAM lparam);
 		void onMiddleClick(LPARAM lparam);
 		bool mouseReportsTo(const Pane& pane) const;
+		PaneNode* textLeafAt(D2D1_POINT_2F point) const;
 		PaneNode* reportingLeafAt(D2D1_POINT_2F point) const;
 		bool mouseLeafAlive() const;
 		GridPoint cellAtDips(const PaneNode& leaf, D2D1_POINT_2F mouse) const;
@@ -255,7 +264,6 @@ namespace wbshterm {
 		void selectBlock(const CommandBlock& block);
 		void rerunBlock(const CommandBlock& block);
 		bool runBlockChoice(const MenuChoice& choice);
-		bool openPathAt(const PaneNode& leaf, const GridPoint& point);
 		void saveLayout() const;
 		bool loadLayout(SavedSession& out_session) const;
 		bool splitIntoDirectory(SplitAxis axis, const std::string& directory);
@@ -268,6 +276,7 @@ namespace wbshterm {
 		void sizeWindowForDpi(const RECT& client_dips);
 		PaneNode* leafFromMouse(LPARAM lparam) const;
 		GridPoint pointInLeaf(const PaneNode& leaf, LPARAM lparam) const;
+		GridPoint textPointAt(const PaneNode& leaf, D2D1_POINT_2F mouse) const;
 		int clickCountAt(GridPoint point);
 		void stopEveryPane();
 		void applyScrollbackLimit();
@@ -310,6 +319,14 @@ namespace wbshterm {
 		bool tabMenuTaken(int screen_x, int screen_y);
 		void runTabMenuCommand(int command, std::size_t index);
 
+		// window_links.cpp: links under the pointer while Ctrl is held.
+		bool openLinkAt(const PaneNode& leaf, const GridPoint& point);
+		bool openPath(const FileLink& file, const std::string& path) const;
+		bool hoveredPathExists(const std::string& path);
+		PaneNode* linkLeafAt(D2D1_POINT_2F point) const;
+		HoveredLink linkUnderPointer();
+		void refreshLinkHover();
+
 		// window_close.cpp: closing panes and tabs, and asking before it.
 		void closeFocused();
 		void closeTabs(CloseScope scope, std::size_t index);
@@ -345,6 +362,9 @@ namespace wbshterm {
 		Palette      shown_palette_;
 		unsigned long long config_stamp_ = 0;
 		bool         cursor_phase_ = true;
+		HoveredLink  hovered_link_;
+		std::string  probed_path_;
+		bool         probed_exists_ = false;
 		GridPoint    last_click_;
 		DWORD        last_click_time_ = 0;
 		int          click_count_     = 0;

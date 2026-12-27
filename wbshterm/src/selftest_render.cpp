@@ -77,6 +77,7 @@ namespace wbshterm {
 
 				target_->BeginDraw();
 				renderer.draw(canvas);
+				if (underline) renderer.drawLinkUnderline(canvas, { 1, 1 }, { 2, 3 });
 				if (FAILED(target_->EndDraw())) return {};
 
 				screen.clearDirty();
@@ -84,6 +85,7 @@ namespace wbshterm {
 			}
 
 			Renderer renderer;
+			bool     underline = false;
 
 		private:
 			std::vector<std::uint32_t> pixels() const {
@@ -245,6 +247,41 @@ namespace wbshterm {
 				!shown.empty() && shown != hidden && shown == again, "");
 		}
 
+		static bool rowsMatch(const std::vector<std::uint32_t>& left,
+				const std::vector<std::uint32_t>& right, float from, float to) {
+			const auto first = static_cast<std::ptrdiff_t>(from) * kPictureWidth;
+			const auto last  = static_cast<std::ptrdiff_t>(to) * kPictureWidth;
+			return std::equal(left.begin() + first, left.begin() + last, right.begin() + first);
+		}
+
+		static void checkPointedLinkIsUnderlined(Report& report) {
+			Picture picture;
+			if (!picture.create(greyConfig(TextAntialias::ClearType))) {
+				report.check("a picture for links can be painted", false, "");
+				return;
+			}
+
+			Screen screen(30, 6);
+			TerminalView view;
+			feedToScreen(screen, "one\r\ntwo\r\nthree\r\nfour");
+			view.followOutput(screen);
+
+			const std::vector<std::uint32_t> plain = picture.paint(screen, view);
+			picture.underline = true;
+			const std::vector<std::uint32_t> pointed = picture.paint(screen, view);
+			picture.underline = false;
+
+			const float height = picture.renderer.metrics().height;
+			report.check("the link pointed at is underlined on each of its rows",
+				!rowsMatch(plain, pointed, height, 2 * height)
+					&& !rowsMatch(plain, pointed, 2 * height, 3 * height), "");
+			report.check("and nothing above or below it changes",
+				rowsMatch(plain, pointed, 0, height)
+					&& rowsMatch(plain, pointed, 3 * height + 1, 5 * height), "");
+			report.check("moving off it leaves no trace",
+				!plain.empty() && picture.paint(screen, view) == plain, "");
+		}
+
 	} /* namespace test */
 
 	void runRenderChecks(test::Report& report) {
@@ -254,6 +291,7 @@ namespace wbshterm {
 		test::checkLinesThroughAndOverText(report);
 		test::checkHiddenPhaseOfBlinkingText(report);
 		test::checkBlinkRepaintsItsRows(report);
+		test::checkPointedLinkIsUnderlined(report);
 	}
 
 } /* namespace wbshterm */

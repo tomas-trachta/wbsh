@@ -114,6 +114,8 @@ apart from a parsing bug by replaying the same bytes.
 | `keymap.h/.cpp` | Key presses to bytes: modifiers, cursor-key modes, paste bracketing. |
 | `view.h/.cpp` | What the window looks at: scroll position and selection, in absolute rows. |
 | `scrollbar.h/.cpp` | The thumb in a pane's margin: rows to pixels, and back for a drag. |
+| `file_links.h/.cpp` | A printed path with its line and column, and the editor command that opens it. |
+| `screen_links.h/.cpp` | The link under a cell: an OSC 8 hyperlink, a URL in the text or a path, and the cells it covers. |
 | `config.h/.cpp` | The settings file: parsing, defaults, and the file written on first run. |
 | `theme.h/.cpp` | The built-in colour schemes. |
 | `titlebar.h/.cpp` | Where the caption's lights sit, and what the pointer is over. |
@@ -134,6 +136,7 @@ apart from a parsing bug by replaying the same bytes.
 | `window.h/.cpp` | The Win32 window and its frame, message handlers, key encoding, pane commands, and the status bar. |
 | `window_mouse.cpp`, `window_keys.cpp`, `window_uia.cpp` | The window's mouse reports, win32-input-mode keys, focus reports and IME placement, and its answers to the accessibility provider. |
 | `window_tabs.cpp` | The window's tabs: opening and switching them, and the keys, clicks and menu that do it. |
+| `window_links.cpp` | Ctrl and the mouse on a link: the underline, the hand, and what a click opens. |
 | `window_close.cpp` | Closing panes, tabs and the window, and asking first while a command runs. |
 | `mouse.h/.cpp` | Mouse arithmetic: pixels to DIPs, wheel deltas to lines, and the reports a program gets. |
 | `uia.h/.cpp`, `uia_range.cpp`, `uia_text.h/.cpp`, `uia_host.h` | The UI Automation element with its text pattern and ranges, over a pure model of the text's units. |
@@ -872,7 +875,7 @@ on no matter what arrives afterwards.
 | Copy | Ctrl+Shift+C, Ctrl+Insert |
 | Paste | Ctrl+V, Shift+Insert; a picture goes out as Alt+V for the program to fetch |
 | Drop files | Their paths are pasted into the pane they land on |
-| Open a link | Ctrl+click an OSC 8 hyperlink (`http`, `https`, `ftp` and `mailto` only) |
+| Open a link | Ctrl+click a URL (`http`, `https`, `ftp`), an OSC 8 hyperlink (`mailto` too) or a printed path |
 | Customise | Right-click, or Shift+F10 |
 | Font size | Ctrl+=, Ctrl+-, Ctrl+0 |
 | Return to the bottom | Type anything |
@@ -883,6 +886,13 @@ whole lines, so text that wrapped across rows is still found. A long search
 runs in the background with its progress in the box, the window stays
 responsive meanwhile, and Esc stops it. Each hit scrolls into view and is
 highlighted as a selection, so Ctrl+Shift+C copies it.
+
+Holding Ctrl over a link underlines all of it and shows a hand. A URL is
+found in plain text too, also one that wraps over several rows, and without
+the full stop, comma or closing bracket after it. A path is underlined when
+the file is there; one on a network drive is not looked for until it is
+clicked. AltGr does not count as Ctrl, and where a program takes the mouse,
+Shift comes in as well (Ctrl+Shift+click).
 
 While the search box or the picker is open, no key reaches the shell behind
 it. Ctrl+V, Shift+Insert and the menu's Paste put the first line of the
