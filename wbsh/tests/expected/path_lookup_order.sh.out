@@ -5,6 +5,25 @@ the POSIX script
 === by path: a plain file does not win over .cmd
 notes.cmd
 notes.cmd
-=== on PATH: .exe, .cmd and .bat first
-tool.bat
+=== on PATH: the script before the batch file, which a plain file is not
+tool
+notes.cmd
+both.exe
+early
+tool is tool
+early is early
+early is later/early.cmd
+the POSIX script
 the batch file
+notes.cmd
+a script in an earlier folder: é ř 日本 & "quoted"
+=== looking upwards until pwd says /
+ended at /
+cd into the root itself keeps its name
+/
+/ /
+OLDPWD names the drive
+also on the way back
+cd - returns there
+/
+elsewhere .. is as before

@@ -3161,8 +3161,10 @@ namespace wbsh {
 			return 0;
 		}
 
+		const std::string left = returnDirectory(exec);
 		if (!enterStackDirectory(exec, "pushd", request.operand)) return 1;
 
+		stack[0] = left;
 		stack.insert(stack.begin(), exec.env().get("PWD"));
 		return 0;
 	}

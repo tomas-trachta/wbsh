@@ -131,6 +131,13 @@ namespace wbsh {
 	bool changeDirectory(Executor& exec, const std::string& target, std::string& err,
 		bool physical = false);
 
+	/// True after `cd ..` in the root of a drive, where `pwd` says `/`.
+	bool atRootAboveDrives(Executor& exec);
+
+	/// $PWD for coming back to: where it says `/`, the drive's own root,
+	/// since `/` means another place once the drive has changed.
+	std::string returnDirectory(Executor& exec);
+
 #ifdef _WIN32
 	/// Where spawnCommand starts a child: inside @c job, assigned while the
 	/// child is still suspended so nothing it starts can escape the job, and

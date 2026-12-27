@@ -44,12 +44,17 @@ process; subshells and pipeline stages keep the level of their shell.
 
 ### Command lookup
 
-A command found on PATH is looked up in the Windows order: `NAME.exe`,
-`NAME.cmd`, `NAME.bat`, and then `NAME`. Git Bash takes `NAME` first. So when a
-folder holds both a POSIX launcher and a batch file, such as Maven's `bin/mvn`
-and `bin/mvn.cmd`, wbsh runs the batch file. Many such launchers walk up with
-`cd ..` until `pwd` prints `/`. In wbsh, `/` is the root of the current drive
-and `pwd` prints `/c/` there, so these loops do not end.
+In each folder of PATH, wbsh looks for `NAME.exe`, then for a file called exactly
+`NAME` that starts with `#!` or is a Windows program, then for `NAME.cmd` and
+`NAME.bat`, and last for any other file called `NAME`. So where a folder holds
+both a POSIX launcher and a batch file, such as `npm` and `npm.cmd`, the script
+runs, as in Git Bash, and its arguments do not pass through cmd.exe. Name the
+batch file to run that one: `npm.cmd install`.
+
+In wbsh, `/` is the root of the current drive, and `cd /` shows it as `/c/`.
+Climbing out of a drive with `cd ..` leads to `/`, and `pwd` and `$PWD` say so:
+the loops of launchers such as `mvn`, which look for a file in every folder up to
+`/`, end there.
 
 A command named by its path (`./gradlew`, `"$HOME/bin/tool"`) runs that file,
 as in bash, when it starts with `#!` or is a Windows program. Without such a
