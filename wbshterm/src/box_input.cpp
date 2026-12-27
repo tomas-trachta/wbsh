@@ -31,6 +31,10 @@ namespace wbshterm {
 			return press.control == press.alt;
 		}
 
+		static bool isAltLetter(const KeyPress& press, unsigned int letter) {
+			return press.alt && !press.control && press.virtual_key == letter;
+		}
+
 		static bool isControl(char32_t code) {
 			return code < 0x20 || (code >= 0x7F && code <= 0x9F);
 		}
@@ -40,6 +44,8 @@ namespace wbshterm {
 	BoxKey boxKeyFor(const KeyPress& press) {
 		if (box_detail::belongsToWindows(press)) return BoxKey::System;
 		if (isPasteKey(press)) return BoxKey::Paste;
+		if (box_detail::isAltLetter(press, 'C')) return BoxKey::ToggleCase;
+		if (box_detail::isAltLetter(press, 'R')) return BoxKey::ToggleRegex;
 
 		switch (press.virtual_key) {
 		case VK_RETURN: return BoxKey::Confirm;

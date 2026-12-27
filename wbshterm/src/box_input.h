@@ -21,6 +21,8 @@ namespace wbshterm {
 		PageUp,
 		PageDown,
 		Paste,
+		ToggleCase,
+		ToggleRegex,
 		Nothing,     ///< means nothing here, and is still kept from the shell
 		System,      ///< Windows' own: a modifier, an input method, Alt+F4
 	};

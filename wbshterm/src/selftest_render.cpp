@@ -77,6 +77,7 @@ namespace wbshterm {
 
 				target_->BeginDraw();
 				renderer.draw(canvas);
+				renderer.drawSearchHits(canvas, hits);
 				if (underline) renderer.drawLinkUnderline(canvas, { 1, 1 }, { 2, 3 });
 				if (FAILED(target_->EndDraw())) return {};
 
@@ -86,6 +87,7 @@ namespace wbshterm {
 
 			Renderer renderer;
 			bool     underline = false;
+			std::vector<SearchHit> hits;
 
 		private:
 			std::vector<std::uint32_t> pixels() const {
@@ -282,6 +284,42 @@ namespace wbshterm {
 				!plain.empty() && picture.paint(screen, view) == plain, "");
 		}
 
+		static void checkSearchHitsAreTinted(Report& report) {
+			Picture picture;
+			if (!picture.create(greyConfig(TextAntialias::Grayscale))) {
+				report.check("a picture for search matches can be painted", false, "");
+				return;
+			}
+
+			Screen screen(30, 6);
+			TerminalView view;
+			feedToScreen(screen, "one two\r\none\r\nthree");
+			view.followOutput(screen);
+
+			const std::vector<std::uint32_t> plain = picture.paint(screen, view);
+			picture.hits = { { 0, 0, 0, 2 }, { 1, 0, 1, 2 } };
+			const std::vector<std::uint32_t> tinted = picture.paint(screen, view);
+			view.beginSelection({ 1, 0 });
+			view.extendSelection({ 1, 2 });
+			const std::vector<std::uint32_t> selected = picture.paint(screen, view);
+			picture.hits.clear();
+			const std::vector<std::uint32_t> selection_only = picture.paint(screen, view);
+			const float height = picture.renderer.metrics().height;
+
+			report.check("search matches are tinted",
+				colouredPixels(plain) == 0 && colouredPixels(tinted) > 500,
+				std::to_string(colouredPixels(tinted)));
+			report.check("the one the search is at keeps the selection's colour",
+				rowsMatch(selected, selection_only, height + 1, 2 * height)
+					&& rowsMatch(selected, tinted, 0, height),
+				std::to_string(colouredPixels(selected)) + " of "
+					+ std::to_string(colouredPixels(tinted)));
+
+			view.clearSelection();
+			report.check("closing the box leaves no tint behind",
+				!plain.empty() && picture.paint(screen, view) == plain, "");
+		}
+
 	} /* namespace test */
 
 	void runRenderChecks(test::Report& report) {
@@ -292,6 +330,7 @@ namespace wbshterm {
 		test::checkHiddenPhaseOfBlinkingText(report);
 		test::checkBlinkRepaintsItsRows(report);
 		test::checkPointedLinkIsUnderlined(report);
+		test::checkSearchHitsAreTinted(report);
 	}
 
 } /* namespace wbshterm */

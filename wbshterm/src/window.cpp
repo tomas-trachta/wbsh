@@ -823,6 +823,12 @@ namespace wbshterm {
 		return canvas;
 	}
 
+	void TerminalWindow::paintSearch(const PaneCanvas& canvas) {
+		const int top = canvas.view->topRow(*canvas.screen);
+		renderer_.drawSearchHits(canvas, search_.hitsInView(*canvas.screen, top));
+		renderer_.drawSearchBox(canvas, search_);
+	}
+
 	void TerminalWindow::paintPanes() {
 		const std::vector<PaneNode*> leaves = panes().leaves();
 
@@ -837,7 +843,7 @@ namespace wbshterm {
 			}
 
 			renderer_.drawPicker(canvas, leaf->pane()->picker());
-			if (canvas.focused) renderer_.drawSearchBox(canvas, search_);
+			if (canvas.focused && search_.active()) paintSearch(canvas);
 			renderer_.drawScrollbar(canvas, scrollbarOf(*leaf), scrollbarLit(*leaf));
 			leaf->pane()->screen().clearDirty();
 		}
@@ -1465,6 +1471,7 @@ namespace wbshterm {
 		if (message == WM_DESTROY || message == WM_NCDESTROY) return result;
 
 		syncFocusReports();
+		followSearchedPane();
 		if (modifierMessage(message, wparam)) refreshLinkHover();
 		return result;
 	}
@@ -1987,6 +1994,7 @@ namespace wbshterm {
 		if (drainEveryPane()) {
 			syncTitle();
 			refreshLinkHover();
+			countAfterOutput();
 			repaintAfterOutput();
 			accessibility_.textChanged();
 		} else if (tabNamesChanged()) {
@@ -2186,6 +2194,15 @@ namespace wbshterm {
 			return true;
 		case BoxKey::Erase:
 			search_.backspace();
+			searchTyped();
+			return true;
+		case BoxKey::ToggleCase:
+			search_.toggleCase();
+			searchTyped();
+			return true;
+		case BoxKey::ToggleRegex:
+			search_.toggleRegex();
+			searchTyped();
 			return true;
 		case BoxKey::Paste:
 			pasteFromClipboard();
@@ -2202,6 +2219,7 @@ namespace wbshterm {
 	void TerminalWindow::openSearchBox() {
 		prefix_pending_ = false;
 		search_.open();
+		search_pane_ = nullptr;
 		::InvalidateRect(window_, nullptr, FALSE);
 	}
 
@@ -2226,16 +2244,24 @@ namespace wbshterm {
 	void TerminalWindow::typeIntoBox(char32_t character) {
 		if (keyIsDown(VK_MENU) && !altGrIsDown()) return;
 
-		if (focused().picker().active()) focused().picker().typeCharacter(character);
-		else search_.typeCharacter(character);
+		if (focused().picker().active()) {
+			focused().picker().typeCharacter(character);
+		} else {
+			search_.typeCharacter(character);
+			searchTyped();
+		}
 
 		::InvalidateRect(window_, nullptr, FALSE);
 	}
 
 	void TerminalWindow::pasteIntoBox(const std::string& text) {
 		const std::u32string line = pastedLine(text);
-		if (focused().picker().active()) focused().picker().typeText(line);
-		else search_.typeText(line);
+		if (focused().picker().active()) {
+			focused().picker().typeText(line);
+		} else {
+			search_.typeText(line);
+			searchTyped();
+		}
 
 		::InvalidateRect(window_, nullptr, FALSE);
 	}
@@ -2246,26 +2272,73 @@ namespace wbshterm {
 		continueSearch();
 	}
 
+	// The query changed: what the last one found is let go of, and the
+	// view stays where it is until there is something to show.
+	void TerminalWindow::searchTyped() {
+		search_pane_ = &focused();
+		focused().view().clearSelection();
+		search_.startTyped(focused().screen(), focused().view());
+		continueSearch();
+	}
+
+	// The count belongs to one pane. The box moves to another when that
+	// one is clicked, and to the first as it opens.
+	void TerminalWindow::followSearchedPane() {
+		if (!search_.active() || panes().focused() == nullptr) return;
+		if (search_pane_ == &focused()) return;
+
+		search_pane_ = &focused();
+		search_.changeScreen();
+		armSearchTimer();
+	}
+
+	// Setting a timer again starts its wait over, so output arriving faster
+	// than it ticks would keep it from ever ticking.
+	void TerminalWindow::armSearchTimer() {
+		if (search_timer_armed_) return;
+
+		search_timer_armed_ = true;
+		::SetTimer(window_, kTimerSearch, kSearchGapMs, nullptr);
+	}
+
+	void TerminalWindow::countAfterOutput() {
+		if (!search_.active()) return;
+
+		search_.noteOutput();
+		armSearchTimer();
+	}
+
 	// The search runs a slice per timer tick. WM_TIMER is the message the
 	// queue hands out last, so keys and paints get through between slices.
 	void TerminalWindow::continueSearch() {
-		if (search_pane_ != &focused()) search_.cancel();
+		if (search_.searching()) searchOn();
+		else if (search_.counting()) search_.countOn(focused().screen(), kSearchSlice);
+
+		if (search_.searching() || search_.counting()) {
+			armSearchTimer();
+		} else {
+			::KillTimer(window_, kTimerSearch);
+			search_timer_armed_ = false;
+			settleHistory(focused());
+		}
+
+		::InvalidateRect(window_, nullptr, FALSE);
+	}
+
+	void TerminalWindow::searchOn() {
+		if (search_pane_ != &focused()) {
+			search_.cancel();
+			return;
+		}
 
 		Pane& pane = focused();
 		SearchHit hit;
 		const SearchStep result = search_.step(pane.screen(), pane.view(), kSearchSlice, hit);
-		if (result == SearchStep::kPending) {
-			::SetTimer(window_, kTimerSearch, kSearchGapMs, nullptr);
-		} else {
-			::KillTimer(window_, kTimerSearch);
-		}
-
 		if (result == SearchStep::kFound) showSearchHit(pane, hit);
-		::InvalidateRect(window_, nullptr, FALSE);
 	}
 
 	void TerminalWindow::showSearchHit(Pane& pane, const SearchHit& hit) {
-		pane.view().scrollToRow(hit.row, pane.screen());
+		pane.view().reveal(hit.row, hit.end_row, pane.screen());
 		pane.view().beginSelection({ hit.row, hit.column });
 		pane.view().extendSelection({ hit.end_row, hit.end_column });
 		pane.view().endSelection();

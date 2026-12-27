@@ -90,6 +90,14 @@ namespace wbshterm {
 		scroll_offset_ = std::min(std::max(bottom_top - absolute_row, 0), maxScrollOffset(screen));
 	}
 
+	// The top row counts as out of sight: the search box lies over its end.
+	void TerminalView::reveal(int first_row, int last_row, const Screen& screen) {
+		const int top = topRow(screen);
+		if (first_row > top && last_row < top + screen.rows()) return;
+
+		scrollToRow(first_row - screen.rows() / 3, screen);
+	}
+
 	// Jumping moves between prompts, which is what a reader means by "the
 	// previous command" -- the line they typed, with its output below it.
 	int TerminalView::neighbouringCommandRow(const Screen& screen, bool backwards) const {

@@ -1,100 +1,31 @@
 /**
  * @file search.cpp
- * @brief Line-by-line, case-folded matching over the whole session, a slice at a time.
+ * @brief Walking the session for the next match, a slice at a time, and what
+ *        the box says about it.
  */
 
 #include "search.h"
 
-#include <windows.h>
-
 #include <algorithm>
+#include <limits>
 
 namespace wbshterm {
 
-	namespace search_detail {
-
-		static const int kBmpSize = 0x10000;
-
-		static bool mapCase(DWORD flags, const wchar_t* source, wchar_t* target, int count) {
-			return ::LCMapStringEx(LOCALE_NAME_INVARIANT, flags, source, count, target, count,
-				nullptr, nullptr, 0) == count;
-		}
-
-		static void foldRange(std::vector<wchar_t>& table, int first, int end) {
-			const int count = end - first;
-			std::vector<wchar_t> upper(static_cast<std::size_t>(count));
-			std::vector<wchar_t> lower(static_cast<std::size_t>(count));
-			if (!mapCase(LCMAP_UPPERCASE, &table[static_cast<std::size_t>(first)], upper.data(),
-					count)) {
-				return;
-			}
-
-			if (!mapCase(LCMAP_LOWERCASE, upper.data(), lower.data(), count)) return;
-			std::copy(lower.begin(), lower.end(), table.begin() + first);
-		}
-
-		// Surrogate code units are left out: alone they are no characters
-		// to map, and the call would refuse the whole range for them.
-		static std::vector<wchar_t> buildBmpFolding() {
-			std::vector<wchar_t> table(static_cast<std::size_t>(kBmpSize));
-			for (int code = 0; code < kBmpSize; ++code) {
-				table[static_cast<std::size_t>(code)] = static_cast<wchar_t>(code);
-			}
-
-			foldRange(table, 1, 0xD800);
-			foldRange(table, 0xE000, kBmpSize);
-
-			// The invariant locale has no upper case for final sigma, so the
-			// round trip leaves it; Unicode case folding makes it sigma.
-			table[0x03C2] = 0x03C3;
-			return table;
-		}
-
-		static char32_t foldSupplementary(char32_t code) {
-			const char32_t offset = code - 0x10000;
-			const wchar_t pair[2] = { static_cast<wchar_t>(0xD800 + (offset >> 10)),
-				static_cast<wchar_t>(0xDC00 + (offset & 0x3FF)) };
-			wchar_t upper[2];
-			wchar_t lower[2];
-			if (!mapCase(LCMAP_UPPERCASE, pair, upper, 2)) return code;
-			if (!mapCase(LCMAP_LOWERCASE, upper, lower, 2)) return code;
-
-			const bool joined = lower[0] >= 0xD800 && lower[0] < 0xDC00
-				&& lower[1] >= 0xDC00 && lower[1] < 0xE000;
-			if (!joined) return code;
-			return 0x10000 + ((static_cast<char32_t>(lower[0]) - 0xD800) << 10)
-				+ (static_cast<char32_t>(lower[1]) - 0xDC00);
-		}
-
-		static bool comesBefore(int row, int column, int other_row, int other_column) {
-			return row < other_row || (row == other_row && column < other_column);
-		}
-
-		static int lineStartOf(const Screen& screen, int row) {
-			while (row > 0 && screen.rowWraps(row - 1)) --row;
-			return row;
-		}
-
-	} /* namespace search_detail */
-
-	char32_t foldCase(char32_t code) {
-		if (code < 0x80) {
-			if (code >= U'A' && code <= U'Z') return code + (U'a' - U'A');
-			return code;
-		}
-
-		if (code >= 0xD800 && code < 0xE000) return code;
-		if (code > 0x10FFFF) return code;
-		if (code >= 0x10000) return search_detail::foldSupplementary(code);
-
-		static const std::vector<wchar_t> table = search_detail::buildBmpFolding();
-		return static_cast<char32_t>(table[static_cast<std::size_t>(code)]);
+	static int wholeLineStart(const Screen& screen, int row) {
+		return lineStartOf(screen, row, std::numeric_limits<int>::max());
 	}
 
 	void SearchBox::open() {
-		active_   = true;
-		missed_   = false;
-		have_hit_ = false;
+		active_ = true;
+		changeScreen();
+	}
+
+	void SearchBox::changeScreen() {
+		searching_   = false;
+		missed_      = false;
+		have_hit_    = false;
+		have_anchor_ = false;
+		counter_.restart();
 	}
 
 	void SearchBox::close() {
@@ -102,23 +33,44 @@ namespace wbshterm {
 		searching_ = false;
 	}
 
-	void SearchBox::typeCharacter(char32_t character) {
-		if (character < 0x20 || character == 0x7F) return;
-		query_.push_back(foldCase(character));
+	void SearchBox::queryChanged() {
 		missed_    = false;
 		have_hit_  = false;
 		searching_ = false;
+		matcher_.configure(query_, options_);
+		counter_.restart();
+	}
+
+	void SearchBox::typeCharacter(char32_t character) {
+		if (character < 0x20 || character == 0x7F) return;
+
+		query_.push_back(character);
+		queryChanged();
 	}
 
 	void SearchBox::typeText(const std::u32string& text) {
-		for (const char32_t character : text) typeCharacter(character);
+		for (const char32_t character : text) {
+			if (character >= 0x20 && character != 0x7F) query_.push_back(character);
+		}
+
+		queryChanged();
 	}
 
 	void SearchBox::backspace() {
-		if (!query_.empty()) query_.pop_back();
-		missed_    = false;
-		have_hit_  = false;
-		searching_ = false;
+		if (query_.empty()) return;
+
+		query_.pop_back();
+		queryChanged();
+	}
+
+	void SearchBox::toggleCase() {
+		options_.match_case = !options_.match_case;
+		queryChanged();
+	}
+
+	void SearchBox::toggleRegex() {
+		options_.regex = !options_.regex;
+		queryChanged();
 	}
 
 	static void appendUtf16(std::wstring& text, char32_t code) {
@@ -132,13 +84,45 @@ namespace wbshterm {
 		text.push_back(static_cast<wchar_t>(0xDC00 + (offset & 0x3FF)));
 	}
 
-	std::wstring SearchBox::caption() const {
-		std::wstring text = L"find: ";
-		for (const char32_t code : query_) appendUtf16(text, code);
+	std::wstring SearchBox::shownQuery(std::size_t cells) const {
+		const bool cut = query_.size() > cells;
+		std::wstring text = cut ? L"\u2026" : L"";
+		for (std::size_t at = cut ? query_.size() - cells : 0; at < query_.size(); ++at) {
+			appendUtf16(text, query_[at]);
+		}
 
-		if (searching_) text += L"  (searching " + std::to_wstring(progress_) + L"%)";
-		else if (missed_) text += L"  (no match)";
 		return text;
+	}
+
+	std::wstring SearchBox::countText(const Screen& screen) const {
+		std::wstring text = std::to_wstring(counter_.total(screen));
+		if (counter_.stoppedEarly()) return text + L"+";
+
+		return counter_.pending() ? text + L"\u2026" : text;
+	}
+
+	std::wstring SearchBox::statusText(const Screen& screen) const {
+		if (query_.empty()) return std::wstring();
+		if (!matcher_.usable()) return L"not a valid expression";
+		if (searching_) return L"searching " + std::to_wstring(progress_) + L"%";
+
+		const std::size_t total = counter_.total(screen);
+		if (missed_ && total != 0) return L"no more, " + countText(screen) + L" in all";
+		if (missed_) return L"no match";
+		if (total == 0) return counter_.pending() ? L"" : L"no match";
+
+		SearchHit hit = last_hit_;
+		hit.row -= static_cast<int>(screen.forgottenRows() - hit_forgotten_);
+		const std::size_t number = have_hit_ ? counter_.numberOf(screen, hit) : 0;
+		if (number == 0) return countText(screen) + L" in all";
+
+		return std::to_wstring(number) + L" of " + countText(screen);
+	}
+
+	std::wstring SearchBox::caption(const Screen& screen, std::size_t query_cells) const {
+		const std::wstring status = statusText(screen);
+		const std::wstring text = L"find: " + shownQuery(query_cells);
+		return status.empty() ? text : text + L"  (" + status + L")";
 	}
 
 	void SearchBox::forgetStaleHit(const Screen& screen) {
@@ -162,21 +146,49 @@ namespace wbshterm {
 		return { top, 0 };
 	}
 
-	void SearchBox::start(const Screen& screen, const TerminalView& view, bool backwards) {
+	// Typing began at the bottom of the view, or at the match Enter went to
+	// since. The view itself moves with every letter, so it cannot serve.
+	SearchBox::Position SearchBox::typingPosition(const Screen& screen,
+			const TerminalView& view) {
+		const bool stale = anchor_columns_ != screen.columns()
+			|| anchor_row_ < screen.forgottenRows();
+		if (!have_anchor_ || stale) {
+			anchor_row_ = screen.forgottenRows()
+				+ static_cast<std::uint64_t>(view.topRow(screen) + screen.rows() - 1);
+			anchor_column_  = screen.columns();
+			anchor_columns_ = screen.columns();
+			have_anchor_    = true;
+		}
+
+		return { static_cast<int>(anchor_row_ - screen.forgottenRows()), anchor_column_ };
+	}
+
+	void SearchBox::begin(const Screen& screen, Position from, bool backwards) {
 		const int total = screen.totalRows();
-		searching_ = !query_.empty() && total > 0;
+		searching_ = matcher_.usable() && total > 0;
 		if (!searching_) return;
 
 		backwards_ = backwards;
 		columns_   = screen.columns();
 		forgotten_ = screen.forgottenRows();
 		progress_  = 0;
-		forgetStaleHit(screen);
 
-		from_       = startPosition(screen, view);
+		from_       = from;
 		from_.row   = std::min(std::max(from_.row, 0), total - 1);
 		origin_row_ = from_.row;
-		next_row_   = search_detail::lineStartOf(screen, from_.row);
+		next_row_   = wholeLineStart(screen, from_.row);
+	}
+
+	void SearchBox::start(const Screen& screen, const TerminalView& view, bool backwards) {
+		typed_     = false;
+		backwards_ = backwards;
+		forgetStaleHit(screen);
+		begin(screen, startPosition(screen, view), backwards);
+	}
+
+	void SearchBox::startTyped(const Screen& screen, const TerminalView& view) {
+		typed_ = true;
+		begin(screen, typingPosition(screen, view), true);
 	}
 
 	// Rows scrolled out of history renumber every row below them, and a
@@ -184,7 +196,8 @@ namespace wbshterm {
 	bool SearchBox::followScreen(const Screen& screen, const TerminalView& view) {
 		if (screen.columns() != columns_) {
 			have_hit_ = false;
-			start(screen, view, backwards_);
+			if (typed_) startTyped(screen, view);
+			else start(screen, view, backwards_);
 			return searching_;
 		}
 
@@ -199,86 +212,51 @@ namespace wbshterm {
 		return !backwards_;
 	}
 
-	void SearchBox::appendRowGlyphs(const Screen& screen, int row) {
-		for (int column = 0; column < screen.columns(); ++column) {
-			const Cell& cell = screen.cellAt(row, column);
-			if ((cell.attributes & kAttrWideTail) != 0) continue;
-			line_.push_back({ row, column, foldCase(screen.baseCodeOf(cell)) });
-		}
+	bool SearchBox::startAllowed(const SearchHit& hit) const {
+		if (!backwards_) return !startsBefore(hit, from_.row, from_.column);
+		return hit.row < from_.row || (hit.row == from_.row && hit.column <= from_.column);
 	}
 
-	int SearchBox::gatherLine(const Screen& screen, int first_row) {
-		line_.clear();
+	bool SearchBox::findInLine(SearchHit& out_hit) {
+		bool found = false;
+		for (const SearchHit& hit : matcher_.matches()) {
+			if (!startAllowed(hit)) continue;
 
-		const int total = screen.totalRows();
-		int row = first_row;
-		appendRowGlyphs(screen, row);
-		while (row + 1 < total && screen.rowWraps(row)) {
-			++row;
-			appendRowGlyphs(screen, row);
+			out_hit = hit;
+			found   = true;
+			if (!backwards_) return true;
 		}
 
-		return row;
-	}
-
-	bool SearchBox::matchesAt(std::size_t start) const {
-		for (std::size_t i = 0; i < query_.size(); ++i) {
-			if (line_[start + i].code != query_[i]) return false;
-		}
-
-		return true;
-	}
-
-	bool SearchBox::startAllowed(std::size_t start) const {
-		const Glyph& glyph = line_[start];
-		if (backwards_) return !search_detail::comesBefore(from_.row, from_.column, glyph.row,
-			glyph.column);
-		return !search_detail::comesBefore(glyph.row, glyph.column, from_.row, from_.column);
-	}
-
-	SearchHit SearchBox::hitAt(std::size_t start) const {
-		const Glyph& first = line_[start];
-		const Glyph& last  = line_[start + query_.size() - 1];
-		return { first.row, first.column, last.row, last.column };
-	}
-
-	bool SearchBox::findInLine(SearchHit& out_hit) const {
-		if (line_.size() < query_.size()) return false;
-
-		const std::size_t starts = line_.size() - query_.size() + 1;
-		for (std::size_t index = 0; index < starts; ++index) {
-			const std::size_t start = backwards_ ? starts - 1 - index : index;
-			if (!startAllowed(start) || !matchesAt(start)) continue;
-
-			out_hit = hitAt(start);
-			return true;
-		}
-
-		return false;
+		return found;
 	}
 
 	SearchStep SearchBox::scanLine(const Screen& screen, SearchHit& out_hit) {
 		if (next_row_ < 0 || next_row_ >= screen.totalRows()) return SearchStep::kMissed;
 
-		const int last_row = gatherLine(screen, next_row_);
+		const int last_row = matcher_.gatherLine(screen, next_row_, screen.totalRows());
 		if (findInLine(out_hit)) return SearchStep::kFound;
 
 		if (!backwards_) next_row_ = last_row + 1;
 		else if (next_row_ == 0) next_row_ = -1;
-		else next_row_ = search_detail::lineStartOf(screen, next_row_ - 1);
+		else next_row_ = wholeLineStart(screen, next_row_ - 1);
 		return SearchStep::kPending;
 	}
 
 	SearchStep SearchBox::finish(bool found, const SearchHit& hit) {
 		searching_ = false;
 		missed_    = !found;
-		line_.clear();
 		if (!found) return SearchStep::kMissed;
 
 		last_hit_      = hit;
 		have_hit_      = true;
 		hit_forgotten_ = forgotten_;
 		hit_columns_   = columns_;
+		if (typed_) return SearchStep::kFound;
+
+		have_anchor_    = true;
+		anchor_row_     = forgotten_ + static_cast<std::uint64_t>(hit.row);
+		anchor_column_  = hit.column;
+		anchor_columns_ = columns_;
 		return SearchStep::kFound;
 	}
 
@@ -315,6 +293,15 @@ namespace wbshterm {
 		}
 
 		return result == SearchStep::kFound;
+	}
+
+	void SearchBox::countOn(const Screen& screen, std::chrono::milliseconds budget) {
+		counter_.step(matcher_, screen, budget);
+	}
+
+	std::vector<SearchHit> SearchBox::hitsInView(const Screen& screen, int top) {
+		if (!active_) return {};
+		return matchesInView(matcher_, screen, top);
 	}
 
 } /* namespace wbshterm */

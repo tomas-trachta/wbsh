@@ -4,7 +4,8 @@
  *        left margin beside each prompt, green or red by how the command
  *        ended, and how long it took at the right end of its command line.
  *
- * The line under a pointed-at link is drawn here too. All of them go over
+ * The line under a pointed-at link and the tint over search matches are
+ * drawn here too. All of them go over
  * the retained grid every frame rather than into it, so a block that
  * finishes or a pointer that moves needs no row of the grid redrawn.
  */
@@ -84,6 +85,41 @@ namespace wbshterm {
 		}
 
 	}  // namespace marks_detail
+
+	void Renderer::fillCells(const PaneCanvas& canvas, GridPoint first, GridPoint last) {
+		const Screen& screen = *canvas.screen;
+		const CellMetrics& cell = font_.metrics();
+		const D2D1_POINT_2F origin = originOf(canvas);
+		const int top = canvas.view->topRow(screen);
+		const int final_row = std::min(last.row, top + screen.rows() - 1);
+
+		for (int row = std::max(first.row, top); row <= final_row; ++row) {
+			const int from = row == first.row ? first.column : 0;
+			const int to   = row == last.row ? last.column : screen.columns() - 1;
+			const bool wide = (screen.cellAt(row, to).attributes & kAttrWide) != 0;
+			const float above = origin.y + static_cast<float>(row - top) * cell.height;
+
+			canvas.target->FillRectangle(D2D1::RectF(
+				origin.x + static_cast<float>(from) * cell.width, above,
+				origin.x + static_cast<float>(to + (wide ? 2 : 1)) * cell.width,
+				above + cell.height), brush_.Get());
+		}
+	}
+
+	void Renderer::drawSearchHits(const PaneCanvas& canvas, const std::vector<SearchHit>& hits) {
+		static const float kTintAlpha = 0.35f;
+		if (hits.empty() || !prepareBrush(canvas.target)) return;
+
+		canvas.target->PushAxisAlignedClip(canvas.bounds, D2D1_ANTIALIAS_MODE_ALIASED);
+		setBrushColor(config_.palette.ansi[3], kTintAlpha);
+		for (const SearchHit& hit : hits) {
+			if (canvas.view->isSelected(hit.row, hit.column)) continue;
+
+			fillCells(canvas, { hit.row, hit.column }, { hit.end_row, hit.end_column });
+		}
+
+		canvas.target->PopAxisAlignedClip();
+	}
 
 	void Renderer::drawLinkUnderline(const PaneCanvas& canvas, GridPoint first,
 			GridPoint last) {
