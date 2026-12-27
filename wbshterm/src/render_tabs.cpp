@@ -70,7 +70,7 @@ namespace wbshterm {
 		}
 
 		drawNewTabButton(canvas);
-		if (canvas.strip->overflows()) drawTabListButton(canvas);
+		if (canvas.strip->listShown()) drawTabListButton(canvas);
 		canvas.target->PopAxisAlignedClip();
 	}
 

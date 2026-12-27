@@ -80,7 +80,7 @@ namespace wbshterm {
 	}
 
 	bool TabStrip::overflows() const {
-		return static_cast<float>(count_) * metrics_.min_width > roomForTabs(false);
+		return static_cast<float>(count_) * metrics_.min_width > roomForTabs(list_wanted_);
 	}
 
 	int TabStrip::shownCount() const {
@@ -97,7 +97,7 @@ namespace wbshterm {
 	float TabStrip::tabWidth() const {
 		if (count_ == 0) return 0.0f;
 
-		const float share = roomForTabs(overflows()) / static_cast<float>(shownCount());
+		const float share = roomForTabs(listShown()) / static_cast<float>(shownCount());
 		return std::floor(std::min(std::max(share, metrics_.min_width), metrics_.max_width));
 	}
 
@@ -134,7 +134,7 @@ namespace wbshterm {
 	}
 
 	D2D1_RECT_F TabStrip::listRect() const {
-		if (!overflows()) return D2D1_RECT_F{};
+		if (!listShown()) return D2D1_RECT_F{};
 
 		const D2D1_RECT_F button = newRect();
 		return D2D1::RectF(button.right, button.top, button.right + metrics_.list_width,

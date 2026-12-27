@@ -16,10 +16,12 @@
  *     tab
  *     pane C:/Users/me/notes
  *
- * A tab line may be followed by the name and the colour given to the tab:
+ * A tab line may be followed by the name, the colour and the
+ * profile given to the tab:
  *
  *     name server
  *     color green
+ *     profile PowerShell
  *
  * Version 1 is the same tree with no tab lines, from before there were tabs.
  */

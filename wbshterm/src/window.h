@@ -18,6 +18,7 @@
 #include "notifier.h"
 #include "pane_tree.h"
 #include "placement.h"
+#include "profile.h"
 #include "render.h"
 #include "script.h"
 #include "search.h"
@@ -38,6 +39,13 @@ namespace wbshterm {
 	/** An OSC 7 directory as CreateProcess wants it: backslashes, UTF-16. */
 	std::wstring nativeDirectory(const std::string& reported);
 
+	/** What to run in every tab without a profile, and how to open the first. */
+	struct WindowStart {
+		std::wstring command_line;
+		TabStart     tab;
+		bool         asked_for = false;   ///< tab came from the command line
+	};
+
 	/** The link Ctrl is held over, in absolute rows; no pane when there is none. */
 	struct HoveredLink {
 		const Pane* pane = nullptr;
@@ -54,7 +62,7 @@ namespace wbshterm {
 	 */
 	class TerminalWindow : public TmuxHandler, public ScriptActions, public UiaHost {
 	public:
-		bool create(const std::wstring& command_line, const Config& config,
+		bool create(const WindowStart& start, const Config& config,
 			const std::wstring& config_path, std::string& out_error);
 		int runMessageLoop();
 
@@ -90,6 +98,7 @@ namespace wbshterm {
 		void moveTab(int delta) override;
 		void renameTab(const std::string& name) override;
 		bool setTabColor(const std::string& name) override;
+		bool openProfile(const std::string& name) override;
 
 		HWND  uiaWindow() const override { return window_; }
 		Pane* uiaFocusedPane() const override;
@@ -101,6 +110,7 @@ namespace wbshterm {
 	private:
 		static constexpr UINT kMessageAskClose = WM_APP + 3;
 		static constexpr UINT kMessageNotice   = WM_APP + 4;
+		static constexpr UINT kMessageOpenTab  = WM_APP + 5;
 		static constexpr UINT_PTR kTimerSelect = 8;
 		static constexpr UINT kSelectScrollMs = 50;
 
@@ -287,6 +297,8 @@ namespace wbshterm {
 		void rebuildSplits(const SavedPane& node, PaneNode* leaf);
 		void restoreSplits(const SavedPane& root);
 		void restoreSession(const SavedSession& saved);
+		bool openFirstTabs(const WindowStart& start, std::string& out_error);
+		TabStart savedTabStart(const SavedSession& saved, std::size_t index) const;
 		D2D1_POINT_2F dipsOf(POINT pixels) const;
 		D2D1_POINT_2F mouseDips(LPARAM lparam) const;
 		void applyWindowDpi(UINT dpi);
@@ -313,7 +325,7 @@ namespace wbshterm {
 		std::vector<std::string> tabNames() const;
 		bool tabNamesChanged() const;
 		void paintTabStrip();
-		bool openTab(const std::wstring& directory, std::size_t index, std::string& out_error);
+		bool openTab(const TabStart& start, std::size_t index, std::string& out_error);
 		void openNewTab();
 		void openDuplicateTab(std::size_t index);
 		void activateTab(std::size_t index);
@@ -348,6 +360,24 @@ namespace wbshterm {
 		void colorTab(std::size_t index, int color);
 		bool tabStripTakesWheel(const D2D1_POINT_2F& point, int delta);
 		void showTabList();
+
+		// window_profiles.cpp: other shells and themes, other processes' tabs.
+		bool profileKnown(const std::string& name) const;
+		const Profile* profileOf(const Tab& tab) const;
+		std::wstring tabCommandLine() const;
+		std::wstring startDirectory(const TabStart& start) const;
+		void dressTab(Tab& tab, const std::string& profile) const;
+		void readTabTheme(Tab& tab) const;
+		void readEveryTabTheme();
+		const Palette& basePalette() const;
+		void applyLook();
+		void followTabTheme();
+		void aimPalettes();
+		bool openTabOrSay(const TabStart& start);
+		bool handoffMessageTaken(UINT message, LPARAM lparam, LRESULT& out_answer);
+		bool acceptHandoff(LPARAM lparam);
+		void openHandedTabs();
+		void openAnotherWindow() const;
 
 		// window_attention.cpp: panes the user is not looking at.
 		void reactToNews(std::size_t index, Pane& pane);
@@ -418,6 +448,7 @@ namespace wbshterm {
 		bool         session_ending_  = false;
 		bool         binding_repeats_ = false;
 		std::vector<std::string> shown_tab_names_;
+		std::vector<TabStart> handed_tabs_;
 		std::wstring command_line_;
 		std::wstring record_path_;
 		std::wstring shown_title_;

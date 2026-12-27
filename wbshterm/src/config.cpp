@@ -94,6 +94,18 @@ namespace wbshterm {
 		"# Ask before closing a pane, a tab or the window while a command is\n"
 		"# running in it.\n"
 		"confirm_close = true\n"
+		"# Open `wbshterm -d folder` and `wbshterm --profile name`, which is\n"
+		"# also what Explorer's menu uses, as a tab of an open window.\n"
+		"reuse_window = false\n"
+		"\n"
+		"# Another shell, or the same one elsewhere: each [profile.name] is in\n"
+		"# the menu beside the + and opens with `wbshterm --profile name`. All\n"
+		"# of its settings may be left out.\n"
+		"# [profile.PowerShell]\n"
+		"# command = powershell.exe -NoLogo\n"
+		"# directory = ~\n"
+		"# theme = nord\n"
+		"# title = PowerShell\n"
 		"\n"
 		"[panes]\n"
 		"# Panes start when you type `tmux`, and are driven from a prefix\n"
@@ -390,6 +402,31 @@ namespace wbshterm {
 		if (setting.key == "enabled") config.tabs.enabled = parseBool(setting.value);
 		if (setting.key == "classic_keys") config.tabs.classic_keys = parseBool(setting.value);
 		if (setting.key == "confirm_close") config.tabs.confirm_close = parseBool(setting.value);
+		if (setting.key == "reuse_window") config.tabs.reuse_window = parseBool(setting.value);
+	}
+
+	static Profile& profileNamed(const std::string& name, std::vector<Profile>& profiles) {
+		for (Profile& profile : profiles) {
+			if (profile.name == name) return profile;
+		}
+
+		profiles.emplace_back();
+		profiles.back().name = name;
+		return profiles.back();
+	}
+
+	static void applyProfileSetting(const Setting& setting, Config& config) {
+		static const std::string kPrefix = "profile.";
+		if (setting.section.rfind(kPrefix, 0) != 0) return;
+
+		const std::string name = trimmed(setting.section.substr(kPrefix.size()));
+		if (name.empty()) return;
+
+		Profile& profile = profileNamed(name, config.profiles);
+		if (setting.key == "command")   profile.command   = setting.value;
+		if (setting.key == "directory") profile.directory = setting.value;
+		if (setting.key == "theme")     profile.theme     = setting.value;
+		if (setting.key == "title")     profile.title     = setting.value;
 	}
 
 	static void applyShellSetting(const Setting& setting, Config& config) {
@@ -572,6 +609,7 @@ namespace wbshterm {
 		if (setting.section == "selection") applySelectionSetting(setting, config);
 		if (setting.section == "attention") applyAttentionSetting(setting, config);
 		if (setting.section == "theme")  applyThemeSetting(setting, config);
+		applyProfileSetting(setting, config);
 		if (setting.section == "startup" && setting.key == "fetch") {
 			config.startup_fetch = parseBool(setting.value);
 		}

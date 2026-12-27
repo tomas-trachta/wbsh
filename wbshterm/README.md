@@ -83,6 +83,7 @@ checked in CI.
 | `--listen` | Shows nothing; holds the new-window key and opens a window on it (see [Opening another window](#opening-another-window)). |
 | `--scroll <n>` | With `--snapshot`, scrolls back n lines before painting. |
 | `--select <r:c-r:c>` | With `--snapshot`, highlights a selection in absolute rows. |
+| `-d <folder>`, `--profile <name>`, `--tab` | Opens the window, or a tab of an open one, there or with that profile (see [Profiles](#profiles)). |
 | `--config <path>` | Uses this settings file instead of the one in %APPDATA%. |
 
 `--feed "ls --color\r"` types into any session (`\r` is Enter, `\e` is
@@ -138,6 +139,8 @@ apart from a parsing bug by replaying the same bytes.
 | `window.h/.cpp` | The Win32 window and its frame, message handlers, key encoding, pane commands, and the status bar. |
 | `window_mouse.cpp`, `window_keys.cpp`, `window_uia.cpp` | The window's mouse reports, win32-input-mode keys, focus reports and IME placement, and its answers to the accessibility provider. |
 | `window_tabs.cpp` | The window's tabs: opening and switching them, and the keys, clicks and menu that do it. |
+| `profile.h/.cpp`, `window_profiles.cpp` | Profiles: their folders and themes, and the command line of one more window. |
+| `handoff.h/.cpp` | Asking a window that is open to open a tab. |
 | `attention.h/.cpp`, `window_attention.cpp` | Notices, progress and ended commands: reading them, and what is done about them. |
 | `notifier.h/.cpp` | Windows notifications, the flashing taskbar button and its progress. |
 | `base64.h/.cpp` | Decoding base64 in OSC 52 and OSC 99. |
@@ -256,6 +259,56 @@ another key:
 full_screen = f11
 ```
 
+### Profiles
+
+A profile is another way to open a tab: PowerShell, cmd, WSL or ssh beside
+wbsh, or wbsh in some project's folder and colours.
+
+```ini
+[profile.PowerShell]
+command = powershell.exe -NoLogo
+theme = nord
+
+[profile.server]
+command = ssh me@server.example
+title = server
+
+[profile.site]
+directory = ~/projects/site
+```
+
+Everything in it may be left out. Without `command` it is the window's own
+shell; `directory` takes a leading `~` and `%NAME%`, and so does `command`
+take the latter; `theme` is any theme the terminal knows and holds for that
+tab only; `title` names the tab as renaming it would.
+
+With a profile in the settings there is an arrow after the `+`, and its menu
+lists them (a right click on the `+` opens it too). `wbshterm --profile
+server` starts with one, `wbshterm.actions.open_profile("server")` opens one
+from a key, and `init.lua` can add to the list `wbshterm.config.profiles`. A
+split and a duplicated tab run what their tab runs. A shell other than wbsh
+says less about itself: without its marks there are no command blocks, and
+without OSC 7 a duplicate starts in the profile's folder.
+
+`wbshterm -d <folder>` starts in that folder; it goes before the profile's
+own. `-d` and `--profile` open a new window, without the tabs that
+`restore_session` keeps. With `--tab`, or always with
+
+```ini
+[tabs]
+reuse_window = true
+```
+
+they open a tab in the window used last on this desktop, which then comes to
+the front; "Open wbshterm here" in Explorer does as well. (The setting is
+read from this file, not from `init.lua`.) There has to be a window with the
+same settings file, with tabs turned on and no question open. An elevated
+wbshterm always opens a window of its own, since the tab would not be
+elevated, and so does one given `--shell`, `--args` or `--record`.
+
+What one process hands the other is the name of a profile and a folder, never
+a command, so nothing can be started this way that is not in the settings.
+
 ### Opening another window
 
 `Ctrl+Alt+T` opens a new wbshterm from anywhere, the way it does on a
@@ -267,7 +320,7 @@ installer's option puts the key on the Start Menu shortcut instead, which
 works too but slowly: Explorer takes about three seconds to answer a
 shortcut's key. A running window watches for the key itself, with a
 keyboard hook, so the window it opens gets that window's `--config` and
-`--shell`, and so that Explorer cannot answer the shortcut's key by
+`--shell` (though not its `-d`, `--profile` or `--tab`), and so that Explorer cannot answer the shortcut's key by
 bringing the open window to the front instead. Windows asks such a hook
 about every key typed in any program and waits for the answer, so it has a
 thread of its own and a busy terminal holds nothing up. The key is a
@@ -496,6 +549,7 @@ wbshterm.bind("f12", function() wbshterm.actions.theme("dracula") end)
 | `copy_mode()` | Copy mode, on or off |
 | `search()`, `previous_command()`, `next_command()` | The Ctrl+Shift+F / Ctrl+PageUp / Ctrl+PageDown shortcuts |
 | `split("columns"` or `"rows")`, `close_pane()`, `zoom()`, `focus("left"` … `"next")` | The pane commands, without the prefix |
+| `open_profile(name)` | Opens a tab with that profile; `false` if there is none |
 | `new_tab()`, `duplicate_tab()`, `close_tab()`, `next_tab()`, `previous_tab()` | The tab keys |
 | `rename_tab(name)`, `tab_color(name)` | Names the shown tab, `""` for its own name again; colours it `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `none` |
 | `tab(n)`, `move_tab(delta)` | Shows the nth tab, counting from 1; moves the shown tab along the strip |
@@ -584,8 +638,8 @@ editor =
 restore_session = false
 ```
 
-With `restore_session` on, a closing window writes its tabs, their names, panes
-and each one's directory to `session.txt` beside the config file, and the
+With `restore_session` on, a closing window writes its tabs, their names,
+profiles and panes and each one's directory to `session.txt` beside the config file, and the
 next start lays them out again — splits in pane mode — with the tab that
 was shown shown again. Signing out or restarting Windows saves them too.
 

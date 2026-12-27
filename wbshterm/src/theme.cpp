@@ -5,6 +5,7 @@
 
 #include "theme.h"
 
+#include <cstring>
 #include <algorithm>
 
 namespace wbshterm {
@@ -67,6 +68,10 @@ namespace wbshterm {
 			return static_cast<char>(std::tolower(c));
 		});
 		return out;
+	}
+
+	bool samePalette(const Palette& left, const Palette& right) {
+		return std::memcmp(&left, &right, sizeof(Palette)) == 0;
 	}
 
 	bool findBuiltInTheme(const std::string& name, Palette& out_palette) {

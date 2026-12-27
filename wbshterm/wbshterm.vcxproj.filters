@@ -92,6 +92,12 @@
     <ClInclude Include="src\notifier.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\handoff.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\profile.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\listener.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -332,6 +338,18 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\selftest_attention.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\handoff.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\profile.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\window_profiles.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\selftest_profile.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\window_links.cpp">

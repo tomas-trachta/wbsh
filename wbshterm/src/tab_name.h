@@ -12,10 +12,11 @@
 
 namespace wbshterm {
 
-	/** What the user gave a tab; no name and no colour leave it as it comes. */
+	/** What a tab was given; no name and no colour leave it as it comes. */
 	struct TabLook {
 		std::string name;
 		int         color = 0;   ///< the theme's ANSI colour 1 to 6, or 0 for none
+		std::string profile;     ///< the profile it was opened with, or empty
 	};
 
 	/** What a tab's focused pane has said about itself. */
@@ -24,6 +25,7 @@ namespace wbshterm {
 		std::string   directory;
 		std::string   title;
 		std::string   command;
+		std::string   profile;
 		bool          titled_by_command = false;
 		std::uint64_t running_ms = 0;
 	};
@@ -33,7 +35,8 @@ namespace wbshterm {
 	 *
 	 * A given name wins. A command that has run for a second shows the title
 	 * it has set, else its own line with the folder after it; the ones over
-	 * sooner would only make the strip flicker. Otherwise it is the folder.
+	 * sooner would only make the strip flicker. Otherwise it is the folder,
+	 * and for a shell that does not report one its title or its profile.
 	 */
 	std::string tabName(const TabFacts& facts);
 

@@ -20,6 +20,8 @@ namespace wbshterm {
 		PaneTree panes;
 		TabLook  look;
 		TabMark  mark = TabMark::None;
+		bool     themed = false;   ///< palette is its profile's, not the window's
+		Palette  palette;
 	};
 
 	/**

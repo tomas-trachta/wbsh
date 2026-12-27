@@ -1568,6 +1568,10 @@ namespace wbshterm {
 				log_ += "color(" + name + ");";
 				return true;
 			}
+			bool openProfile(const std::string& name) override {
+				log_ += "profile(" + name + ");";
+				return true;
+			}
 			void copyMode() override { log_ += "copy_mode;"; }
 			void toggleFullScreen() override { log_ += "full_screen;"; }
 			void movePane(PaneMove move) override {
@@ -1615,6 +1619,9 @@ namespace wbshterm {
 				"wbshterm.config.theme.foreground = \"#ABCDEF\"\n"
 				"wbshterm.config.statusbar.clock = false\n"
 				"wbshterm.config.tabs.confirm_close = false\n"
+				"table.insert(wbshterm.config.profiles,"
+				"    { name = \"cmd\", command = \"cmd.exe\" })\n"
+				"table.insert(wbshterm.config.profiles, { command = \"nameless.exe\" })\n"
 				"wbshterm.config.font.fallback = { \"Segoe UI Symbol\" }\n");
 
 			Config config;
@@ -1632,6 +1639,9 @@ namespace wbshterm {
 				config.theme_name == "nord" && config.palette.background == nord.background, "");
 			report.check("a colour set from the script goes on top of the theme",
 				config.palette.foreground == 0xABCDEF, "");
+			report.check("a script can add a profile, if it has a name",
+				config.profiles.size() == 1 && config.profiles[0].name == "cmd"
+					&& config.profiles[0].command == "cmd.exe", "");
 			report.check("a list setting is read back whole",
 				config.font.fallback.size() == 1
 					&& config.font.fallback[0] == L"Segoe UI Symbol", "");
@@ -1748,6 +1758,7 @@ namespace wbshterm {
 				"    wbshterm.actions.copy_mode()\n"
 				"    wbshterm.actions.rename_tab(\"api\")\n"
 				"    wbshterm.actions.tab_color(\"red\")\n"
+				"    wbshterm.actions.open_profile(\"cmd\")\n"
 				"end)\n");
 
 			Config config;
@@ -1762,7 +1773,7 @@ namespace wbshterm {
 			report.check("a binding drives the window",
 				ran && actions.log()
 					== "split(rows);send(ls\r);font(2);focus(next);full_screen;copy_mode;"
-						"name(api);color(red);",
+						"name(api);color(red);profile(cmd);",
 				actions.log() + " " + host.lastError());
 			report.check("an unbound key is passed on",
 				!host.runBinding(pressOf("ctrl+n"), actions), "");
@@ -3441,6 +3452,7 @@ namespace wbshterm {
 		runLayoutChecks(report);
 		runTitleBarChecks(report);
 		runTabChecks(report, directory);
+		runProfileChecks(report, directory);
 		runCloseChecks(report);
 		runRenderChecks(report);
 		runSettingsChecks(report, directory);

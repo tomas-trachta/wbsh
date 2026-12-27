@@ -143,6 +143,12 @@ namespace wbshterm {
 			return 0;
 		}
 
+		static int actionOpenProfile(lua_State* state) {
+			const char* name = luaL_checkstring(state, 1);
+			lua_pushboolean(state, actionsOf(state).openProfile(name) ? 1 : 0);
+			return 1;
+		}
+
 		static int actionDuplicateTab(lua_State* state) {
 			actionsOf(state).duplicateTab();
 			return 0;
@@ -215,6 +221,7 @@ namespace wbshterm {
 			{ "full_screen",      actionFullScreen },
 			{ "focus",            actionFocus },
 			{ "new_tab",          actionNewTab },
+			{ "open_profile",     actionOpenProfile },
 			{ "duplicate_tab",    actionDuplicateTab },
 			{ "close_tab",        actionCloseTab },
 			{ "next_tab",         actionNextTab },

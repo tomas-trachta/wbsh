@@ -5,6 +5,7 @@
 
 #include "config.h"
 #include "fetch.h"
+#include "handoff.h"
 #include "listener.h"
 #include "script.h"
 #include "replay.h"
@@ -50,6 +51,10 @@ namespace wbshterm {
 		int          scroll_lines = 0;
 		std::wstring selection;
 		std::wstring config_path;
+		std::wstring directory;
+		std::wstring profile;
+		bool         as_tab     = false;
+		bool         own_shell  = false;
 	};
 
 	static std::string narrow(const std::wstring& text) {
@@ -199,6 +204,19 @@ namespace wbshterm {
 		return good ? NumberOption::Taken : NumberOption::Bad;
 	}
 
+	static bool parsePlaceOption(const std::wstring& arg, const std::wstring& value,
+	                             Options& options) {
+		if (arg == L"--shell")        options.shell_path = value;
+		else if (arg == L"--args")    options.shell_args = value;
+		else if (arg == L"--profile") options.profile = value;
+		else if (arg == L"--tab")     options.as_tab = true;
+		else if (arg == L"-d" || arg == L"--directory") options.directory = value;
+		else return false;
+
+		if (arg == L"--shell" || arg == L"--args") options.own_shell = true;
+		return true;
+	}
+
 	static bool parseArgs(int argc, wchar_t** argv, Options& options) {
 		for (int i = 1; i < argc; ++i) {
 			const std::wstring arg = argv[i];
@@ -206,6 +224,7 @@ namespace wbshterm {
 				|| arg == L"--snapshot" || arg == L"--selftest" || arg == L"--size"
 				|| arg == L"--record" || arg == L"--replay" || arg == L"--dump"
 				|| arg == L"--scroll" || arg == L"--select" || arg == L"--config"
+				|| arg == L"-d" || arg == L"--directory" || arg == L"--profile"
 				|| arg == L"--delay" || arg == L"--gap" || arg == L"--settle";
 			if (needs_value && i + 1 >= argc) return false;
 
@@ -217,8 +236,11 @@ namespace wbshterm {
 				continue;
 			}
 
-			if (arg == L"--shell")    { options.shell_path = argv[++i]; continue; }
-			if (arg == L"--args")     { options.shell_args = argv[++i]; continue; }
+			if (parsePlaceOption(arg, value, options)) {
+				if (needs_value) ++i;
+				continue;
+			}
+
 			if (arg == L"--feed") {
 				options.feeds.push_back(unescape(narrow(argv[++i])));
 				continue;
@@ -440,7 +462,35 @@ namespace wbshterm {
 		return runListener(request);
 	}
 
+	static bool placeAskedFor(const Options& options) {
+		return !options.directory.empty() || !options.profile.empty();
+	}
+
+	// A tab in another window runs that window's shell and is recorded, or
+	// not, along with it, so what asks for its own of either stays here.
+	static bool openedElsewhere(const Options& options, const Config& config,
+	                            const std::wstring& config_path, const TabStart& tab) {
+		const bool wanted = options.as_tab || (config.tabs.reuse_window && placeAskedFor(options));
+		if (!wanted || options.own_shell || !options.record_path.empty()) return false;
+
+		return openInRunningWindow({ config_path, tab });
+	}
+
+	static bool tabFromOptions(const Options& options, TabStart& out_tab) {
+		out_tab.profile = narrow(options.profile);
+		if (options.directory.empty()) return true;
+		if (folderArgument(options.directory, out_tab.directory)) return true;
+
+		reportFailure("no such folder: " + narrow(options.directory));
+		return false;
+	}
+
 	static int runWindow(const Options& options) {
+		WindowStart start;
+		start.command_line = shellCommandLine(options);
+		start.asked_for    = placeAskedFor(options);
+		if (!tabFromOptions(options, start.tab)) return 2;
+
 		const std::wstring config_path = options.config_path.empty()
 			? defaultConfigPath()
 			: options.config_path;
@@ -454,6 +504,8 @@ namespace wbshterm {
 			loadConfig(config_path, config, config_error);
 		}
 
+		if (openedElsewhere(options, config, config_path, start.tab)) return 0;
+
 		ensureThemesDirectory(themesDirectory(config_path));
 		writeExampleScript(scriptPath(config_path));
 		announcePickerSupport();
@@ -465,7 +517,7 @@ namespace wbshterm {
 		if (!options.record_path.empty()) window.recordTo(options.record_path);
 
 		std::string error;
-		if (!window.create(shellCommandLine(options), config, config_path, error)) {
+		if (!window.create(start, config, config_path, error)) {
 			reportFailure(error);
 			return 1;
 		}
@@ -488,7 +540,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 
 	if (!parsed) {
 		wbshterm::reportFailure(
-			"usage: wbshterm [--shell <path>] [--args <text>] [--record <file>]\n"
+			"usage: wbshterm [-d <folder>] [--profile <name>] [--tab] [--shell <path>]\n"
+			"                [--args <text>] [--record <file>] [--config <path>]\n"
 			"       wbshterm --snapshot <png> [--feed <text>]... [--size <cols>x<rows>]\n"
 			"       wbshterm --selftest <report.txt>\n"
 			"       wbshterm --listen [--config <path>] [--shell <path>]");

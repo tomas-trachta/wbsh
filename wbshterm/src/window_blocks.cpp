@@ -104,6 +104,14 @@ namespace wbshterm {
 		return parseSession(text.str(), out_session);
 	}
 
+	TabStart TerminalWindow::savedTabStart(const SavedSession& saved, std::size_t index) const {
+		TabStart start;
+		start.directory = nativeDirectory(firstSavedPane(saved.tabs[index]).directory);
+		if (profileKnown(saved.looks[index].profile)) start.profile = saved.looks[index].profile;
+
+		return start;
+	}
+
 	bool TerminalWindow::splitIntoDirectory(SplitAxis axis, const std::string& directory) {
 		directory_hint_ = nativeDirectory(directory);
 
@@ -152,6 +160,25 @@ namespace wbshterm {
 		syncTitle();
 	}
 
+	// The program of a saved profile may be gone by now; that must not keep
+	// the window from opening, so the first tab then runs the usual shell.
+	bool TerminalWindow::openFirstTabs(const WindowStart& start, std::string& out_error) {
+		SavedSession saved;
+		if (start.asked_for || !loadLayout(saved)) return openTab(start.tab, 0, out_error);
+
+		TabStart first = savedTabStart(saved, 0);
+		if (!openTab(first, 0, out_error)) {
+			if (first.profile.empty()) return false;
+
+			discardTab(0);
+			first.profile.clear();
+			if (!openTab(first, 0, out_error)) return false;
+		}
+
+		restoreSession(saved);
+		return true;
+	}
+
 	// The first tab is already open in its first pane's directory; every
 	// other one opens after it, and the tab that was shown is shown again.
 	void TerminalWindow::restoreSession(const SavedSession& saved) {
@@ -159,14 +186,11 @@ namespace wbshterm {
 		restoreSplits(saved.tabs.front());
 
 		for (std::size_t index = 1; index < saved.tabs.size(); ++index) {
-			const SavedPane& root = saved.tabs[index];
-			const std::wstring directory = nativeDirectory(firstSavedPane(root).directory);
-
 			std::string error;
-			if (!openTab(directory, tabs_.count(), error)) continue;
+			if (!openTab(savedTabStart(saved, index), tabs_.count(), error)) continue;
 
 			tabs_.active().look = saved.looks[index];
-			restoreSplits(root);
+			restoreSplits(saved.tabs[index]);
 		}
 
 		activateTab(std::min(saved.active, tabs_.count() - 1));
