@@ -170,6 +170,16 @@ namespace wbshterm {
 			lua_setfield(state, -2, "selection");
 		}
 
+		static void pushAttention(lua_State* state, const AttentionSettings& attention) {
+			lua_newtable(state);
+			setField(state, "mark_tabs", attention.mark_tabs);
+			setField(state, "flash_taskbar", attention.flash_taskbar);
+			setField(state, "taskbar_progress", attention.taskbar_progress);
+			setField(state, "notifications", attention.notifications);
+			setField(state, "long_command", attention.long_command);
+			lua_setfield(state, -2, "attention");
+		}
+
 		static void pushTitleBar(lua_State* state, const TitleBarSettings& titlebar) {
 			lua_newtable(state);
 			setField(state, "custom", titlebar.custom);
@@ -254,6 +264,7 @@ namespace wbshterm {
 			pushFont(state, config.font);
 			pushWindow(state, config.window);
 			pushSelection(state, config.selection);
+			pushAttention(state, config.attention);
 			pushCursor(state, config.cursor);
 			pushTitleBar(state, config.titlebar);
 			pushKeyboard(state, config.keyboard);
@@ -321,6 +332,22 @@ namespace wbshterm {
 					selection.copy_on_select);
 				selection.ctrl_c_copies = fieldBool(state, -1, "ctrl_c_copies",
 					selection.ctrl_c_copies);
+			}
+
+			lua_pop(state, 1);
+		}
+
+		static void pullAttention(lua_State* state, AttentionSettings& attention) {
+			if (lua_getfield(state, -1, "attention") == LUA_TTABLE) {
+				attention.mark_tabs = fieldBool(state, -1, "mark_tabs", attention.mark_tabs);
+				attention.flash_taskbar = fieldBool(state, -1, "flash_taskbar",
+					attention.flash_taskbar);
+				attention.taskbar_progress = fieldBool(state, -1, "taskbar_progress",
+					attention.taskbar_progress);
+				attention.notifications = fieldBool(state, -1, "notifications",
+					attention.notifications);
+				attention.long_command = fieldInt(state, -1, "long_command",
+					attention.long_command);
 			}
 
 			lua_pop(state, 1);
@@ -476,6 +503,7 @@ namespace wbshterm {
 			pullFont(state, config.font);
 			pullWindow(state, config.window);
 			pullSelection(state, config.selection);
+			pullAttention(state, config.attention);
 			pullCursor(state, config.cursor);
 			pullTitleBar(state, config.titlebar);
 			pullKeyboard(state, config.keyboard);

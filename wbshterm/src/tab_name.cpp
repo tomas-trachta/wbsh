@@ -31,18 +31,6 @@ namespace wbshterm {
 			return name.empty() ? directory : name;
 		}
 
-		static std::string oneLine(const std::string& text) {
-			std::string line;
-			for (const char letter : text) {
-				const bool blank = static_cast<unsigned char>(letter) <= 0x20;
-				if (!blank) line.push_back(letter);
-				else if (!line.empty() && line.back() != ' ') line.push_back(' ');
-			}
-
-			if (!line.empty() && line.back() == ' ') line.pop_back();
-			return line;
-		}
-
 		static std::string runningName(const TabFacts& facts, const std::string& folder) {
 			const std::string title = oneLine(facts.title);
 			if (facts.titled_by_command && !title.empty()) return title;
@@ -66,7 +54,7 @@ namespace wbshterm {
 
 		if (!folder.empty()) return folder;
 
-		const std::string title = tab_name_detail::oneLine(facts.title);
+		const std::string title = oneLine(facts.title);
 		return title.empty() ? "wbsh" : title;
 	}
 
@@ -110,7 +98,7 @@ namespace wbshterm {
 	std::string TabRename::text() const {
 		std::string utf8;
 		for (const char32_t code : text_) appendUtf8(utf8, code);
-		return tab_name_detail::oneLine(utf8);
+		return oneLine(utf8);
 	}
 
 	std::wstring TabRename::shown(std::size_t letters) const {

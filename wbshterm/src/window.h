@@ -15,6 +15,7 @@
 #include "layout_store.h"
 #include "menu.h"
 #include "mouse.h"
+#include "notifier.h"
 #include "pane_tree.h"
 #include "placement.h"
 #include "render.h"
@@ -99,6 +100,7 @@ namespace wbshterm {
 
 	private:
 		static constexpr UINT kMessageAskClose = WM_APP + 3;
+		static constexpr UINT kMessageNotice   = WM_APP + 4;
 		static constexpr UINT_PTR kTimerSelect = 8;
 		static constexpr UINT kSelectScrollMs = 50;
 
@@ -347,6 +349,12 @@ namespace wbshterm {
 		bool tabStripTakesWheel(const D2D1_POINT_2F& point, int delta);
 		void showTabList();
 
+		// window_attention.cpp: panes the user is not looking at.
+		void reactToNews(std::size_t index, Pane& pane);
+		void markTab(std::size_t index, TabMark mark);
+		void syncTaskbarProgress();
+		void onNoticeMessage(LPARAM lparam);
+
 		// window_links.cpp: links under the pointer while Ctrl is held.
 		bool openLinkAt(const PaneNode& leaf, const GridPoint& point);
 		bool openPath(const FileLink& file, const std::string& path) const;
@@ -402,6 +410,9 @@ namespace wbshterm {
 		int          tab_dragging_ = -1;
 		TabRename    tab_rename_;
 		WheelAccumulator tab_wheel_;
+		Notifier      notifier_;
+		TaskbarButton taskbar_;
+		const Tab*    notified_tab_ = nullptr;   ///< compared, never followed
 		CloseRequest close_request_;
 		bool         close_asked_     = false;
 		bool         session_ending_  = false;

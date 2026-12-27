@@ -5,6 +5,7 @@
  * @brief The window's tabs: each one a split tree of its own, one shown at a time.
  */
 
+#include "attention.h"
 #include "pane_tree.h"
 #include "tab_name.h"
 
@@ -18,6 +19,7 @@ namespace wbshterm {
 	struct Tab {
 		PaneTree panes;
 		TabLook  look;
+		TabMark  mark = TabMark::None;
 	};
 
 	/**

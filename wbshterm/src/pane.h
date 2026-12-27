@@ -43,7 +43,7 @@ namespace wbshterm {
 	 * pointers and are never copied, moved, or held by value in a
 	 * container.
 	 */
-	class Pane : public PickHandler, public ClipboardHandler {
+	class Pane : public PickHandler, public ClipboardHandler, public AttentionHandler {
 	public:
 		Pane();
 
@@ -76,11 +76,22 @@ namespace wbshterm {
 
 		void clipboardWrite(const std::string& utf8) override;
 
+		void rang() override;
+		void noticed(const Notice& notice) override;
+		void progressed(const Progress& progress) override;
+		void commandEnded(const EndedCommand& command) override;
+
+		/** Hands over what asked for attention since the last call. */
+		PaneNews takeNews();
+		const Progress& progress() const { return progress_; }
+
 	private:
 		Session      session_;
 		TerminalView view_;
 		Picker       picker_;
 		SyncHold     sync_hold_;
+		PaneNews     news_;
+		Progress     progress_;
 		int          wanted_columns_ = 80;
 		int          wanted_rows_    = 24;
 	};

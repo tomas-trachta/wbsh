@@ -31,6 +31,12 @@ namespace wbshterm {
 		static const float kColorBar       = 3.0f;
 		static const float kRenameInset    = 5.0f;
 		static const float kLetterWidth    = 7.0f;
+		static const float kMarkReach      = 3.0f;
+		static const float kMarkInset      = 6.5f;
+		static const float kMarkStroke     = 1.5f;
+		static const int   kRed            = 1;
+		static const int   kGreen          = 2;
+		static const int   kYellow         = 3;
 
 		static D2D1_POINT_2F centreOf(const D2D1_RECT_F& rect) {
 			return D2D1::Point2F((rect.left + rect.right) * 0.5f, (rect.top + rect.bottom) * 0.5f);
@@ -131,6 +137,7 @@ namespace wbshterm {
 			return;
 		}
 
+		drawTabMark(canvas, index);
 		drawTabTitle(canvas, index);
 		if (strip.closeShown(index)) drawTabClose(canvas, index);
 	}
@@ -145,6 +152,33 @@ namespace wbshterm {
 		setBrushColor(config_.palette.ansi[color], 1.0f);
 		canvas.target->FillRectangle(D2D1::RectF(tab.left + inset, tab.top, tab.right - inset,
 			tab.top + tabs_detail::kColorBar), brush_.Get());
+	}
+
+	// Each mark has a shape of its own, for eyes that do not tell the
+	// colours apart. It sits left of the title, where even the narrowest
+	// tab has room.
+	void Renderer::drawTabMark(const TabStripCanvas& canvas, int index) {
+		const auto slot = static_cast<std::size_t>(index);
+		const TabMark mark = slot < canvas.marks.size() ? canvas.marks[slot] : TabMark::None;
+		if (mark == TabMark::None) return;
+
+		const D2D1_RECT_F tab = canvas.strip->tabRect(index);
+		const float reach = tabs_detail::kMarkReach;
+		const D2D1_POINT_2F centre = D2D1::Point2F(tab.left + tabs_detail::kMarkInset,
+			(tab.top + tab.bottom) * 0.5f);
+		const D2D1_ELLIPSE dot = D2D1::Ellipse(centre, reach, reach);
+
+		if (mark == TabMark::Done) {
+			setBrushColor(config_.palette.ansi[tabs_detail::kGreen], 1.0f);
+			canvas.target->FillEllipse(dot, brush_.Get());
+		} else if (mark == TabMark::Failed) {
+			setBrushColor(config_.palette.ansi[tabs_detail::kRed], 1.0f);
+			canvas.target->FillRectangle(D2D1::RectF(centre.x - reach, centre.y - reach,
+				centre.x + reach, centre.y + reach), brush_.Get());
+		} else {
+			setBrushColor(config_.palette.ansi[tabs_detail::kYellow], 1.0f);
+			canvas.target->DrawEllipse(dot, brush_.Get(), tabs_detail::kMarkStroke);
+		}
 	}
 
 	// A narrow tab has little room, so the text runs over the place of the

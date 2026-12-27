@@ -15,6 +15,9 @@ namespace wbshterm {
 	/** Drops the whole last character, not just its final byte. */
 	void popLastUtf8(std::string& text);
 
+	/** Blanks and control characters become one space between words, none at the ends. */
+	std::string oneLine(const std::string& text);
+
 	std::wstring widenUtf8(const std::string& text);
 
 	/** Converts the whole string at once, so a surrogate pair becomes one character. */

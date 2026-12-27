@@ -130,6 +130,21 @@ namespace wbshterm {
 		bool        restore_session   = false;
 	};
 
+	/**
+	 * @brief What the terminal does about a pane the user is not looking at:
+	 *        when its command ends, or its program rings or sends a notice.
+	 *
+	 * long_command is how many seconds a command has to run before its end
+	 * is worth the taskbar and a notification; 0 is never.
+	 */
+	struct AttentionSettings {
+		bool mark_tabs        = true;
+		bool flash_taskbar    = true;
+		bool taskbar_progress = true;
+		bool notifications    = true;
+		int  long_command     = 30;
+	};
+
 	struct Config {
 		FontSettings   font;
 		WindowSettings window;
@@ -141,6 +156,7 @@ namespace wbshterm {
 		StatusBarSettings statusbar;
 		ShellSettings  shell;
 		SelectionSettings selection;
+		AttentionSettings attention;
 		Palette        palette;
 		std::string    theme_name      = "catppuccin-mocha";
 		int            scrollback_lines = 10000;

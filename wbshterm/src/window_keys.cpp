@@ -188,7 +188,11 @@ namespace wbshterm {
 	}
 
 	void TerminalWindow::noteFocusMessage(UINT message) {
-		if (message == WM_SETFOCUS) has_focus_ = true;
+		if (message == WM_SETFOCUS) {
+			has_focus_ = true;
+			notifier_.hide();
+		}
+
 		if (message != WM_KILLFOCUS) return;
 
 		has_focus_ = false;

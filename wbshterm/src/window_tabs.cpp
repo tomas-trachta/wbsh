@@ -155,6 +155,7 @@ namespace wbshterm {
 	}
 
 	void TerminalWindow::syncTabStrip() {
+		if (!tabs_.empty()) tabs_.active().mark = TabMark::None;
 		tab_strip_.setTabs(static_cast<int>(tabs_.count()), static_cast<int>(tabs_.activeIndex()));
 	}
 
@@ -186,6 +187,7 @@ namespace wbshterm {
 
 		for (std::size_t index = 0; index < tabs_.count(); ++index) {
 			canvas.colors.push_back(tabs_.at(index).look.color);
+			canvas.marks.push_back(tabs_.at(index).mark);
 		}
 
 		if (tab_rename_.active()) canvas.renamed = static_cast<int>(renamedTab());

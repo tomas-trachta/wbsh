@@ -1186,6 +1186,7 @@ namespace wbshterm {
 	// The blink and the clock keep time while a frame is mid-update; only
 	// their paint waits, and the grace timer brings it soon enough.
 	void TerminalWindow::onBlinkTick() {
+		syncTaskbarProgress();
 		const bool clock_changed = statusClockChanged();
 		const bool cursor_changed = advanceCursorBlink();
 		const bool text_changed = advanceTextBlink();
@@ -1545,6 +1546,7 @@ namespace wbshterm {
 		case WM_TIMER:       onTimer(wparam); return 0;
 		case WM_HOTKEY:      openAnotherWindow(); return 0;
 		case kMessagePtyData: onPtyData(); return 0;
+		case kMessageNotice:  onNoticeMessage(lparam); return 0;
 		case kMessageReload:  config_stamp_ = 0; reloadConfigIfChanged(); return 0;
 		case WM_DESTROY:     onDestroy(); return 0;
 		default:
@@ -1557,6 +1559,7 @@ namespace wbshterm {
 	void TerminalWindow::onDestroy() {
 		accessibility_.disconnect(window_);
 		disarmNewWindowHotkey();
+		notifier_.hide();
 		if (!session_ending_) rememberWindow();
 		stopEveryPane();
 		::PostQuitMessage(0);
@@ -2034,6 +2037,7 @@ namespace wbshterm {
 			::InvalidateRect(window_, nullptr, FALSE);
 		}
 
+		syncTaskbarProgress();
 		closeExitedPanes();
 	}
 
@@ -2047,6 +2051,7 @@ namespace wbshterm {
 				if (!leaf->pane()->session().drainOutput()) continue;
 
 				leaf->pane()->view().followOutput(leaf->pane()->screen());
+				reactToNews(index, *leaf->pane());
 				if (index == tabs_.activeIndex()) shown_changed = true;
 			}
 		}

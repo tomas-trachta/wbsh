@@ -58,6 +58,9 @@ namespace wbshterm {
 	/** Tabs: order and selection, the strip, the session file, [tabs]. */
 	void runTabChecks(test::Report& report, const std::wstring& directory);
 
+	/** Notices, progress and the bell, and what is done about them. */
+	void runAttentionChecks(test::Report& report);
+
 	/** Closing: the keys, what goes, when a command runs, the question. */
 	void runCloseChecks(test::Report& report);
 
