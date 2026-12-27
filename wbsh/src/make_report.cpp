@@ -8,11 +8,17 @@
 #include <cstdio>
 #include <string>
 
+#include "executor.h"
+
 namespace wbsh::make_detail {
 
+	static std::string programNameAt(int level) {
+		if (level == 0) return "make";
+		return "make[" + std::to_string(level) + "]";
+	}
+
 	std::string programName(const Make& make) {
-		if (make.level == 0) return "make";
-		return "make[" + std::to_string(make.level) + "]";
+		return programNameAt(make.level);
 	}
 
 	static std::string locationPrefix(const Make& make, const Location& where) {
@@ -39,6 +45,14 @@ namespace wbsh::make_detail {
 
 	void reportError(const Make& make, const std::string& message) {
 		writeStderr(programName(make) + ": " + message + "\n");
+	}
+
+	void reportPlainWarning(int level, const std::string& message) {
+		writeStderr(programNameAt(level) + ": warning: " + message + "\n");
+	}
+
+	void announceDirectory(const Make& make, const char* verb) {
+		reportMessage(make, std::string(verb) + " directory '" + make.exec.env().get("PWD") + "'");
 	}
 
 	void reportMessage(const Make& make, const std::string& message) {

@@ -118,6 +118,8 @@ namespace wbsh::make_detail {
 			make.special.ignore_all);
 		else if (name == ".SILENT") applyFlagOrAll(make, spec, &FileNode::silent,
 			make.special.silent_all);
+		else if (name == ".NOTPARALLEL") applyFlagOrAll(make, spec, &FileNode::not_parallel,
+			make.special.not_parallel);
 		else if (name == ".DELETE_ON_ERROR") make.special.delete_on_error = true;
 		else if (name == ".EXPORT_ALL_VARIABLES") make.special.export_all = true;
 		else if (name == ".ONESHELL") make.special.oneshell = true;
@@ -157,6 +159,7 @@ namespace wbsh::make_detail {
 		const RuleSpec& spec;
 		std::vector<std::string> prereqs;
 		std::vector<std::string> order_only;
+		std::vector<std::string> after_wait;
 		std::string stem;
 	};
 
@@ -189,6 +192,7 @@ namespace wbsh::make_detail {
 			if (!rule.stem.empty()) file.stem = rule.stem;
 		}
 
+		file.after_wait.insert(file.after_wait.end(), rule.after_wait.begin(), rule.after_wait.end());
 		if (rule.spec.grouped) file.group = rule.spec.targets;
 		mentionAll(make, rule.prereqs);
 		mentionAll(make, rule.order_only);
@@ -242,10 +246,11 @@ namespace wbsh::make_detail {
 	static void recordStaticPattern(Make& make, const RuleSpec& spec) {
 		for (const std::string& target : spec.targets) {
 			std::string stem;
-			ExplicitRule rule{ spec, spec.prereqs, spec.order_only, std::string() };
+			ExplicitRule rule{ spec, spec.prereqs, spec.order_only, spec.after_wait, {} };
 			if (matchPattern(spec.target_pattern, target, stem)) {
 				rule.prereqs = substituteAll(spec.prereqs, stem);
 				rule.order_only = substituteAll(spec.order_only, stem);
+				rule.after_wait = substituteAll(spec.after_wait, stem);
 				rule.stem = stem;
 			} else {
 				reportWarning(make, make.where,
@@ -277,7 +282,8 @@ namespace wbsh::make_detail {
 
 	static void recordExplicitTargets(Make& make, const RuleSpec& spec) {
 		for (const std::string& target : spec.targets) {
-			recordExplicit(make, target, ExplicitRule{ spec, spec.prereqs, spec.order_only, {} });
+			recordExplicit(make, target,
+				ExplicitRule{ spec, spec.prereqs, spec.order_only, spec.after_wait, {} });
 		}
 	}
 
@@ -311,19 +317,35 @@ namespace wbsh::make_detail {
 		reader.rule = RuleSpec{};
 	}
 
-	static std::vector<std::string> expandNames(Make& make, const std::string& text) {
+	// Prerequisites without the `.WAIT` between them; the ones it stands
+	// before go into @p after_wait as well.
+	static std::vector<std::string> expandPrereqs(Make& make, const std::string& text,
+	                                              std::vector<std::string>& after_wait) {
 		std::vector<std::string> names;
+		bool waits = false;
 		for (const std::string& word : splitWords(text)) {
-			if (word == ".WAIT") continue;
+			if (word == ".WAIT") {
+				waits = true;
+				continue;
+			}
 
+			const std::size_t first = names.size();
 			const std::vector<std::string> matches = hasGlobMeta(word)
 				? globWord(make, word)
 				: std::vector<std::string>();
 			if (matches.empty()) names.push_back(word);
 			else names.insert(names.end(), matches.begin(), matches.end());
+
+			if (waits) after_wait.push_back(names[first]);
+			waits = false;
 		}
 
 		return names;
+	}
+
+	static std::vector<std::string> expandNames(Make& make, const std::string& text) {
+		std::vector<std::string> after_wait;
+		return expandPrereqs(make, text, after_wait);
 	}
 
 	static void reportMissingSeparator(Make& make, const std::string& line) {
@@ -378,8 +400,11 @@ namespace wbsh::make_detail {
 		}
 
 		const std::size_t bar = rest.find('|');
-		spec.prereqs = expandNames(make, rest.substr(0, bar));
-		if (bar != std::string::npos) spec.order_only = expandNames(make, rest.substr(bar + 1));
+		spec.prereqs = expandPrereqs(make, rest.substr(0, bar), spec.after_wait);
+		if (bar != std::string::npos) {
+			spec.order_only = expandPrereqs(make, rest.substr(bar + 1), spec.after_wait);
+		}
+
 		return true;
 	}
 

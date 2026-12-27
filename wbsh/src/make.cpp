@@ -44,10 +44,12 @@ namespace wbsh {
 		"  -f FILE, --file=FILE        Read FILE as a makefile.\n"
 		"  -i, --ignore-errors         Ignore errors from recipes.\n"
 		"  -I DIRECTORY                Search DIRECTORY for included makefiles.\n"
-		"  -j [N], --jobs[=N]          Accepted; jobs run one at a time.\n"
+		"  -j [N], --jobs[=N]          Allow N jobs at once; infinite jobs with no arg.\n"
 		"  -k, --keep-going            Keep going when some targets can't be made.\n"
 		"  -n, --just-print, --dry-run Don't actually run any recipe; just print them.\n"
 		"  -o FILE, --old-file=FILE    Consider FILE to be very old and don't remake it.\n"
+		"  -O[TYPE], --output-sync[=TYPE]\n"
+		"                              Synchronize output of parallel jobs by TYPE.\n"
 		"  -p, --print-data-base       Print make's internal database.\n"
 		"  -q, --question              Run no recipe; exit status says if up to date.\n"
 		"  -r, --no-builtin-rules      Disable the built-in implicit rules.\n"
@@ -67,12 +69,31 @@ namespace wbsh {
 		return level;
 	}
 
+	// A `-j` given to a make inside a make starts slots of its own.
+	static bool parseTypedArgs(const std::vector<std::string>& args, int level,
+	                           MakeOptions& options) {
+		const bool jobs_inherited = options.jobs_given;
+		options.jobs_given = false;
+		if (!make_detail::parseMakeArgs(args, options)) return false;
+
+		if (options.jobs_given && !options.job_server.empty()) {
+			make_detail::reportPlainWarning(level, "-j" + std::to_string(options.jobs)
+				+ " forced in submake: resetting jobserver mode.");
+			options.job_server.clear();
+		}
+
+		options.jobs_given = options.jobs_given || jobs_inherited;
+		return true;
+	}
+
 	static bool collectOptions(Executor& exec, const std::vector<std::string>& args,
 	                           MakeOptions& options) {
 		const std::string inherited = exec.env().get("MAKEFLAGS");
 		if (!inherited.empty() && !make_detail::absorbMakeflags(inherited, options)) return false;
 
-		return make_detail::parseMakeArgs(args, options);
+		const int level = makeLevel(exec);
+		make_detail::checkInheritedJobs(options, level);
+		return parseTypedArgs(args, level, options);
 	}
 
 	// `_` is the shell's last argument here, any text at all; bash gives a
@@ -272,17 +293,55 @@ namespace wbsh {
 		return status;
 	}
 
+	static bool readInto(Make& make, const make_detail::HeldOutput& held) {
+		const make_detail::OutputRedirect redirect(held);
+		return readMakefiles(make);
+	}
+
+	static bool readHoldingOutput(Make& make) {
+		make_detail::HeldOutput held;
+		if (make.brackets_output) make_detail::openHeldOutput(held);
+
+		const bool ok = readInto(make, held);
+		make_detail::printHeldOutput(make, held);
+		return ok;
+	}
+
+	static int updateEverything(Make& make, bool& restart) {
+		if (!make_detail::remakeIncludedMakefiles(make, restart)) return kStatusError;
+
+		return restart ? 0 : buildGoals(make);
+	}
+
 	static int runOnce(Make& make, bool& restart) {
 		setupDatabase(make);
-		if (!readMakefiles(make)) return kStatusError;
+		if (!readHoldingOutput(make)) return kStatusError;
 
 		finishReading(make);
-		if (!make_detail::remakeIncludedMakefiles(make, restart)) return kStatusError;
-		if (restart) return 0;
+		make_detail::openJobServer(make);
+		if (make.job_pool != nullptr || make.output_lock != nullptr) defineMakeflags(make);
 
-		const int status = buildGoals(make);
+		int status = 0;
+		make_detail::runWithJobs(make, [&make, &restart, &status] {
+			status = updateEverything(make, restart);
+		});
+		make_detail::closeJobServer(make);
+		if (restart || make.fatal) return status;
+
 		if (make.options.print_database) make_detail::printDatabase(make);
 		return status;
+	}
+
+	static bool holdsPieces(const MakeOptions& options) {
+		return options.output_sync == make_detail::OutputSync::Line
+			|| options.output_sync == make_detail::OutputSync::Target;
+	}
+
+	static bool printsDirectory(const MakeOptions& options, int level) {
+		if (options.no_print_directory) return false;
+		if (options.print_directory) return true;
+
+		return !options.silent && (!options.directories.empty() || level > 0);
 	}
 
 	static int runMake(Executor& exec, const MakeOptions& options, int level) {
@@ -292,6 +351,7 @@ namespace wbsh {
 			make.level = level;
 			make.restarts = restarts;
 			make.self_path = selfExecutablePath();
+			make.brackets_output = holdsPieces(options) && printsDirectory(options, level);
 
 			bool restart = false;
 			const int status = runOnce(make, restart);
@@ -302,13 +362,6 @@ namespace wbsh {
 
 	static std::string prefixFor(int level) {
 		return level == 0 ? "make" : "make[" + std::to_string(level) + "]";
-	}
-
-	static bool printsDirectory(const MakeOptions& options, int level) {
-		if (options.no_print_directory) return false;
-		if (options.print_directory) return true;
-
-		return !options.silent && (!options.directories.empty() || level > 0);
 	}
 
 	static void announceDirectory(Executor& exec, int level, const char* verb) {
@@ -334,7 +387,7 @@ namespace wbsh {
 	static int runInDirectories(Executor& exec, const MakeOptions& options, int level) {
 		if (!enterDirectories(exec, options, level)) return kStatusError;
 
-		const bool announce = printsDirectory(options, level);
+		const bool announce = printsDirectory(options, level) && !holdsPieces(options);
 		if (announce) announceDirectory(exec, level, "Entering");
 		const int status = runMake(exec, options, level);
 		if (announce) announceDirectory(exec, level, "Leaving");

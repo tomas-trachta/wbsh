@@ -306,6 +306,9 @@
     <ClCompile Include="src\make_report.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\make_rule.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\make_second.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\make_jobs.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\make_jobserver.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\make_output.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\make_shell.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\make_text.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\make_update.cpp"><Filter>Source Files</Filter></ClCompile>

@@ -601,8 +601,8 @@ beside it.
 - **Variables and targets:** VPATH / vpath, target- and pattern-specific
   variables, `.SECONDEXPANSION`, `.ONESHELL`, `.DELETE_ON_ERROR` and the other
   special targets.
-- **Flags:** `-n -s -k -i -q -t -B -e -r -R -p -C -f -I -o -W -w`, with GNU's
-  messages.
+- **Flags:** `-j -O -n -s -k -i -q -t -B -e -r -R -p -C -f -I -o -W -w`, with
+  GNU's messages.
 
 Each recipe line runs in a fresh wbsh. `SHELL = /bin/sh` or `bash` means wbsh,
 and `.SHELLFLAGS` such as `-eu -o pipefail` reach it as `set` options.
@@ -611,8 +611,19 @@ and `.SHELLFLAGS` such as `-eu -o pipefail` reach it as `set` options.
 `$(MAKE) -C sub` runs the same make again with MAKEFLAGS and MAKELEVEL passed
 down.
 
-`-j` is accepted, but jobs run one at a time, and archive members
-(`lib(member)`) are not supported.
+`-j N` runs up to N recipes at once, and `-j` alone as many as there are, up to
+63. The limit holds for the whole tree: a `$(MAKE)` in a recipe shares the slots
+through `--jobserver-auth` in MAKEFLAGS, the named semaphore GNU make uses on
+Windows, so other tools that know it can take part. After a failure the running
+jobs finish and no new ones start; with `-k` the rest goes on. `.NOTPARALLEL`
+and `.WAIT` keep an order, `.WAIT` only in explicit and static pattern rules.
+
+`-O` (`-Otarget`), `-Oline` and `-Orecurse` hold back what a job writes and
+print it in one piece. Only one job at a time reads make's stdin; the others get
+an empty one.
+
+`-l` is accepted and ignored, and archive members (`lib(member)`) are not
+supported.
 
 ---
 

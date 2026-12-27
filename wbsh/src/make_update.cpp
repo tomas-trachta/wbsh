@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <string>
 #include <system_error>
+#include <unordered_set>
 #include <vector>
 
 #include "coreutils_internal.h"
@@ -36,6 +37,7 @@ namespace wbsh::make_detail {
 
 	struct DepResult {
 		FileNode* file = nullptr;
+		FileTime before;
 		bool changed = false;
 	};
 
@@ -151,14 +153,30 @@ namespace wbsh::make_detail {
 		reportError(make, "Circular " + file.name + " <- " + dep.name + " dependency dropped.");
 	}
 
-	static bool takePrereq(Make& make, RuleUpdate& update, const std::string& name,
-	                       FileNode*& dep) {
+	static bool waitsFor(const FileNode& from, const FileNode& wanted,
+	                     std::unordered_set<const FileNode*>& seen) {
+		if (&from == &wanted) return true;
+		if (!seen.insert(&from).second) return false;
+
+		for (const FileNode* next : from.waits_for) {
+			if (waitsFor(*next, wanted, seen)) return true;
+		}
+
+		return false;
+	}
+
+	// @p waiting is the file being updated, or the missing intermediate file
+	// whose prerequisites are looked at for it.
+	static bool takePrereq(Make& make, const RuleUpdate& update, FileNode& waiting,
+	                       const std::string& name, FileNode*& dep) {
 		dep = &enterFile(make, name);
-		if (dep->state == UpdateState::Running) {
+		std::unordered_set<const FileNode*> seen;
+		if (dep->state == UpdateState::Running && waitsFor(*dep, waiting, seen)) {
 			reportCircular(make, update.file, *dep);
 			return false;
 		}
 
+		waiting.waits_for.push_back(dep);
 		if (dep->needed_by.empty()) dep->needed_by = update.file.name;
 		return true;
 	}
@@ -174,7 +192,7 @@ namespace wbsh::make_detail {
 		const RuleView view = singleColonView(dep);
 		for (const std::string& name : view.prereqs) {
 			FileNode* prereq = nullptr;
-			if (!takePrereq(make, update, name, prereq)) continue;
+			if (!takePrereq(make, update, dep, name, prereq)) continue;
 
 			if (prereq->intermediate && !prereq->phony) {
 				status = worst(status, checkIntermediate(make, update, *prereq));
@@ -192,6 +210,9 @@ namespace wbsh::make_detail {
 	// A missing intermediate file is only made when something it is made
 	// from is newer than the target that needs it.
 	static UpdateStatus checkIntermediate(Make& make, RuleUpdate& update, FileNode& dep) {
+		waitForFile(make, dep);
+		if (isStopping(make)) return UpdateStatus::Failed;
+
 		prepareRule(make, dep);
 		const FileTime time = currentTime(make, dep);
 		if (time.exists && isNewer(time, update.this_time)) {
@@ -199,27 +220,36 @@ namespace wbsh::make_detail {
 			return UpdateStatus::Success;
 		}
 
+		const UpdateState reached = dep.state;
 		dep.state = UpdateState::Running;
 		const UpdateStatus status = checkIntermediatePrereqs(make, update, dep);
-		dep.state = UpdateState::Pending;
+		dep.state = reached;
+		dep.waits_for.clear();
+		fileSettled(make, dep);
 		return status;
 	}
 
+	// The other prerequisites may set update.status while this one waits,
+	// so it is read only afterwards.
 	static void updateChild(Make& make, RuleUpdate& update, FileNode& child) {
-		update.status = worst(update.status, updateFile(make, child, update.scope, update.depth + 1));
+		const UpdateStatus status = updateFile(make, child, update.scope, update.depth + 1);
+		update.status = worst(update.status, status);
 	}
 
-	static void updatePrereq(Make& make, RuleUpdate& update, FileNode& dep) {
+	static void updatePrereq(Make& make, RuleUpdate& update, std::size_t index) {
+		FileNode& dep = *update.deps[index].file;
 		const FileTime before = currentTime(make, dep);
 		if (dep.intermediate && !dep.phony) {
-			update.status = worst(update.status, checkIntermediate(make, update, dep));
+			const UpdateStatus status = checkIntermediate(make, update, dep);
+			update.status = worst(update.status, status);
 		} else {
 			updateChild(make, update, dep);
 			if (beatsTarget(currentTime(make, dep), update.this_time)) update.must_make = true;
 		}
 
 		const FileTime after = currentTime(make, dep);
-		update.deps.push_back(DepResult{ &dep, after != before || !before.exists });
+		update.deps[index].before = before;
+		update.deps[index].changed = after != before || !before.exists;
 	}
 
 	static bool stopOnFailure(const Make& make, const RuleUpdate& update) {
@@ -227,34 +257,77 @@ namespace wbsh::make_detail {
 		return update.status != UpdateStatus::Success && !make.options.keep_going;
 	}
 
-	static void updatePrereqs(Make& make, RuleUpdate& update) {
-		for (const std::string& name : update.view.prereqs) {
-			FileNode* dep = nullptr;
-			if (!takePrereq(make, update, name, dep)) continue;
+	// A finished file needs no job of its own.
+	static void startUpdate(Make& make, JobGroup& group, const FileNode& dep,
+	                        std::function<void()> work) {
+		if (dep.state == UpdateState::Done) work();
+		else startJob(make, group, std::move(work));
+	}
 
-			updatePrereq(make, update, *dep);
+	static bool startsAlone(const FileNode& file, const std::string& prereq) {
+		if (file.not_parallel) return true;
+		return std::find(file.after_wait.begin(), file.after_wait.end(), prereq)
+			!= file.after_wait.end();
+	}
+
+	static bool nextPrereq(Make& make, RuleUpdate& update, JobGroup& group,
+	                       const std::string& name, FileNode*& dep) {
+		if (startsAlone(update.file, name)) finishJobs(make, group);
+		return takePrereq(make, update, update.file, name, dep);
+	}
+
+	static void startPrereqs(Make& make, RuleUpdate& update, JobGroup& group) {
+		for (const std::string& name : update.view.prereqs) {
 			if (stopOnFailure(make, update)) return;
+
+			FileNode* dep = nullptr;
+			if (!nextPrereq(make, update, group, name, dep)) continue;
+
+			const std::size_t index = update.deps.size();
+			update.deps.push_back(DepResult{ dep });
+			startUpdate(make, group, *dep, [&make, &update, index] {
+				updatePrereq(make, update, index);
+			});
 		}
 
 		for (const std::string& name : update.view.order_only) {
-			FileNode* dep = nullptr;
-			if (!takePrereq(make, update, name, dep)) continue;
-
-			updateChild(make, update, *dep);
 			if (stopOnFailure(make, update)) return;
+
+			FileNode* dep = nullptr;
+			if (!nextPrereq(make, update, group, name, dep)) continue;
+
+			startUpdate(make, group, *dep, [&make, &update, dep] {
+				updateChild(make, update, *dep);
+			});
 		}
 	}
 
-	static void buildIntermediates(Make& make, RuleUpdate& update) {
-		for (DepResult& dep : update.deps) {
-			FileNode& file = *dep.file;
-			if (!file.intermediate || file.phony || file.state != UpdateState::Pending) continue;
+	static void updatePrereqs(Make& make, RuleUpdate& update) {
+		JobGroup group;
+		startPrereqs(make, update, group);
+		finishJobs(make, group);
+	}
 
-			const FileTime before = currentTime(make, file);
-			updateChild(make, update, file);
-			dep.changed = currentTime(make, file) != before;
-			if (stopOnFailure(make, update)) return;
+	// Another target may have made the file since it was looked at.
+	static void buildIntermediate(Make& make, RuleUpdate& update, std::size_t index) {
+		FileNode& file = *update.deps[index].file;
+		updateChild(make, update, file);
+		if (currentTime(make, file) != update.deps[index].before) update.deps[index].changed = true;
+	}
+
+	static void buildIntermediates(Make& make, RuleUpdate& update) {
+		JobGroup group;
+		for (std::size_t i = 0; i < update.deps.size() && !stopOnFailure(make, update); ++i) {
+			const FileNode& file = *update.deps[i].file;
+			if (!file.intermediate || file.phony) continue;
+
+			if (startsAlone(update.file, file.name)) finishJobs(make, group);
+			startUpdate(make, group, file, [&make, &update, i] {
+				buildIntermediate(make, update, i);
+			});
 		}
+
+		finishJobs(make, group);
 	}
 
 	static void decideRemake(Make& make, RuleUpdate& update) {
@@ -342,14 +415,55 @@ namespace wbsh::make_detail {
 		return UpdateStatus::Failed;
 	}
 
+	static std::vector<FileNode*> siblingsOf(Make& make, const FileNode& file) {
+		std::vector<FileNode*> siblings;
+		for (const std::vector<std::string>* names : { &file.implicit_siblings, &file.group }) {
+			for (const std::string& name : *names) {
+				if (name != file.name) siblings.push_back(&enterFile(make, name));
+			}
+		}
+
+		return siblings;
+	}
+
+	// The recipe that makes this file makes its siblings too; another job
+	// must not start the same recipe for one of them meanwhile.
+	static void claimSiblings(Make& make, FileNode& file) {
+		if (make.jobs == nullptr) return;
+
+		for (FileNode* sibling : siblingsOf(make, file)) {
+			if (sibling->state != UpdateState::Pending) continue;
+
+			sibling->state = UpdateState::Running;
+			sibling->made_with = &file;
+			sibling->waits_for = { &file };
+		}
+	}
+
+	static void releaseSiblings(Make& make, const FileNode& file) {
+		if (make.jobs == nullptr) return;
+
+		for (FileNode* sibling : siblingsOf(make, file)) {
+			if (sibling->made_with != &file) continue;
+
+			if (sibling->state == UpdateState::Running) sibling->state = UpdateState::Pending;
+			sibling->made_with = nullptr;
+			sibling->waits_for.clear();
+			fileSettled(make, *sibling);
+		}
+	}
+
+	static bool isUpdatedElsewhere(const Make& make, const FileNode& sibling, const FileNode& file) {
+		return make.jobs != nullptr && sibling.state == UpdateState::Running
+			&& sibling.made_with != &file;
+	}
+
 	static void markSiblingsDone(Make& make, const FileNode& file, UpdateStatus status,
 	                             bool simulated) {
-		std::vector<std::string> siblings = file.implicit_siblings;
-		siblings.insert(siblings.end(), file.group.begin(), file.group.end());
-		for (const std::string& name : siblings) {
-			if (name == file.name) continue;
+		for (FileNode* found : siblingsOf(make, file)) {
+			FileNode& sibling = *found;
+			if (isUpdatedElsewhere(make, sibling, file)) continue;
 
-			FileNode& sibling = enterFile(make, name);
 			sibling.state = UpdateState::Done;
 			sibling.status = status;
 			refreshTime(make, sibling, simulated);
@@ -429,12 +543,28 @@ namespace wbsh::make_detail {
 		return status;
 	}
 
+	static UpdateStatus updateByRule(Make& make, FileNode& file, const VarScope* scope,
+	                                 int depth) {
+		claimSiblings(make, file);
+		const UpdateStatus status = file.double_colon
+			? updateDoubleColon(make, file, scope, depth)
+			: updateRuleView(make, file, singleColonView(file), scope, depth);
+		file.state = UpdateState::Done;
+		file.status = status;
+		file.waits_for.clear();
+		releaseSiblings(make, file);
+		return status;
+	}
+
 	UpdateStatus updateFile(Make& make, FileNode& file, const VarScope* inherited, int depth) {
+		waitForFile(make, file);
 		if (file.state == UpdateState::Done) return file.status;
 		if (make.interrupted || ctrlCPending()) {
 			make.interrupted = true;
 			return UpdateStatus::Failed;
 		}
+
+		if (isStopping(make)) return UpdateStatus::Failed;
 
 		file.state = UpdateState::Running;
 		if (file.assume_old) {
@@ -448,11 +578,8 @@ namespace wbsh::make_detail {
 		buildScope(make, file, inherited, scope);
 		expandSecondPrereqs(make, file, scope.top());
 		prepareRule(make, file);
-		const UpdateStatus status = file.double_colon
-			? updateDoubleColon(make, file, scope.top(), depth)
-			: updateRuleView(make, file, singleColonView(file), scope.top(), depth);
-		file.state = UpdateState::Done;
-		file.status = status;
+		const UpdateStatus status = updateByRule(make, file, scope.top(), depth);
+		fileSettled(make, file);
 		return status;
 	}
 
@@ -496,16 +623,19 @@ namespace wbsh::make_detail {
 	}
 
 	int updateGoals(Make& make, const std::vector<std::string>& goals) {
+		JobGroup group;
 		int exit_status = 0;
 		for (const std::string& goal : goals) {
-			const int status = updateGoal(make, goal);
-			if (status > exit_status) exit_status = status;
-			if (make.fatal || make.interrupted) return 2;
-			if (status == 2 && !make.options.keep_going) break;
-			if (status == 1 && !make.options.keep_going) break;
+			startJob(make, group, [&make, &exit_status, &goal] {
+				const int status = updateGoal(make, goal);
+				exit_status = (std::max)(exit_status, status);
+			});
+			if (make.fatal || make.interrupted) break;
+			if (exit_status != 0 && !make.options.keep_going) break;
 		}
 
-		return exit_status;
+		finishJobs(make, group);
+		return make.fatal || make.interrupted ? 2 : exit_status;
 	}
 
 	static bool removeQuietly(Make& make, const std::string& name) {

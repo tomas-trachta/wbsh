@@ -158,8 +158,10 @@ namespace wbsh::make_detail {
 		FileTime before;
 		ShellProgram shell;
 		NameValueList environment;
+		HeldOutput held;
 		bool prepared = false;
 		bool counted = false;
+		bool has_slot = false;
 	};
 
 	static bool isSilent(const RecipeRun& run, const Command& command) {
@@ -205,22 +207,67 @@ namespace wbsh::make_detail {
 		return UpdateStatus::Failed;
 	}
 
+	static bool holdSlot(RecipeRun& run) {
+		if (!run.has_slot) run.has_slot = takeJobSlot(run.make);
+		return run.has_slot;
+	}
+
+	// A recursive make prints its own output in pieces, so under -Oline and
+	// -Otarget it writes straight through.
+	static void prepareOutput(RecipeRun& run, const Command& command) {
+		const OutputSync sync = run.make.options.output_sync;
+		const bool holds = sync != OutputSync::None
+			&& (sync == OutputSync::Recurse || !command.recurse);
+		if (holds) openHeldOutput(run.held);
+		else printHeldOutput(run.make, run.held);
+	}
+
+	static void echoCommand(RecipeRun& run, const Command& command) {
+		if (!run.counted) ++run.make.commands_started;
+		run.counted = true;
+		if (isSilent(run, command) && !run.make.options.dry_run) return;
+
+		const OutputRedirect redirect(run.held);
+		printLine(command.text);
+	}
+
+	// The press stays pending: the shell stops the rest of its line for it.
+	static bool wasInterrupted(const Make& make, const ShellResult& result) {
+		return ctrlCPending() || result.control_c || (make.interrupted && result.status != 0);
+	}
+
 	static UpdateStatus runCommand(RecipeRun& run, const Command& command) {
 		Make& make = run.make;
 		if (trimBlanks(command.text).empty()) return UpdateStatus::Success;
+		if (make.interrupted && run.counted) return interrupted(run, command);
 
-		if (!run.counted) ++make.commands_started;
-		run.counted = true;
-		if (!isSilent(run, command) || make.options.dry_run) printLine(command.text);
-		if (!shouldExecute(make, command)) return UpdateStatus::Success;
+		const bool executes = shouldExecute(make, command);
+		if (executes && !holdSlot(run)) return UpdateStatus::Failed;
+
+		prepareOutput(run, command);
+		echoCommand(run, command);
+		if (!executes) return UpdateStatus::Success;
 
 		prepareShell(run);
-		const ShellResult result = runShellLine(make, run.shell, command.text, run.environment);
-		if (takeCtrlC() || result.control_c) return interrupted(run, command);
+		const ShellResult result = runShellLine(make, run.shell, command.text, run.environment,
+			run.held);
+		const OutputRedirect redirect(run.held);
+		if (wasInterrupted(make, result)) return interrupted(run, command);
 		if (result.status == 0) return UpdateStatus::Success;
 		if (make.options.question) return UpdateStatus::Question;
 
 		return failed(run, command, result.status);
+	}
+
+	static UpdateStatus runCommands(RecipeRun& run, const std::vector<Command>& commands) {
+		const bool by_line = run.make.options.output_sync == OutputSync::Line;
+		for (const Command& command : commands) {
+			const UpdateStatus status = runCommand(run, command);
+			if (by_line) printHeldOutput(run.make, run.held);
+			if (status != UpdateStatus::Success) return status;
+		}
+
+		return UpdateStatus::Success;
 	}
 
 	UpdateStatus runRecipe(Make& make, const RecipeJob& job) {
@@ -229,12 +276,11 @@ namespace wbsh::make_detail {
 		if (make.special.oneshell) commands = joinForOneShell(commands);
 
 		RecipeRun run{ make, job, statFile(make, job.file.name) };
-		for (const Command& command : commands) {
-			const UpdateStatus status = runCommand(run, command);
-			if (status != UpdateStatus::Success) return status;
-		}
-
-		return UpdateStatus::Success;
+		const UpdateStatus status = runCommands(run, commands);
+		printHeldOutput(make, run.held);
+		if (status == UpdateStatus::Failed) noteFailure(make);
+		if (run.has_slot) returnJobSlot(make);
+		return status;
 	}
 
 	static DateValue currentDate() {

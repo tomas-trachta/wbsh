@@ -1,0 +1,239 @@
+=== two jobs meet
+$ make -j2
+all
+[0]
+a.met
+b.met
+$ make --jobs=2 a b
+[0]
+a.met
+b.met
+$ make -j
+all
+[0]
+a.met
+b.met
+--- one job
+$ make -j1 -k TRIES=2
+make: *** [Makefile:2: a] Error 1
+make: Target 'all' not remade because of errors.
+[2]
+b.met
+=== never more than the limit
+$ make -j3
+[0]
+most at once: 3, jobs: 8
+$ make -j1
+[0]
+most at once: 1, jobs: 8
+$ make -j3
+[0]
+most at once: 3, jobs: 8
+=== what a make inside a make is told
+$ make -j3
+[ -j3 --jobserver-auth=<name> --no-print-directory]
+[0]
+$ make -j1
+[ -j1 --no-print-directory]
+[0]
+$ make -j
+[ -j --no-print-directory]
+[0]
+$ make 
+[ --no-print-directory]
+[0]
+$ make -j3 -O -k
+[k -j3 -Otarget --jobserver-auth=<name> --no-print-directory --sync-mutex=<name>]
+[0]
+$ make -Oline
+[ -Oline --no-print-directory]
+[0]
+$ make -j3 MORE=-j2
+make[1]: warning: -j2 forced in submake: resetting jobserver mode.
+[ -j2 --jobserver-auth=<name> --no-print-directory -- MORE=-j2]
+[0]
+$ make -f sub.mk
+make: warning: jobserver unavailable: using -j1.  Add '+' to parent make rule.
+[ -j1]
+[0]
+$ make -j0
+make: the '-j' option requires a positive integer argument
+[2]
+$ make -jx
+make: the '-j' option requires a positive integer argument
+[2]
+$ make -Obad
+make: *** unknown output-sync type 'bad'.  Stop.
+[2]
+=== a failure
+$ make -j2
+make: *** [Makefile:2: a] Error 1
+make: *** Waiting for unfinished jobs....
+b1
+b2
+[2]
+$ make -j2 -k
+[2]
+b1
+b2
+c
+d
+make: *** [Makefile:2: a] Error 1
+make: Target 'all' not remade because of errors.
+$ make -j3
+make: *** No rule to make target 'nope', needed by 'all'.  Stop.
+make: *** Waiting for unfinished jobs....
+a
+[2]
+$ make -j3
+make: [Makefile:2: a] Error 1 (ignored)
+b
+[0]
+=== output in one piece
+$ make -j2 -O
+b1
+b2
+b3
+a1
+a2
+echo a3
+a3
+[0]
+$ make -j2 -w -Otarget
+make: Entering directory '<top>'
+b1
+b2
+b3
+make: Leaving directory '<top>'
+make: Entering directory '<top>'
+a1
+a2
+echo a3
+a3
+make: Leaving directory '<top>'
+[0]
+b1
+b3
+a1
+echo a3
+a3
+--- stderr
+b2
+a2
+$ make -j2 -Oline
+a1
+a1
+b1
+b1
+a2
+a2
+[0]
+$ make -j2 -O
+before
+make[1]: Entering directory '<top>'
+inside
+inside
+make[1]: Leaving directory '<top>'
+after
+[0]
+$ make -j2 -Orecurse
+before
+make[1]: Entering directory '<top>'
+inside
+inside
+make[1]: Leaving directory '<top>'
+after
+[0]
+=== order
+$ make -j4
+a
+b
+c
+d
+[0]
+$ make -j4
+a
+b
+[0]
+$ make -j4
+a
+b
+[0]
+=== one recipe for two files runs once
+$ make -j3
+made
+[0]
+$ make -j3
+made
+x.b x.c
+[0]
+=== shared, intermediate and circular prerequisites
+$ make -j3 -O
+1.out from 1.mid common
+2.out from 2.mid common
+3.out from 3.mid common
+[0]
+common
+1.in
+1.out
+2.in
+2.out
+3.in
+3.out
+common
+Makefile
+$ make -j3
+make: Nothing to be done for 'all'.
+[0]
+$ make -j1
+q.mid is made once
+4.out
+5.out
+[0]
+$ make -j2
+q.mid is made once
+4.out
+5.out
+[0]
+$ make -j3
+[0]
+make: Circular y <- x dependency dropped.
+x
+y
+=== an included makefile is made first
+$ make -j3
+made
+made
+[0]
+=== up to date
+$ make -j3
+[0]
+touch f
+touch g
+$ make -j3 all f
+make: Nothing to be done for 'all'.
+make: 'f' is up to date.
+[0]
+$ make -j3 -n -B
+touch f
+touch g
+[0]
+$ make -j3 -q
+[0]
+$ make -j3 -q -B
+[1]
+=== stdin goes to one job
+input
+=== Ctrl+C on a pseudoconsole
+*** Deleting file 'a'
+*** Deleting file 'b'
+*** Deleting file 'c'
+*** [Makefile:2: a] Interrupt
+*** [Makefile:2: b] Interrupt
+*** [Makefile:3: c] Interrupt
+130
+a.here
+all.here
+b.here
+Makefile
+status
