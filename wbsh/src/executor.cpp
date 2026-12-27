@@ -83,6 +83,7 @@ namespace wbsh {
 	static const int kSignalStop = 19;
 	static const int kSignalTerminalStop = 20;
 	static const std::size_t kShebangProbeBytes = 256;
+	static const unsigned long kPipeBufferBytes = 64 * 1024;
 
 	static const std::string kDevFdPrefix  = "/dev/fd/";
 	static const std::string kDevTcpPrefix = "/dev/tcp/";
@@ -1175,8 +1176,9 @@ namespace wbsh {
 	};
 
 	static bool createCoprocPipes(CoprocPipes& pipes) {
-		if (!::CreatePipe(&pipes.shell_read, &pipes.child_out, nullptr, 0)) return false;
-		if (::CreatePipe(&pipes.child_in, &pipes.shell_write, nullptr, 0)) return true;
+		const DWORD size = kPipeBufferBytes;
+		if (!::CreatePipe(&pipes.shell_read, &pipes.child_out, nullptr, size)) return false;
+		if (::CreatePipe(&pipes.child_in, &pipes.shell_write, nullptr, size)) return true;
 
 		::CloseHandle(pipes.shell_read);
 		::CloseHandle(pipes.child_out);
@@ -1576,7 +1578,7 @@ namespace wbsh {
 		pipe_r.assign(count - 1, INVALID_HANDLE_VALUE);
 		pipe_w.assign(count - 1, INVALID_HANDLE_VALUE);
 		for (std::size_t i = 0; i + 1 < count; ++i) {
-			if (::CreatePipe(&pipe_r[i], &pipe_w[i], &attributes, 0) != 0) continue;
+			if (::CreatePipe(&pipe_r[i], &pipe_w[i], &attributes, kPipeBufferBytes) != 0) continue;
 
 			shellErrorf("pipe creation failed: %s\n", lastErrorString().c_str());
 			closeCreatedPipes(pipe_r, pipe_w, i);
