@@ -62,6 +62,7 @@ history -s 'echo prediction here'
 frame 'echo pre'
 
 echo "=== reverse search colours the match"
+bind 'set history-list off'
 __lineedit -H -o '<C-r>' 'here' | tail -n 1 | sed -e 's/\\r\\e\[42C.*//' -e 's/.*\\r\\e\[J//'
 
 echo "=== vi command mode keeps the colours"

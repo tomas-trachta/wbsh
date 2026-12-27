@@ -70,7 +70,7 @@ echo "=== the commands themselves ran"
 grep -v '^$' "$D/screen" | grep -v 'wbsh\|exit\|Ctrl-D'
 
 echo "=== the history file escapes newlines and backslashes"
-sed 's/\t/<TAB>/' "$D/hist"
+sed '/^#[0-9@]/d; s/\t/<TAB>/' "$D/hist"
 
 echo "=== a later session reads the entries back whole"
 session <<'EOF'

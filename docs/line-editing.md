@@ -3,7 +3,7 @@
 The interactive line editor of wbsh: history, predictions, completion,
 highlighting and key bindings.
 
-- **History:** persistent, with reverse-incremental search.
+- **History:** persistent, with a searchable list on `Ctrl-R` (see below).
 - **Predictions:** the rest of the best matching history entry appears as dim
   ghost text. Entries whose last run failed are never suggested.
 - **Completion:** programmable, plus per-tool completion for git, docker, npm,
@@ -34,6 +34,39 @@ roles are `command` (32), `unknown` (31), `keyword` (35), `string` (33),
 `0` turns a role's colour off. The colours are the 16 ANSI ones, so wbshterm
 draws them in its theme's palette.
 
+## Searching history
+
+`Ctrl-R` searches as in bash: what you type is looked for in the whole history
+and the newest match stands in the line. Below it wbsh lists the other matches,
+each command once, with its age (red when it failed). Commands that hold the
+query come first, newest first; after them come fuzzy matches, so `gcm` finds
+`git commit -m`. Case is ignored until the query has a capital, which also
+leaves the fuzzy matches out.
+
+| Keys | Action |
+|------|--------|
+| `↓`, `Ctrl-R`, `Ctrl-N` / `↑`, `Ctrl-S`, `Ctrl-P` | next / previous match |
+| `PgDn / PgUp`                        | a list further / back |
+| `Ctrl-D`                             | only commands run in this directory, or all again |
+| `Enter`                              | run the match |
+| `Esc`                                | keep the match in the line |
+| `Ctrl-G`                             | back to the line as it was |
+| any other editing key                | keep the match and do its own job there |
+
+The line under the list tells where the chosen command ran, how long it took and
+its exit status when that was not 0. The history file keeps this, and the time,
+for every command typed at the prompt; entries from before wbsh kept it have
+none.
+
+For the one-line search of bash, and for Up and Down that walk every entry, put
+this into `~/.inputrc`:
+
+```
+set history-list off
+"\e[A": previous-history
+"\e[B": next-history
+```
+
 ## Keys
 
 Bindings follow readline's emacs mode. `Esc` followed by a key works as Alt
@@ -55,7 +88,9 @@ again.
 |------|--------|
 | `Tab`                                | complete; second `Tab` lists candidates |
 | `→` at end of line                   | accept the inline prediction |
-| `↑ / ↓`, `Ctrl-P / Ctrl-N`           | walk history |
+| `Ctrl-→`, `Alt-F` at end of line     | accept its next word |
+| `↑ / ↓`                              | walk the entries that start with what is typed; all of them on an empty line |
+| `Ctrl-P / Ctrl-N`                    | walk history |
 | `Ctrl-R` / `Ctrl-S`                  | search history backward / forward |
 | `Esc` / `Ctrl-G`                     | cancel the search |
 | `Alt-.` / `Alt-_`                    | insert the last word of the previous command (repeat: older ones) |

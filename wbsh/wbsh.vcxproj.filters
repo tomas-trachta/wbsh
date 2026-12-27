@@ -46,6 +46,7 @@
     <ClInclude Include="src\diagnostics.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\funcprint.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\fnmatch.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\fuzzymatch.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\collsyms.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\pathconv.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\consolekeys.h"><Filter>Header Files</Filter></ClInclude>
@@ -360,6 +361,8 @@
     <ClCompile Include="src\lineedit_complete.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\lineedit_highlight.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\lineedit_menu.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\lineedit_search.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\fuzzymatch.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\highlight.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\lineedit_readline.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\lineedit_vi.cpp"><Filter>Source Files</Filter></ClCompile>

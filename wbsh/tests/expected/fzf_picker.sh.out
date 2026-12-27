@@ -49,10 +49,10 @@ accept [日本語のファイル名.txt]
 \r\n
 
 === a long query shows its end
-\e[7m> \e[1;33ma\e[22;39m\e[1;33mb\e[22;39m\e[1;33mc\e[22;39m\e[1;33md\e[22;39m\e[1;33me\e[22;39m\e[1;33mf\e[22;39m\e[1;33mg\e[22;39m\e[1;33mh\e[22;39m\e[1;33mi\e[22;39m\e[0m\r\n
+\e[7m> \e[1;33mabcdefghi\e[22;39m\e[0m\r\n
 \e[3A\r\e[J> efghijklm\r\n
   1/1\r\n
-\e[7m> \e[1;33ma\e[22;39m\e[1;33mb\e[22;39m\e[1;33mc\e[22;39m\e[1;33md\e[22;39m\e[1;33me\e[22;39m\e[1;33mf\e[22;39m\e[1;33mg\e[22;39m\e[1;33mh\e[22;39m\e[1;33mi\e[22;39m\e[0m\r\n
+\e[7m> \e[1;33mabcdefghi\e[22;39m\e[0m\r\n
 \r\n
 
 === control characters take a cell instead of moving the cursor

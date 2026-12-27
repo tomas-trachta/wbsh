@@ -262,15 +262,18 @@ namespace wbsh {
 	}
 
 	// Called by redraw with the line drawn; `used_rows` is how many rows
-	// the line takes. Returns the rows added below the line's last one.
-	std::size_t LineEditor::appendMenuRows(std::string& out, bool at_row_start,
-	                                       std::size_t used_rows) {
-		if (!menu_grid_.active) return 0;
+	// the line takes. Returns the rows added below the line's last one, for
+	// the grid or for the matches of a history search.
+	std::size_t LineEditor::appendRowsBelow(std::string& out, bool at_row_start,
+	                                        std::size_t used_rows) {
+		if (!menu_grid_.active && !search_list_.active) return 0;
 
 		const std::size_t screen = screenRows();
 		if (used_rows >= screen) return 0;
 
-		const std::vector<std::string> lines = menuLines(screen - used_rows);
+		const std::size_t budget = screen - used_rows;
+		const std::vector<std::string> lines = menu_grid_.active
+			? menuLines(budget) : searchListLines(budget);
 		if (lines.empty()) return 0;
 
 		if (!at_row_start) out += "\r\n";

@@ -21,7 +21,8 @@ namespace wbsh {
 		// sends, and the end of a bracketed paste's start.
 		static void addSpecialKeys(Defaults& keys) {
 			keys.insert(keys.end(), {
-				{ "\x1b[A", "previous-history" },  { "\x1b[B", "next-history" },
+				{ "\x1b[A", "previous-matching-history" },
+				{ "\x1b[B", "next-matching-history" },
 				{ "\x1b[C", "forward-char" },      { "\x1b[D", "backward-char" },
 				{ "\x1b[H", "beginning-of-line" }, { "\x1b[F", "end-of-line" },
 				{ "\x1b[3~", "delete-char" },      { "\x1b[200~", "bracketed-paste-begin" },

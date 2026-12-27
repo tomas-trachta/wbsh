@@ -12,6 +12,7 @@
 
 #include <cctype>
 #include <cstddef>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -30,11 +31,13 @@ namespace wbsh {
 	//   #!wbsh-history-v3
 	//   <status>\t<command>
 	//   #<seconds>
+	//   #@<milliseconds>\t<directory>
 	//   <status>\t<command>
 	//   ...
 	//
 	// A `#<seconds>` line gives the time of the entry after it, as in
-	// bash's own history files; readers that do not know it skip it.
+	// bash's own history files, and a `#@` line how long it ran and where;
+	// readers that do not know them skip them.
 	// A command typed over several lines is one entry, so v3 writes a
 	// newline in it as \n and a backslash as \\. v2 files (the same lines,
 	// nothing escaped) and legacy files (no header, one command per line,
@@ -103,14 +106,29 @@ namespace wbsh {
 			return !command.empty();
 		}
 
-		static std::string formatEntries(const HistoryList& list, std::size_t first,
-		                                 bool with_times) {
+		static std::string runLine(const HistoryRun& run) {
+			if (run.directory.empty() && run.milliseconds < 0) return {};
+
+			return "#@" + std::to_string(run.milliseconds) + '\t'
+				+ escapeCommand(run.directory) + '\n';
+		}
+
+		static bool parseRunLine(const std::string& line, HistoryRun& run) {
+			const std::size_t tab = line.find('\t');
+			if (line.compare(0, 2, "#@") != 0 || tab == std::string::npos) return false;
+			if (!parseLL(line.substr(2, tab - 2), run.milliseconds)) return false;
+
+			run.directory = unescapeCommand(line.substr(tab + 1));
+			return true;
+		}
+
+		static std::string formatEntries(const HistoryList& list, std::size_t first) {
 			std::string text;
 			for (std::size_t i = first; i < list.commands.size(); ++i) {
-				const int status = i < list.statuses.size() ? list.statuses[i] : 0;
-				const long long time = i < list.times.size() ? list.times[i] : 0;
-				if (with_times && time > 0) text += "#" + std::to_string(time) + '\n';
-				text += std::to_string(status) + '\t' + escapeCommand(list.commands[i]) + '\n';
+				if (list.times[i] > 0) text += "#" + std::to_string(list.times[i]) + '\n';
+				text += runLine(list.runs[i]);
+				text += std::to_string(list.statuses[i]) + '\t'
+					+ escapeCommand(list.commands[i]) + '\n';
 			}
 
 			return text;
@@ -137,24 +155,20 @@ namespace wbsh {
 			return parseLL(line.substr(1), time);
 		}
 
-		static void addEntry(HistoryList& list, std::string command, int status, long long time) {
-			list.commands.push_back(std::move(command));
-			list.statuses.push_back(status);
-			list.times.push_back(time);
-		}
-
 		static void readWbshLines(std::istream& file, Format format, HistoryList& list) {
 			std::string line;
 			long long time = 0;
+			HistoryRun run;
 			while (std::getline(file, line)) {
 				stripLineEnding(line);
 				int status = 0;
 				std::string command;
-				if (line.empty() || timeLine(line, time)) continue;
+				if (line.empty() || timeLine(line, time) || parseRunLine(line, run)) continue;
 				if (!parseLine(line, format, status, command)) continue;
 
-				addEntry(list, std::move(command), status, time);
+				addToHistoryList(list, std::move(command), status, time, std::move(run));
 				time = 0;
+				run = HistoryRun();
 			}
 		}
 
@@ -187,7 +201,7 @@ namespace wbsh {
 				return;
 			}
 
-			addEntry(reader.list, line, 0, reader.time);
+			addToHistoryList(reader.list, line, 0, reader.time);
 			reader.time = 0;
 			reader.after_time = false;
 		}
@@ -275,7 +289,7 @@ namespace wbsh {
 			HistoryList existing;
 			if (!readHistoryFile(path, existing)) return false;
 
-			return writeHistoryFile(path, existing, 0, historyHasTimes(existing));
+			return writeHistoryFile(path, existing, 0);
 		}
 
 		static std::vector<std::string> splitColons(const std::string& text) {
@@ -316,6 +330,8 @@ namespace wbsh {
 			std::mutex  lock;
 			std::string path;
 			std::string command;
+			std::string directory;
+			long long   time = 0;
 		};
 
 		static UnsavedEntry& unsavedEntry() {
@@ -329,10 +345,8 @@ namespace wbsh {
 			if (unsaved.command.empty() || unsaved.path.empty()) return;
 
 			HistoryList list;
-			list.commands.push_back(unsaved.command);
-			list.statuses.push_back(0);
-			list.times.push_back(0);
-			appendHistoryFile(unsaved.path, list, 0, false);
+			addToHistoryList(list, unsaved.command, 0, unsaved.time, { unsaved.directory, -1 });
+			appendHistoryFile(unsaved.path, list, 0);
 			unsaved.command.clear();
 		}
 
@@ -349,6 +363,14 @@ namespace wbsh {
 #endif /* _WIN32 */
 
 	}  // namespace histfile_detail
+
+	void addToHistoryList(HistoryList& list, std::string command, int status, long long time,
+	                      HistoryRun run) {
+		list.commands.push_back(std::move(command));
+		list.statuses.push_back(status);
+		list.times.push_back(time);
+		list.runs.push_back(std::move(run));
+	}
 
 	bool readHistoryFile(const std::string& path, HistoryList& list, bool multiline) {
 		std::ifstream file(utf8ToPath(path), std::ios::binary);
@@ -376,18 +398,16 @@ namespace wbsh {
 		return false;
 	}
 
-	bool writeHistoryFile(const std::string& path, const HistoryList& list, std::size_t first,
-	                      bool with_times) {
+	bool writeHistoryFile(const std::string& path, const HistoryList& list, std::size_t first) {
 		const std::string text = std::string(histfile_detail::kV3Header) + '\n'
-			+ histfile_detail::formatEntries(list, first, with_times);
+			+ histfile_detail::formatEntries(list, first);
 		return histfile_detail::replaceFile(path, text);
 	}
 
-	bool appendHistoryFile(const std::string& path, const HistoryList& list, std::size_t first,
-	                       bool with_times) {
+	bool appendHistoryFile(const std::string& path, const HistoryList& list, std::size_t first) {
 		if (first >= list.commands.size()) return true;
 
-		std::string text = histfile_detail::formatEntries(list, first, with_times);
+		std::string text = histfile_detail::formatEntries(list, first);
 		switch (histfile_detail::formatOfFile(path)) {
 		case histfile_detail::Format::kMissing:
 			text = std::string(histfile_detail::kV3Header) + '\n' + text;
@@ -413,7 +433,7 @@ namespace wbsh {
 	                           bool with_times) {
 		if (first >= list.commands.size()) return true;
 		if (histfile_detail::formatOfFile(path) == histfile_detail::Format::kV3) {
-			return appendHistoryFile(path, list, first, with_times);
+			return appendHistoryFile(path, list, first);
 		}
 
 		return histfile_detail::appendText(path,
@@ -430,7 +450,7 @@ namespace wbsh {
 			return writeBashHistoryFile(path, list, first, historyHasTimes(list));
 		}
 
-		return writeHistoryFile(path, list, first, historyHasTimes(list));
+		return writeHistoryFile(path, list, first);
 	}
 
 	long long historyLimit(const std::string& value) {
@@ -463,11 +483,14 @@ namespace wbsh {
 #endif /* _WIN32 */
 	}
 
-	void holdUnsavedHistory(const std::string& path, const std::string& command) {
+	void holdUnsavedHistory(const std::string& path, const std::string& command,
+	                        const std::string& directory) {
 		histfile_detail::UnsavedEntry& unsaved = histfile_detail::unsavedEntry();
 		const std::lock_guard<std::mutex> guard(unsaved.lock);
 		unsaved.path = path;
 		unsaved.command = command;
+		unsaved.directory = directory;
+		unsaved.time = static_cast<long long>(std::time(nullptr));
 	}
 
 	void commitHistory(Executor& exec, const std::string& path) {

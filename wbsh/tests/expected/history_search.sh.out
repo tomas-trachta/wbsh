@@ -1,0 +1,90 @@
+=== the search ignores case until the query has a capital
+[echo ][Hello World]
+[echo ][Hello World]
+[typed][]
+[echo ][Hello World]
+[echo ][Hello World]
+=== the list: matches in the line and below it, each command once
+[][git status] @0:2
+$ \r\e[J(reverse-i-search)`': \r\n
+  \e[2mnow\e[22;39m  make test\e[0m\r\n
+  \e[2mnow\e[22;39m  git status\e[0m\r\n
+  \e[2mnow\e[22;39m  ls -la\e[0m\r\n
+  \e[2mnow\e[22;39m  echo Hello World\e[0m\r\n
+  \e[2mnow\e[22;39m  git commit -m first\e[0m\r\n
+\e[2m0/5  (Ctrl-D: this directory only)\e[0m\r\e[6A\e[22C\r\e[J(reverse-i-search)`g': git status\r\n
+\e[7m> \e[2mnow\e[22;39m  \e[1;33mg\e[22;39mit status\e[0m\r\n
+  \e[2mnow\e[22;39m  \e[1;33mg\e[22;39mit commit -m first\e[0m\r\n
+\e[2m1/2  ~  (Ctrl-D: this directory only)\e[0m\r\e[3A\e[23C\r\e[J$ git status\r\e[2C\r\e[J$ git status\r\e[2C
+=== fuzzy matches come after the ones that hold the query
+[][git commit -m first]
+[make te][st]
+[][]
+=== keys choose in the list, and other keys go on from the match
+[][git commit -m first]
+[][git commit -m first]
+[][git status]
+[git status][]
+[git commit -m first][]
+accept [git commit -m first]
+[git commit -m first!][]
+[typed][]
+=== Up and Down walk the entries that start with the typed text
+[git status][]
+[git commit -m first][]
+[git status][]
+[git][]
+[nothing][]
+[git status][]
+[make test][]
+=== a prediction is taken word by word
+[git commit][]
+[git commit -m][]
+[git commitx][]
+[git commit -m first][]
+=== the file keeps the time, the duration and the directory
+#!wbsh-history-v3
+#<seconds>
+#@<ms>	<dir>
+0	cd "<dir>/sub dir"
+#<seconds>
+#@<ms>	<dir>/sub dir
+1	false
+=== the list can show what ran in this directory only
+[][echo there]
+[][]
+[][echo here]
+[echo ][there]
+[][] @0:0
+\r\e[J(reverse-i-search)`': \r\n
+  \e[2mnow\e[22;39m  cd 'sub dir'\e[0m\r\n
+     \e[2m\e[22;39m  echo unknown\e[0m\r\n
+     \e[31m\e[22;39m  echo there\e[0m\r\n
+     \e[2m\e[22;39m  echo here\e[0m\r\n
+\e[2m0/4  (Ctrl-D: this directory only)\e[0m\r\e[5A\e[22C\r\e[J(reverse-i-search)`e': echo unknown\r\n
+\e[7m>    \e[2m\e[22;39m  \e[1;33me\e[22;39mcho unknown\e[0m\r\n
+     \e[31m\e[22;39m  echo ther\e[1;33me\e[22;39m\e[0m\r\n
+     \e[2m\e[22;39m  echo her\e[1;33me\e[22;39m\e[0m\r\n
+\e[2m1/3  (Ctrl-D: this directory only)\e[0m\r\e[4A\e[23C\r\e[J(reverse-i-search)`ec': echo unknown\r\n
+\e[7m>    \e[2m\e[22;39m  \e[1;33mec\e[22;39mho unknown\e[0m\r\n
+     \e[31m\e[22;39m  \e[1;33mec\e[22;39mho there\e[0m\r\n
+     \e[2m\e[22;39m  \e[1;33mec\e[22;39mho here\e[0m\r\n
+\e[2m1/3  (Ctrl-D: this directory only)\e[0m\r\e[4A\e[24C\r\e[J(reverse-i-search)`ech': echo unknown\r\n
+\e[7m>    \e[2m\e[22;39m  \e[1;33mech\e[22;39mo unknown\e[0m\r\n
+     \e[31m\e[22;39m  \e[1;33mech\e[22;39mo there\e[0m\r\n
+     \e[2m\e[22;39m  \e[1;33mech\e[22;39mo here\e[0m\r\n
+\e[2m1/3  (Ctrl-D: this directory only)\e[0m\r\e[4A\e[25C\r\e[J(reverse-i-search)`echo': echo unknown\r\n
+\e[7m>    \e[2m\e[22;39m  \e[1;33mecho\e[22;39m unknown\e[0m\r\n
+     \e[31m\e[22;39m  \e[1;33mecho\e[22;39m there\e[0m\r\n
+     \e[2m\e[22;39m  \e[1;33mecho\e[22;39m here\e[0m\r\n
+\e[2m1/3  (Ctrl-D: this directory only)\e[0m\r\e[4A\e[26C\r\e[J(reverse-i-search)`echo': echo there\r\n
+     \e[2m\e[22;39m  \e[1;33mecho\e[22;39m unknown\e[0m\r\n
+\e[7m>    \e[31m\e[22;39m  \e[1;33mecho\e[22;39m there\e[0m\r\n
+     \e[2m\e[22;39m  \e[1;33mecho\e[22;39m here\e[0m\r\n
+\e[2m2/3  ~  1m15s  exit 3  (Ctrl-D: this directory only)\e[0m\r\e[4A\e[26C\r\e[J(reverse-i-search)`echo': echo here\r\n
+     \e[2m\e[22;39m  \e[1;33mecho\e[22;39m unknown\e[0m\r\n
+     \e[31m\e[22;39m  \e[1;33mecho\e[22;39m there\e[0m\r\n
+\e[7m>    \e[2m\e[22;39m  \e[1;33mecho\e[22;39m here\e[0m\r\n
+\e[2m3/3  ~/sub dir  1.5s  (Ctrl-D: this directory only)\e[0m\r\e[4A\e[26C\r\e[J(reverse-i-search)`echo': echo here\r\n
+\e[7m>    \e[2m\e[22;39m  \e[1;33mecho\e[22;39m here\e[0m\r\n
+\e[2m1/1  ~/sub dir  1.5s  (this directory only, Ctrl-D: all)\e[0m\r\e[2A\e[26C\r\e[J\r\r\e[J\r

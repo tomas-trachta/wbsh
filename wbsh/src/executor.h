@@ -33,6 +33,7 @@
 #  include <windows.h>
 #endif
 
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -280,6 +281,7 @@ namespace wbsh {
 		const std::vector<std::string>& history() const { return history_.commands; }
 		const std::vector<int>& historyStatus() const { return history_.statuses; }
 		const std::vector<long long>& historyTimes() const { return history_.times; }
+		const std::vector<HistoryRun>& historyRuns() const { return history_.runs; }
 		bool  writesHistoryTimes() const;
 		void  addHistoryEntry(std::string line);
 		void  eraseHistoryEntries(const std::string& line);
@@ -290,6 +292,7 @@ namespace wbsh {
 		void  setCurrentCommandInHistory(bool held) { current_in_history_ = held; }
 		/// As bash with `-i` given: `-n` holds in the interactive shell too.
 		void  keepNoexec() { keeps_noexec_ = true; }
+		/// The newest entry's command ended with @p status just now.
 		void  markLastHistoryStatus(int status);
 		void  setHistoryEntryStatus(std::size_t index, int status);
 		void  clearHistory();
@@ -1437,6 +1440,7 @@ namespace wbsh {
 		std::vector<CallFrame> call_stack_;
 		std::unordered_map<std::string, std::string> aliases_;
 		HistoryList history_;
+		std::chrono::steady_clock::time_point history_started_;
 		std::size_t history_saved_ = 0;
 		std::size_t history_base_ = 1;
 		std::vector<std::string> dir_stack_;

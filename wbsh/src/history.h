@@ -69,12 +69,23 @@ namespace wbsh {
 	/** The words of a history entry as word designators count them: quotes keep a word together. */
 	std::vector<std::string> historyWords(const std::string& entry);
 
+	/** Where a history entry ran and how long it took. */
+	struct HistoryRun {
+		std::string directory;           ///< as in PWD; empty when unknown
+		long long   milliseconds = -1;   ///< negative when unknown
+	};
+
 	/** The entries of a history file, oldest first, with each command's exit status. */
 	struct HistoryList {
 		std::vector<std::string> commands;
 		std::vector<int>         statuses;
 		std::vector<long long>   times;   ///< when each was added, in epoch seconds; 0 unknown
+		std::vector<HistoryRun>  runs;
 	};
+
+	/** A new last entry of @p list. */
+	void addToHistoryList(HistoryList& list, std::string command, int status, long long time,
+	                      HistoryRun run = {});
 
 	/** True when some entry of @p list has a time. */
 	bool historyHasTimes(const HistoryList& list);
@@ -87,21 +98,23 @@ namespace wbsh {
 
 	/**
 	 * Replaces the file with the entries of @p list from @p first on, all or
-	 * nothing; with @p with_times each entry's time goes before it as a
-	 * `#<seconds>` line, as bash writes it when HISTTIMEFORMAT is set.
+	 * nothing. What is known of an entry's time, directory and duration goes
+	 * before it.
 	 */
-	bool writeHistoryFile(const std::string& path, const HistoryList& list, std::size_t first,
-	                      bool with_times);
+	bool writeHistoryFile(const std::string& path, const HistoryList& list, std::size_t first);
 
 	/**
 	 * Appends the entries of @p list from @p first on in a single write, so
 	 * the entries of shells sharing the file never interleave mid-line. A
 	 * file in an older format is rewritten in the current one first.
 	 */
-	bool appendHistoryFile(const std::string& path, const HistoryList& list, std::size_t first,
-	                       bool with_times);
+	bool appendHistoryFile(const std::string& path, const HistoryList& list, std::size_t first);
 
-	/** As writeHistoryFile and appendHistoryFile, in bash's format: one line per entry. */
+	/**
+	 * As writeHistoryFile and appendHistoryFile, in bash's format: one line
+	 * per entry, and with @p with_times a `#<seconds>` line before it, as
+	 * bash writes when HISTTIMEFORMAT is set.
+	 */
 	bool writeBashHistoryFile(const std::string& path, const HistoryList& list, std::size_t first,
 	                          bool with_times);
 	bool appendBashHistoryFile(const std::string& path, const HistoryList& list, std::size_t first,
@@ -134,7 +147,8 @@ namespace wbsh {
 	void installHistoryCloseHandler();
 
 	/** The entry of the command about to run, for the close handler to write. */
-	void holdUnsavedHistory(const std::string& path, const std::string& command);
+	void holdUnsavedHistory(const std::string& path, const std::string& command,
+	                        const std::string& directory);
 
 	/**
 	 * Appends @p exec's entries that are not in the file at @p path yet and

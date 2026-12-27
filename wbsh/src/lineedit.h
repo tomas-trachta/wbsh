@@ -272,9 +272,12 @@ namespace wbsh {
 		void killWholeLine();
 		void killWord();
 		void nextHistory();
+		void nextMatchingHistory();
 		void pasteFromClipboard();
 		void possibleCompletions();
 		void previousHistory();
+		void previousMatchingHistory();
+		std::string matchingHistoryPrefix();
 		void rereadInitFile();
 		void reverseSearchHistory();
 		void revertLine();
@@ -408,14 +411,49 @@ namespace wbsh {
 		// absorbs the suggestion instead of moving.
 		void refreshSuggestion();
 		bool acceptInlineSuggestion();
+		void acceptSuggestedWord();
 
 		// Ctrl-R modal: the search prompt replaces the normal one; typed
 		// characters extend the query, Ctrl-R/Ctrl-S iterate matches, Enter
 		// accepts and submits, Esc/Ctrl-J keep the match, Ctrl-G cancels,
 		// any other editing key runs on the match. Windows-only; a no-op
 		// stub elsewhere.
+		// With `history-list` on, lineedit_search.cpp lists the matches
+		// below the line, the fuzzy ones too, and Up and Down choose.
 		void runReverseSearch();
 		void revsearchRefresh(const SearchState& search);
+		bool revsearchFailing(const SearchState& search) const;
+		bool revsearchRepeats(SearchState& search);
+#ifdef _WIN32
+		bool searchListKey(WORD vk, bool ctrl, SearchState& search);
+#endif
+
+		struct SearchMatch {
+			std::size_t entry = 0;                 // index in the history
+			std::vector<std::size_t> positions;    // the matched bytes
+		};
+
+		struct SearchList {
+			bool active = false;
+			bool here = false;                     // only what ran in this directory
+			std::vector<std::size_t> candidates;
+			std::vector<SearchMatch> matches;
+			std::size_t selected = static_cast<std::size_t>(-1);
+			std::size_t top = 0;                   // first match shown once it scrolls
+			std::size_t visible = 0;               // matches shown, as last drawn
+		};
+
+		void openSearchList();
+		void fillSearchCandidates();
+		void matchSearchCandidates(const std::string& query);
+		void refilterSearchList(SearchState& search);
+		void selectSearchMatch(SearchState& search, std::size_t index);
+		void stepSearchList(SearchState& search, bool older, std::size_t count);
+		void toggleSearchDirectory(SearchState& search);
+		std::vector<std::string> searchListLines(std::size_t budget);
+		std::string searchListRow(std::size_t index, std::size_t width) const;
+		std::string searchListStatus(std::size_t width) const;
+		std::string describeHistoryRun(std::size_t entry) const;
 
 		// Ctrl-V: CF_UNICODETEXT inserted at the cursor, its lines as
 		// lines of the one command. Windows-only; a no-op stub elsewhere.
@@ -535,7 +573,7 @@ namespace wbsh {
 		void stepMenuColumn(bool forward);
 		void stepMenuPage(bool forward);
 		MenuLayout menuLayout(std::size_t width) const;
-		std::size_t appendMenuRows(std::string& out, bool at_row_start, std::size_t used_rows);
+		std::size_t appendRowsBelow(std::string& out, bool at_row_start, std::size_t used_rows);
 		std::vector<std::string> menuLines(std::size_t budget);
 		void scrollMenuToSelection(std::size_t visible);
 		std::string menuRow(std::size_t row, std::size_t width) const;
@@ -567,6 +605,7 @@ namespace wbsh {
 
 		std::size_t history_pos_ = 0;        // 0 = current edit, 1 = last entry, ...
 		std::string saved_partial_;          // buffer at the moment user started scrolling
+		std::string history_walk_prefix_;    // what the entries Up and Down show start with
 
 		std::string buffer_;
 		std::size_t cursor_ = 0;
@@ -668,6 +707,7 @@ namespace wbsh {
 		std::string suggestion_;
 		bool revsearch_active_ = false;
 		UndoPoint revsearch_origin_;
+		SearchList search_list_;
 		std::string last_search_query_;
 		// History index behind the current suggestion_, or history.size()
 		// (via SIZE_MAX, clamped in refreshSuggestion's bounds check) when

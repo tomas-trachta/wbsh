@@ -74,7 +74,8 @@ namespace wbsh {
 		}
 
 		static bool movesThroughHistory(const std::string& name) {
-			return isOneOf(name, { "previous-history", "next-history", "beginning-of-history",
+			return isOneOf(name, { "previous-history", "next-history", "previous-matching-history",
+				"next-matching-history", "beginning-of-history",
 				"end-of-history", "reverse-search-history", "forward-search-history",
 				"history-search-backward", "history-search-forward",
 				"history-substring-search-backward", "history-substring-search-forward",
@@ -219,9 +220,11 @@ namespace wbsh {
 			{ "kill-whole-line",          &LineEditor::killWholeLine },
 			{ "kill-word",                &LineEditor::killWord },
 			{ "next-history",             &LineEditor::nextHistory },
+			{ "next-matching-history",    &LineEditor::nextMatchingHistory },
 			{ "paste-from-clipboard",     &LineEditor::pasteFromClipboard },
 			{ "possible-completions",     &LineEditor::possibleCompletions },
 			{ "previous-history",         &LineEditor::previousHistory },
+			{ "previous-matching-history", &LineEditor::previousMatchingHistory },
 			{ "re-read-init-file",        &LineEditor::rereadInitFile },
 			{ "reverse-search-history",   &LineEditor::reverseSearchHistory },
 			{ "revert-line",              &LineEditor::revertLine },
@@ -505,7 +508,22 @@ namespace wbsh {
 	}
 
 	void LineEditor::forwardWord() {
-		cursor_ = wordEndAfter(cursor_);
+		if (cursor_ < buffer_.size() || suggestion_.empty()) {
+			cursor_ = wordEndAfter(cursor_);
+			return;
+		}
+
+		acceptSuggestedWord();
+	}
+
+	void LineEditor::acceptSuggestedWord() {
+		const std::string line = buffer_ + suggestion_;
+		const std::size_t from = cursor_;
+		buffer_ = line;
+		const std::size_t end = wordEndAfter(from);
+		buffer_.resize(end);
+		cursor_ = end;
+		suggestion_ = line.substr(end);
 	}
 
 	void LineEditor::backwardDeleteChar() {

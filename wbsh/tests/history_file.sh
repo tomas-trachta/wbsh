@@ -18,7 +18,7 @@ session() {
 }
 
 entries() {
-    sed '1d; s/^[0-9]*\t//' "$D/hist"
+    sed '1d; /^#[0-9@]/d; s/^[0-9]*\t//' "$D/hist"
 }
 
 echo "=== each command is in the file as soon as it finishes"
@@ -27,7 +27,7 @@ session <<'EOF'
 echo first
 cat "$HOME/hist" > "$HOME/seen"
 EOF
-sed 's/\t/<TAB>/' "$D/seen"
+sed '/^#[0-9@]/d; s/\t/<TAB>/' "$D/seen"
 
 echo "=== a shell started meanwhile keeps its entries when the first one exits"
 rm -f "$D/hist"
@@ -44,7 +44,7 @@ session <<'EOF'
 true
 false
 EOF
-sed 's/\t/<TAB>/' "$D/hist"
+sed '/^#[0-9@]/d; s/\t/<TAB>/' "$D/hist"
 
 echo "=== HISTFILESIZE trims the file when the shell exits"
 rm -f "$D/hist"
@@ -122,7 +122,7 @@ echo into-other
 EOF
 rm -f "$D/.wbshrc"
 [ -f "$D/hist" ] && echo "hist written" || echo "hist untouched"
-sed '1d' "$D/other"
+sed '1d; /^#[0-9@]/d' "$D/other"
 
 echo "=== an empty HISTFILE saves nothing"
 rm -f "$D/hist"
