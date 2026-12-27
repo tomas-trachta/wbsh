@@ -52,6 +52,7 @@ namespace wbsh {
 	static const unsigned kProgramMode = 0755;
 	static const unsigned kDataMode = 0644;
 	static const std::size_t kStoredModeLength = 8;
+	static const std::size_t kMagicLength = 2;
 
 	static const char* const kProgramExtensions[] = {
 		".exe", ".com", ".bat", ".cmd", ".ps1", ".sh",
@@ -99,7 +100,7 @@ namespace wbsh {
 			OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
 		if (file == INVALID_HANDLE_VALUE) return false;
 
-		char magic[2] = { 0, 0 };
+		char magic[kMagicLength] = {};
 		DWORD got = 0;
 		const BOOL read = ::ReadFile(file, magic, sizeof(magic), &got, nullptr);
 		::CloseHandle(file);
@@ -178,6 +179,12 @@ namespace wbsh {
 		if (readStoredMode(native, stored)) return (stored & kOwnerExecute) != 0;
 
 		return is_directory || executableByDefault(native);
+	}
+
+	bool executesByDefault(const fs::path& native, const std::string& start) {
+		if (hasProgramExtension(native)) return true;
+
+		return start.size() >= kMagicLength && isProgramMagic(start.data());
 	}
 
 #ifdef _WIN32

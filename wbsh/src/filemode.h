@@ -25,6 +25,10 @@ namespace wbsh {
 	/// What `test -x` asks: the owner execute bit alone, without reading attributes.
 	bool hasOwnerExecute(const std::filesystem::path& native, bool is_directory);
 
+	/// The same for a file without a stored mode, whose first bytes are @p start;
+	/// spares opening a file that was just written.
+	bool executesByDefault(const std::filesystem::path& native, const std::string& start);
+
 	/// The read-only attribute follows the owner write bit of @p mode; the rest
 	/// is stored only when it differs from the default. The modification time
 	/// is kept.
