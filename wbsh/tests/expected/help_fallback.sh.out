@@ -17,10 +17,13 @@ status 0
 === shell builtins
 cd: cd [-L|[-P [-e]]] [DIR]
     change the shell working directory
+
+    Goes to DIR, to $HOME without DIR, and to the previous directory with
 status 2
 read: read [-ers] [-a ARRAY] [-d DELIM] [-i TEXT] [-n NCHARS] [-N NCHARS] [-p PROMPT]
            [-t TIMEOUT] [-u FD] [NAME ...]
     read a line from the standard input and split it into fields
+
 status 2
 === --help as an operand
 --help

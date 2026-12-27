@@ -1,0 +1,72 @@
+=== a builtin
+shift: shift [N]
+    shift positional parameters
+
+    Drops $1, or the first N arguments, and moves the others down. Fails
+    when there are fewer than N.
+=== a keyword
+for: for NAME [in WORDS ...]; do COMMANDS; done
+for: for (( INIT; TEST; STEP )); do COMMANDS; done
+    run commands for each word of a list, or counting
+
+    The first form runs COMMANDS once for each word, with NAME set to it;
+    without `in` the words are the arguments of the script or function. The
+    second counts: INIT is computed first, then COMMANDS and STEP run while
+    TEST is not 0, as in `for ((i = 0; i < 10; i++)); do ...; done`.
+=== a carried command
+cat: cat [OPTION]... [FILE]...
+    concatenate files and print on the standard output
+
+    See `man cat` for more.
+=== several, and one there is not
+true: true
+    do nothing, successfully
+
+    Does nothing and succeeds.
+help_topics.sh: line 12: help: no help topics match 'nosuchtopic'
+
+false: false
+    do nothing, unsuccessfully
+
+    Does nothing and fails with status 1.
+status 1
+=== patterns
+unalias - remove each NAME from the list of defined aliases
+uname - print system information
+unbuffer - unbuffer output
+uncompress - expand .Z files
+unexpand - convert spaces to tabs
+uniq - report or omit repeated lines
+unix2dos - Unix to DOS text file format converter
+unlink - call the unlink function to remove the specified file
+unlzma - Compress or decompress .xz and .lzma files
+unlzop - expand lzop files
+unset - unset values and attributes of shell variables and functions
+until - run commands until a condition holds
+unxz - Compress or decompress .xz and .lzma files
+unzip - list, test and extract compressed files in a ZIP archive
+[[ - evaluate a conditional expression
+( - run commands in a subshell
+getopt - parse command options (enhanced)
+getopts - parse option arguments
+=== only the synopsis
+fc: fc [-e ENAME] [-lnr] [FIRST] [LAST]
+fc: fc -s [PAT=REP] [COMMAND]
+if: if COMMANDS; then COMMANDS; [elif COMMANDS; then COMMANDS;]... [else COMMANDS;] fi
+=== every shell builtin and keyword has a text
+=== no line of a text is wider than a small window
+=== the index
+0
+cd
+coproc
+zip
+=== the manual page has the text too
+DESCRIPTION
+       Drops $1, or the first N arguments, and moves the others down. Fails
+       when there are fewer than N.
+
+SEE ALSO
+=== bad usage
+help_topics.sh: line 36: help: -z: invalid option
+help: usage: help [-dms] [PATTERN ...]
+status 2

@@ -34,6 +34,7 @@
 #include "diagnostics.h"
 #include "executor.h"
 #include "fifo.h"
+#include "help_topics.h"
 #include "history.h"
 #include "funcprint.h"
 #include "exitstatus.h"
@@ -46,6 +47,7 @@
 #include "lineedit.h"
 #include "numparse.h"
 #include "parser.h"
+#include "promptadvice.h"
 #include "sockets.h"
 #include "timefmt.h"
 #include "utf8.h"
@@ -54,7 +56,6 @@ namespace wbsh {
 
 	static const char* const kDefaultUmask    = "0022";
 	static const char* const kHistoryFileName = "/.wbsh_history";
-	static const std::size_t kHelpColumns     = 5;
 
 	static long long toIntSafe(const std::string& text, bool& ok) {
 		ok = false;
@@ -1232,6 +1233,20 @@ namespace wbsh {
 		return true;
 	}
 
+	// `shopt -s cdspell`: the directory one typing error away, printed as it
+	// is entered.
+	static bool changeToCorrected(Executor& exec, const std::string& target, bool physical) {
+		if (!exec.env().cdspell() || !exec.env().interactive()) return false;
+
+		const std::string corrected = correctedPath(exec.pathConv(), target);
+		std::string ignored;
+		if (corrected.empty() || !changeDirectory(exec, corrected, ignored, physical)) return false;
+
+		std::printf("%s\n", corrected.c_str());
+		std::fflush(stdout);
+		return true;
+	}
+
 	static int builtin_cd(Executor& exec, const std::vector<std::string>& args) {
 		if (exec.env().restricted()) {
 			printerr("cd: restricted");
@@ -1250,6 +1265,8 @@ namespace wbsh {
 
 		std::string error;
 		if (!changeDirectory(exec, target, error, physical)) {
+			if (changeToCorrected(exec, target, physical)) return cdStatusAfterChange(exec.env());
+
 			shellErrorf("cd: %s: %s\n", printableName(target).c_str(),
 				cdErrorText(exec, target, error).c_str());
 			return 1;
@@ -4651,67 +4668,6 @@ namespace wbsh {
 		return printCallerFrame(exec.env(), level);
 	}
 
-	static void printUtilCommandIndex(Executor& exec) {
-		std::vector<std::string> names = exec.pluginCommandNames();
-		if (names.empty()) return;
-
-		std::sort(names.begin(), names.end());
-		std::printf("\nadded by utils:\n\n");
-		for (const std::string& name : names) {
-			const PluginCommand* plugin = exec.pluginCommand(name);
-			std::printf("  %-14s %s\n", name.c_str(), plugin->summary.c_str());
-		}
-	}
-
-	static void printBuiltinIndex(Executor& exec) {
-		std::printf("wbsh built-in commands:\n\n");
-
-		std::vector<std::string> names = exec.builtinNames();
-		std::sort(names.begin(), names.end());
-		for (std::size_t i = 0; i < names.size(); ++i) {
-			std::printf("  %-14s", names[i].c_str());
-			if (i % kHelpColumns == kHelpColumns - 1) std::printf("\n");
-		}
-
-		if (names.size() % kHelpColumns != 0) std::printf("\n");
-		printUtilCommandIndex(exec);
-		std::printf("\nUse `help NAME` for more on a specific builtin.\n");
-	}
-
-	// A util's command knows its own usage; a bundled one is documented by
-	// bash(1), which is where the reader is sent.
-	static void printCommandHelp(Executor& exec, const std::string& name) {
-		const PluginCommand* plugin = exec.pluginCommand(name);
-		if (plugin == nullptr) {
-			std::printf("%s: %s — see bash(1) for full semantics\n", name.c_str(), name.c_str());
-			return;
-		}
-
-		std::printf("%s: %s\n", name.c_str(),
-			plugin->summary.empty() ? "a command added by a util" : plugin->summary.c_str());
-		if (!plugin->usage.empty()) std::printf("usage: %s\n", plugin->usage.c_str());
-	}
-
-	static int builtin_help(Executor& exec, const std::vector<std::string>& args) {
-		if (args.empty()) {
-			printBuiltinIndex(exec);
-			return 0;
-		}
-
-		int status = 0;
-		for (const std::string& name : args) {
-			if (!exec.isBuiltin(name)) {
-				shellErrorf("help: no help topics match '%s'\n", name.c_str());
-				status = 1;
-				continue;
-			}
-
-			printCommandHelp(exec, name);
-		}
-
-		return status;
-	}
-
 	void registerCoreBuiltins(Executor& exec) {
 		exec.registerBuiltin(":",        builtin_colon);
 		exec.registerBuiltin("true",     builtin_true);
@@ -4754,7 +4710,7 @@ namespace wbsh {
 		exec.registerBuiltin("hash",     builtin_hash);
 		exec.registerBuiltin("times",    builtin_times);
 		exec.registerBuiltin("caller",   builtin_caller);
-		exec.registerBuiltin("help",     builtin_help);
+		exec.registerBuiltin("help",     helpBuiltin);
 		registerCompletionBuiltins(exec);
 		exec.registerBuiltin("jobs",     builtin_jobs);
 		exec.registerBuiltin("wait",     builtin_wait);

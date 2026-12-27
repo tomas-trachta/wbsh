@@ -293,6 +293,8 @@
     <ClInclude Include="src\fnmatch.h" />
     <ClInclude Include="src\shellimport.h" />
     <ClInclude Include="src\fuzzymatch.h" />
+    <ClInclude Include="src\help_topics.h" />
+    <ClInclude Include="src\promptadvice.h" />
     <ClInclude Include="src\collsyms.h" />
     <ClInclude Include="src\termreq.h" />
     <ClInclude Include="src\utils.h" />
@@ -621,6 +623,9 @@
     <ClCompile Include="src\shellimport.cpp" />
     <ClCompile Include="src\lineedit_search.cpp" />
     <ClCompile Include="src\fuzzymatch.cpp" />
+    <ClCompile Include="src\help_topics.cpp" />
+    <ClCompile Include="src\helpbuiltin.cpp" />
+    <ClCompile Include="src\promptadvice.cpp" />
     <ClCompile Include="src\highlight.cpp" />
     <ClCompile Include="src\lineedit_readline.cpp" />
     <ClCompile Include="src\lineedit_vi.cpp" />

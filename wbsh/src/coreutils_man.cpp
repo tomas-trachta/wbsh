@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "help_topics.h"
 #include "man_pages.h"
 #include "numparse.h"
 #include "optscan.h"
@@ -187,7 +188,9 @@ namespace wbsh {
 		out += "\nSYNOPSIS\n";
 		appendIndented(out, page.synopsis);
 		out += "\nDESCRIPTION\n";
-		appendWrapped(out, descriptionText(page), width);
+		const char* text = page.kind == ManKind::Shell ? helpText(page.name) : nullptr;
+		if (text != nullptr) appendIndented(out, text);
+		else                 appendWrapped(out, descriptionText(page), width);
 
 		const std::string help = selfHelpText(exec, page);
 		if (!help.empty()) {

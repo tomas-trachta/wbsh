@@ -55,11 +55,13 @@
 #include "jobcontrol.h"
 #include "keymap.h"
 #include "lexer.h"
+#include "help_topics.h"
 #include "man_pages.h"
 #include "numparse.h"
 #include "parser.h"
 #include "posixregex.h"
 #include "procfs.h"
+#include "promptadvice.h"
 #include "signalbox.h"
 #include "signals.h"
 #include "stdinsync.h"
@@ -162,8 +164,29 @@ namespace wbsh {
 		shellErrorf("%s: %s\n", path.c_str(), std::strerror(errno));
 	}
 
-	static void reportCommandNotFound(const std::string& name) {
+	bool Executor::atPrompt() const {
+		return env_.interactive() && func_depth_ == 0 && source_depth_ == 0
+			&& env_.subshellLevel() == 0;
+	}
+
+	void Executor::reportCommandNotFound(const std::string& name) const {
 		shellErrorf("%s: command not found\n", printableName(name).c_str());
+		if (!atPrompt() || !command_lister_) return;
+
+		const std::string meant = nearestName(name, command_lister_());
+		if (!meant.empty()) shellErrorf("did you mean `%s`?\n", meant.c_str());
+	}
+
+	// The shell took the backslashes out of an unquoted C:\dir, and the
+	// command failed over what was left.
+	void Executor::adviseOnBackslashes(const SimpleCommand& command) const {
+		for (const Word& word : command.words) {
+			const std::string advice = backslashAdvice(word.raw);
+			if (advice.empty()) continue;
+
+			shellErrorf("a backslash outside of quotes is removed; write %s\n", advice.c_str());
+			return;
+		}
 	}
 
 	static std::string asciiLower(std::string text) {
@@ -4325,7 +4348,29 @@ namespace wbsh {
 			return callBuiltinWithAssigns(*this, "fg", argv, assigns);
 		}
 
+		if (entersDirectory(argv[0])) return enterDirectory(argv, assigns);
+
 		return runExternal(argv, assigns);
+	}
+
+	// `shopt -s autocd`: a directory typed as a command.
+	bool Executor::entersDirectory(const std::string& name) const {
+		if (!env_.autocd() || !env_.interactive()) return false;
+
+		std::error_code ec;
+		return std::filesystem::is_directory(utf8ToPath(path_conv_.toWin32(name)), ec);
+	}
+
+	int Executor::enterDirectory(const std::vector<std::string>& argv,
+	                             const NameValueList& assigns) {
+		std::vector<std::string> args = argv;
+		args.insert(args.begin(), "--");
+
+		std::string shown = "cd";
+		for (const std::string& arg : args) shown += " " + arg;
+		std::fprintf(stderr, "%s\n", shown.c_str());
+
+		return callBuiltinWithAssigns(*this, "cd", args, assigns);
 	}
 
 	// A path `hash -p` gave one of the utilities runs instead of it, as for
@@ -4511,6 +4556,7 @@ namespace wbsh {
 		traceXtrace(argv);
 		compound_args_ = std::move(compound);
 		const int status = runResolvedCommand(argv, assigns);
+		if (status != 0 && atPrompt()) adviseOnBackslashes(sc);
 		if (runsAsProgram(argv[0])) noteChildExited();
 		env_.set("_", argv.back());
 		undoRedirections(state);
@@ -6412,6 +6458,7 @@ namespace wbsh {
 			const std::string first = name + ": ";
 			printSynopsisLines(page->synopsis, first.c_str(), first.c_str());
 			std::printf("    %s\n", page->summary);
+			printHelpText(name);
 			status = 2;
 			return true;
 		}

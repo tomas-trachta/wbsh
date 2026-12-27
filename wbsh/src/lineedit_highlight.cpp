@@ -354,6 +354,22 @@ namespace wbsh {
 		return path_listing_;
 	}
 
+	std::vector<std::string> LineEditor::commandNames() {
+		std::vector<std::string> names;
+		for (const std::string& name : exec_.builtinNames()) {
+			if (name.compare(0, 2, "__") != 0) names.push_back(name);
+		}
+
+		for (const auto& alias : exec_.aliases()) names.push_back(alias.first);
+		for (const std::string& name : exec_.functionNames()) names.push_back(name);
+
+		std::sort(names.begin(), names.end());
+
+		const std::set<std::string>& programs = pathCommandNames();
+		names.insert(names.end(), programs.begin(), programs.end());
+		return names;
+	}
+
 	const std::set<std::string>& LineEditor::pathCommandNames() {
 		return pathListing(true)->names;
 	}
