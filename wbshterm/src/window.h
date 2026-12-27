@@ -87,6 +87,8 @@ namespace wbshterm {
 		void cycleTab(int delta) override;
 		void selectTab(int index) override;
 		void moveTab(int delta) override;
+		void renameTab(const std::string& name) override;
+		bool setTabColor(const std::string& name) override;
 
 		HWND  uiaWindow() const override { return window_; }
 		Pane* uiaFocusedPane() const override;
@@ -333,6 +335,18 @@ namespace wbshterm {
 		bool tabMenuTaken(int screen_x, int screen_y);
 		void runTabMenuCommand(int command, std::size_t index);
 
+		// window_tab_look.cpp: names, colours and the tabs that do not fit.
+		bool tabStripTakesDoubleClick(LPARAM lparam);
+		void beginTabRename(std::size_t index);
+		void endTabRename(bool keep);
+		std::size_t renamedTab() const;
+		void followTabRename();
+		bool tabRenameTakesKey(const KeyPress& press);
+		void typeIntoTabName(const std::u32string& text);
+		void colorTab(std::size_t index, int color);
+		bool tabStripTakesWheel(const D2D1_POINT_2F& point, int delta);
+		void showTabList();
+
 		// window_links.cpp: links under the pointer while Ctrl is held.
 		bool openLinkAt(const PaneNode& leaf, const GridPoint& point);
 		bool openPath(const FileLink& file, const std::string& path) const;
@@ -386,6 +400,8 @@ namespace wbshterm {
 		PaneTree     no_panes_;
 		TabStrip     tab_strip_;
 		int          tab_dragging_ = -1;
+		TabRename    tab_rename_;
+		WheelAccumulator tab_wheel_;
 		CloseRequest close_request_;
 		bool         close_asked_     = false;
 		bool         session_ending_  = false;

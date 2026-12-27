@@ -6,6 +6,7 @@
  */
 
 #include "pane_tree.h"
+#include "tab_name.h"
 
 #include <cstddef>
 #include <memory>
@@ -16,6 +17,7 @@ namespace wbshterm {
 	/** One tab: its panes, laid out over the same client area as every other tab. */
 	struct Tab {
 		PaneTree panes;
+		TabLook  look;
 	};
 
 	/**

@@ -8,6 +8,7 @@
 
 #include "config.h"
 #include "layout_store.h"
+#include "tab_name.h"
 #include "tab_strip.h"
 #include "tabs.h"
 
@@ -126,7 +127,7 @@ namespace wbshterm {
 
 			const TabStrip crowd = stripOf(40, 0);
 			report.check("a crowd of tabs stops shrinking at the minimum",
-				crowd.tabWidth() == 28.0f, std::to_string(crowd.tabWidth()));
+				crowd.tabWidth() == 48.0f, std::to_string(crowd.tabWidth()));
 
 			const TabStrip none = stripOf(0, 0);
 			report.check("with no tabs the new-tab button starts the strip",
@@ -202,8 +203,10 @@ namespace wbshterm {
 			PaneTree lone;
 			lone.adopt(std::make_unique<Pane>());
 
-			const std::vector<const PaneNode*> leaves = { split.focused(), lone.focused() };
-			const std::string text = sessionText(leaves, 1);
+			const std::vector<TabToSave> tabs = {
+				{ split.focused(), { "tab active", 2 } }, { lone.focused(), {} },
+			};
+			const std::string text = sessionText(tabs, 1);
 
 			SavedSession session;
 			const bool parsed = parseSession(text, session);
@@ -213,6 +216,10 @@ namespace wbshterm {
 				parsed && session.tabs.size() == 2 && !session.tabs[0].leaf
 					&& session.tabs[0].axis == SplitAxis::Rows && session.tabs[1].leaf, text);
 			report.check("the tab that was shown is remembered", session.active == 1, text);
+			report.check("a tab's name and colour are remembered, whatever the name says",
+				session.looks.size() == 2 && session.looks[0].name == "tab active"
+					&& session.looks[0].color == 2 && session.looks[1].name.empty()
+					&& session.looks[1].color == 0, text);
 		}
 
 		static void checkOlderLayoutsStillRead(Report& report) {
@@ -221,7 +228,7 @@ namespace wbshterm {
 				"wbshterm-layout 1\nsplit columns 0.500\npane C:/a\npane C:/b\n", session);
 			report.check("a layout from before tabs is one tab",
 				parsed && session.tabs.size() == 1 && !session.tabs[0].leaf
-					&& session.active == 0, "");
+					&& session.looks.size() == 1 && session.active == 0, "");
 
 			SavedSession refused;
 			report.check("a tab with no panes under it is refused",
@@ -230,6 +237,131 @@ namespace wbshterm {
 				!parseSession("wbshterm-layout 2\n", refused), "");
 			report.check("a file this version did not write is refused",
 				!parseSession("wbshterm-layout 9\ntab\npane\n", refused), "");
+		}
+
+		// 600 wide leaves 482 for tabs beside the list button: ten of 48.
+		static void checkCrowdedStrip(Report& report) {
+			TabStrip strip = stripOf(40, 0);
+			const D2D1_POINT_2F list = middleOf(strip.listRect());
+			report.check("tabs that do not fit are out of sight, with a button to list them",
+				strip.overflows() && strip.shownCount() == 10 && strip.tabShown(9)
+					&& !strip.tabShown(10) && strip.listRect().right <= 600.0f
+					&& strip.hitAt(list.x, list.y).part == TabPart::List,
+				std::to_string(strip.shownCount()));
+
+			strip.setTabs(40, 25);
+			report.check("the tab that is shown is always in sight",
+				strip.tabShown(25) && strip.first() == 16, std::to_string(strip.first()));
+
+			const bool moved = strip.scrollBy(3);
+			strip.setTabs(40, 25);
+			const D2D1_POINT_2F first = middleOf(strip.tabRect(19));
+			report.check("scrolling the strip stays where it was put",
+				moved && strip.first() == 19
+					&& strip.hitAt(first.x, first.y) == TabHit{ TabPart::Tab, 19 },
+				std::to_string(strip.first()));
+
+			strip.scrollBy(100);
+			report.check("and stops at the last tab",
+				strip.first() == 30 && !strip.scrollBy(1), std::to_string(strip.first()));
+		}
+
+		static void checkCrowdedDrag(Report& report) {
+			TabStrip strip = stripOf(40, 25);
+			report.check("dragging past an end of a crowded strip goes one tab further",
+				strip.slotAt(-50.0f) == 15 && strip.slotAt(5000.0f) == 26,
+				std::to_string(strip.slotAt(-50.0f)));
+
+			strip.setTabs(12, 11);
+			strip.setTabs(5, 4);
+			report.check("closing tabs brings the first ones back",
+				!strip.overflows() && strip.first() == 0
+					&& strip.listRect().right == 0.0f, std::to_string(strip.first()));
+		}
+
+		static TabFacts runningFacts() {
+			TabFacts facts;
+			facts.directory  = "C:/work/site";
+			facts.command    = "npm  run\tdev";
+			facts.running_ms = 5000;
+			return facts;
+		}
+
+		static void checkTabNames(Report& report) {
+			TabFacts facts = runningFacts();
+			report.check("a tab says what runs in it, and where",
+				tabName(facts) == "npm run dev \xC2\xB7 site", tabName(facts));
+
+			facts.title = "server ready";
+			const std::string left_over = tabName(facts);
+			facts.titled_by_command = true;
+			report.check("a title the command set itself comes first, an older one does not",
+				tabName(facts) == "server ready" && left_over != "server ready", left_over);
+
+			facts.running_ms = 300;
+			report.check("a command just begun does not change the name yet",
+				tabName(facts) == "site", tabName(facts));
+
+			facts.given = "api";
+			report.check("a given name wins over all", tabName(facts) == "api", tabName(facts));
+		}
+
+		static void checkTabNamesWithoutMarks(Report& report) {
+			TabFacts facts;
+			report.check("a tab that has said nothing is wbsh", tabName(facts) == "wbsh", "");
+
+			facts.title = "user@host";
+			report.check("a title stands in until a folder is known",
+				tabName(facts) == "user@host", tabName(facts));
+
+			facts.directory = "C:/";
+			report.check("the root of a drive is a folder too", tabName(facts) == "C:",
+				tabName(facts));
+
+			facts.running_ms = 5000;
+			report.check("a command whose line was not sent leaves the folder",
+				tabName(facts) == "C:", tabName(facts));
+		}
+
+		static void checkTitleOfTheCommand(Report& report) {
+			Screen screen(40, 4);
+			feedToScreen(screen, "\x1b]0;shell\a\x1b]133;A\a$ \x1b]133;B\amake\r\n");
+			const bool before = screen.titledByCommand();
+			feedToScreen(screen, "\x1b]133;C\a");
+			const bool untitled = screen.titledByCommand();
+			feedToScreen(screen, "\x1b]2;compiling\a");
+			const bool titled = screen.titledByCommand();
+			feedToScreen(screen, "\x1b]133;D;0\a\x1b]133;A\a$ ");
+			report.check("a title counts as the command's only while it runs",
+				!before && !untitled && titled && !screen.titledByCommand()
+					&& screen.runningForMs() == 0, "");
+		}
+
+		static void checkTabRename(Report& report) {
+			TabRename rename;
+			int tab = 0;
+			rename.begin(&tab, "site");
+			report.check("Enter alone names nothing", rename.active() && !rename.changed(), "");
+
+			rename.typeText(U"m\x11Bj \n\x1b" U"api");
+			report.check("the first key replaces the name shown, controls are dropped",
+				rename.text() == "m\xC4\x9Bj api", rename.text());
+
+			rename.backspace();
+			report.check("more letters than fit show their end",
+				rename.shown(3) == L"\u2026 ap\u2502" && rename.text() == "m\xC4\x9Bj ap",
+				rename.text());
+
+			rename.begin(&tab, "site");
+			rename.backspace();
+			report.check("Backspace first empties it, which takes the name away",
+				rename.changed() && rename.text().empty(), rename.text());
+		}
+
+		static void checkTabColors(Report& report) {
+			report.check("colours have names, and others are refused",
+				tabColorNamed("none") == 0 && tabColorNamed("cyan") == 6
+					&& tabColorNamed("mauve") == -1, "");
 		}
 
 		static void writeSettings(const std::wstring& path, const std::string& text) {
@@ -267,6 +399,13 @@ namespace wbshterm {
 		test::checkNarrowTabsCloseOnlyWhenShown(report);
 		test::checkTabDragSlots(report);
 		test::checkEmptyStripHoldsNothing(report);
+		test::checkCrowdedStrip(report);
+		test::checkCrowdedDrag(report);
+		test::checkTabNames(report);
+		test::checkTabNamesWithoutMarks(report);
+		test::checkTitleOfTheCommand(report);
+		test::checkTabRename(report);
+		test::checkTabColors(report);
 		test::checkSessionWithTabsReadsBack(report);
 		test::checkOlderLayoutsStillRead(report);
 		test::checkTabSettings(report, directory);

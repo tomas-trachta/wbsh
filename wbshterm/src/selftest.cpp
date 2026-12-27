@@ -1549,6 +1549,11 @@ namespace wbshterm {
 			}
 			void closePane() override { log_ += "close_pane;"; }
 			void zoomPane() override { log_ += "zoom;"; }
+			void renameTab(const std::string& name) override { log_ += "name(" + name + ");"; }
+			bool setTabColor(const std::string& name) override {
+				log_ += "color(" + name + ");";
+				return true;
+			}
 			void copyMode() override { log_ += "copy_mode;"; }
 			void toggleFullScreen() override { log_ += "full_screen;"; }
 			void movePane(PaneMove move) override {
@@ -1727,6 +1732,8 @@ namespace wbshterm {
 				"    wbshterm.actions.focus(\"next\")\n"
 				"    wbshterm.actions.full_screen()\n"
 				"    wbshterm.actions.copy_mode()\n"
+				"    wbshterm.actions.rename_tab(\"api\")\n"
+				"    wbshterm.actions.tab_color(\"red\")\n"
 				"end)\n");
 
 			Config config;
@@ -1740,7 +1747,8 @@ namespace wbshterm {
 			const bool ran = host.runBinding(pressOf("ctrl+shift+s"), actions);
 			report.check("a binding drives the window",
 				ran && actions.log()
-					== "split(rows);send(ls\r);font(2);focus(next);full_screen;copy_mode;",
+					== "split(rows);send(ls\r);font(2);focus(next);full_screen;copy_mode;"
+						"name(api);color(red);",
 				actions.log() + " " + host.lastError());
 			report.check("an unbound key is passed on",
 				!host.runBinding(pressOf("ctrl+n"), actions), "");

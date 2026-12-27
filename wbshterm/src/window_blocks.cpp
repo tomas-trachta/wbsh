@@ -83,13 +83,13 @@ namespace wbshterm {
 		const std::wstring path = layoutFilePath(config_path_);
 		if (path.empty()) return;
 
-		std::vector<const PaneNode*> tab_leaves;
+		std::vector<TabToSave> tabs;
 		for (std::size_t index = 0; index < tabs_.count(); ++index) {
-			tab_leaves.push_back(tabs_.at(index).panes.focused());
+			tabs.push_back({ tabs_.at(index).panes.focused(), tabs_.at(index).look });
 		}
 
 		std::ofstream file(path, std::ios::binary | std::ios::trunc);
-		file << sessionText(tab_leaves, tabs_.activeIndex());
+		file << sessionText(tabs, tabs_.activeIndex());
 	}
 
 	bool TerminalWindow::loadLayout(SavedSession& out_session) const {
@@ -155,6 +155,7 @@ namespace wbshterm {
 	// The first tab is already open in its first pane's directory; every
 	// other one opens after it, and the tab that was shown is shown again.
 	void TerminalWindow::restoreSession(const SavedSession& saved) {
+		tabs_.active().look = saved.looks.front();
 		restoreSplits(saved.tabs.front());
 
 		for (std::size_t index = 1; index < saved.tabs.size(); ++index) {
@@ -162,7 +163,10 @@ namespace wbshterm {
 			const std::wstring directory = nativeDirectory(firstSavedPane(root).directory);
 
 			std::string error;
-			if (openTab(directory, tabs_.count(), error)) restoreSplits(root);
+			if (!openTab(directory, tabs_.count(), error)) continue;
+
+			tabs_.active().look = saved.looks[index];
+			restoreSplits(root);
 		}
 
 		activateTab(std::min(saved.active, tabs_.count() - 1));

@@ -29,27 +29,42 @@ namespace wbshterm {
 		static const int kMenuCloseRight  = 3;
 		static const int kMenuCloseOthers = 4;
 		static const int kMenuClose       = 5;
+		static const int kMenuRename      = 6;
+		static const int kMenuColorBase   = 100;
 
 		static bool keyHeld(int virtual_key) {
 			return (::GetKeyState(virtual_key) & 0x8000) != 0;
 		}
 
-		static bool isSlash(char letter) {
-			return letter == '/' || letter == '\\';
+		static TabFacts factsOf(const Tab& tab) {
+			TabFacts facts;
+			facts.given = tab.look.name;
+
+			const PaneNode* leaf = tab.panes.focused();
+			if (leaf == nullptr) return facts;
+
+			const Screen& screen = leaf->pane()->screen();
+			facts.directory         = screen.workingDirectory();
+			facts.title             = screen.title();
+			facts.command           = screen.runningCommand();
+			facts.titled_by_command = screen.titledByCommand();
+			facts.running_ms        = screen.runningForMs();
+			return facts;
 		}
 
-		// The folder the shell is in names its tab, as it names the caption;
-		// a program's own title stands in until the shell has said where it is.
-		static std::string tabName(const Screen& screen) {
-			std::string directory = screen.workingDirectory();
-			while (directory.size() > 1 && isSlash(directory.back())) directory.pop_back();
+		static HMENU buildColorMenu(int color) {
+			static const wchar_t* const kLabels[] = {
+				L"None", L"Red", L"Green", L"Yellow", L"Blue", L"Magenta", L"Cyan",
+			};
 
-			const std::size_t cut = directory.find_last_of("/\\");
-			std::string name = cut == std::string::npos ? directory : directory.substr(cut + 1);
-			if (name.empty()) name = directory;
-			if (name.empty()) name = screen.title();
+			HMENU menu = ::CreatePopupMenu();
+			for (int index = 0; index < static_cast<int>(std::size(kLabels)); ++index) {
+				const UINT ticked = index == color ? MF_CHECKED : MF_UNCHECKED;
+				::AppendMenuW(menu, MF_STRING | ticked,
+					static_cast<UINT_PTR>(kMenuColorBase + index), kLabels[index]);
+			}
 
-			return name.empty() ? "wbsh" : name;
+			return menu;
 		}
 
 		// On a layout with AltGr, Ctrl+Alt and a digit is also the layout's
@@ -63,13 +78,17 @@ namespace wbshterm {
 				static_cast<int>(std::size(text)), 0);
 		}
 
-		static HMENU buildTabMenu(std::size_t index, std::size_t count) {
+		static HMENU buildTabMenu(std::size_t index, std::size_t count, int color) {
 			const UINT after  = index + 1 < count ? MF_ENABLED : MF_GRAYED;
 			const UINT others = count > 1 ? MF_ENABLED : MF_GRAYED;
 
 			HMENU menu = ::CreatePopupMenu();
 			::AppendMenuW(menu, MF_STRING, kMenuNewTab, L"New tab\tCtrl+Shift+T");
 			::AppendMenuW(menu, MF_STRING, kMenuDuplicate, L"Duplicate tab\tCtrl+Shift+D");
+			::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+			::AppendMenuW(menu, MF_STRING, kMenuRename, L"Rename tab");
+			::AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(buildColorMenu(color)),
+				L"Tab colour");
 			::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 			::AppendMenuW(menu, MF_STRING | after, kMenuCloseRight, L"Close tabs to the right");
 			::AppendMenuW(menu, MF_STRING | others, kMenuCloseOthers, L"Close other tabs");
@@ -143,8 +162,7 @@ namespace wbshterm {
 		std::vector<std::string> names;
 
 		for (std::size_t index = 0; index < tabs_.count(); ++index) {
-			const PaneNode* leaf = tabs_.at(index).panes.focused();
-			names.push_back(leaf != nullptr ? tab_detail::tabName(leaf->pane()->screen()) : "wbsh");
+			names.push_back(tabName(tab_detail::factsOf(tabs_.at(index))));
 		}
 
 		return names;
@@ -166,6 +184,12 @@ namespace wbshterm {
 		shown_tab_names_ = tabNames();
 		for (const std::string& name : shown_tab_names_) canvas.titles.push_back(widenUtf8(name));
 
+		for (std::size_t index = 0; index < tabs_.count(); ++index) {
+			canvas.colors.push_back(tabs_.at(index).look.color);
+		}
+
+		if (tab_rename_.active()) canvas.renamed = static_cast<int>(renamedTab());
+		canvas.rename = &tab_rename_;
 		renderer_.drawTabStrip(canvas);
 	}
 
@@ -320,7 +344,8 @@ namespace wbshterm {
 	}
 
 	// tmux's windows are these tabs: c opens one, n and p walk them, a
-	// digit picks one counting from zero, and & closes the shown one.
+	// digit picks one counting from zero, & closes the shown one and a
+	// comma renames it.
 	bool TerminalWindow::runTabCommand(char32_t character) {
 		if (character >= U'0' && character <= U'9') {
 			activateTab(static_cast<std::size_t>(character - U'0'));
@@ -332,6 +357,7 @@ namespace wbshterm {
 		case U'n': stepTab(1); return true;
 		case U'p': stepTab(-1); return true;
 		case U'&': closeTabs(CloseScope::Tab, tabs_.activeIndex()); return true;
+		case U',': beginTabRename(tabs_.activeIndex()); return true;
 		default:   return false;
 		}
 	}
@@ -377,6 +403,7 @@ namespace wbshterm {
 		}
 
 		if (hit.part == TabPart::New) openNewTab();
+		if (hit.part == TabPart::List) showTabList();
 	}
 
 	bool TerminalWindow::tabStripTakesMotion(WPARAM wparam, LPARAM lparam) {
@@ -445,7 +472,8 @@ namespace wbshterm {
 		if (hit.part != TabPart::Tab && hit.part != TabPart::Close) return false;
 
 		const auto index = static_cast<std::size_t>(hit.index);
-		HMENU menu = tab_detail::buildTabMenu(index, tabs_.count());
+		HMENU menu = tab_detail::buildTabMenu(index, tabs_.count(),
+			tabs_.at(index).look.color);
 		const UINT flags = TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY;
 		const int command = ::TrackPopupMenu(menu, flags, screen_x, screen_y, 0, window_,
 			nullptr);
@@ -458,7 +486,7 @@ namespace wbshterm {
 	// A shell that ended while the menu was open may have taken its tab
 	// with it, so the index is checked again before anything acts on it.
 	void TerminalWindow::runTabMenuCommand(int command, std::size_t index) {
-		if (index >= tabs_.count()) return;
+		if (command == 0 || index >= tabs_.count()) return;
 
 		switch (command) {
 		case tab_detail::kMenuNewTab:      openNewTab(); return;
@@ -466,8 +494,12 @@ namespace wbshterm {
 		case tab_detail::kMenuCloseRight:  closeTabs(CloseScope::TabsAfter, index); return;
 		case tab_detail::kMenuCloseOthers: closeTabs(CloseScope::OtherTabs, index); return;
 		case tab_detail::kMenuClose:       closeTabs(CloseScope::Tab, index); return;
-		default:                           return;
+		case tab_detail::kMenuRename:      beginTabRename(index); return;
+		default:                           break;
 		}
+
+		const int color = command - tab_detail::kMenuColorBase;
+		if (color < static_cast<int>(tabColorNames().size())) colorTab(index, color);
 	}
 
 } /* namespace wbshterm */

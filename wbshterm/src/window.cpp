@@ -1189,7 +1189,7 @@ namespace wbshterm {
 		const bool clock_changed = statusClockChanged();
 		const bool cursor_changed = advanceCursorBlink();
 		const bool text_changed = advanceTextBlink();
-		if (!clock_changed && !cursor_changed && !text_changed) return;
+		if (!clock_changed && !cursor_changed && !text_changed && !tabNamesChanged()) return;
 
 		if (!anyPaneHoldingPaint()) ::InvalidateRect(window_, nullptr, FALSE);
 	}
@@ -1427,8 +1427,10 @@ namespace wbshterm {
 		case WM_MOUSEHWHEEL:
 			onMouseTilt(wparam, lparam);
 			return true;
-		case WM_LBUTTONDOWN:
 		case WM_LBUTTONDBLCLK:
+			if (tabStripTakesDoubleClick(lparam)) return true;
+			[[fallthrough]];
+		case WM_LBUTTONDOWN:
 			if (!reportMousePress(MouseButton::kLeft, lparam)) onMouseDown(lparam);
 			return true;
 		case WM_LBUTTONUP:
@@ -1487,6 +1489,7 @@ namespace wbshterm {
 		syncFocusReports();
 		followSearchedPane();
 		followCopyMode();
+		followTabRename();
 		if (modifierMessage(message, wparam)) refreshLinkHover();
 		return result;
 	}
@@ -1573,6 +1576,7 @@ namespace wbshterm {
 	}
 
 	void TerminalWindow::onMouseDown(LPARAM lparam) {
+		endTabRename(true);
 		if (titleBarTakesPress(lparam)) return;
 		if (tabStripTakesPress(lparam)) return;
 		if (beginDividerDrag(lparam)) return;
@@ -1654,6 +1658,8 @@ namespace wbshterm {
 		::ScreenToClient(window_, &where);
 
 		const D2D1_POINT_2F point = dipsOf(where);
+		if (tabStripTakesWheel(point, GET_WHEEL_DELTA_WPARAM(wparam))) return;
+
 		PaneNode* leaf = panes().leafAt(point.x, point.y);
 		Pane& pane = leaf != nullptr ? *leaf->pane() : focused();
 		if (&pane != wheel_pane_) wheel_.reset();
@@ -2147,13 +2153,18 @@ namespace wbshterm {
 	// which is how a terminal spells Meta. A character AltGr produced is
 	// the layout's own and goes out as it is.
 	void TerminalWindow::onCharacter(char32_t character) {
+		const bool shortcut = keyIsDown(VK_MENU) && !altGrIsDown();
+		if (tab_rename_.active()) {
+			if (!shortcut) typeIntoTabName(std::u32string(1, character));
+			return;
+		}
+
 		if (boxOpen()) {
 			typeIntoBox(character);
 			return;
 		}
 
 		if (copy_mode_.active()) {
-			const bool shortcut = keyIsDown(VK_MENU) && !altGrIsDown();
 			if (!shortcut) takeCopyStep(copy_mode_.typeCharacter(character,
 				focused().screen(), focused().view()));
 			return;
@@ -2164,7 +2175,7 @@ namespace wbshterm {
 		std::string bytes;
 		appendUtf8(bytes, character);
 
-		if (keyIsDown(VK_MENU) && !altGrIsDown()) bytes.insert(bytes.begin(), '\x1b');
+		if (shortcut) bytes.insert(bytes.begin(), '\x1b');
 		sendBytes(bytes.data(), bytes.size());
 	}
 
@@ -2391,6 +2402,12 @@ namespace wbshterm {
 		const KeyPress press = currentKeyPress(key, lparam);
 		swallow_next_char_ = false;
 
+		if (tab_rename_.active()) {
+			const bool taken = tabRenameTakesKey(press);
+			swallow_next_char_ = taken && alsoProducesCharacter(press);
+			return taken;
+		}
+
 		if (isSearchShortcut(press) && !focused().picker().active()) {
 			openSearchBox();
 			swallow_next_char_ = true;
@@ -2446,6 +2463,11 @@ namespace wbshterm {
 	// text to paste and a picture waiting, a paste is spelled as that key.
 	void TerminalWindow::pasteFromClipboard() {
 		const std::string text = clipboardText();
+		if (tab_rename_.active()) {
+			typeIntoTabName(pastedLine(text));
+			return;
+		}
+
 		if (boxOpen()) {
 			pasteIntoBox(text);
 			return;

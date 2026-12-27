@@ -176,6 +176,19 @@ namespace wbshterm {
 			return 0;
 		}
 
+		static int actionRenameTab(lua_State* state) {
+			std::size_t length = 0;
+			const char* name = luaL_optlstring(state, 1, "", &length);
+			actionsOf(state).renameTab(std::string(name, length));
+			return 0;
+		}
+
+		static int actionTabColor(lua_State* state) {
+			const char* name = luaL_optstring(state, 1, "none");
+			lua_pushboolean(state, actionsOf(state).setTabColor(name) ? 1 : 0);
+			return 1;
+		}
+
 		static int actionReload(lua_State* state) {
 			actionsOf(state).reloadSettings();
 			return 0;
@@ -208,6 +221,8 @@ namespace wbshterm {
 			{ "previous_tab",     actionPreviousTab },
 			{ "tab",              actionTab },
 			{ "move_tab",         actionMoveTab },
+			{ "rename_tab",       actionRenameTab },
+			{ "tab_color",        actionTabColor },
 			{ "reload",           actionReload },
 			{ nullptr,            nullptr },
 		};

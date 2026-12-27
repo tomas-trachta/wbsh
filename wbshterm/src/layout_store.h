@@ -16,10 +16,16 @@
  *     tab
  *     pane C:/Users/me/notes
  *
+ * A tab line may be followed by the name and the colour given to the tab:
+ *
+ *     name server
+ *     color green
+ *
  * Version 1 is the same tree with no tab lines, from before there were tabs.
  */
 
 #include "pane_tree.h"
+#include "tab_name.h"
 
 #include <cstddef>
 #include <memory>
@@ -41,14 +47,21 @@ namespace wbshterm {
 	/** Every tab of a saved window, and the one that was shown. */
 	struct SavedSession {
 		std::vector<SavedPane> tabs;
+		std::vector<TabLook>   looks;   ///< as many as tabs
 		std::size_t            active = 0;
 	};
 
 	/** False for a file this version did not write, or one cut short. */
 	bool parseLayout(const std::string& text, SavedPane& out_root);
 
-	/** Each tab's tree with each pane's OSC 7 directory, given any one leaf of it. */
-	std::string sessionText(const std::vector<const PaneNode*>& tab_leaves, std::size_t active);
+	/** One tab to save: any one leaf of its tree, and how it looks. */
+	struct TabToSave {
+		const PaneNode* leaf = nullptr;
+		TabLook         look;
+	};
+
+	/** Each tab's tree with each pane's OSC 7 directory. */
+	std::string sessionText(const std::vector<TabToSave>& tabs, std::size_t active);
 
 	/** Reads a session, or a version 1 layout as a session of one tab. */
 	bool parseSession(const std::string& text, SavedSession& out_session);

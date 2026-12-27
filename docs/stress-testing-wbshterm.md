@@ -125,6 +125,7 @@ Do this in the real window, on a 100 % and a high-DPI monitor.
 - [ ] Resize quickly during `seq 1 1000000`, in `vi`, `less` and `top`; drag between monitors with different DPI.
 - [ ] Full screen: F11 and back from a normal, a maximised and a snapped window, on each monitor; the taskbar is covered, the tab keys work, a click at the very edge reaches the program.
 - [ ] Place: close a window, open one, on each monitor and maximised; unplug the monitor in between; open two in a row. With `restore_session = true`, sign out with three tabs open and sign in again.
+- [ ] Tabs: rename with a double click, accented letters and AltGr characters included; Esc, Enter and a click elsewhere; each colour in a light and a dark theme; 40 tabs in a narrow window, with the wheel, the list and dragging past the ends; `sleep 5` names its tab and lets go of it.
 - [ ] Panes: split ten times, close in random order, resize the dividers, run output in all of them.
 - [ ] Selecting: drag past the top and bottom edge with a long history, in a maximised window too; Shift+click and Alt+drag at the prompt, then with Shift in `vim` with `set mouse=a`; copy mode with the arrows and with `v`, `V`, `r`, `y` while a program prints; on a Czech keyboard `$` and `[` with AltGr.
 - [ ] Selection and copy: across wrapped lines, wide characters, the alternate screen; copy a command's output on its own.

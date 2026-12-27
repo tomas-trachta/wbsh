@@ -30,8 +30,39 @@ namespace wbshterm {
 	}
 
 	void TabStrip::setTabs(int count, int active) {
+		const int shown = std::min(std::max(active, 0), std::max(count - 1, 0));
+		const bool changed = count != count_ || shown != active_;
 		count_  = std::max(count, 0);
-		active_ = std::min(std::max(active, 0), std::max(count_ - 1, 0));
+		active_ = shown;
+
+		if (changed) reveal(active_);
+		holdFirst();
+	}
+
+	void TabStrip::setBounds(const D2D1_RECT_F& bounds) {
+		const bool resized = bounds.left != bounds_.left || bounds.right != bounds_.right;
+		bounds_ = bounds;
+
+		if (resized) reveal(active_);
+		holdFirst();
+	}
+
+	void TabStrip::reveal(int index) {
+		const int shown = shownCount();
+		if (index < first_) first_ = index;
+		if (index >= first_ + shown) first_ = index - shown + 1;
+		holdFirst();
+	}
+
+	bool TabStrip::scrollBy(int tabs) {
+		const int before = first_;
+		first_ += tabs;
+		holdFirst();
+		return first_ != before;
+	}
+
+	void TabStrip::holdFirst() {
+		first_ = std::min(std::max(first_, 0), std::max(count_ - shownCount(), 0));
 	}
 
 	float TabStrip::firstLeft() const {
@@ -42,18 +73,39 @@ namespace wbshterm {
 		return std::min(bounds_.top + metrics_.top_inset, bounds_.bottom);
 	}
 
+	float TabStrip::roomForTabs(bool with_list) const {
+		const float room = bounds_.right - firstLeft() - metrics_.new_width - kNewGap
+			- metrics_.drag_room;
+		return with_list ? room - metrics_.list_width : room;
+	}
+
+	bool TabStrip::overflows() const {
+		return static_cast<float>(count_) * metrics_.min_width > roomForTabs(false);
+	}
+
+	int TabStrip::shownCount() const {
+		if (!overflows()) return count_;
+
+		const int fitting = static_cast<int>(roomForTabs(true) / metrics_.min_width);
+		return std::min(std::max(fitting, 1), count_);
+	}
+
+	bool TabStrip::tabShown(int index) const {
+		return index >= first_ && index < std::min(first_ + shownCount(), count_);
+	}
+
 	float TabStrip::tabWidth() const {
 		if (count_ == 0) return 0.0f;
 
-		const float room = bounds_.right - firstLeft() - metrics_.new_width - kNewGap
-			- metrics_.drag_room;
-		const float share = room / static_cast<float>(count_);
+		const float share = roomForTabs(overflows()) / static_cast<float>(shownCount());
 		return std::floor(std::min(std::max(share, metrics_.min_width), metrics_.max_width));
 	}
 
 	D2D1_RECT_F TabStrip::tabRect(int index) const {
+		if (!tabShown(index)) return D2D1_RECT_F{};
+
 		const float width = tabWidth();
-		const float left = firstLeft() + width * static_cast<float>(index);
+		const float left = firstLeft() + width * static_cast<float>(index - first_);
 		return D2D1::RectF(left, tabTop(), left + width, bounds_.bottom);
 	}
 
@@ -74,9 +126,19 @@ namespace wbshterm {
 	}
 
 	D2D1_RECT_F TabStrip::newRect() const {
-		const float left = count_ > 0 ? tabRect(count_ - 1).right + kNewGap : firstLeft();
+		const float left = count_ > 0
+			? tabRect(first_ + shownCount() - 1).right + kNewGap
+			: firstLeft();
 		return D2D1::RectF(left, tabTop() + kNewInset, left + metrics_.new_width,
 			bounds_.bottom - kNewInset);
+	}
+
+	D2D1_RECT_F TabStrip::listRect() const {
+		if (!overflows()) return D2D1_RECT_F{};
+
+		const D2D1_RECT_F button = newRect();
+		return D2D1::RectF(button.right, button.top, button.right + metrics_.list_width,
+			button.bottom);
 	}
 
 	bool TabStrip::closeFits(int index) const {
@@ -102,6 +164,11 @@ namespace wbshterm {
 			return hit;
 		}
 
+		if (rectHolds(listRect(), x, y)) {
+			hit.part = TabPart::List;
+			return hit;
+		}
+
 		for (int index = 0; index < count_; ++index) {
 			if (!rectHolds(tabRect(index), x, y)) continue;
 
@@ -118,8 +185,10 @@ namespace wbshterm {
 		const float width = tabWidth();
 		if (count_ == 0 || width <= 0.0f) return 0;
 
-		const int slot = static_cast<int>(std::floor((x - firstLeft()) / width));
-		return std::min(std::max(slot, 0), count_ - 1);
+		const int slot = first_ + static_cast<int>(std::floor((x - firstLeft()) / width));
+		const int lowest = std::max(first_ - 1, 0);
+		const int highest = std::min(first_ + shownCount(), count_ - 1);
+		return std::min(std::max(slot, lowest), highest);
 	}
 
 	bool TabStrip::setHovered(const TabHit& hit) {

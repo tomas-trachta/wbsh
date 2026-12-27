@@ -60,7 +60,7 @@ namespace wbshterm {
 	// characters themselves, so keys go to them the usual way meanwhile.
 	bool TerminalWindow::win32InputTakesKeys() const {
 		if (panes().focused() == nullptr || !focused().screen().win32InputMode()) return false;
-		return !boxOpen() && !copy_mode_.active() && !prefix_pending_;
+		return !boxOpen() && !copy_mode_.active() && !tab_rename_.active() && !prefix_pending_;
 	}
 
 	// TranslateMessage has already posted the character a key makes by
