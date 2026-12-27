@@ -95,6 +95,9 @@ namespace wbshterm {
 
 	bool isModifierKey(unsigned int virtual_key);
 
+	/** The same key with the same modifiers, repeated or not. */
+	bool sameKey(const KeyPress& press, const KeyPress& binding);
+
 	/** Ctrl+V, with Shift or without, and Shift+Insert. */
 	bool isPasteKey(const KeyPress& press);
 

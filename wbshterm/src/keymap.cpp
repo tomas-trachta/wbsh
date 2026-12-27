@@ -85,6 +85,13 @@ namespace wbshterm {
 		}
 	}
 
+	bool sameKey(const KeyPress& press, const KeyPress& binding) {
+		return press.virtual_key == binding.virtual_key
+			&& press.control == binding.control
+			&& press.alt == binding.alt
+			&& press.shift == binding.shift;
+	}
+
 	bool isPasteKey(const KeyPress& press) {
 		if (press.virtual_key == 'V' && press.control && !press.alt) return true;
 		return press.virtual_key == VK_INSERT && press.shift && !press.control;

@@ -41,13 +41,6 @@ namespace wbshterm {
 			return false;
 		}
 
-		static bool sameKey(const KeyPress& press, const KeyPress& binding) {
-			return press.virtual_key == binding.virtual_key
-				&& press.control == binding.control
-				&& press.alt == binding.alt
-				&& press.shift == binding.shift;
-		}
-
 		static bool readFileBytes(const std::wstring& path, std::string& out_text) {
 			FILE* file = _wfopen(path.c_str(), L"rb");
 			if (file == nullptr) return false;
@@ -376,7 +369,7 @@ namespace wbshterm {
 
 	bool ScriptHost::binds(const KeyPress& press) const {
 		for (const KeyPress& binding : bindings_) {
-			if (script_detail::sameKey(press, binding)) return true;
+			if (sameKey(press, binding)) return true;
 		}
 
 		return false;
@@ -397,7 +390,7 @@ namespace wbshterm {
 		if (state_ == nullptr) return false;
 
 		for (std::size_t i = 0; i < bindings_.size(); ++i) {
-			if (!script_detail::sameKey(press, bindings_[i])) continue;
+			if (!sameKey(press, bindings_[i])) continue;
 			if (!pushBinding(i)) return false;
 
 			actions_ = &actions;
