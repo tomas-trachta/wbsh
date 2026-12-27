@@ -1095,7 +1095,10 @@ namespace wbshterm {
 	// synchronized frame is gone, whether or not it closed the frame.
 	void Screen::noteShellMark(const std::string& body) {
 		if (body.empty()) return;
-		if (body[0] == 'A' || body[0] == 'D') synchronized_output_ = false;
+		if (body[0] == 'A' || body[0] == 'D') {
+			synchronized_output_ = false;
+			command_running_     = false;
+		}
 
 		switch (body[0]) {
 		case 'A':
@@ -1136,6 +1139,8 @@ namespace wbshterm {
 	}
 
 	void Screen::noteOutputStart() {
+		if (!command_running_) running_command_ = atPrompt() ? blocks_.back().command : "";
+		command_running_ = true;
 		if (blocks_.empty()) return;
 
 		blocks_.back().output_row = currentAbsoluteRow();

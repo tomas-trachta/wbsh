@@ -18,6 +18,10 @@ namespace wbshterm {
 		return session_.start(shell, wanted_columns_, wanted_rows_, out_error);
 	}
 
+	bool Pane::busy() const {
+		return screen().commandRunning() && session_.childRunning();
+	}
+
 	void Pane::wantGridSize(int columns, int rows) {
 		wanted_columns_ = columns;
 		wanted_rows_    = rows;

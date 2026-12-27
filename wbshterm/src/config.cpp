@@ -78,11 +78,13 @@ namespace wbshterm {
 		"# Ctrl+Shift+W closes the pane, and its tab with the last one. false\n"
 		"# keeps the plain caption and leaves those keys to the shell.\n"
 		"enabled = true\n"
-		"# The browser's keys as well: Ctrl+T opens a tab, Ctrl+W closes the\n"
-		"# pane, Ctrl+1 to 8 jump to a tab and Ctrl+9 to the last one. They\n"
-		"# take Ctrl+T (transpose) and Ctrl+W (delete a word) from the shell;\n"
-		"# false hands them back.\n"
+		"# The browser's keys as well: Ctrl+T opens a tab, Ctrl+1 to 8 jump to\n"
+		"# a tab and Ctrl+9 to the last one. That takes Ctrl+T (transpose)\n"
+		"# from the shell; false hands it back. Ctrl+W always deletes a word.\n"
 		"classic_keys = true\n"
+		"# Ask before closing a pane, a tab or the window while a command is\n"
+		"# running in it.\n"
+		"confirm_close = true\n"
 		"\n"
 		"[panes]\n"
 		"# Panes start when you type `tmux`, and are driven from a prefix\n"
@@ -332,6 +334,7 @@ namespace wbshterm {
 	static void applyTabSetting(const Setting& setting, Config& config) {
 		if (setting.key == "enabled") config.tabs.enabled = parseBool(setting.value);
 		if (setting.key == "classic_keys") config.tabs.classic_keys = parseBool(setting.value);
+		if (setting.key == "confirm_close") config.tabs.confirm_close = parseBool(setting.value);
 	}
 
 	static void applyShellSetting(const Setting& setting, Config& config) {

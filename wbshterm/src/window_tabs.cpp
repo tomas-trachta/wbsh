@@ -1,7 +1,7 @@
 /**
  * @file window_tabs.cpp
- * @brief The window's tabs: opening, closing and switching them, the strip
- *        that shows them, and the keys and clicks that drive it.
+ * @brief The window's tabs: opening and switching them, the strip that shows
+ *        them, and the keys and clicks that drive it.
  *
  * Every tab is laid out over the same client area and every pane in every
  * tab is read as its output arrives; only the shown tab is painted and
@@ -211,52 +211,6 @@ namespace wbshterm {
 		showActiveTab();
 	}
 
-	// The last tab is not taken out: the window closes around it, so the
-	// session file can still name it.
-	void TerminalWindow::closeTabAt(std::size_t index) {
-		if (index >= tabs_.count()) return;
-
-		if (tabs_.count() == 1) {
-			::DestroyWindow(window_);
-			return;
-		}
-
-		discardTab(index);
-		showActiveTab();
-	}
-
-	void TerminalWindow::closeTabsExcept(std::size_t kept) {
-		if (kept >= tabs_.count()) return;
-
-		for (std::size_t index = tabs_.count(); index-- > 0;) {
-			if (index != kept) discardTab(index);
-		}
-
-		showActiveTab();
-	}
-
-	void TerminalWindow::closeTabsAfter(std::size_t index) {
-		while (tabs_.count() > index + 1) discardTab(tabs_.count() - 1);
-
-		showActiveTab();
-	}
-
-	// The retained grids go first, while their screens still exist; the
-	// shells stop as the tab is destroyed. A drag in progress ends, since
-	// the place it started from may no longer hold the same tab.
-	void TerminalWindow::discardTab(std::size_t index) {
-		if (index >= tabs_.count()) return;
-		if (index == tabs_.activeIndex()) leaveShownTab();
-
-		endTabDrag();
-
-		for (PaneNode* leaf : tabs_.at(index).panes.leaves()) {
-			renderer_.forgetGrid(&leaf->pane()->screen());
-		}
-
-		tabs_.remove(index);
-	}
-
 	void TerminalWindow::activateTab(std::size_t index) {
 		if (index >= tabs_.count() || index == tabs_.activeIndex()) return;
 
@@ -310,59 +264,41 @@ namespace wbshterm {
 		::InvalidateRect(window_, nullptr, FALSE);
 	}
 
-	// Windows Terminal's keys. Ctrl+Shift+W closes the focused pane, which
-	// is the whole tab until it has been split.
 	bool TerminalWindow::tabKeyTaken(const KeyPress& press) {
 		if (!tabStripShown()) return false;
-		if (classicTabKeyTaken(press)) return true;
 
-		const bool control_shift = press.control && press.shift && !press.alt;
 		std::size_t number = 0;
-
-		if (control_shift && press.virtual_key == 'T') {
-			openNewTab();
-		} else if (control_shift && press.virtual_key == 'D') {
-			openDuplicateTab(tabs_.activeIndex());
-		} else if (control_shift && press.virtual_key == 'W') {
-			closeFocused();
-		} else if (press.control && !press.alt && press.virtual_key == VK_TAB) {
-			stepTab(press.shift ? -1 : 1);
-		} else if (control_shift && press.virtual_key == VK_PRIOR) {
-			shiftTab(-1);
-		} else if (control_shift && press.virtual_key == VK_NEXT) {
-			shiftTab(1);
-		} else if (tabNumberKey(press, number)) {
-			tab_detail::spendDeadKey();
-			activateTab(number);
-		} else {
-			return false;
+		const TabKey key = tabKeyFor(press, config_.tabs.classic_keys, number);
+		if (key != TabKey::None) {
+			runTabKey(key, number, press.repeat);
+			return true;
 		}
 
+		if (!tabNumberKey(press, number)) return false;
+
+		tab_detail::spendDeadKey();
+		activateTab(number);
 		return true;
 	}
 
-	// A browser's keys: Ctrl+T, Ctrl+W, and Ctrl and a digit, with 9 the
-	// last tab however many there are. AltGr is Ctrl+Alt, so it never
-	// reaches here.
-	bool TerminalWindow::classicTabKeyTaken(const KeyPress& press) {
-		if (!config_.tabs.classic_keys) return false;
-		if (!press.control || press.shift || press.alt) return false;
-
-		if (press.virtual_key == 'T') {
-			openNewTab();
-			return true;
+	// A held key closes one pane, not every one that slides into its place.
+	void TerminalWindow::runTabKey(TabKey key, std::size_t number, bool repeat) {
+		switch (key) {
+		case TabKey::NewTab:       openNewTab(); return;
+		case TabKey::DuplicateTab: openDuplicateTab(tabs_.activeIndex()); return;
+		case TabKey::NextTab:      stepTab(1); return;
+		case TabKey::PreviousTab:  stepTab(-1); return;
+		case TabKey::MoveLeft:     shiftTab(-1); return;
+		case TabKey::MoveRight:    shiftTab(1); return;
+		case TabKey::TabNumber:    activateTab(number); return;
+		case TabKey::LastTab:      activateTab(tabs_.count() - 1); return;
+		case TabKey::ClosePane:
+			if (!repeat) closeFocused();
+			return;
+		case TabKey::None:
+		default:
+			return;
 		}
-
-		if (press.virtual_key == 'W') {
-			closeFocused();
-			return true;
-		}
-
-		if (press.virtual_key < '1' || press.virtual_key > '9') return false;
-
-		const std::size_t number = static_cast<std::size_t>(press.virtual_key - '1');
-		activateTab(press.virtual_key == '9' ? tabs_.count() - 1 : number);
-		return true;
 	}
 
 	// Ctrl+Alt and a digit, but never with the right Alt where that is
@@ -391,7 +327,7 @@ namespace wbshterm {
 		case U'c': openNewTab(); return true;
 		case U'n': stepTab(1); return true;
 		case U'p': stepTab(-1); return true;
-		case U'&': closeTabAt(tabs_.activeIndex()); return true;
+		case U'&': closeTabs(CloseScope::Tab, tabs_.activeIndex()); return true;
 		default:   return false;
 		}
 	}
@@ -432,7 +368,10 @@ namespace wbshterm {
 	}
 
 	void TerminalWindow::runTabButton(const TabHit& hit) {
-		if (hit.part == TabPart::Close) closeTabAt(static_cast<std::size_t>(hit.index));
+		if (hit.part == TabPart::Close) {
+			closeTabs(CloseScope::Tab, static_cast<std::size_t>(hit.index));
+		}
+
 		if (hit.part == TabPart::New) openNewTab();
 	}
 
@@ -467,7 +406,7 @@ namespace wbshterm {
 		const TabHit hit = tab_strip_.hitAt(point.x, point.y);
 
 		if (hit.part == TabPart::Tab || hit.part == TabPart::Close) {
-			closeTabAt(static_cast<std::size_t>(hit.index));
+			closeTabs(CloseScope::Tab, static_cast<std::size_t>(hit.index));
 			return true;
 		}
 
@@ -520,9 +459,9 @@ namespace wbshterm {
 		switch (command) {
 		case tab_detail::kMenuNewTab:      openNewTab(); return;
 		case tab_detail::kMenuDuplicate:   openDuplicateTab(index); return;
-		case tab_detail::kMenuCloseRight:  closeTabsAfter(index); return;
-		case tab_detail::kMenuCloseOthers: closeTabsExcept(index); return;
-		case tab_detail::kMenuClose:       closeTabAt(index); return;
+		case tab_detail::kMenuCloseRight:  closeTabs(CloseScope::TabsAfter, index); return;
+		case tab_detail::kMenuCloseOthers: closeTabs(CloseScope::OtherTabs, index); return;
+		case tab_detail::kMenuClose:       closeTabs(CloseScope::Tab, index); return;
 		default:                           return;
 		}
 	}

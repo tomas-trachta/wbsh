@@ -86,12 +86,16 @@ namespace wbshterm {
 		return std::wstring(text, static_cast<std::size_t>(count));
 	}
 
-	static KeyPress currentKeyPress(WPARAM key) {
+	// Bit 30 of the message's lParam: the key was down before this press.
+	static const LPARAM kKeyWasDownBit = 1 << 30;
+
+	static KeyPress currentKeyPress(WPARAM key, LPARAM lparam) {
 		KeyPress press;
 		press.virtual_key = static_cast<unsigned int>(key);
 		press.control     = keyIsDown(VK_CONTROL);
 		press.alt         = keyIsDown(VK_MENU);
 		press.shift       = keyIsDown(VK_SHIFT);
+		press.repeat      = (lparam & kKeyWasDownBit) != 0;
 		return press;
 	}
 
@@ -218,20 +222,6 @@ namespace wbshterm {
 			layoutPanes();
 		}
 
-		commitGridSizes();
-		syncTitle();
-		::InvalidateRect(window_, nullptr, FALSE);
-	}
-
-	void TerminalWindow::closeFocused() {
-		const Screen* closing = &focused().screen();
-		if (!panes().close(panes().focused())) {
-			closeTabAt(tabs_.activeIndex());
-			return;
-		}
-
-		renderer_.forgetGrid(closing);
-		layoutPanes();
 		commitGridSizes();
 		syncTitle();
 		::InvalidateRect(window_, nullptr, FALSE);
@@ -1484,6 +1474,7 @@ namespace wbshterm {
 
 		const bool key = message >= WM_KEYFIRST && message <= WM_KEYLAST;
 		if (key && onKeyMessage(message, wparam, lparam)) return 0;
+		if (closeMessageTaken(message, wparam)) return 0;
 
 		switch (message) {
 		case WM_PAINT:       onPaint(); return 0;
@@ -1520,7 +1511,6 @@ namespace wbshterm {
 		case WM_HOTKEY:      openAnotherWindow(); return 0;
 		case kMessagePtyData: onPtyData(); return 0;
 		case kMessageReload:  config_stamp_ = 0; reloadConfigIfChanged(); return 0;
-		case WM_CLOSE:       ::DestroyWindow(window_); return 0;
 		case WM_DESTROY:
 			accessibility_.disconnect(window_);
 			disarmNewWindowHotkey();
@@ -2264,7 +2254,7 @@ namespace wbshterm {
 			return true;
 		}
 
-		const KeyPress press = currentKeyPress(key);
+		const KeyPress press = currentKeyPress(key, lparam);
 		swallow_next_char_ = false;
 
 		if (isSearchShortcut(press)) {
@@ -2455,7 +2445,10 @@ namespace wbshterm {
 	// A binding runs before the terminal's own shortcuts and before the
 	// shell hears the key, so a script can take any of them over.
 	bool TerminalWindow::scriptKeyTaken(const KeyPress& press) {
-		if (!script_.runBinding(press, *this)) return false;
+		binding_repeats_ = press.repeat;
+		const bool taken = script_.runBinding(press, *this);
+		binding_repeats_ = false;
+		if (!taken) return false;
 
 		swallow_next_char_ = alsoProducesCharacter(press);
 		::InvalidateRect(window_, nullptr, FALSE);
@@ -2543,7 +2536,7 @@ namespace wbshterm {
 	}
 
 	void TerminalWindow::closePane() {
-		closeFocused();
+		if (!binding_repeats_) closeFocused();
 	}
 
 	void TerminalWindow::zoomPane() {
@@ -2576,7 +2569,7 @@ namespace wbshterm {
 	}
 
 	void TerminalWindow::closeTab() {
-		closeTabAt(tabs_.activeIndex());
+		if (!binding_repeats_) closeTabs(CloseScope::Tab, tabs_.activeIndex());
 	}
 
 	void TerminalWindow::cycleTab(int delta) {

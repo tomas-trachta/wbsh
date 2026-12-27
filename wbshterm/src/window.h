@@ -5,6 +5,7 @@
  * @brief The terminal window: pty bytes in, painted grid out.
  */
 
+#include "close_request.h"
 #include "config.h"
 #include "keymap.h"
 #include "layout_store.h"
@@ -81,6 +82,8 @@ namespace wbshterm {
 		void  uiaRepaint() override;
 
 	private:
+		static constexpr UINT kMessageAskClose = WM_APP + 3;
+
 		static LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wparam,
 			LPARAM lparam);
 		static LRESULT CALLBACK keyboardHook(int code, WPARAM wparam, LPARAM lparam);
@@ -123,7 +126,6 @@ namespace wbshterm {
 		const Pane& focused() const;
 		bool startPane(Pane& pane, std::string& out_error);
 		void splitFocused(SplitAxis axis);
-		void closeFocused();
 		void focusNeighbour(PaneDirection direction);
 		void focusNextPane();
 		void toggleZoom();
@@ -279,17 +281,13 @@ namespace wbshterm {
 		bool openTab(const std::wstring& directory, std::size_t index, std::string& out_error);
 		void openNewTab();
 		void openDuplicateTab(std::size_t index);
-		void closeTabAt(std::size_t index);
-		void closeTabsExcept(std::size_t kept);
-		void closeTabsAfter(std::size_t index);
-		void discardTab(std::size_t index);
 		void activateTab(std::size_t index);
 		void stepTab(int delta);
 		void shiftTab(int delta);
 		void leaveShownTab();
 		void showActiveTab();
 		bool tabKeyTaken(const KeyPress& press);
-		bool classicTabKeyTaken(const KeyPress& press);
+		void runTabKey(TabKey key, std::size_t number, bool repeat);
 		bool tabNumberKey(const KeyPress& press, std::size_t& out_index) const;
 		bool runTabCommand(char32_t character);
 		bool tabStripTakesPress(LPARAM lparam);
@@ -304,12 +302,28 @@ namespace wbshterm {
 		bool tabMenuTaken(int screen_x, int screen_y);
 		void runTabMenuCommand(int command, std::size_t index);
 
+		// window_close.cpp: closing panes and tabs, and asking before it.
+		void closeFocused();
+		void closeTabs(CloseScope scope, std::size_t index);
+		std::vector<std::string> commandsLostTo(const CloseRequest& request) const;
+		bool closeMessageTaken(UINT message, WPARAM wparam);
+		void requestClose(const CloseRequest& request);
+		void askToClose();
+		void carryOutClose(const CloseRequest& request);
+		void discardPane(const Pane* pane);
+		void discardTabs(const CloseRequest& request);
+		void discardTab(std::size_t index);
+
 		HWND         window_ = nullptr;
 		Renderer     renderer_;
 		TabList      tabs_;
 		PaneTree     no_panes_;
 		TabStrip     tab_strip_;
 		int          tab_dragging_ = -1;
+		CloseRequest close_request_;
+		bool         close_asked_     = false;
+		bool         session_ending_  = false;
+		bool         binding_repeats_ = false;
 		std::vector<std::string> shown_tab_names_;
 		std::wstring command_line_;
 		std::wstring record_path_;

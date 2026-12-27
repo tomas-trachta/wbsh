@@ -190,6 +190,7 @@ namespace wbshterm {
 			lua_newtable(state);
 			setField(state, "enabled", tabs.enabled);
 			setField(state, "classic_keys", tabs.classic_keys);
+			setField(state, "confirm_close", tabs.confirm_close);
 			lua_setfield(state, -2, "tabs");
 		}
 
@@ -335,8 +336,9 @@ namespace wbshterm {
 
 		static void pullTabs(lua_State* state, TabSettings& tabs) {
 			if (lua_getfield(state, -1, "tabs") == LUA_TTABLE) {
-				tabs.enabled      = fieldBool(state, -1, "enabled", tabs.enabled);
-				tabs.classic_keys = fieldBool(state, -1, "classic_keys", tabs.classic_keys);
+				tabs.enabled       = fieldBool(state, -1, "enabled", tabs.enabled);
+				tabs.classic_keys  = fieldBool(state, -1, "classic_keys", tabs.classic_keys);
+				tabs.confirm_close = fieldBool(state, -1, "confirm_close", tabs.confirm_close);
 			}
 
 			lua_pop(state, 1);

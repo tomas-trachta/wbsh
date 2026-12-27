@@ -125,13 +125,15 @@ apart from a parsing bug by replaying the same bytes.
 | `pane.h/.cpp` | One shell in a rectangle: its session, view and overlay. |
 | `pane_tree.h/.cpp` | The split layout: splitting, closing, and slicing the client area. |
 | `tabs.h/.cpp` | The tabs: each one a split tree, their order, and which one is shown. |
+| `close_request.h/.cpp` | What closing a pane, a tab or the window ends, and the question asked before it. |
 | `tab_strip.h/.cpp` | Where each tab, its close mark and the new-tab button sit, and what the pointer is over. |
 | `font.h/.cpp` | DirectWrite faces and the measured cell box. |
 | `render.h/.cpp` | Direct2D painting of a grid onto any render target. |
 | `render_marks.cpp`, `render_tabs.cpp` | The command marks beside each prompt, and the tab strip. |
 | `window.h/.cpp` | The Win32 window and its frame, message handlers, key encoding, pane commands, and the status bar. |
 | `window_mouse.cpp`, `window_keys.cpp`, `window_uia.cpp` | The window's mouse reports, win32-input-mode keys, focus reports and IME placement, and its answers to the accessibility provider. |
-| `window_tabs.cpp` | The window's tabs: opening, closing and switching them, and the keys, clicks and menu that do it. |
+| `window_tabs.cpp` | The window's tabs: opening and switching them, and the keys, clicks and menu that do it. |
+| `window_close.cpp` | Closing panes, tabs and the window, and asking first while a command runs. |
 | `mouse.h/.cpp` | Mouse arithmetic: pixels to DIPs, wheel deltas to lines, and the reports a program gets. |
 | `uia.h/.cpp`, `uia_range.cpp`, `uia_text.h/.cpp`, `uia_host.h` | The UI Automation element with its text pattern and ranges, over a pure model of the text's units. |
 | `script.h/.cpp`, `script_config.cpp`, `script_actions.cpp`, `script_internal.h` | `init.lua`: the embedded Lua host, the config tables and `wbshterm.actions`. |
@@ -679,7 +681,7 @@ it reads as the top of the terminal beneath it.
 | Go to tab 1 to 9 | Ctrl+Alt+1 … Ctrl+Alt+9 |
 | Go to tab 1 to 8, or the last | Ctrl+1 … Ctrl+8, Ctrl+9 |
 | Move the tab left / right | Ctrl+Shift+PageUp, Ctrl+Shift+PageDown, or drag it |
-| Close the pane, and its tab with the last one | Ctrl+Shift+W or Ctrl+W |
+| Close the pane, and its tab with the last one | Ctrl+Shift+W |
 | Close a tab | Its `×`, or a middle click on it |
 | More | Right-click a tab: new, duplicate, close the tabs to its right, close the others |
 
@@ -713,14 +715,26 @@ has more than one tab keeps showing them until only one is left.
 [tabs]
 enabled = true
 classic_keys = true
+confirm_close = true
 ```
 
-Ctrl+T, Ctrl+W and Ctrl with a digit are the browser's keys, there for
-hands that reach for them. They are the shell's keys too — Ctrl+T swaps
-two characters and Ctrl+W deletes the word before the cursor, in readline
-and in most line editors — so with them on, the terminal has them first.
-`classic_keys = false` hands them back and leaves the Windows Terminal set,
-which a shell has no use for. A Lua binding on any of them wins over both.
+Ctrl+T and Ctrl with a digit are the browser's keys, there for hands that
+reach for them. Ctrl+T is the shell's key too — it swaps two characters in
+readline — so with `classic_keys` on, the terminal has it first;
+`classic_keys = false` hands it back and leaves the Windows Terminal set,
+which a shell has no use for. The browser's Ctrl+W is not taken either way:
+in a shell it deletes the word before the cursor and in vim it starts the
+window commands, so the habit would end the session. A Lua binding on any
+of them wins over all of this; `wbshterm.bind("ctrl+w", function()
+wbshterm.actions.close_pane() end)` brings that one back.
+
+Closing a pane, a tab or the window while a command runs in it asks first
+and names the command; `confirm_close = false` closes at once. The shell's
+marks say whether one is running (see [What the shell tells the
+terminal](#what-the-shell-tells-the-terminal)), so a shell that sends none
+is closed without a question, as is one at its prompt. Holding Ctrl+Shift+W
+closes one pane, not one after another. When Windows itself shuts down,
+nothing is asked.
 
 ## Panes
 

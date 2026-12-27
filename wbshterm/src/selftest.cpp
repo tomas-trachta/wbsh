@@ -1568,6 +1568,7 @@ namespace wbshterm {
 				"wbshterm.config.theme.name = \"nord\"\n"
 				"wbshterm.config.theme.foreground = \"#ABCDEF\"\n"
 				"wbshterm.config.statusbar.clock = false\n"
+				"wbshterm.config.tabs.confirm_close = false\n"
 				"wbshterm.config.font.fallback = { \"Segoe UI Symbol\" }\n");
 
 			Config config;
@@ -1579,7 +1580,7 @@ namespace wbshterm {
 			findTheme(themesDirectory(fixture.config_path), "nord", nord);
 			report.check("the script's settings win over the file",
 				config.font.size == 13.0f && config.cursor.style == CursorStyle::Bar
-					&& !config.statusbar.clock, "");
+					&& !config.statusbar.clock && !config.tabs.confirm_close, "");
 			report.check("naming a theme from the script loads its palette",
 				config.theme_name == "nord" && config.palette.background == nord.background, "");
 			report.check("a colour set from the script goes on top of the theme",
@@ -3382,6 +3383,7 @@ namespace wbshterm {
 		runLayoutChecks(report);
 		runTitleBarChecks(report);
 		runTabChecks(report, directory);
+		runCloseChecks(report);
 		runSettingsChecks(report, directory);
 		runScriptChecks(report, directory);
 		runKeyChecks(report);

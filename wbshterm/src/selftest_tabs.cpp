@@ -239,7 +239,8 @@ namespace wbshterm {
 
 		static void checkTabSettings(Report& report, const std::wstring& directory) {
 			const std::wstring path = directory + L"wbshterm-tabs.conf";
-			writeSettings(path, "[tabs]\nenabled = false\nclassic_keys = false\n");
+			writeSettings(path,
+				"[tabs]\nenabled = false\nclassic_keys = false\nconfirm_close = false\n");
 
 			Config edited;
 			std::string error;
@@ -248,6 +249,8 @@ namespace wbshterm {
 			const Config defaults;
 			report.check("tabs and their classic keys are on by default",
 				defaults.tabs.enabled && defaults.tabs.classic_keys, "");
+			report.check("closing asks first by default", defaults.tabs.confirm_close, "");
+			report.check("[tabs] confirm_close is read", !edited.tabs.confirm_close, error);
 			report.check("[tabs] enabled is read", !edited.tabs.enabled, error);
 			report.check("[tabs] classic_keys is read", !edited.tabs.classic_keys, error);
 			_wremove(path.c_str());

@@ -58,6 +58,9 @@ namespace wbshterm {
 		Picker&             picker() { return picker_; }
 		const Picker&       picker() const { return picker_; }
 
+		/** A command is running in a shell that is still there to run it. */
+		bool busy() const;
+
 		/** The grid its rectangle affords; the pty only hears on commit. */
 		void wantGridSize(int columns, int rows);
 		bool gridSizePending() const;
