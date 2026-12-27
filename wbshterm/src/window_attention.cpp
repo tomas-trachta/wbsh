@@ -47,6 +47,7 @@ namespace wbshterm {
 	void TerminalWindow::onNoticeMessage(LPARAM lparam) {
 		if (!notifier_.clicked(lparam)) return;
 
+		if (drop_down_ && ::IsWindowVisible(window_) == 0) showDropDown();
 		if (::IsIconic(window_) != 0) ::ShowWindow(window_, SW_RESTORE);
 		::SetForegroundWindow(window_);
 		activateTab(tabs_.indexOf(notified_tab_));

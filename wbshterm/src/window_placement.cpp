@@ -82,6 +82,8 @@ namespace wbshterm {
 	} /* namespace window_place_detail */
 
 	void TerminalWindow::toggleFullScreen() {
+		if (drop_down_) return;
+
 		if (full_screen_) leaveFullScreen();
 		else enterFullScreen();
 
@@ -187,6 +189,8 @@ namespace wbshterm {
 	}
 
 	void TerminalWindow::rememberWindow() const {
+		if (drop_down_) return;
+
 		saveLayout();
 		savePlace();
 	}

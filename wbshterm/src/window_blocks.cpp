@@ -164,7 +164,8 @@ namespace wbshterm {
 	// the window from opening, so the first tab then runs the usual shell.
 	bool TerminalWindow::openFirstTabs(const WindowStart& start, std::string& out_error) {
 		SavedSession saved;
-		if (start.asked_for || !loadLayout(saved)) return openTab(start.tab, 0, out_error);
+		const bool restoring = !start.asked_for && !drop_down_ && loadLayout(saved);
+		if (!restoring) return openTab(start.tab, 0, out_error);
 
 		TabStart first = savedTabStart(saved, 0);
 		if (!openTab(first, 0, out_error)) {

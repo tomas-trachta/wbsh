@@ -215,6 +215,15 @@ namespace wbshterm {
 			lua_setfield(state, -2, "tabs");
 		}
 
+		static void pushDropDown(lua_State* state, const DropDownSettings& dropdown) {
+			lua_newtable(state);
+			setField(state, "key", dropdown.key);
+			setField(state, "height", dropdown.height);
+			setField(state, "monitor", std::string(dropDownMonitorName(dropdown.monitor)));
+			setField(state, "hide_on_focus_loss", dropdown.hide_on_focus_loss);
+			lua_setfield(state, -2, "dropdown");
+		}
+
 		static void pushProfiles(lua_State* state, const std::vector<Profile>& profiles) {
 			lua_newtable(state);
 			for (std::size_t index = 0; index < profiles.size(); ++index) {
@@ -282,6 +291,7 @@ namespace wbshterm {
 			pushWindow(state, config.window);
 			pushSelection(state, config.selection);
 			pushAttention(state, config.attention);
+			pushDropDown(state, config.dropdown);
 			pushProfiles(state, config.profiles);
 			pushCursor(state, config.cursor);
 			pushTitleBar(state, config.titlebar);
@@ -400,6 +410,19 @@ namespace wbshterm {
 				panes.divider      = fieldInt(state, -1, "divider", panes.divider);
 				panes.focus_border = fieldBool(state, -1, "focus_border", panes.focus_border);
 				panes.status       = fieldBool(state, -1, "status", panes.status);
+			}
+
+			lua_pop(state, 1);
+		}
+
+		static void pullDropDown(lua_State* state, DropDownSettings& dropdown) {
+			if (lua_getfield(state, -1, "dropdown") == LUA_TTABLE) {
+				dropdown.key     = fieldString(state, -1, "key", dropdown.key);
+				dropdown.height  = fieldInt(state, -1, "height", dropdown.height);
+				dropdown.monitor = dropDownMonitorFrom(fieldString(state, -1, "monitor", ""),
+					dropdown.monitor);
+				dropdown.hide_on_focus_loss = fieldBool(state, -1, "hide_on_focus_loss",
+					dropdown.hide_on_focus_loss);
 			}
 
 			lua_pop(state, 1);
@@ -546,6 +569,7 @@ namespace wbshterm {
 			pullWindow(state, config.window);
 			pullSelection(state, config.selection);
 			pullAttention(state, config.attention);
+			pullDropDown(state, config.dropdown);
 			pullProfiles(state, config.profiles);
 			pullCursor(state, config.cursor);
 			pullTitleBar(state, config.titlebar);
