@@ -7,7 +7,9 @@
 WBSH=$(cd ../../x64/Release 2>/dev/null && pwd)/wbsh.exe
 [ -x "$WBSH" ] || WBSH=$(cd ../../x64/Debug && pwd)/wbsh.exe
 
-D=$(mktemp -d) || exit 1
+# The temporary folder can have a short name (RUNNER~1); a child process sees
+# the long one, which pwd prints.
+D=$(cd "$(mktemp -d)" && pwd) || exit 1
 cd "$D" || exit 1
 
 run() {
