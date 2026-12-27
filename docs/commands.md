@@ -310,6 +310,15 @@ when one is on PATH.
 archives, compressed streams (`-z` looks inside), images, audio and documents
 in file(1)'s words (`-b`, `-i`, `--mime-type`, `-L`, `-f`).
 
+**`tree`** draws a directory as tree 2.1 does: `-a -d -f -i -l -L -P -I -o`,
+`--prune --matchdirs --ignore-case --filelimit --noreport`, sorting with
+`-t -v -r -U --sort --dirsfirst --filesfirst`, details with
+`-s -h --si --du -D --timefmt -p -F -Q`, and `-J` for JSON. `--gitignore`
+leaves out what the `.gitignore` files of the listed tree exclude. There is no
+HTML or XML output and no `-u`, `-g`, `--info` or `--fromfile`. Directories
+have size 0 on Windows. The Windows program of the same name is still there as
+`tree.com`.
+
 ---
 
 ## Text and editors

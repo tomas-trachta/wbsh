@@ -58,6 +58,7 @@
     <ClInclude Include="src\gitprompt.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\update.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\update_install.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\gitignore.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\history.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\prompt.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\repl.h"><Filter>Header Files</Filter></ClInclude>
@@ -154,6 +155,8 @@
     <ClCompile Include="src\coreutils_xargs.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_sort.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_tr.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_tree.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\gitignore.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_find.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_encoding.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_archive.cpp"><Filter>Source Files</Filter></ClCompile>

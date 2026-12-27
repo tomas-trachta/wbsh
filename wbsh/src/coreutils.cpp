@@ -4216,6 +4216,7 @@ namespace wbsh {
 		registerCronBuiltins(exec);
 		registerScriptBuiltins(exec);
 		registerFifoBuiltins(exec);
+		registerTreeBuiltin(exec);
 		registerGitBashBuiltins(exec);
 	}
 

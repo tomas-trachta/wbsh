@@ -1,0 +1,248 @@
+== tree 
+.
+├── empty
+├── f10
+├── f9
+├── project
+│   ├── build
+│   │   └── out
+│   │       └── result
+│   └── lib
+│       ├── a.o
+│       ├── keep.o
+│       └── sub
+│           ├── b.o
+│           └── note.txt
+├── src
+│   ├── deep
+│   │   └── data
+│   └── main.c
+└── two words
+
+9 directories, 10 files
+status 0
+== tree -a -L 1
+.
+├── .hidden
+├── empty
+├── f10
+├── f9
+├── project
+├── src
+└── two words
+
+5 directories, 3 files
+status 0
+== tree -d
+.
+├── empty
+├── project
+│   ├── build
+│   │   └── out
+│   └── lib
+│       └── sub
+└── src
+    └── deep
+
+9 directories
+status 0
+== tree -P *.o
+.
+├── empty
+├── project
+│   ├── build
+│   │   └── out
+│   └── lib
+│       ├── a.o
+│       ├── keep.o
+│       └── sub
+│           └── b.o
+└── src
+    └── deep
+
+9 directories, 3 files
+status 0
+== tree -P *.o --prune
+.
+└── project
+    └── lib
+        ├── a.o
+        ├── keep.o
+        └── sub
+            └── b.o
+
+4 directories, 3 files
+status 0
+== tree -I project|e*
+.
+├── f10
+├── f9
+├── src
+│   ├── deep
+│   │   └── data
+│   └── main.c
+└── two words
+
+3 directories, 5 files
+status 0
+== tree --gitignore project
+project
+└── lib
+    ├── keep.o
+    └── sub
+        └── note.txt
+
+3 directories, 2 files
+status 0
+== tree -a --gitignore project
+project
+├── .gitignore
+└── lib
+    ├── keep.o
+    └── sub
+        └── note.txt
+
+3 directories, 3 files
+status 0
+== tree -L 1 --dirsfirst
+.
+├── empty
+├── project
+├── src
+├── f10
+├── f9
+└── two words
+
+4 directories, 3 files
+status 0
+== tree -L 1 -v
+.
+├── empty
+├── f9
+├── f10
+├── project
+├── src
+└── two words
+
+4 directories, 3 files
+status 0
+== tree -L 1 -r
+.
+├── two words
+├── src
+├── project
+├── f9
+├── f10
+└── empty
+
+4 directories, 3 files
+status 0
+== tree -L 1 --sort=mtime -I empty|project|src
+.
+├── f9
+├── f10
+└── two words
+
+1 directory, 3 files
+status 0
+== tree -s src/deep
+[          0]  src/deep
+└── [       5000]  data
+
+1 directory, 1 file
+status 0
+== tree -h src/deep
+[   0]  src/deep
+└── [4.9K]  data
+
+1 directory, 1 file
+status 0
+== tree -D --timefmt %F src -I deep
+[2020-01-02]  src
+└── [2020-01-02]  main.c
+
+1 directory, 1 file
+status 0
+== tree -if src
+src
+src/deep
+src/deep/data
+src/main.c
+
+2 directories, 2 files
+status 0
+== tree -F -L 1
+./
+├── empty/
+├── f10
+├── f9
+├── project/
+├── src/
+└── two words
+
+4 directories, 3 files
+status 0
+== tree -Q -L 1 --noreport
+"."
+├── "empty"
+├── "f10"
+├── "f9"
+├── "project"
+├── "src"
+└── "two words"
+status 0
+== tree --charset=ascii src
+src
+|-- deep
+|   `-- data
+`-- main.c
+
+2 directories, 2 files
+status 0
+== tree -J src project/build
+[
+  {"type":"directory","name":"src","contents":[
+    {"type":"directory","name":"deep","contents":[
+      {"type":"file","name":"data"}
+    ]},
+    {"type":"file","name":"main.c"}
+  ]}
+,
+  {"type":"directory","name":"project/build","contents":[
+    {"type":"directory","name":"out","contents":[
+      {"type":"file","name":"result"}
+    ]}
+  ]}
+,
+  {"type":"report","directories":4,"files":3}
+]
+status 0
+== tree -o listing src
+status 0
+src
+├── deep
+│   └── data
+└── main.c
+
+2 directories, 2 files
+== tree f9
+f9  [error opening dir]
+
+0 directories, 1 file
+status 0
+== tree nowhere
+nowhere  [error opening dir]
+
+0 directories, 0 files
+status 2
+== tree -L 0
+wbsh: tree: Invalid level, must be greater than 0.
+status 1
+== tree --bogus
+wbsh: tree: unrecognized option '--bogus'
+status 1
+== tree --filelimit 2 -L 1
+.  [7 entries exceeds filelimit, not opening dir]
+
+1 directory, 0 files
+status 0

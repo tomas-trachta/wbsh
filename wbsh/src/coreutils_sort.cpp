@@ -733,6 +733,10 @@ namespace wbsh {
 		return versionRevCompare(a.begin, la, b.begin, lb);
 	}
 
+	int compareVersions(const std::string& a, const std::string& b) {
+		return compareVersion({ a.data(), a.data() + a.size() }, { b.data(), b.data() + b.size() });
+	}
+
 	static std::uint64_t randomKeyHash(Span span) {
 		std::uint64_t hash = 1469598103934665603ULL ^ sort_detail::random_salt;
 		for (const char* p = span.begin; p < span.end; ++p) {
