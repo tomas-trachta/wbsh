@@ -58,6 +58,11 @@ file, the path gets the same extensions as a PATH lookup.
 A file test on a missing name also finds the name with `.exe` added, as in Git
 Bash: `[ -x "$JAVA_HOME/bin/java" ]` is true when `java.exe` exists.
 
+A PowerShell script (`./build.ps1`, or `build.ps1` found on PATH) runs through
+`pwsh`, or through `powershell` when that is missing, with `-NoProfile -File`.
+Its arguments, stdin and exit status are passed on, and your execution policy
+applies. A `#!` line in the script wins.
+
 ### Arguments for native programs
 
 A program that is not built on MSYS or Cygwin gets its POSIX path arguments in

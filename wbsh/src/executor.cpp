@@ -361,11 +361,19 @@ namespace wbsh {
 		return ext == "cmd" || ext == "bat";
 	}
 
-	static std::wstring cmdExePath() {
+	static bool isPowerShellScript(const std::string& path) {
+		return lowerExtension(path) == "ps1";
+	}
+
+	static std::wstring systemProgramPath(const wchar_t* directory, const wchar_t* program) {
 		wchar_t system_dir[MAX_PATH];
 		const UINT length = ::GetSystemDirectoryW(system_dir, MAX_PATH);
-		if (length == 0 || length >= MAX_PATH) return L"cmd.exe";
-		return std::wstring(system_dir, length) + L"\\cmd.exe";
+		if (length == 0 || length >= MAX_PATH) return program;
+		return std::wstring(system_dir, length) + directory + program;
+	}
+
+	static std::wstring cmdExePath() {
+		return systemProgramPath(L"\\", L"cmd.exe");
 	}
 
 	// cmd.exe parses the command line of a batch file itself and knows no
@@ -1999,7 +2007,7 @@ namespace wbsh {
 			return INVALID_HANDLE_VALUE;
 		}
 
-		if (startsWithShebang(exec_path) || looksLikeShellScript(exec_path)) {
+		if (runsAsScript(exec_path)) {
 			return INVALID_HANDLE_VALUE;
 		}
 
@@ -2429,7 +2437,7 @@ namespace wbsh {
 			return INVALID_HANDLE_VALUE;
 		}
 
-		if (startsWithShebang(exec_path) || looksLikeShellScript(exec_path)) {
+		if (runsAsScript(exec_path)) {
 			return spawnShellCommand(argv, placement);
 		}
 
@@ -4768,6 +4776,8 @@ namespace wbsh {
 		if (startsWithShebang(exec_path)) return runShebangInterpreter(exec_path, argv, temp_env);
 
 #ifdef _WIN32
+		if (isPowerShellScript(exec_path)) return runPowerShellScript(exec_path, argv, temp_env);
+
 		const std::vector<std::string> child_argv = prepareExternalArgv(argv, exec_path, temp_env);
 		const NameValueList child_env = prepareExternalEnvOverrides(temp_env);
 		SpawnCommand command = makeSpawnCommand(child_argv, exec_path,
@@ -5150,7 +5160,7 @@ namespace wbsh {
 		const std::string ext = lowerExtension(path);
 		if (ext == "sh" || ext == "bash") return ExtensionClass::Script;
 		if (ext == "exe" || ext == "com" || ext == "dll" || ext == "msi"
-		    || ext == "bat" || ext == "cmd" || ext == "ps1") {
+		    || ext == "bat" || ext == "cmd") {
 			return ExtensionClass::Native;
 		}
 
@@ -5258,6 +5268,34 @@ namespace wbsh {
 		if (classifyByExtension(path) == ExtensionClass::Native) return false;
 		return !readShebangLine(path).empty();
 	}
+
+	bool Executor::runsAsScript(const std::string& path) const {
+#ifdef _WIN32
+		if (isPowerShellScript(path)) return true;
+#endif  // _WIN32
+		return startsWithShebang(path) || looksLikeShellScript(path);
+	}
+
+#ifdef _WIN32
+	std::string Executor::powerShellProgram(const NameValueList& temp_env) {
+		for (const char* name : { "pwsh", "powershell" }) {
+			const std::string found = findExecutableWith(name, temp_env);
+			if (!found.empty()) return found;
+		}
+
+		return wideToUtf8(systemProgramPath(L"\\WindowsPowerShell\\v1.0\\", L"powershell.exe"));
+	}
+
+	int Executor::runPowerShellScript(const std::string& path,
+	                                  const std::vector<std::string>& argv,
+	                                  const NameValueList& temp_env) {
+		std::vector<std::string> command = {
+			powerShellProgram(temp_env), "-NoProfile", "-File", wideToUtf8(fullWindowsPath(path)),
+		};
+		command.insert(command.end(), argv.begin() + 1, argv.end());
+		return runExternal(command, temp_env);
+	}
+#endif  // _WIN32
 
 	int Executor::runShebangInterpreter(const std::string& path,
 	                                    const std::vector<std::string>& argv,
