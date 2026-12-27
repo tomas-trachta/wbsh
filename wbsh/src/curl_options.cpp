@@ -14,7 +14,7 @@ namespace wbsh {
 
 		enum class Opt {
 			Silent, ShowError, Verbose, Include, Head, Fail, FailWithBody, CreateDirs, RemoteName,
-			RemoteNameAll, Location, Insecure, Compressed, Get, RetryAllErrors, RetryConnrefused,
+			RemoteNameAll, Location, Insecure, Compressed, NoBuffer, Get, RetryAllErrors, RetryConnrefused,
 			Output, OutputDir, DumpHeader, WriteOut, Request, UserAgent, Referer, User, Cookie,
 			CookieJar, Range, Proxy, Noproxy, UploadFile, ContinueAt, Header, Data, DataAscii,
 			DataBinary, DataRaw, DataUrlencode, Json, Form, FormString, Url, MaxRedirs, MaxTime,
@@ -82,7 +82,7 @@ namespace wbsh {
 			{ 'V', "version", Opt::Version, false },
 			{ '#', "progress-bar", Opt::Ignored, false },
 			{ 0, "no-progress-meter", Opt::Ignored, false },
-			{ 'N', "no-buffer", Opt::Ignored, false },
+			{ 'N', "no-buffer", Opt::NoBuffer, false },
 			{ 'g', "globoff", Opt::Ignored, false },
 			{ '4', "ipv4", Opt::Ignored, false },
 			{ '6', "ipv6", Opt::Ignored, false },
@@ -229,6 +229,9 @@ namespace wbsh {
 					break;
 				case Opt::Insecure:
 					options.insecure = on;
+					break;
+				case Opt::NoBuffer:
+					options.no_buffer = true;
 					break;
 				case Opt::Compressed:
 					options.compressed = on;

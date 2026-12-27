@@ -68,6 +68,7 @@ namespace wbsh {
 			bool dereference = false;
 			bool null_data = false;
 			bool color = false;
+			bool line_buffered = false;
 			int with_filename = -1;
 			long max_count = -1;
 			long before = 0;
@@ -322,6 +323,11 @@ namespace wbsh {
 			{ "--with-filename", 'H' }, { "--no-filename", 'h' }, { "--recursive", 'r' },
 			{ "--dereference-recursive", 'R' }, { "--null-data", 'z' }, { "--text", 'a' },
 		};
+		if (arg == "--line-buffered") {
+			options.line_buffered = true;
+			return true;
+		}
+
 		for (const auto& entry : kLong) {
 			if (arg == entry.name) return applyGrepLetter(entry.letter, options);
 		}
@@ -1013,6 +1019,13 @@ namespace wbsh {
 		return options.max_count >= 0 && file.matches >= options.max_count;
 	}
 
+	static bool readNextLine(const GrepOptions& options, LineReader& reader, std::string& line,
+	                         bool& terminated) {
+		if (options.line_buffered) std::fflush(stdout);
+
+		return readLine(reader, line, terminated);
+	}
+
 	static void scanStream(GrepRun& run, std::FILE* stream, FileState& file, bool binary) {
 		const GrepOptions& options = *run.options;
 		LineReader reader;
@@ -1024,7 +1037,7 @@ namespace wbsh {
 		bool terminated = true;
 		long line_number = 0;
 		while (!reachedLimit(options, file) && !stdoutFailed()
-		       && readLine(reader, line, terminated)) {
+		       && readNextLine(options, reader, line, terminated)) {
 			++line_number;
 			const unsigned long long offset = file.offset;
 			file.offset += line.size() + (terminated ? 1 : 0);

@@ -66,6 +66,7 @@ namespace wbsh {
 			bool location = false;
 			bool insecure = false;
 			bool compressed = false;
+			bool no_buffer = false;
 			bool get_mode = false;
 			bool retry_all_errors = false;
 			bool retry_connrefused = false;
@@ -198,6 +199,9 @@ namespace wbsh {
 
 			std::FILE* open();
 			bool write(const char* data, std::size_t size);
+			/// A reader on a pipe or console waits for the data; a disk file does not.
+			bool hasWaitingReader() const;
+			bool flush();
 			bool finish();
 			void reset();
 		};

@@ -340,7 +340,7 @@ namespace wbsh {
 		{ "tail", kUtil, "output the last part of files", "tail [OPTION]... [FILE]...", false },
 		{ "tar", kUtil, "an archiving utility", "tar [OPTION...] [FILE]...", false },
 		{ "tee", kUtil, "read from standard input and write to standard output and files",
-			"tee [-a] [FILE]...", false },
+			"tee [-aip] [--output-error[=MODE]] [FILE]...", false },
 		{ "test", kShell, "evaluate conditional expression", "test [EXPR]", false },
 		{ "timeout", kUtil, "run a command with a time limit",
 			"timeout [-s SIG] [-k DURATION] [--preserve-status] DURATION COMMAND [ARG]...", false },

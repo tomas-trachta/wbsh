@@ -1,0 +1,31 @@
+== line by line
+tee: a first
+tee: a second
+a first
+a second
+grep --line-buffered: a first
+grep --line-buffered: a second
+sed -u: the first
+sed -u: the second
+sed --unbuffered -n: a first
+sed --unbuffered -n: a second
+== the log grows as well
+one
+log was written
+== tee options
+one
+log was written
+more
+again
+wbsh: tee: missing/file: No such file or directory
+x
+status 1
+x
+wbsh: tee: unrecognized option '--bogus'
+status 1
+wbsh: tee: invalid argument 'never' for '--output-error'
+status 1
+1
+100000
+5
+copies are equal

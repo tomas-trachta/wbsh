@@ -122,6 +122,7 @@ namespace wbsh {
 			bool separate = false;
 			bool in_place = false;
 			bool null_data = false;
+			bool unbuffered = false;
 			bool bad_option = false;
 			std::string backup_suffix;
 			std::string script;
@@ -145,6 +146,7 @@ namespace wbsh {
 			std::FILE* current = nullptr;
 			char delimiter = '\n';
 			bool dash_is_stdin = true;
+			bool unbuffered = false;
 			bool has_ahead = false;
 			std::string ahead;
 			bool ahead_terminated = true;
@@ -687,6 +689,8 @@ namespace wbsh {
 
 	static bool fillAhead(LineSource& source) {
 		if (source.has_ahead) return true;
+		if (source.unbuffered) std::fflush(stdout);
+
 		source.has_ahead = readRawLine(source, source.ahead, source.ahead_terminated);
 		return source.has_ahead;
 	}
@@ -1235,7 +1239,7 @@ namespace wbsh {
 
 	enum SedOptionId {
 		kSedQuiet, kSedExpression, kSedFile, kSedExtended, kSedInPlace, kSedSeparate,
-		kSedNullData, kSedIgnored, kSedLineLength,
+		kSedNullData, kSedUnbuffered, kSedIgnored, kSedLineLength,
 	};
 
 	// GNU sed's options; short ones combine (`-nE`, `-ne 'p'`, `-Ei`), and
@@ -1250,7 +1254,7 @@ namespace wbsh {
 		{ kSedInPlace,    'i', "in-place",         OptArg::Optional },
 		{ kSedSeparate,   's', "separate",         OptArg::None },
 		{ kSedNullData,   'z', "null-data",        OptArg::None },
-		{ kSedIgnored,    'u', "unbuffered",       OptArg::None },
+		{ kSedUnbuffered, 'u', "unbuffered",       OptArg::None },
 		{ kSedIgnored,    'b', "binary",           OptArg::None },
 		{ kSedIgnored,    0,   "posix",            OptArg::None },
 		{ kSedIgnored,    0,   "debug",            OptArg::None },
@@ -1276,6 +1280,9 @@ namespace wbsh {
 				break;
 			case kSedNullData:
 				options.null_data = true;
+				break;
+			case kSedUnbuffered:
+				options.unbuffered = true;
 				break;
 			default:
 				break;
@@ -1329,6 +1336,7 @@ namespace wbsh {
 		source.files = files;
 		source.delimiter = options.null_data ? '\0' : '\n';
 		source.dash_is_stdin = !options.in_place;
+		source.unbuffered = options.unbuffered;
 		state.out.delimiter = source.delimiter;
 		runProgram(program, state, source, exec, options.quiet || program.quiet);
 		if (source.current != nullptr && source.current != stdin) std::fclose(source.current);

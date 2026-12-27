@@ -533,20 +533,59 @@ namespace wbsh {
 				+ std::to_string(transfer.info.size_download) + " bytes received");
 		}
 
+		using ReadDataEx = DWORD(WINAPI*)(HINTERNET, LPVOID, DWORD, LPDWORD, ULONGLONG, DWORD, PVOID);
+
+		// Missing before Windows 10 version 2004.
+		static ReadDataEx findReadDataEx() {
+			const HMODULE winhttp = ::GetModuleHandleW(L"winhttp.dll");
+			if (winhttp == nullptr) return nullptr;
+
+			return reinterpret_cast<ReadDataEx>(::GetProcAddress(winhttp, "WinHttpReadDataEx"));
+		}
+
+		static bool readAnnounced(HINTERNET handle, std::vector<char>& buffer, DWORD& got) {
+			DWORD arrived = 0;
+			if (::WinHttpQueryDataAvailable(handle, &arrived) == 0) return false;
+			if (arrived == 0) return true;
+
+			const DWORD wanted = (std::min)(static_cast<DWORD>(buffer.size()), arrived);
+			return ::WinHttpReadData(handle, buffer.data(), wanted, &got) != 0;
+		}
+
+		static bool readArrived(HINTERNET handle, std::vector<char>& buffer, DWORD& got) {
+			static const ReadDataEx read_data_ex = findReadDataEx();
+			if (read_data_ex == nullptr) return readAnnounced(handle, buffer, got);
+
+			const DWORD size = static_cast<DWORD>(buffer.size());
+			const DWORD error = read_data_ex(handle, buffer.data(), size, &got, 0, 0, nullptr);
+			::SetLastError(error);
+			return error == ERROR_SUCCESS;
+		}
+
+		// WinHttpReadData waits until the buffer is full, which holds back a
+		// stream that somebody is watching.
+		static bool readBody(HINTERNET handle, std::vector<char>& buffer, bool promptly, DWORD& got) {
+			got = 0;
+			if (promptly) return readArrived(handle, buffer, got);
+
+			const DWORD size = static_cast<DWORD>(buffer.size());
+			return ::WinHttpReadData(handle, buffer.data(), size, &got) != 0;
+		}
+
 		// WinHTTP reports a connection closed before Content-Length bytes as a
 		// normal end of data, so the byte count is checked here.
 		static int streamBody(Transfer& transfer, HINTERNET handle, const Hop& hop) {
+			const bool promptly = transfer.options.no_buffer || transfer.sink.hasWaitingReader();
 			std::vector<char> buffer(kChunkBytes);
 			for (;;) {
 				if (remainingMs(transfer) < 0) return timeoutFailure(transfer);
 
 				DWORD got = 0;
-				if (::WinHttpReadData(handle, buffer.data(), static_cast<DWORD>(buffer.size()), &got) == 0) {
-					return readFailure(transfer, hop);
-				}
-
+				if (!readBody(handle, buffer, promptly, got)) return readFailure(transfer, hop);
 				if (got == 0) break;
+
 				if (!transfer.sink.write(buffer.data(), got)) return sinkFailure(transfer);
+				if (promptly && !transfer.sink.flush()) return sinkFailure(transfer);
 				transfer.info.size_download += got;
 			}
 
