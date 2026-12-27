@@ -27,7 +27,7 @@ PS1='\[\e[35;1m\]\w\[\e[0m\]\g \$ '
 | `PS1`, `PS2` | Primary and continuation prompts. |
 | `PATH` | Stored in POSIX form, auto-translated for spawns. |
 | `HOME` | Defaults to `%USERPROFILE%` in POSIX form. |
-| `HISTFILE` | History file, default `$HOME/.wbsh_history`. Each command is appended as it finishes. Empty: not saved. |
+| `HISTFILE` | History file, default `$HOME/.wbsh_history`. Each command is appended as it finishes, with its time, directory, duration and exit status. Empty: not saved. |
 | `HISTSIZE`, `HISTFILESIZE` | Entries kept in memory / in the file. Default 5000; negative: no limit. |
 | `HISTCONTROL` | `ignorespace`, `ignoredups`, `ignoreboth`, `erasedups`. |
 | `HISTIGNORE` | Colon-separated patterns left out of history (`&` = previous entry). |

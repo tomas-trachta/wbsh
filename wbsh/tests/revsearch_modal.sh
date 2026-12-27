@@ -2,8 +2,9 @@
 # Ctrl-R reverse-i-search inside the line editor, driven by `__lineedit`:
 # the query takes any character, the key that ends the search does its
 # own job on the match, and a query that matches nothing keeps the last
-# match and says so.
+# match and says so. history_search.sh has the list of matches.
 
+bind 'set history-list off'
 history -c
 history -s 'echo žluťoučký kůň'
 history -s 'ls -la /tmp'

@@ -613,7 +613,7 @@ namespace wbsh {
 		if (historyErasesDuplicates(filter)) exec.eraseHistoryEntries(entry);
 
 		exec.addHistoryEntry(entry);
-		holdUnsavedHistory(historyFilePath(exec), entry);
+		holdUnsavedHistory(historyFilePath(exec), entry, exec.env().get("PWD"));
 	}
 
 	// The entry goes to the history file as soon as its status is known,

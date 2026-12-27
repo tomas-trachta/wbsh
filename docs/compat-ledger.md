@@ -62,7 +62,7 @@ From a design choice, each next to machine differences like the above:
 | --- | --- | --- |
 | `builtins` | `builtins-gpl-help-and-unix-dirs` | bash's `help` text is GPL and wbsh is MIT, so wbsh keeps its own; no `/bin`, the `ulimit -u` hard limit |
 | `execscript` | `execscript-no-exec-bit` | Windows files have no execute bit, so a script without one still runs; macOS signal order in `exec.right`, no `sh` on the PATH, the built-in `cat` |
-| `history` | `history-version-and-file-format` | `BASH_VERSION` is 5.2; `bash -i` writes wbsh's own history file, which keeps each entry's exit status |
+| `history` | `history-version-and-file-format` | `BASH_VERSION` is 5.2; `bash -i` writes wbsh's own history file, which keeps each entry's exit status, time, directory and duration |
 | `invocation` | `invocation-wbsh-startup-files` | a login shell reads only `~/.wbsh_*`, not `~/.bash_logout`; no `/usr/bin` |
 | `new-exp` | `new-exp-version-and-root` | `BASH_VERSION` is 5.2; `cd /` reaches `/c/` |
 

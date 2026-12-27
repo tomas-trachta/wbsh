@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "consolekeys.h"
+#include "fuzzymatch.h"
 #include "numparse.h"
 #include "pathconv.h"
 #include "strscan.h"
@@ -313,6 +314,7 @@ namespace wbsh {
 		cursor_ = 0;
 		history_pos_ = 0;
 		saved_partial_.clear();
+		history_walk_prefix_.clear();
 		last_was_tab_ = false;
 		last_tab_word_.clear();
 		last_cursor_row_ = 0;
@@ -553,7 +555,7 @@ namespace wbsh {
 		const bool wrapped = end.col >= width;
 		if (wrapped) out += "\r\n";
 
-		const std::size_t below = appendMenuRows(out, wrapped, end.row + 1);
+		const std::size_t below = appendRowsBelow(out, wrapped, end.row + 1);
 		out += "\r";
 		appendCursorUp(out, settled(end, width).row + below - cursor.row);
 		appendCursorRight(out, cursor.col);
@@ -711,7 +713,7 @@ namespace wbsh {
 
 		std::size_t from = hit.offset;
 		for (std::size_t i = hit.entry + 1; i > 0; --i) {
-			const std::size_t found = history[i - 1].rfind(query, from);
+			const std::size_t found = rfindSmartCase(history[i - 1], query, from);
 			if (found != std::string::npos) {
 				hit = { i - 1, found };
 				return true;
@@ -729,7 +731,7 @@ namespace wbsh {
 
 		std::size_t from = hit.offset;
 		for (std::size_t i = hit.entry; i < history.size(); ++i) {
-			const std::size_t found = history[i].find(query, from);
+			const std::size_t found = findSmartCase(history[i], query, from);
 			if (found != std::string::npos) {
 				hit = { i, found };
 				return true;
@@ -750,7 +752,7 @@ namespace wbsh {
 		if (query.empty()) return false;
 		if (hit.entry >= history.size()) return true;
 
-		return history[hit.entry].compare(hit.offset, query.size(), query) != 0;
+		return findSmartCase(history[hit.entry], query, hit.offset) != hit.offset;
 	}
 
 	// The cursor sits where the query starts in the match, as in readline.
@@ -768,9 +770,15 @@ namespace wbsh {
 		cursor_ = (std::min)(search.offset, buffer_.size());
 	}
 
-	void LineEditor::revsearchRefresh(const SearchState& search) {
+	bool LineEditor::revsearchFailing(const SearchState& search) const {
+		if (search_list_.active) return !search.query.empty() && search_list_.matches.empty();
+
 		const SearchHit hit = { search.match, search.offset };
-		const bool failing = searchFails(exec_.history(), search.query, hit);
+		return searchFails(exec_.history(), search.query, hit);
+	}
+
+	void LineEditor::revsearchRefresh(const SearchState& search) {
+		const bool failing = revsearchFailing(search);
 		prompt_raw_ = std::string(failing ? "(failed reverse-i-search)`" : "(reverse-i-search)`")
 			+ search.query + "': ";
 		prompt_visible_ = prompt_raw_;
@@ -790,9 +798,22 @@ namespace wbsh {
 		revsearchRefresh(search);
 	}
 
-	// Ctrl-R or Ctrl-S on an empty query searches for the last query again.
+	// Ctrl-R or Ctrl-S on an empty query searches for the last query again;
+	// with a list, that is all the key does.
+	bool LineEditor::revsearchRepeats(SearchState& search) {
+		if (!search.query.empty() || last_search_query_.empty()) return false;
+
+		search.query = last_search_query_;
+		if (search_list_.active) refilterSearchList(search);
+		return search_list_.active;
+	}
+
 	void LineEditor::revsearchStepOlder(SearchState& search) {
-		if (search.query.empty()) search.query = last_search_query_;
+		if (revsearchRepeats(search)) return;
+		if (search_list_.active) {
+			stepSearchList(search, true, 1);
+			return;
+		}
 
 		const auto& history = exec_.history();
 		SearchHit hit = newestPlace(history);
@@ -808,7 +829,11 @@ namespace wbsh {
 	}
 
 	void LineEditor::revsearchStepNewer(SearchState& search) {
-		if (search.query.empty()) search.query = last_search_query_;
+		if (revsearchRepeats(search)) return;
+		if (search_list_.active) {
+			stepSearchList(search, false, 1);
+			return;
+		}
 
 		const auto& history = exec_.history();
 		SearchHit hit = { search.match, search.offset + 1 };
@@ -823,6 +848,11 @@ namespace wbsh {
 		}
 
 		search.query.erase(previousClusterStart(search.query, search.query.size()));
+		if (search_list_.active) {
+			refilterSearchList(search);
+			return;
+		}
+
 		const auto& history = exec_.history();
 		SearchHit hit = newestPlace(history);
 		if (searchOlder(history, search.query, hit)) {
@@ -838,6 +868,10 @@ namespace wbsh {
 	// A longer query stays on the place it matched if it still matches there.
 	void LineEditor::revsearchExtendQuery(SearchState& search, const std::string& text) {
 		search.query += text;
+		if (search_list_.active) {
+			refilterSearchList(search);
+			return;
+		}
 
 		const auto& history = exec_.history();
 		SearchHit hit = newestPlace(history);
@@ -1007,6 +1041,7 @@ namespace wbsh {
 		if (interrupted_ || (is_ctrl && vk == 'G')) { search.cancel = true; return false; }
 		if (is_ctrl && vk == 'R') { revsearchStepOlder(search); return true; }
 		if (is_ctrl && vk == 'S') { revsearchStepNewer(search); return true; }
+		if (search_list_.active && !is_meta && searchListKey(vk, is_ctrl, search)) return true;
 
 		const bool typed = ch >= 0x80 || isPrintableAscii(ch);
 		if (is_ctrl || is_meta || !typed) {
@@ -1028,7 +1063,9 @@ namespace wbsh {
 
 		SearchState search;
 		search.match = exec_.history().size();
-		revsearchRefresh(search);
+		openSearchList();
+		if (search_list_.active) refilterSearchList(search);
+		else                     revsearchRefresh(search);
 
 		KEY_EVENT_RECORD key{};
 		bool looping = true;
@@ -1058,6 +1095,7 @@ namespace wbsh {
 
 		if (!search.cancel) settleOnMatch(search);
 		revsearch_active_ = false;
+		search_list_ = SearchList();
 		redraw();
 		if (interrupted_) interrupt();
 		if (search.submit) acceptLine();
@@ -1071,6 +1109,7 @@ namespace wbsh {
 
 		if (history_pos_ == 0) saved_partial_ = revsearch_origin_.buffer;
 		history_pos_ = history.size() - search.match;
+		history_walk_prefix_.clear();
 	}
 
 	static DWORD enterRawInputMode(HANDLE input) {

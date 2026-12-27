@@ -86,10 +86,10 @@ get the shape of the codebase:
 | Process substitution | `wbsh/src/procsubst.cpp/h` | The named pipe behind `<(...)` / `>(...)`: a relay thread joins it to the substituted process's anonymous pipe once a client opens it. |
 | CLI | `wbsh/src/main.cpp`, `wbsh/src/invocation.cpp/h`, `wbsh/src/startup.cpp/h`, `wbsh/src/script.cpp` | Entry point: UTF-8 argv decoding, bash's command-line grammar (option clusters, `-o`/`-O`, `--ec`), startup options and profile / rc files, the non-interactive run / dump driver. |
 | Updating | `wbsh/src/update.cpp/h`, `update_install.cpp/h` | `wbsh update` and the opt-in notice: the latest release's version and checksums, download through the curl builtin; installed copies from the registry, running files moved aside while the installer replaces them. |
-| REPL | `wbsh/src/repl.cpp`, `wbsh/src/prompt.cpp/h`, `wbsh/src/lineedit.cpp` | Interactive loop: console / VT mode setup, prompt escapes and promptvars expansion, PROMPT_COMMAND, raw-mode line editor (history, completion, `Ctrl-R`, inline predictions). |
+| REPL | `wbsh/src/repl.cpp`, `wbsh/src/prompt.cpp/h`, `wbsh/src/lineedit.cpp`, `wbsh/src/lineedit_search.cpp` | Interactive loop: console / VT mode setup, prompt escapes and promptvars expansion, PROMPT_COMMAND, raw-mode line editor (history, completion, `Ctrl-R`, inline predictions). |
 | Setup | `wbsh/src/setup.cpp` | Startup environment seeding: registry PATH merge, git / docker install discovery, `WBSH_*` state inheritance from a parent wbsh. |
 | Debug | `wbsh/src/printer.cpp` | Token / AST pretty-printer for the `--tokens` and `--ast` dump modes. |
-| Support | `wbsh/src/fnmatch.h`, `wbsh/src/numparse.h`, `wbsh/src/optscan.h`, `wbsh/src/regexutil.h`, `wbsh/src/source.h` | Leaf headers: glob matcher, error-as-value numeric parsing, getopt_long-style option scanning, error-as-value regex adapters, source locations. |
+| Support | `wbsh/src/fnmatch.h`, `wbsh/src/fuzzymatch.cpp/h`, `wbsh/src/numparse.h`, `wbsh/src/optscan.h`, `wbsh/src/regexutil.h`, `wbsh/src/source.h` | Leaf helpers: glob matcher, fuzzy matching, error-as-value numeric parsing, getopt_long-style option scanning, error-as-value regex adapters, source locations. |
 
 Two cross-cutting interfaces are worth knowing about up-front:
 

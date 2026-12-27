@@ -291,6 +291,7 @@
     <ClInclude Include="src\diagnostics.h" />
     <ClInclude Include="src\funcprint.h" />
     <ClInclude Include="src\fnmatch.h" />
+    <ClInclude Include="src\fuzzymatch.h" />
     <ClInclude Include="src\collsyms.h" />
     <ClInclude Include="src\termreq.h" />
     <ClInclude Include="src\utils.h" />
@@ -575,6 +576,8 @@
     <ClCompile Include="src\lineedit_complete.cpp" />
     <ClCompile Include="src\lineedit_highlight.cpp" />
     <ClCompile Include="src\lineedit_menu.cpp" />
+    <ClCompile Include="src\lineedit_search.cpp" />
+    <ClCompile Include="src\fuzzymatch.cpp" />
     <ClCompile Include="src\highlight.cpp" />
     <ClCompile Include="src\lineedit_readline.cpp" />
     <ClCompile Include="src\lineedit_vi.cpp" />

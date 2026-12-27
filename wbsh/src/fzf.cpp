@@ -34,6 +34,7 @@
 #include "consolekeys.h"
 #include "coreutils_internal.h"
 #include "executor.h"
+#include "fuzzymatch.h"
 #include "numparse.h"
 #include "pathconv.h"
 #include "termreq.h"
@@ -48,88 +49,6 @@ namespace wbsh {
 		int score;
 		std::vector<std::size_t> positions;
 	};
-
-	static bool isWordBoundary(const std::string& text, std::size_t i) {
-		if (i == 0) return true;
-		const unsigned char prev = static_cast<unsigned char>(text[i - 1]);
-		const unsigned char cur  = static_cast<unsigned char>(text[i]);
-		if (prev == '/' || prev == '\\' || prev == '_'
-		    || prev == '-' || prev == '.' || prev == ' ') return true;
-		return std::islower(prev) != 0 && std::isupper(cur) != 0;
-	}
-
-	// Greedy subsequence match starting from a fixed anchor for the first
-	// query char: walks `text` once from `start`, taking the first
-	// occurrence of each remaining query char in order.
-	static bool fuzzyMatchFrom(const std::string& query, const std::string& text,
-	                          std::size_t start, int& score,
-	                          std::vector<std::size_t>& positions) {
-		positions.clear();
-		std::size_t ti = start;
-		int total = 0;
-		bool prev_matched = false;
-		std::size_t prev_pos = 0;
-
-		for (char qc_raw : query) {
-			const unsigned char qc = std::tolower(static_cast<unsigned char>(qc_raw));
-			while (ti < text.size()
-			       && std::tolower(static_cast<unsigned char>(text[ti])) != qc) ++ti;
-			if (ti >= text.size()) return false;
-
-			int char_score = 1;
-			if (isWordBoundary(text, ti)) char_score += 8;
-			if (prev_matched) {
-				std::size_t gap = ti - prev_pos - 1;
-				char_score += gap == 0 ? 5 : -static_cast<int>(gap);
-			}
-
-			total += char_score;
-
-			positions.push_back(ti);
-			prev_matched = true;
-			prev_pos = ti;
-			++ti;
-		}
-
-		score = total;
-		return true;
-	}
-
-	// Anchoring on the very first occurrence of the first query char (as
-	// fuzzyMatchFrom(...,  0, ...) would) picks a bad anchor whenever that
-	// char also appears earlier outside the "real" match, e.g. query
-	// "wbsh" against "software_projects/wbsh" would anchor on the 'w' in
-	// "software" and then hunt for a scattered b/s/h far away, scoring
-	// worse than an unrelated candidate whose letters happen to sit
-	// closer together. So every occurrence of the first char is tried as
-	// an anchor and the highest-scoring run wins — not a full DP (a real
-	// fzf uses one), but it fixes the common "anchor trap" case cheaply.
-	static bool fuzzyMatch(const std::string& query, const std::string& text,
-	                       int& score, std::vector<std::size_t>& positions) {
-		if (query.empty()) {
-			score = 0;
-			positions.clear();
-			return true;
-		}
-
-		const unsigned char first = std::tolower(static_cast<unsigned char>(query[0]));
-		bool found = false;
-
-		for (std::size_t anchor = 0; anchor < text.size(); ++anchor) {
-			if (std::tolower(static_cast<unsigned char>(text[anchor])) != first) continue;
-
-			int cur_score;
-			std::vector<std::size_t> cur_positions;
-			if (!fuzzyMatchFrom(query, text, anchor, cur_score, cur_positions)) continue;
-			if (found && cur_score <= score) continue;
-
-			found = true;
-			score = cur_score;
-			positions = std::move(cur_positions);
-		}
-
-		return found;
-	}
 
 	static bool scoreCandidate(const std::string& query, const std::string& text,
 	                           std::size_t index, std::vector<FzfMatch>& matches) {
@@ -238,8 +157,6 @@ namespace wbsh {
 	static const std::size_t kMaxRows = 15;
 	static const std::size_t kDefaultColumns = 80;
 	static const DWORD kFeedPollMs = 100;
-	static const char* const kMatchStyle = "\x1b[1;33m";
-	static const char* const kEndMatchStyle = "\x1b[22;39m";
 	static const char* const kSelectedStyle = "\x1b[7m";
 	static const char* const kResetStyle = "\x1b[0m";
 
@@ -399,33 +316,6 @@ namespace wbsh {
 		fzfClampSelection(session);
 	}
 
-	// What fits in `cells` cells, with the matched characters bright and
-	// control characters shown as spaces so they cannot move the cursor.
-	static std::string fzfRowText(const std::string& text,
-	                              const std::vector<std::size_t>& positions, std::size_t cells) {
-		std::string out;
-		std::size_t used = 0;
-		std::size_t next = 0;
-		std::size_t at = 0;
-		while (at < text.size()) {
-			const TextCluster cluster = clusterAt(text, at);
-			const bool control = static_cast<unsigned char>(text[at]) < 0x20;
-			const std::size_t width = control ? 1 : cluster.width;
-			if (used + width > cells) break;
-
-			bool hit = false;
-			for (; next < positions.size() && positions[next] < cluster.end; ++next) hit = true;
-			if (hit) out += kMatchStyle;
-			out += control ? std::string(" ") : text.substr(at, cluster.end - at);
-			if (hit) out += kEndMatchStyle;
-
-			used += width;
-			at = cluster.end;
-		}
-
-		return out;
-	}
-
 	// The end of a query too long for the line, where the typing happens.
 	static std::string fzfQueryTail(const std::string& query, std::size_t cells) {
 		const std::size_t total = displayWidth(query, query.size());
@@ -448,7 +338,7 @@ namespace wbsh {
 		const FzfMatch& match = session.matches[row];
 		const bool is_selected = row == session.selected;
 		out += is_selected ? std::string(kSelectedStyle) + "> " : std::string("  ");
-		out += fzfRowText(session.candidates[match.index], match.positions, fzfTextCells(session));
+		out += textWithMatches(session.candidates[match.index], match.positions, fzfTextCells(session));
 		out += kResetStyle;
 		out += "\r\n";
 	}

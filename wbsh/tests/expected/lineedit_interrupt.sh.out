@@ -7,7 +7,7 @@ interrupt
 [x][]
 [echo ][hello]
 accept [echo hello]
-[l][s -la]
+[echo hell][o]
 === the other line endings are unchanged
 accept [echo hi]
 accept []

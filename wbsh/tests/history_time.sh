@@ -1,7 +1,7 @@
 #!/bin/bash
 # HISTTIMEFORMAT: each history entry keeps the time it was added; with the
-# variable set, `history` shows it in that strftime format and the history
-# file keeps it as a `#<seconds>` line before the entry, as bash does.
+# variable set, `history` shows it in that strftime format. The history file
+# keeps it as a `#<seconds>` line before the entry, as bash does, always.
 
 echo "=== without HISTTIMEFORMAT no time is shown"
 history -c
@@ -27,6 +27,10 @@ session() {
         "$@" "$WBSH" -i 2>&1 | grep -v '^[$>] '
 }
 
+masked() {
+    sed -e '/^#170000000[01]$/!s/^#[0-9]\{9,\}$/#<seconds>/' -e 's/^#@.*/#<run>/' "$D/hist"
+}
+
 echo "=== times read from the file are shown; entries without one show ??"
 printf '%s\n' '#!wbsh-history-v3' '#1700000000' '0	echo stamped' '0	echo plain' > "$D/hist"
 session HISTTIMEFORMAT='%Y ' <<'EOF' | grep -v '^wbsh \|type `exit`' | head -n 2
@@ -39,21 +43,21 @@ session HISTTIMEFORMAT='%F ' <<'EOF' > /dev/null
 echo first
 echo second
 EOF
-sed -e 's/^#[0-9]\{9,\}$/#<seconds>/' "$D/hist"
+masked
 
-echo "=== without it the file has none"
+echo "=== without it as well"
 rm -f "$D/hist"
 session <<'EOF' > /dev/null
 echo first
 EOF
-cat "$D/hist"
+masked
 
 echo "=== a shell without HISTTIMEFORMAT keeps the times when it trims the file"
 printf '%s\n' '#!wbsh-history-v3' '#1700000000' '0	echo a' '#1700000001' '0	echo b' > "$D/hist"
 session HISTFILESIZE=2 <<'EOF' > /dev/null
 true
 EOF
-cat "$D/hist"
+masked
 
 echo "=== HISTCONTROL=ignoreboth keeps a command with a leading space out"
 rm -f "$D/hist"
@@ -62,5 +66,5 @@ echo kept
  echo secret-command --token x
 echo kept
 EOF
-sed '1d' "$D/hist"
+masked | sed '1,3d'
 rm -rf "$D"

@@ -10,16 +10,22 @@
 === with HISTTIMEFORMAT set the file gets the times
 #!wbsh-history-v3
 #<seconds>
+#<run>
 0	echo first
 #<seconds>
+#<run>
 0	echo second
-=== without it the file has none
+=== without it as well
 #!wbsh-history-v3
+#<seconds>
+#<run>
 0	echo first
 === a shell without HISTTIMEFORMAT keeps the times when it trims the file
 #!wbsh-history-v3
 #1700000001
 0	echo b
+#<seconds>
+#<run>
 0	true
 === HISTCONTROL=ignoreboth keeps a command with a leading space out
 0	echo kept

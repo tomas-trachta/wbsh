@@ -6930,6 +6930,7 @@ namespace wbsh {
 		list.commands.erase(list.commands.begin() + from, list.commands.begin() + to);
 		list.statuses.erase(list.statuses.begin() + from, list.statuses.begin() + to);
 		list.times.erase(list.times.begin() + from, list.times.begin() + to);
+		list.runs.erase(list.runs.begin() + from, list.runs.begin() + to);
 	}
 
 	static void forgetSavedEntries(std::size_t& saved, std::size_t first, std::size_t count) {
@@ -6972,9 +6973,9 @@ namespace wbsh {
 	void Executor::addHistoryEntry(std::string line) {
 		if (line.empty()) return;
 
-		history_.commands.push_back(std::move(line));
-		history_.statuses.push_back(0);
-		history_.times.push_back(static_cast<long long>(std::time(nullptr)));
+		const auto now = static_cast<long long>(std::time(nullptr));
+		addToHistoryList(history_, std::move(line), 0, now, { env_.get("PWD"), -1 });
+		history_started_ = std::chrono::steady_clock::now();
 		trimHistoryTo(history_, history_saved_, history_base_, historyLimit(env_.get("HISTSIZE")));
 	}
 
@@ -6999,7 +7000,11 @@ namespace wbsh {
 
 	void Executor::markLastHistoryStatus(int status) {
 		if (history_.statuses.empty()) return;
+
+		const auto ran = std::chrono::steady_clock::now() - history_started_;
 		history_.statuses.back() = status;
+		history_.runs.back().milliseconds =
+			std::chrono::duration_cast<std::chrono::milliseconds>(ran).count();
 	}
 
 	void Executor::setHistoryEntryStatus(std::size_t index, int status) {
@@ -7008,9 +7013,7 @@ namespace wbsh {
 	}
 
 	void Executor::clearHistory() {
-		history_.commands.clear();
-		history_.statuses.clear();
-		history_.times.clear();
+		history_ = HistoryList();
 		history_saved_ = 0;
 		history_base_ = 1;
 	}
@@ -7024,19 +7027,20 @@ namespace wbsh {
 		history_.statuses.insert(history_.statuses.end(), loaded.statuses.begin(),
 			loaded.statuses.end());
 		history_.times.insert(history_.times.end(), loaded.times.begin(), loaded.times.end());
+		history_.runs.insert(history_.runs.end(), loaded.runs.begin(), loaded.runs.end());
 		history_saved_ = history_.commands.size();
 		trimHistoryTo(history_, history_saved_, history_base_, historyLimit(env_.get("HISTSIZE")));
 		return true;
 	}
 
-	// As bash: entry times go to the file while HISTTIMEFORMAT is set.
+	// As bash: entry times go to a file in its format while HISTTIMEFORMAT is set.
 	bool Executor::writesHistoryTimes() const {
 		return env_.has("HISTTIMEFORMAT");
 	}
 
 	bool Executor::saveHistoryToFile(const std::string& path) const {
 		if (!env_.interactive()) return writeBashHistoryFile(path, history_, 0, writesHistoryTimes());
-		return writeHistoryFile(path, history_, 0, writesHistoryTimes());
+		return writeHistoryFile(path, history_, 0);
 	}
 
 	bool Executor::writeHistory(const std::string& path) {
@@ -7050,7 +7054,7 @@ namespace wbsh {
 		// A script writes bash's format, which bash and other tools read;
 		// the interactive shell keeps each entry's status in wbsh's own.
 		const bool written = env_.interactive()
-			? appendHistoryFile(path, history_, history_saved_, writesHistoryTimes())
+			? appendHistoryFile(path, history_, history_saved_)
 			: appendBashHistoryFile(path, history_, history_saved_, writesHistoryTimes());
 		if (!written) return false;
 
