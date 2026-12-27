@@ -46,6 +46,19 @@ namespace wbshterm {
 		if (!text.empty()) text.pop_back();
 	}
 
+	std::string oneLine(const std::string& text) {
+		std::string line;
+		for (const char letter : text) {
+			const auto byte = static_cast<unsigned char>(letter);
+			const bool blank = byte <= 0x20 || byte == 0x7F;
+			if (!blank) line.push_back(letter);
+			else if (!line.empty() && line.back() != ' ') line.push_back(' ');
+		}
+
+		if (!line.empty() && line.back() == ' ') line.pop_back();
+		return line;
+	}
+
 	std::wstring widenUtf8(const std::string& text) {
 		if (text.empty()) return std::wstring();
 

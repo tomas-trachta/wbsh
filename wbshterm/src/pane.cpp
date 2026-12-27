@@ -7,11 +7,14 @@
 
 #include <windows.h>
 
+#include <utility>
+
 namespace wbshterm {
 
 	Pane::Pane() {
 		session_.screen().setPickHandler(this);
 		session_.screen().setClipboardHandler(this);
+		session_.screen().setAttentionHandler(this);
 	}
 
 	bool Pane::start(const ShellCommand& shell, std::string& out_error) {
@@ -75,6 +78,28 @@ namespace wbshterm {
 
 	void Pane::pickCancel() {
 		picker_.cancel();
+	}
+
+	void Pane::rang() {
+		news_.rang = true;
+	}
+
+	void Pane::noticed(const Notice& notice) {
+		news_.has_notice = true;
+		news_.notice     = notice;
+	}
+
+	void Pane::progressed(const Progress& progress) {
+		progress_ = progress;
+	}
+
+	void Pane::commandEnded(const EndedCommand& command) {
+		news_.command_ended = true;
+		news_.command       = command;
+	}
+
+	PaneNews Pane::takeNews() {
+		return std::exchange(news_, PaneNews());
 	}
 
 	static HGLOBAL wideCopyOf(const std::string& utf8) {

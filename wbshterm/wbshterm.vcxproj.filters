@@ -83,6 +83,15 @@
     <ClInclude Include="src\tab_name.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\attention.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\base64.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\notifier.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\listener.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -308,6 +317,21 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\window_tab_look.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\attention.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\base64.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\notifier.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\window_attention.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\selftest_attention.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\window_links.cpp">

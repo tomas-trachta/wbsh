@@ -5,6 +5,7 @@
  * @brief The cell grid a VT stream is rendered into.
  */
 
+#include "attention.h"
 #include "cell.h"
 #include "history.h"
 #include "mouse.h"
@@ -309,6 +310,9 @@ namespace wbshterm {
 		/** Without one, a request to start pane mode is ignored. */
 		void setTmuxHandler(TmuxHandler* handler) { tmux_handler_ = handler; }
 
+		/** Without one, the bell, notices and progress are ignored. */
+		void setAttentionHandler(AttentionHandler* handler) { attention_handler_ = handler; }
+
 		/** Without one, OSC 52 clipboard writes are ignored. */
 		void setClipboardHandler(ClipboardHandler* handler) { clipboard_handler_ = handler; }
 
@@ -369,6 +373,10 @@ namespace wbshterm {
 		void noteHyperlink(const std::string& body);
 		std::uint16_t internLink(const std::string& target);
 		void noteClipboardWrite(const std::string& body);
+		void noteNoticeOrProgress(const std::string& body);
+		void noteNotice(const std::string& code, const std::string& body);
+		void endProgress();
+		void reportCommandEnd(const std::string& body, std::uint64_t ran_ms);
 		void answerColorQuery(int code, const std::string& body);
 		void answerPaletteQuery(const std::string& body);
 		void replyColor(const std::string& prefix, std::uint32_t rgb);
@@ -517,6 +525,9 @@ namespace wbshterm {
 		PickHandler*  pick_handler_ = nullptr;
 		TmuxHandler*  tmux_handler_ = nullptr;
 		ClipboardHandler* clipboard_handler_ = nullptr;
+		AttentionHandler* attention_handler_ = nullptr;
+		Progress          progress_;
+		NoticeParts       notice_parts_;
 		const Palette*    palette_ = nullptr;
 
 		std::vector<bool> tab_stops_;

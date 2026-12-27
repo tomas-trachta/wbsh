@@ -137,6 +137,19 @@ namespace wbshterm {
 		"# next one interrupts as always.\n"
 		"ctrl_c_copies = false\n"
 		"\n"
+		"[attention]\n"
+		"# What happens when a command ends, or a program rings the bell or\n"
+		"# sends a notice, where you are not looking. A mark on its tab:\n"
+		"mark_tabs = true\n"
+		"# A flashing taskbar button, while another window has the keyboard.\n"
+		"flash_taskbar = true\n"
+		"# The progress a program reports, on the taskbar button.\n"
+		"taskbar_progress = true\n"
+		"# Windows notifications, from programs and for long commands.\n"
+		"notifications = true\n"
+		"# From how many seconds on a command is a long one; 0 is never.\n"
+		"long_command = 30\n"
+		"\n"
 		"[scrollback]\n"
 		"# Rows kept in memory; older rows are swapped out to a temp file\n"
 		"# and read back when scrolled to. Search covers both.\n"
@@ -396,6 +409,19 @@ namespace wbshterm {
 		if (setting.key == "ctrl_c_copies")  selection.ctrl_c_copies  = parseBool(setting.value);
 	}
 
+	static void applyAttentionSetting(const Setting& setting, Config& config) {
+		AttentionSettings& attention = config.attention;
+		const std::string& value = setting.value;
+		if (setting.key == "mark_tabs")        attention.mark_tabs = parseBool(value);
+		if (setting.key == "flash_taskbar")    attention.flash_taskbar = parseBool(value);
+		if (setting.key == "taskbar_progress") attention.taskbar_progress = parseBool(value);
+		if (setting.key == "notifications")    attention.notifications = parseBool(value);
+
+		if (setting.key == "long_command") {
+			attention.long_command = parseInt(value, attention.long_command);
+		}
+	}
+
 	static void applyStatusBarSetting(const Setting& setting, Config& config) {
 		StatusBarSettings& bar = config.statusbar;
 		if (setting.key == "enabled") bar.enabled = parseBool(setting.value);
@@ -544,6 +570,7 @@ namespace wbshterm {
 		if (setting.section == "statusbar") applyStatusBarSetting(setting, config);
 		if (setting.section == "shell") applyShellSetting(setting, config);
 		if (setting.section == "selection") applySelectionSetting(setting, config);
+		if (setting.section == "attention") applyAttentionSetting(setting, config);
 		if (setting.section == "theme")  applyThemeSetting(setting, config);
 		if (setting.section == "startup" && setting.key == "fetch") {
 			config.startup_fetch = parseBool(setting.value);

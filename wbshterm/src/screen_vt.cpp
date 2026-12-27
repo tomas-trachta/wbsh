@@ -5,6 +5,8 @@
 
 #include "screen.h"
 
+#include "base64.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -158,35 +160,6 @@ namespace wbshterm {
 		return false;
 	}
 
-	static int base64Value(char symbol) {
-		if (symbol >= 'A' && symbol <= 'Z') return symbol - 'A';
-		if (symbol >= 'a' && symbol <= 'z') return symbol - 'a' + 26;
-		if (symbol >= '0' && symbol <= '9') return symbol - '0' + 52;
-		if (symbol == '+') return 62;
-		if (symbol == '/') return 63;
-		return -1;
-	}
-
-	static std::string decodeBase64(const std::string& text) {
-		std::string out;
-		unsigned int bits = 0;
-		int pending = 0;
-
-		for (const char symbol : text) {
-			const int value = base64Value(symbol);
-			if (value < 0) continue;
-
-			bits = (bits << 6) | static_cast<unsigned int>(value);
-			pending += 6;
-			if (pending < 8) continue;
-
-			pending -= 8;
-			out.push_back(static_cast<char>((bits >> pending) & 0xFF));
-		}
-
-		return out;
-	}
-
 	// OSC 52 ; selection ; base64 -- a "?" asks for the clipboard back,
 	// which is not answered: any program could read what was copied.
 	void Screen::noteClipboardWrite(const std::string& body) {
@@ -197,6 +170,49 @@ namespace wbshterm {
 		if (data == "?") return;
 
 		clipboard_handler_->clipboardWrite(decodeBase64(data));
+	}
+
+	// OSC 9 is two things: a message, and the numbered commands of which
+	// 4 is progress.
+	void Screen::noteNoticeOrProgress(const std::string& body) {
+		if (attention_handler_ == nullptr) return;
+
+		Notice notice;
+		if (parseProgress(body, progress_)) attention_handler_->progressed(progress_);
+		else if (parsePlainNotice(body, notice)) attention_handler_->noticed(notice);
+	}
+
+	void Screen::noteNotice(const std::string& code, const std::string& body) {
+		if (attention_handler_ == nullptr) return;
+
+		Notice notice;
+		const bool whole = code == "99"
+			? notice_parts_.add(body, notice)
+			: parseNotifyNotice(body, notice);
+		if (whole) attention_handler_->noticed(notice);
+	}
+
+	// A program killed half-way never takes its bar down itself.
+	void Screen::endProgress() {
+		if (progress_.state == ProgressState::None) return;
+
+		progress_ = Progress();
+		if (attention_handler_ != nullptr) attention_handler_->progressed(progress_);
+	}
+
+	void Screen::reportCommandEnd(const std::string& body, std::uint64_t ran_ms) {
+		if (attention_handler_ == nullptr) return;
+
+		EndedCommand command;
+		command.line   = running_command_;
+		command.ran_ms = ran_ms;
+
+		const std::size_t separator = body.find(';');
+		if (separator != std::string::npos) {
+			command.exit_status = std::atoi(body.substr(separator + 1).c_str());
+		}
+
+		attention_handler_->commandEnded(command);
 	}
 
 	const Palette& Screen::palette() const {

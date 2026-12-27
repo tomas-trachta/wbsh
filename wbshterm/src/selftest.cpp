@@ -1038,6 +1038,17 @@ namespace wbshterm {
 					&& edited.copy_on_select && edited.ctrl_c_copies, "");
 		}
 
+		static void checkAttentionSettings(Report& report, const AttentionSettings& defaults,
+				const AttentionSettings& edited) {
+			const bool all_on = defaults.mark_tabs && defaults.flash_taskbar
+				&& defaults.taskbar_progress && defaults.notifications
+				&& defaults.long_command == 30;
+			const bool all_off = !edited.mark_tabs && !edited.flash_taskbar
+				&& !edited.taskbar_progress && !edited.notifications && edited.long_command == 5;
+			report.check("each way of asking for attention can be turned off",
+				all_on && all_off, "");
+		}
+
 		static void checkConfigRoundTrip(Report& report, const std::wstring& directory) {
 			const std::wstring path = directory + L"wbshterm-test.conf";
 			if (!writeDefaultConfig(path)) {
@@ -1061,6 +1072,8 @@ namespace wbshterm {
 					"[keyboard]\nright_alt = meta\nnew_window = ctrl+shift+n\n"
 					"full_screen = ctrl+f11\n"
 					"[selection]\ncopy_on_select = true\nctrl_c_copies = true\n"
+					"[attention]\nmark_tabs = false\nflash_taskbar = false\n"
+					"taskbar_progress = false\nnotifications = false\nlong_command = 5\n"
 					"[theme]\nname = nord\nforeground = #ABCDEF\n";
 				std::fwrite(text, 1, std::strlen(text), file);
 				std::fclose(file);
@@ -1094,6 +1107,7 @@ namespace wbshterm {
 			report.check("a theme applies and single colours override it", theme, "");
 			checkWindowSettings(report, config, edited);
 			checkSelectionSettings(report, config.selection, edited.selection);
+			checkAttentionSettings(report, config.attention, edited.attention);
 
 			_wremove(path.c_str());
 		}
@@ -3421,6 +3435,7 @@ namespace wbshterm {
 		runSearchChecks(report);
 		runPlacementChecks(report);
 		runSelectionChecks(report);
+		runAttentionChecks(report);
 		runPickerChecks(report, directory);
 		runViewChecks(report);
 		runLayoutChecks(report);

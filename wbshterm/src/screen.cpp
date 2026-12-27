@@ -738,7 +738,9 @@ namespace wbshterm {
 		closeCluster();
 
 		switch (control) {
-		case 0x07: break;
+		case 0x07:
+			if (attention_handler_ != nullptr) attention_handler_->rang();
+			break;
 		case 0x08: backspace(); break;
 		case 0x09: tab(); break;
 		case 0x0A:
@@ -1096,8 +1098,13 @@ namespace wbshterm {
 	void Screen::noteShellMark(const std::string& body) {
 		if (body.empty()) return;
 		if (body[0] == 'A' || body[0] == 'D') {
+			const std::uint64_t ran_ms = runningForMs();
+			const bool ended = command_running_ && body[0] == 'D';
+
 			synchronized_output_ = false;
 			command_running_     = false;
+			endProgress();
+			if (ended) reportCommandEnd(body, ran_ms);
 		}
 
 		switch (body[0]) {
@@ -1325,10 +1332,12 @@ namespace wbshterm {
 		if (code == "4")    answerPaletteQuery(body);
 		if (code == "7")    noteWorkingDirectory(body);
 		if (code == "8")    noteHyperlink(body);
+		if (code == "9")    noteNoticeOrProgress(body);
 		if (code == "10")   answerColorQuery(10, body);
 		if (code == "11")   answerColorQuery(11, body);
 		if (code == "12")   answerColorQuery(12, body);
 		if (code == "52")   noteClipboardWrite(body);
+		if (code == "99" || code == "777") noteNotice(code, body);
 		if (code == "133" || code == "633") noteShellMark(body);
 		if (code == "1337") noteTerminalRequest(body);
 	}

@@ -27,12 +27,14 @@ namespace wbshterm {
 		}
 
 		// Commands count from 1: 0 is a menu closed without a choice.
-		static HMENU buildTabListMenu(const std::vector<std::string>& names, std::size_t active) {
+		static HMENU buildTabListMenu(const std::vector<std::string>& names,
+				const TabList& tabs) {
 			HMENU menu = ::CreatePopupMenu();
 			for (std::size_t index = 0; index < names.size(); ++index) {
-				const UINT ticked = index == active ? MF_CHECKED : MF_UNCHECKED;
-				::AppendMenuW(menu, MF_STRING | ticked, index + 1,
-					menuLabel(names[index]).c_str());
+				const UINT ticked = index == tabs.activeIndex() ? MF_CHECKED : MF_UNCHECKED;
+				const std::string mark = tabMarkText(tabs.at(index).mark);
+				const std::string label = mark.empty() ? names[index] : names[index] + "\t" + mark;
+				::AppendMenuW(menu, MF_STRING | ticked, index + 1, menuLabel(label).c_str());
 			}
 
 			return menu;
@@ -130,7 +132,7 @@ namespace wbshterm {
 		where.y = ::MulDiv(where.y, static_cast<int>(dpi_), USER_DEFAULT_SCREEN_DPI);
 		::ClientToScreen(window_, &where);
 
-		HMENU menu = tab_look_detail::buildTabListMenu(tabNames(), tabs_.activeIndex());
+		HMENU menu = tab_look_detail::buildTabListMenu(tabNames(), tabs_);
 		std::vector<const Tab*> listed;
 		for (std::size_t index = 0; index < tabs_.count(); ++index) {
 			listed.push_back(&tabs_.at(index));

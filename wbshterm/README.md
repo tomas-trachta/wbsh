@@ -138,6 +138,9 @@ apart from a parsing bug by replaying the same bytes.
 | `window.h/.cpp` | The Win32 window and its frame, message handlers, key encoding, pane commands, and the status bar. |
 | `window_mouse.cpp`, `window_keys.cpp`, `window_uia.cpp` | The window's mouse reports, win32-input-mode keys, focus reports and IME placement, and its answers to the accessibility provider. |
 | `window_tabs.cpp` | The window's tabs: opening and switching them, and the keys, clicks and menu that do it. |
+| `attention.h/.cpp`, `window_attention.cpp` | Notices, progress and ended commands: reading them, and what is done about them. |
+| `notifier.h/.cpp` | Windows notifications, the flashing taskbar button and its progress. |
+| `base64.h/.cpp` | Decoding base64 in OSC 52 and OSC 99. |
 | `window_tab_look.cpp`, `tab_name.h/.cpp` | What a tab is called and its colour, renaming it, and the tabs that do not fit. |
 | `window_links.cpp` | Ctrl and the mouse on a link: the underline, the hand, and what a click opens. |
 | `window_select.cpp`, `copy_mode.h/.cpp` | Selecting with the mouse, scrolling past an edge, and with the keyboard. |
@@ -537,6 +540,8 @@ marks as OSC 633, which VS Code's own shell scripts send.
 | `OSC 133;C` | Remembers where the command's output began, and when |
 | `OSC 133;D;<exit>` | Closes the block and records how it ended, and when |
 | `OSC 7;file://…` | Puts the working directory in the title bar |
+| `OSC 9;4;<state>;<percent>` | Shows progress on the taskbar button; see [What wants attention](#what-wants-attention) |
+| `OSC 9;<text>`, `OSC 777;notify;<title>;<text>`, `OSC 99;…` | Tells the user, when they are looking elsewhere |
 | `OSC 1337;pick;…` | Draws the picker as an overlay and answers with the choice |
 | `OSC 1337;tmux;attach` | Starts pane mode, the way typing `tmux` does |
 | `OSC 1337;clear;scrollback` | Forgets the scrollback; ConPTY drops the `ED 3` that `clear` sends |
@@ -583,6 +588,43 @@ With `restore_session` on, a closing window writes its tabs, their names, panes
 and each one's directory to `session.txt` beside the config file, and the
 next start lays them out again — splits in pane mode — with the tab that
 was shown shown again. Signing out or restarting Windows saves them too.
+
+### What wants attention
+
+A command that ends, a program that rings the bell or one that sends a notice
+is only reported where you are not looking: in another tab, or in this window
+while another one has the keyboard. The bell makes no sound.
+
+| | Mark on its tab | Flashing taskbar button | Windows notification |
+| --- | --- | --- | --- |
+| A command ends | green dot, or red square if it failed | after `long_command` seconds | after `long_command` seconds |
+| The bell | yellow ring | yes | no |
+| A notice (OSC 9, 777 or 99) | yellow ring | yes | yes |
+
+Marks are for tabs in the background and go when the tab is shown; the
+taskbar button flashes only while the window has not got the keyboard.
+Clicking the notification brings the window and the tab up. Notifications
+come at most one every two seconds, and any that come sooner are dropped, so
+a program cannot bury you in them.
+
+`OSC 9;4` progress, which some package managers and build tools send, is drawn on the
+taskbar button. With several at once an error comes first, then a pause, then
+the one least done. It goes when the program takes it down or the command
+ends.
+
+```ini
+[attention]
+mark_tabs = true
+flash_taskbar = true
+taskbar_progress = true
+notifications = true
+long_command = 30      # seconds; 0 never tells of a command's end
+```
+
+Of `OSC 99` the title, the text, their parts and base64 are read; buttons,
+icons and answers to the program are not there. The notifications come from
+an icon in the notification area that is there only as long as they are, since
+Windows gives toasts only to programs with a Start menu shortcut of their own.
 
 ### The picker
 
