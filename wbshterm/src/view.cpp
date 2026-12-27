@@ -17,7 +17,7 @@ namespace wbshterm {
 		return code == U'_' || code == U'-' || code == U'.' || code == U'/' || code >= 0x80;
 	}
 
-	static bool isWordCell(const Screen& screen, int row, int column) {
+	bool isWordCell(const Screen& screen, int row, int column) {
 		return isWordCharacter(screen.baseCodeOf(screen.cellAt(row, column)));
 	}
 
@@ -61,7 +61,9 @@ namespace wbshterm {
 	void TerminalView::followOutput(const Screen& screen) {
 		const int total = screen.totalRows();
 		const int grown = total - last_total_;
-		const bool resting = scroll_offset_ <= last_rest_;
+		const bool resting = !pinned_ && scroll_offset_ <= last_rest_;
+		moveSelectionUp(static_cast<int>(screen.forgottenRows() - last_forgotten_));
+		last_forgotten_ = screen.forgottenRows();
 		last_total_ = total;
 		last_rest_  = restOffset(screen);
 
@@ -69,6 +71,15 @@ namespace wbshterm {
 		else if (grown > 0) scroll_offset_ += grown;
 
 		scroll_offset_ = std::min(scroll_offset_, maxScrollOffset(screen));
+	}
+
+	// Rows dropped from history renumber every row that is left.
+	void TerminalView::moveSelectionUp(int rows) {
+		if (rows == 0) return;
+
+		selection_.anchor.row -= rows;
+		selection_.focus.row  -= rows;
+		if (selection_.anchor.row < 0 || selection_.focus.row < 0) clearSelection();
 	}
 
 	void TerminalView::scrollBy(int lines, const Screen& screen) {
@@ -96,6 +107,14 @@ namespace wbshterm {
 		if (first_row > top && last_row < top + screen.rows()) return;
 
 		scrollToRow(first_row - screen.rows() / 3, screen);
+	}
+
+	void TerminalView::keepInSight(int absolute_row, const Screen& screen) {
+		const int top = topRow(screen);
+		if (absolute_row < top) scrollToRow(absolute_row, screen);
+
+		const int below = absolute_row - (top + screen.rows() - 1);
+		if (below > 0) scrollToRow(top + below, screen);
 	}
 
 	// Jumping moves between prompts, which is what a reader means by "the
@@ -127,10 +146,7 @@ namespace wbshterm {
 			? block.end_row - 1
 			: block.output_row;
 
-		anchor_        = { block.output_row, 0 };
-		focus_         = { last, screen.columns() - 1 };
-		selecting_     = false;
-		has_selection_ = true;
+		select({ { block.output_row, 0 }, { last, screen.columns() - 1 } });
 	}
 
 	int TerminalView::topRow(const Screen& screen) const {
@@ -147,16 +163,40 @@ namespace wbshterm {
 		return false;
 	}
 
-	void TerminalView::beginSelection(GridPoint point) {
-		anchor_        = point;
-		focus_         = point;
+	void TerminalView::beginSelection(GridPoint point, SelectionShape shape) {
+		selection_     = { point, point, shape };
 		selecting_     = true;
 		has_selection_ = false;
+		has_anchor_    = true;
 	}
 
 	void TerminalView::extendSelection(GridPoint point) {
-		focus_ = point;
-		has_selection_ = anchor_.row != focus_.row || anchor_.column != focus_.column;
+		selection_.focus = point;
+		has_selection_ = selection_.anchor.row != point.row
+			|| selection_.anchor.column != point.column;
+	}
+
+	void TerminalView::growSelection(GridPoint point) {
+		if (!has_anchor_) {
+			beginSelection(point);
+			return;
+		}
+
+		const GridPoint first = selectionStart();
+		const GridPoint last  = selectionEnd();
+		const bool in_rows = selection_.shape == SelectionShape::Text;
+		if (in_rows && pointBefore(point, first)) selection_.anchor = last;
+		else if (in_rows && pointBefore(last, point)) selection_.anchor = first;
+
+		selecting_ = true;
+		extendSelection(point);
+	}
+
+	void TerminalView::select(const Selection& selection) {
+		selection_     = selection;
+		selecting_     = false;
+		has_selection_ = true;
+		has_anchor_    = true;
 	}
 
 	void TerminalView::selectWord(GridPoint point, const Screen& screen) {
@@ -169,34 +209,60 @@ namespace wbshterm {
 			++last;
 		}
 
-		anchor_        = { point.row, first };
-		focus_         = { point.row, last };
-		selecting_     = false;
+		select({ { point.row, first }, { point.row, last } });
 		has_selection_ = isWordCell(screen, point.row, point.column);
 	}
 
 	void TerminalView::selectLine(GridPoint point, const Screen& screen) {
-		anchor_        = { point.row, 0 };
-		focus_         = { point.row, screen.columns() - 1 };
-		selecting_     = false;
-		has_selection_ = true;
+		select({ { point.row, 0 }, { point.row, screen.columns() - 1 } });
 	}
 
 	void TerminalView::clearSelection() {
 		selecting_     = false;
 		has_selection_ = false;
+		has_anchor_    = false;
 	}
 
 	GridPoint TerminalView::selectionStart() const {
-		return pointBefore(anchor_, focus_) ? anchor_ : focus_;
+		return pointBefore(selection_.anchor, selection_.focus)
+			? selection_.anchor
+			: selection_.focus;
 	}
 
 	GridPoint TerminalView::selectionEnd() const {
-		return pointBefore(anchor_, focus_) ? focus_ : anchor_;
+		return pointBefore(selection_.anchor, selection_.focus)
+			? selection_.focus
+			: selection_.anchor;
+	}
+
+	bool TerminalView::blockHolds(int absolute_row, int column) const {
+		const GridPoint& anchor = selection_.anchor;
+		const GridPoint& focus  = selection_.focus;
+		return absolute_row >= std::min(anchor.row, focus.row)
+			&& absolute_row <= std::max(anchor.row, focus.row)
+			&& column >= std::min(anchor.column, focus.column)
+			&& column <= std::max(anchor.column, focus.column);
+	}
+
+	std::string TerminalView::blockText(const Screen& screen) const {
+		const int first = std::min(selection_.anchor.column, selection_.focus.column);
+		const int last  = std::max(selection_.anchor.column, selection_.focus.column);
+		const int first_row = selectionStart().row;
+
+		std::string text;
+		for (int row = first_row; row <= selectionEnd().row; ++row) {
+			std::string line = rowText(screen, row, first, last);
+			trimTrailingBlanks(line);
+			if (row != first_row) text += "\r\n";
+			text += line;
+		}
+
+		return text;
 	}
 
 	bool TerminalView::isSelected(int absolute_row, int column) const {
 		if (!has_selection_) return false;
+		if (selection_.shape == SelectionShape::Block) return blockHolds(absolute_row, column);
 
 		const GridPoint start = selectionStart();
 		const GridPoint end   = selectionEnd();
@@ -211,6 +277,7 @@ namespace wbshterm {
 
 	std::string TerminalView::selectedText(const Screen& screen) const {
 		if (!has_selection_) return std::string();
+		if (selection_.shape == SelectionShape::Block) return blockText(screen);
 
 		const GridPoint start = selectionStart();
 		const GridPoint end   = selectionEnd();

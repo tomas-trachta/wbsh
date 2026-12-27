@@ -46,6 +46,9 @@ namespace wbshterm {
 	/** Full screen, and where a window opens: the file, lost screens, other windows. */
 	void runPlacementChecks(test::Report& report);
 
+	/** Selecting: the mouse's modifiers, rectangles, dropped history, copy mode. */
+	void runSelectionChecks(test::Report& report);
+
 	/** Input to the window and text out of it: typing, the wheel, copying, the picker. */
 	void runInputChecks(test::Report& report);
 

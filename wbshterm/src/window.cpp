@@ -124,6 +124,10 @@ namespace wbshterm {
 		return press.virtual_key == 'F' && press.control && press.shift && !press.alt;
 	}
 
+	static bool isCopyModeShortcut(const KeyPress& press) {
+		return press.virtual_key == 'M' && press.control && press.shift && !press.alt;
+	}
+
 	static std::string clipboardText() {
 		if (!::IsClipboardFormatAvailable(CF_UNICODETEXT)) return std::string();
 		if (!::OpenClipboard(nullptr)) return std::string();
@@ -765,6 +769,7 @@ namespace wbshterm {
 			return;
 		case L'x': closeFocused(); return;
 		case L'z': toggleZoom(); return;
+		case L'[': copyMode(); return;
 		case L'o': focusNextPane(); return;
 		case L'h': focusNeighbour(PaneDirection::Left); return;
 		case L'j': focusNeighbour(PaneDirection::Down); return;
@@ -846,6 +851,7 @@ namespace wbshterm {
 
 			renderer_.drawPicker(canvas, leaf->pane()->picker());
 			if (canvas.focused && search_.active()) paintSearch(canvas);
+			if (canvas.focused) renderer_.drawCopyMode(canvas, copy_mode_);
 			renderer_.drawScrollbar(canvas, scrollbarOf(*leaf), scrollbarLit(*leaf));
 			leaf->pane()->screen().clearDirty();
 		}
@@ -1164,6 +1170,11 @@ namespace wbshterm {
 			return;
 		}
 
+		if (timer == kTimerSelect) {
+			onSelectTick();
+			return;
+		}
+
 		if (timer == kTimerSearch) {
 			continueSearch();
 			return;
@@ -1475,6 +1486,7 @@ namespace wbshterm {
 
 		syncFocusReports();
 		followSearchedPane();
+		followCopyMode();
 		if (modifierMessage(message, wparam)) refreshLinkHover();
 		return result;
 	}
@@ -1574,16 +1586,7 @@ namespace wbshterm {
 		const GridPoint point = pointInLeaf(*leaf, lparam);
 		if (openLinkAt(*leaf, point)) return;
 
-		const int clicks = clickCountAt(point);
-		TerminalView& view = leaf->pane()->view();
-		const Screen& screen = leaf->pane()->screen();
-
-		if (clicks >= 3) view.selectLine(point, screen);
-		else if (clicks == 2) view.selectWord(point, screen);
-		else view.beginSelection(point);
-
-		::SetCapture(window_);
-		::InvalidateRect(window_, nullptr, FALSE);
+		pressForSelection(*leaf, point);
 	}
 
 	void TerminalWindow::onMouseMove(WPARAM wparam, LPARAM lparam) {
@@ -1607,10 +1610,7 @@ namespace wbshterm {
 			return;
 		}
 
-		if (!focused().view().selecting()) return;
-
-		focused().view().extendSelection(pointInLeaf(*panes().focused(), lparam));
-		::InvalidateRect(window_, nullptr, FALSE);
+		dragSelection();
 	}
 
 	void TerminalWindow::onMouseUp(LPARAM lparam) {
@@ -1620,10 +1620,7 @@ namespace wbshterm {
 		const bool was_dragging = dragging_ != nullptr || scrolling_ != nullptr;
 		if (::GetCapture() == window_) ::ReleaseCapture();
 
-		if (was_dragging) return;
-
-		focused().view().endSelection();
-		accessibility_.selectionChanged();
+		if (!was_dragging) releaseSelection();
 	}
 
 	// Releasing the capture raises this, and so does losing it to
@@ -1631,6 +1628,7 @@ namespace wbshterm {
 	// the divider keeps following the pointer and no pty is resized.
 	void TerminalWindow::onCaptureLost() {
 		forgetMouseReporting();
+		disarmSelectTimer();
 		endScrollbarDrag();
 		endTabDrag();
 		if (dragging_ == nullptr) return;
@@ -1723,6 +1721,11 @@ namespace wbshterm {
 	// are taken before the key encoder ever sees them.
 	bool TerminalWindow::handleViewShortcut(const KeyPress& press) {
 		const int page = std::max(1, focused().screen().rows() - 1);
+		if (controlCCopies(press)) return true;
+		if (isCopyModeShortcut(press)) {
+			copyMode();
+			return true;
+		}
 
 		if (press.control && !press.shift && press.virtual_key == VK_PRIOR) {
 			if (!jumpToCommand(true)) return true;
@@ -1861,6 +1864,11 @@ namespace wbshterm {
 
 		if (choice.action == MenuAction::OpenScriptFile) {
 			openScriptFile();
+			return;
+		}
+
+		if (choice.action == MenuAction::CopyMode) {
+			copyMode();
 			return;
 		}
 
@@ -2144,6 +2152,13 @@ namespace wbshterm {
 			return;
 		}
 
+		if (copy_mode_.active()) {
+			const bool shortcut = keyIsDown(VK_MENU) && !altGrIsDown();
+			if (!shortcut) takeCopyStep(copy_mode_.typeCharacter(character,
+				focused().screen(), focused().view()));
+			return;
+		}
+
 		if (paneCharacterTaken(character)) return;
 
 		std::string bytes;
@@ -2237,6 +2252,7 @@ namespace wbshterm {
 
 	void TerminalWindow::openSearchBox() {
 		prefix_pending_ = false;
+		endCopyMode();
 		search_.open();
 		search_pane_ = nullptr;
 		::InvalidateRect(window_, nullptr, FALSE);
@@ -2381,6 +2397,12 @@ namespace wbshterm {
 			return true;
 		}
 
+		if (copy_mode_.active()) {
+			const bool taken = copyModeTakesKey(press);
+			swallow_next_char_ = taken && alsoProducesCharacter(press);
+			return taken;
+		}
+
 		if (boxOpen()) return boxTakesKey(press);
 		if (scriptKeyTaken(press)) return true;
 		if (paneKeyTaken(press)) return true;
@@ -2470,6 +2492,7 @@ namespace wbshterm {
 	void TerminalWindow::sendBytes(const char* data, std::size_t length) {
 		if (length == 0) return;
 
+		endCopyMode();
 		focused().view().scrollToBottom(focused().screen());
 		focused().view().clearSelection();
 		focused().screen().releaseColdHistory();

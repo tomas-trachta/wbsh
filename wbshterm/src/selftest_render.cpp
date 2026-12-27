@@ -78,6 +78,7 @@ namespace wbshterm {
 				target_->BeginDraw();
 				renderer.draw(canvas);
 				renderer.drawSearchHits(canvas, hits);
+				renderer.drawCopyMode(canvas, copy_mode);
 				if (underline) renderer.drawLinkUnderline(canvas, { 1, 1 }, { 2, 3 });
 				if (FAILED(target_->EndDraw())) return {};
 
@@ -88,6 +89,7 @@ namespace wbshterm {
 			Renderer renderer;
 			bool     underline = false;
 			std::vector<SearchHit> hits;
+			CopyMode copy_mode;
 
 		private:
 			std::vector<std::uint32_t> pixels() const {
@@ -320,6 +322,32 @@ namespace wbshterm {
 				!plain.empty() && picture.paint(screen, view) == plain, "");
 		}
 
+		static void checkCopyModeIsDrawn(Report& report) {
+			Picture picture;
+			if (!picture.create(greyConfig(TextAntialias::Grayscale))) {
+				report.check("a picture for copy mode can be painted", false, "");
+				return;
+			}
+
+			Screen screen(30, 6);
+			TerminalView view;
+			feedToScreen(screen, "one\r\ntwo\r\nthree\r\nfour");
+			view.followOutput(screen);
+
+			const std::vector<std::uint32_t> plain = picture.paint(screen, view);
+			picture.copy_mode.enter(screen, view);
+			const std::vector<std::uint32_t> active = picture.paint(screen, view);
+			picture.copy_mode.leave();
+
+			const float height = picture.renderer.metrics().height;
+			report.check("copy mode shows its name in the corner and its cursor",
+				!rowsMatch(plain, active, 0, height)
+					&& !rowsMatch(plain, active, 3 * height, 4 * height)
+					&& rowsMatch(plain, active, height + 1, 3 * height - 1), "");
+			report.check("leaving it leaves no trace",
+				!plain.empty() && picture.paint(screen, view) == plain, "");
+		}
+
 	} /* namespace test */
 
 	void runRenderChecks(test::Report& report) {
@@ -331,6 +359,7 @@ namespace wbshterm {
 		test::checkBlinkRepaintsItsRows(report);
 		test::checkPointedLinkIsUnderlined(report);
 		test::checkSearchHitsAreTinted(report);
+		test::checkCopyModeIsDrawn(report);
 	}
 
 } /* namespace wbshterm */

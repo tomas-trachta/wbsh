@@ -121,6 +121,40 @@ namespace wbshterm {
 		canvas.target->PopAxisAlignedClip();
 	}
 
+	void Renderer::drawCopyMode(const PaneCanvas& canvas, const CopyMode& mode) {
+		static const float kOutline = 1.5f;
+		if (!mode.active() || !prepareBrush(canvas.target)) return;
+
+		const CellMetrics& cell = font_.metrics();
+		const D2D1_POINT_2F origin = originOf(canvas);
+		const int columns = canvas.screen->columns();
+		const int row = mode.cursor().row - canvas.view->topRow(*canvas.screen);
+		const std::wstring text = mode.caption(static_cast<std::size_t>(std::max(0, columns - 2)));
+
+		canvas.target->PushAxisAlignedClip(canvas.bounds, D2D1_ANTIALIAS_MODE_ALIASED);
+		if (row >= 0 && row < canvas.screen->rows()) {
+			const float left = origin.x + static_cast<float>(mode.cursor().column) * cell.width;
+			const float top = origin.y + static_cast<float>(row) * cell.height;
+			setBrushColor(config_.palette.cursor, 1.0f);
+			canvas.target->DrawRectangle(D2D1::RectF(left + 0.5f, top + 0.5f,
+				left + cell.width - 0.5f, top + cell.height - 0.5f), brush_.Get(), kOutline);
+		}
+
+		const float right = origin.x + static_cast<float>(columns) * cell.width;
+		const float left = std::max(origin.x,
+			right - static_cast<float>(text.size() + 2) * cell.width);
+		const D2D1_RECT_F label = D2D1::RectF(left, origin.y, right, origin.y + cell.height);
+		setBrushColor(config_.palette.selection, 1.0f);
+		canvas.target->FillRectangle(label, brush_.Get());
+
+		setBrushColor(config_.palette.foreground, 1.0f);
+		canvas.target->DrawText(text.c_str(), static_cast<UINT32>(text.size()),
+			font_.format(false, false),
+			D2D1::RectF(left + cell.width, label.top, right, label.bottom), brush_.Get(),
+			text_options_);
+		canvas.target->PopAxisAlignedClip();
+	}
+
 	void Renderer::drawLinkUnderline(const PaneCanvas& canvas, GridPoint first,
 			GridPoint last) {
 		if (!prepareBrush(canvas.target)) return;

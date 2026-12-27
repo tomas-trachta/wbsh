@@ -91,6 +91,11 @@ namespace wbshterm {
 			return 0;
 		}
 
+		static int actionCopyMode(lua_State* state) {
+			actionsOf(state).copyMode();
+			return 0;
+		}
+
 		static int actionPreviousCommand(lua_State* state) {
 			actionsOf(state).jumpCommand(true);
 			return 0;
@@ -188,6 +193,7 @@ namespace wbshterm {
 			{ "font_size",        actionFontSize },
 			{ "theme",            actionTheme },
 			{ "search",           actionSearch },
+			{ "copy_mode",        actionCopyMode },
 			{ "previous_command", actionPreviousCommand },
 			{ "next_command",     actionNextCommand },
 			{ "split",            actionSplit },

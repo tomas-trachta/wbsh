@@ -8,6 +8,7 @@
 #include "box_input.h"
 #include "close_request.h"
 #include "config.h"
+#include "copy_mode.h"
 #include "file_links.h"
 #include "keyboard_hook.h"
 #include "keymap.h"
@@ -72,6 +73,7 @@ namespace wbshterm {
 		void fontSizeReset() override;
 		bool setTheme(const std::string& name) override;
 		void openSearch() override;
+		void copyMode() override;
 		void jumpCommand(bool backwards) override;
 		void splitPane(SplitAxis axis) override;
 		void closePane() override;
@@ -95,6 +97,8 @@ namespace wbshterm {
 
 	private:
 		static constexpr UINT kMessageAskClose = WM_APP + 3;
+		static constexpr UINT_PTR kTimerSelect = 8;
+		static constexpr UINT kSelectScrollMs = 50;
 
 		static LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wparam,
 			LPARAM lparam);
@@ -337,6 +341,22 @@ namespace wbshterm {
 		HoveredLink linkUnderPointer();
 		void refreshLinkHover();
 
+		// window_select.cpp: selecting with the mouse and in copy mode.
+		void pressForSelection(PaneNode& leaf, GridPoint point);
+		void dragSelection();
+		void releaseSelection();
+		D2D1_POINT_2F pointerDips() const;
+		int linesPastEdge() const;
+		void armSelectTimer();
+		void disarmSelectTimer();
+		void onSelectTick();
+		bool controlCCopies(const KeyPress& press);
+		void endCopyMode();
+		void leaveCopyMode();
+		void followCopyMode();
+		void takeCopyStep(CopyStep step);
+		bool copyModeTakesKey(const KeyPress& press);
+
 		// window_placement.cpp: full screen, and where the last window was.
 		void enterFullScreen();
 		void leaveFullScreen();
@@ -423,6 +443,14 @@ namespace wbshterm {
 		SearchBox    search_;
 		const Pane*  search_pane_ = nullptr;
 		bool         search_timer_armed_ = false;
+		CopyMode     copy_mode_;
+		const Pane*  copy_pane_ = nullptr;
+		SelectPress  select_press_ = SelectPress::None;
+		const Pane*  select_pane_ = nullptr;
+		Selection    selection_before_;
+		bool         selection_kept_ = false;
+		bool         select_timer_armed_ = false;
+		bool         control_c_copied_ = false;
 		Win32KeyEvent pending_key_;
 		bool         pending_key_waiting_ = false;
 		bool         pending_key_used_    = false;

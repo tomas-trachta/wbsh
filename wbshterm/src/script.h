@@ -67,6 +67,7 @@ namespace wbshterm {
 		virtual void fontSizeReset() = 0;
 		virtual bool setTheme(const std::string& name) = 0;
 		virtual void openSearch() = 0;
+		virtual void copyMode() {}
 		virtual void jumpCommand(bool backwards) = 0;
 		virtual void splitPane(SplitAxis axis) = 0;
 		virtual void closePane() = 0;

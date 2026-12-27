@@ -57,6 +57,12 @@ namespace wbshterm {
 		bool        blink = true;
 	};
 
+	/** Ways to copy beyond the copy keys; each changes what an old habit does. */
+	struct SelectionSettings {
+		bool copy_on_select = false;
+		bool ctrl_c_copies  = false;
+	};
+
 	struct TitleBarSettings {
 		bool custom   = true;
 		int  height   = 38;
@@ -134,6 +140,7 @@ namespace wbshterm {
 		TitleBarSettings titlebar;
 		StatusBarSettings statusbar;
 		ShellSettings  shell;
+		SelectionSettings selection;
 		Palette        palette;
 		std::string    theme_name      = "catppuccin-mocha";
 		int            scrollback_lines = 10000;

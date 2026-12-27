@@ -69,6 +69,33 @@ namespace wbshterm {
 	/** A mouse position in pixels at @p dpi as DIPs; a dpi of 0 counts as 96. */
 	float pixelsToDips(int pixels, unsigned int dpi);
 
+	/** What a press of the left button does to the selection. */
+	enum class SelectPress {
+		None,
+		Begin,
+		Grow,
+		GrowOnRelease,   ///< a drag begins a new one, a click alone grows the old one
+		Word,
+		Line,
+	};
+
+	/**
+	 * @brief The meaning of the @p clicks th press in one place.
+	 *
+	 * Shift grows the selection. Where a program has the mouse, Shift is
+	 * needed for any selection at all, so there only the release tells
+	 * whether a new one was meant.
+	 */
+	SelectPress selectPressFor(int clicks, bool shift, bool program_has_mouse);
+
+	/**
+	 * @brief Lines to scroll while a selection is dragged past an edge.
+	 *
+	 * 0 between @p top and @p bottom, positive above (back into history),
+	 * negative below, and more of them the farther out @p y is.
+	 */
+	int edgeScrollLines(float y, float top, float bottom, float cell_height);
+
 	/**
 	 * @brief Turns wheel deltas into whole lines to scroll.
 	 *
