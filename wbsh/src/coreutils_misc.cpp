@@ -31,6 +31,7 @@
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
+#include "optscan.h"
 #include "pathconv.h"
 
 namespace wbsh {
@@ -156,15 +157,19 @@ namespace wbsh {
 		return parts;
 	}
 
+	static const std::vector<OptDef> kTsOptions = {
+		{ 'i', 'i', nullptr, OptArg::None },
+		{ 'm', 'm', nullptr, OptArg::None },
+		{ 's', 's', nullptr, OptArg::None },
+	};
+
 	static int builtin_ts(Executor&, const std::vector<std::string>& args) {
-		bool incremental = false;
-		bool since_start = false;
-		std::string format;
-		for (const std::string& arg : args) {
-			if (arg == "-i")      incremental = true;
-			else if (arg == "-s") since_start = true;
-			else if (arg != "-m") format = arg;
-		}
+		OptScanResult scan;
+		if (!scanOptions("ts", args, kTsOptions, scan)) return 1;
+
+		const bool incremental = scan.has('i');
+		const bool since_start = scan.has('s');
+		std::string format = scan.operands.empty() ? std::string() : scan.operands[0];
 
 		const bool relative = incremental || since_start;
 		if (format.empty()) format = relative ? "%H:%M:%S" : "%b %d %H:%M:%S";
@@ -196,15 +201,16 @@ namespace wbsh {
 		return text;
 	}
 
-	static void listAttributes(Executor& exec, const std::string& path) {
+	static bool listAttributes(Executor& exec, const std::string& path) {
 		const std::wstring native = toNative(exec, path).wstring();
 		const DWORD attributes = ::GetFileAttributesW(native.c_str());
 		if (attributes == INVALID_FILE_ATTRIBUTES) {
 			perr("lsattr", path + ": No such file or directory");
-			return;
+			return false;
 		}
 
 		std::printf("%s %s\n", attributeText(attributes).c_str(), path.c_str());
+		return true;
 	}
 
 	static void listDirectoryAttributes(Executor& exec, const std::string& directory, bool all) {
@@ -217,29 +223,31 @@ namespace wbsh {
 		}
 	}
 
-	static int builtin_lsattr(Executor& exec, const std::vector<std::string>& args) {
-		bool all = false;
-		bool directories_only = false;
-		std::vector<std::string> paths;
-		for (const std::string& arg : args) {
-			if (arg == "-a")      all = true;
-			else if (arg == "-d") directories_only = true;
-			else                  paths.push_back(arg);
-		}
+	static const std::vector<OptDef> kLsattrOptions = {
+		{ 'a', 'a', nullptr, OptArg::None },
+		{ 'd', 'd', nullptr, OptArg::None },
+	};
 
-		if (paths.empty()) {
+	static int builtin_lsattr(Executor& exec, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("lsattr", args, kLsattrOptions, scan)) return 1;
+
+		const bool all = scan.has('a');
+		const bool directories_only = scan.has('d');
+		if (scan.operands.empty()) {
 			listDirectoryAttributes(exec, ".", all);
 			return 0;
 		}
 
+		int status = 0;
 		std::error_code ec;
-		for (const std::string& path : paths) {
+		for (const std::string& path : scan.operands) {
 			const bool directory = fs::is_directory(toNative(exec, path), ec);
-			if (directory && !directories_only) listDirectoryAttributes(exec, path, all);
-			else                                listAttributes(exec, path);
+			if (directory && !directories_only)   listDirectoryAttributes(exec, path, all);
+			else if (!listAttributes(exec, path)) status = 1;
 		}
 
-		return 0;
+		return status;
 	}
 
 	static bool settableFlag(char letter, DWORD& flag) {
@@ -375,17 +383,23 @@ namespace wbsh {
 		return parseIpv4(text.substr(0, slash), address);
 	}
 
+	static const std::vector<OptDef> kIpcalcOptions = {
+		{ 'b', 'b', "broadcast", OptArg::None },
+		{ 'm', 'm', "netmask",   OptArg::None },
+		{ 'n', 'n', "network",   OptArg::None },
+		{ 'p', 'p', "prefix",    OptArg::None },
+	};
+
 	static int builtin_ipcalc(Executor&, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("ipcalc", args, kIpcalcOptions, scan)) return 1;
+
 		std::string selected;
-		std::vector<std::string> operands;
-		for (const std::string& arg : args) {
-			if (arg.size() > 1 && arg[0] == '-') selected += arg.substr(1);
-			else                                 operands.push_back(arg);
-		}
+		for (const OptHit& hit : scan.hits) selected.push_back(static_cast<char>(hit.id));
 
 		std::uint32_t address = 0;
 		std::uint32_t mask = 0;
-		if (!parseIpcalcTarget(operands, address, mask)) {
+		if (!parseIpcalcTarget(scan.operands, address, mask)) {
 			perr("ipcalc", "usage: ipcalc [-bmnp] ADDRESS[/PREFIX] [NETMASK]");
 			return 1;
 		}

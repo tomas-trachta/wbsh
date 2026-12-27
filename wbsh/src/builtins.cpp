@@ -1068,20 +1068,41 @@ namespace wbsh {
 		return ec ? path : resolved;
 	}
 
-	static int builtin_pwd(Executor& exec, const std::vector<std::string>& args) {
+	struct PwdOptions {
 		bool windows_form = false;
-		bool physical = exec.env().options().physical;
+		bool physical = false;
+	};
+
+	// -W is Git Bash's: the directory as C:\dir.
+	static bool parsePwdOptions(const std::vector<std::string>& args, PwdOptions& options) {
 		for (const std::string& arg : args) {
-			if (arg == "-W") windows_form = true;
-			if (arg == "-P") physical = true;
-			if (arg == "-L") physical = false;
+			if (arg == "--" || arg.size() < 2 || arg[0] != '-') return true;
+
+			for (std::size_t k = 1; k < arg.size(); ++k) {
+				if (arg[k] == 'W')      options.windows_form = true;
+				else if (arg[k] == 'P') options.physical = true;
+				else if (arg[k] == 'L') options.physical = false;
+				else {
+					shellErrorf("pwd: -%c: invalid option\n", arg[k]);
+					printUsage("pwd: usage: pwd [-LPW]");
+					return false;
+				}
+			}
 		}
+
+		return true;
+	}
+
+	static int builtin_pwd(Executor& exec, const std::vector<std::string>& args) {
+		PwdOptions options;
+		options.physical = exec.env().options().physical;
+		if (!parsePwdOptions(args, options)) return 2;
 
 		std::error_code ec;
 		std::filesystem::path here = expandShortNames(std::filesystem::current_path(ec));
-		if (!ec && physical) here = resolvedPath(here);
+		if (!ec && options.physical) here = resolvedPath(here);
 		std::string shown = ec ? exec.env().get("PWD") : pathToUtf8(here);
-		if (!windows_form) {
+		if (!options.windows_form) {
 			shown = atRootAboveDrives(exec) ? "/" : exec.pathConv().toPosix(shown);
 		}
 
@@ -4562,7 +4583,10 @@ namespace wbsh {
 	}
 #endif /* _WIN32 */
 
-	static int builtin_times(Executor&, const std::vector<std::string>&) {
+	static int builtin_times(Executor&, const std::vector<std::string>& args) {
+		std::size_t first = 0;
+		if (!rejectOptions("times", "times", args, first)) return 2;
+
 #ifdef _WIN32
 		FILETIME created;
 		FILETIME exited;

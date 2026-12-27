@@ -24,6 +24,7 @@
 #include "awk_interp.h"
 #include "environment.h"
 #include "executor.h"
+#include "optscan.h"
 
 namespace wbsh {
 
@@ -39,6 +40,13 @@ namespace wbsh {
 			bool program_from_file = false;
 		};
 
+		static void addProgramText(const std::string& text, Invocation& invocation) {
+			if (invocation.program_from_file) invocation.program_text += "\n";
+			invocation.program_text += text;
+			invocation.have_program = true;
+			invocation.program_from_file = true;
+		}
+
 		static bool loadProgramFile(Executor& exec, const std::string& path,
 				Invocation& invocation) {
 			const std::string native = exec.pathConv().toWin32(path);
@@ -50,10 +58,7 @@ namespace wbsh {
 
 			std::ostringstream contents;
 			contents << file.rdbuf();
-			if (invocation.program_from_file) invocation.program_text += "\n";
-			invocation.program_text += contents.str();
-			invocation.have_program = true;
-			invocation.program_from_file = true;
+			addProgramText(contents.str(), invocation);
 			return true;
 		}
 
@@ -77,58 +82,55 @@ namespace wbsh {
 			invocation.have_program = true;
 		}
 
-		static bool hasFlagPrefix(const std::string& arg, const char* flag) {
-			return arg.size() > 2 && arg.compare(0, 2, flag) == 0;
-		}
-
 		static void setFieldSeparator(const std::string& value, Invocation& invocation) {
 			invocation.field_separator = value;
 			invocation.has_field_separator = true;
 		}
 
-		// Handles the option at args[i]; false when it is not an option.
-		static bool takeOption(Executor& exec, const std::vector<std::string>& args, std::size_t& i,
-				Invocation& invocation, int& status) {
-			const std::string& arg = args[i];
-			const bool has_value = i + 1 < args.size();
-			if (arg == "-F" && has_value) {
-				setFieldSeparator(args[++i], invocation);
-			} else if (hasFlagPrefix(arg, "-F")) {
-				setFieldSeparator(arg.substr(2), invocation);
-			} else if (arg == "-f" && has_value) {
-				if (!loadProgramFile(exec, args[++i], invocation)) status = kUsageError;
-			} else if (arg == "-v" && has_value) {
-				if (!addVarAssign(args[++i], invocation)) status = kUsageError;
-			} else if (hasFlagPrefix(arg, "-v")) {
-				if (!addVarAssign(arg.substr(2), invocation)) status = kUsageError;
-			} else {
-				return false;
+		static bool applyOption(Executor& exec, const OptHit& hit, Invocation& invocation) {
+			switch (hit.id) {
+				case 'e':
+					addProgramText(hit.value, invocation);
+					return true;
+				case 'f':
+					return loadProgramFile(exec, hit.value, invocation);
+				case 'F':
+					setFieldSeparator(hit.value, invocation);
+					return true;
+				case 'v':
+					return addVarAssign(hit.value, invocation);
+				default:
+					return true;
 			}
-
-			return true;
 		}
 
-		static bool looksLikeOption(const std::string& arg) {
-			return arg.size() > 1 && arg[0] == '-';
-		}
+		static const std::vector<OptDef> kAwkOptions = {
+			{ 'e', 'e', "source",          OptArg::Required },
+			{ 'f', 'f', "file",            OptArg::Required },
+			{ 'F', 'F', "field-separator", OptArg::Required },
+			{ 'O', 'O', "optimize",        OptArg::None },
+			{ 'P', 'P', "posix",           OptArg::None },
+			{ 'r', 'r', "re-interval",     OptArg::None },
+			{ 'v', 'v', "assign",          OptArg::Required },
+		};
 
 		// Options come first; the program text (unless -f gave one) and the
 		// operands follow.
 		static int parseArgs(Executor& exec, const std::vector<std::string>& args,
 				Invocation& invocation) {
-			std::size_t i = 0;
-			for (; i < args.size() && looksLikeOption(args[i]); ++i) {
-				if (args[i] == "--") {
-					++i;
-					break;
-				}
-
-				int status = 0;
-				if (!takeOption(exec, args, i, invocation, status)) break;
-				if (status != 0) return status;
+			OptScanResult scan;
+			if (!scanOptions("awk", args, kAwkOptions, scan, OptOrder::StopAtOperand)) {
+				return kUsageError;
 			}
 
-			for (; i < args.size(); ++i) takeProgramOrOperand(args[i], invocation);
+			for (const OptHit& hit : scan.hits) {
+				if (!applyOption(exec, hit, invocation)) return kUsageError;
+			}
+
+			for (const std::string& operand : scan.operands) {
+				takeProgramOrOperand(operand, invocation);
+			}
+
 			return 0;
 		}
 

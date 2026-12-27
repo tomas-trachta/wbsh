@@ -6422,6 +6422,27 @@ namespace wbsh {
 		return true;
 	}
 
+	static bool printsOwnVersion(const std::string& name) {
+		static const std::unordered_set<std::string> names = {
+			"bc", "curl", "cygpath", "date", "file", "gmake", "make", "mkfifo", "mknod", "nohup",
+			"script", "setsid", "start", "su", "sudo", "tar", "tree", "wget", "winpty",
+		};
+		return names.count(name) != 0;
+	}
+
+	// `cmd --version` is how scripts ask whether a tool is there; one that
+	// does not know the option would answer no.
+	static bool answeredVersion(const std::string& name, const std::vector<std::string>& args,
+	                            int& status) {
+		if (args.size() != 1 || args[0] != "--version" || printsOwnVersion(name)) return false;
+
+		const ManPage* page = findManPage(name);
+		if (page == nullptr || page->kind != ManKind::Utility) return false;
+
+		status = showToolVersion(name.c_str());
+		return true;
+	}
+
 	// These builtins take no options of their own, yet as in bash a leading
 	// `--` ends the options they do not have: `eval -- "a=(x y)"`.
 	static bool startsWithIgnoredEndOfOptions(const std::string& name,
@@ -6446,6 +6467,7 @@ namespace wbsh {
 		if (builtin != builtins_.end()) {
 			int help_status = 0;
 			if (answeredHelpFromManPage(name, args, help_status)) return help_status;
+			if (answeredVersion(name, args, help_status)) return help_status;
 			const std::string outer = env_.assigningCommand();
 			env_.setAssigningCommand(name);
 			const int status = startsWithIgnoredEndOfOptions(name, args)

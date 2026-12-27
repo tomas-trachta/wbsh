@@ -48,29 +48,12 @@ namespace wbsh {
 		return arg.size() > 2 && arg.compare(0, 2, option) == 0;
 	}
 
-	static std::vector<std::string> nonOptionArgs(const std::vector<std::string>& args) {
-		std::vector<std::string> files;
-		for (const auto& arg : args) {
-			if (!arg.empty() && arg[0] != '-') files.push_back(arg);
-		}
-
-		return files;
-	}
-
 	static void defaultToStdin(std::vector<std::string>& files) {
 		if (files.empty()) files.push_back(kStdinPath);
 	}
 
 	static bool readsStdin(const std::vector<std::string>& files) {
 		return files.empty() || files[0] == kStdinPath;
-	}
-
-	static bool loadLinesWithErrno(Executor& exec, const char* tool, const std::string& file,
-			std::vector<std::string>& lines) {
-		if (readAllLines(exec, file, lines)) return true;
-
-		perr(tool, file + ": " + std::strerror(errno));
-		return false;
 	}
 
 	// Calls `on_record` for every `terminator`-terminated record and once
@@ -1037,23 +1020,67 @@ namespace wbsh {
 		return status;
 	}
 
+	static const std::vector<OptDef> kTacOptions = {
+		{ 'b', 'b', "before",    OptArg::None },
+		{ 's', 's', "separator", OptArg::Required },
+	};
+
+	static bool readWholeInput(Executor& exec, const std::string& file, std::string& text) {
+		FILE* stream = file == kStdinPath ? stdin : fopenNative(exec, file, "rb");
+		if (stream == nullptr) {
+			perr("tac", "failed to open '" + file + "' for reading: " + std::strerror(errno));
+			return false;
+		}
+
+		char chunk[kReadChunk];
+		for (;;) {
+			const std::size_t got = readBlock(chunk, sizeof(chunk), stream);
+			if (got == 0) break;
+			text.append(chunk, got);
+		}
+
+		closeInputStream(stream);
+		return true;
+	}
+
+	// The records from the last to the first; a separator belongs to the
+	// record it ends, or with @p before to the one it starts.
+	static void writeReversed(const std::string& text, const std::string& separator, bool before) {
+		std::size_t end = text.size();
+		std::size_t search = text.size();
+		while (search > 0 && !stdoutFailed()) {
+			const std::size_t found = search < separator.size() ? std::string::npos
+				: text.rfind(separator, search - separator.size());
+			if (found == std::string::npos) break;
+
+			const std::size_t start = before ? found : found + separator.size();
+			std::fwrite(text.data() + start, 1, end - start, stdout);
+			end = start;
+			search = found;
+		}
+
+		std::fwrite(text.data(), 1, end, stdout);
+	}
+
 	static int builtin_tac(Executor& exec, const std::vector<std::string>& args) {
-		std::vector<std::string> files = nonOptionArgs(args);
-		defaultToStdin(files);
+		OptScanResult scan;
+		if (!scanOptions("tac", args, kTacOptions, scan)) return 1;
+
+		std::string separator = "\n";
+		for (const OptHit& hit : scan.hits) {
+			if (hit.id == 's') separator = hit.value.empty() ? std::string(1, '\0') : hit.value;
+		}
 
 		int status = 0;
-		for (const auto& file : files) {
-			std::vector<std::string> lines;
-			if (!loadLinesWithErrno(exec, "tac", file, lines)) {
-				status = 1;
-				continue;
-			}
-
-			for (auto it = lines.rbegin(); it != lines.rend(); ++it) writeRecord(stdout, *it, '\n');
+		defaultToStdin(scan.operands);
+		for (const std::string& file : scan.operands) {
+			std::string text;
+			if (readWholeInput(exec, file, text)) writeReversed(text, separator, scan.has('b'));
+			else                                  status = 1;
 		}
 
 		std::fflush(stdout);
-		return status;
+		return stdoutFailed() ? stdoutFailureStatus() : status;
 	}
 
 	static std::size_t utf8SequenceLength(const std::string& text, std::size_t at) {

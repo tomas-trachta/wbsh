@@ -289,6 +289,23 @@ options (`-Xallow-non-tty`, `-Xplain`, `--mouse`) are ignored.
 
 ## Files
 
+**`du`** counts the space files take on the disk, as Git Bash's `du` does:
+whole kilobytes for each file, nothing for a link or a small directory. It
+takes `-a -b -c -d -h -k -l -m -s -S -t -x -0 -B`, `--apparent-size`, `--si`
+and `--exclude`. A file with several names is counted once. **`df`** takes
+`-h -H -k -m -P -T -B`.
+
+**`realpath`** and **`readlink -f`** resolve links and accept a missing last
+name; `-e` wants the whole path to exist and `-m` accepts anything.
+`--relative-to` and `--relative-base` print relative paths, or an absolute one
+where the two are on different drives.
+
+**`ln`** takes `-s -f -n -r -t -T -v`. Symbolic links need Developer Mode or an
+administrator.
+
+**`rmdir`** removes directories only, and takes `-p`, `-v` and
+`--ignore-fail-on-non-empty`.
+
 **`cat`** has GNU's `-A`, `-b`, `-e`, `-E`, `-n`, `-s`, `-t`, `-T`, `-u` and `-v`
 and their long forms. `-v` writes `^X` and `M-` notation as GNU cat 8.32 does.
 That is the version Git ships, so with `-E` a CR before a newline stays a CR.
@@ -598,6 +615,14 @@ down.
 (`lib(member)`) are not supported.
 
 ---
+
+## Options
+
+A built-in command reports an option it does not know and fails, with the
+wording and status GNU or bash uses. Long options may be shortened to a unique
+beginning, short ones clustered, and `--` ends them. Only commands for which
+any word is data accept everything: `echo`, `expr`, `let`, `test` and `[`,
+`true`, `false` and `:`. `COMMAND --version` prints wbsh's own version.
 
 ## Other
 

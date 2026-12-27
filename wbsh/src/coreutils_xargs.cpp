@@ -294,7 +294,7 @@ namespace wbsh {
 
 	static bool parseXargsArgs(const std::vector<std::string>& args, XargsOptions& options) {
 		OptScanResult scan;
-		if (!scanOptions("xargs", args, kXargsOptionDefs, scan, true)) return false;
+		if (!scanOptions("xargs", args, kXargsOptionDefs, scan, OptOrder::StopAtOperand)) return false;
 
 		for (const OptHit& hit : scan.hits) {
 			if (!applyXargsHit(hit, options)) return false;

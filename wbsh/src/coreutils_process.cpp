@@ -92,6 +92,7 @@ namespace wbsh {
 	using process_detail::WatchOptions;
 
 	static const int    kStatusTimedOut       = 124;
+	static const double kShortestWatchInterval = 0.1;
 	static const int    kStatusTimeoutFailed  = 125;
 	static const int    kStatusCannotInvoke   = 126;
 	static const int    kStatusNotFound       = 127;
@@ -378,15 +379,23 @@ namespace wbsh {
 		return found;
 	}
 
-	static int builtin_pidof(Executor&, const std::vector<std::string>& args) {
-		bool single = false;
-		bool any_printed = false;
-		for (const std::string& arg : args) {
-			if (arg == "-s") {
-				single = true;
-				continue;
-			}
+	static const std::vector<OptDef> kPidofOptions = {
+		{ 'q', 'q', nullptr, OptArg::None },
+		{ 's', 's', nullptr, OptArg::None },
+	};
 
+	static int builtin_pidof(Executor&, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("pidof", args, kPidofOptions, scan)) return 1;
+
+		const bool single = scan.has('s');
+		if (scan.has('q')) {
+			const auto runs = [](const std::string& name) { return !processesNamed(name).empty(); };
+			return std::any_of(scan.operands.begin(), scan.operands.end(), runs) ? 0 : 1;
+		}
+
+		bool any_printed = false;
+		for (const std::string& arg : scan.operands) {
 			for (const ProcessInfo& process : processesNamed(arg)) {
 				const unsigned long pid = static_cast<unsigned long>(process.pid);
 				std::printf("%s%lu", any_printed ? " " : "", pid);
@@ -473,7 +482,7 @@ namespace wbsh {
 
 	static bool parseTimeoutArgs(const std::vector<std::string>& args, TimeoutOptions& options) {
 		OptScanResult scanned;
-		if (!scanOptions("timeout", args, timeoutOptionDefs(), scanned, true)) return false;
+		if (!scanOptions("timeout", args, timeoutOptionDefs(), scanned, OptOrder::StopAtOperand)) return false;
 
 		for (const OptHit& hit : scanned.hits) {
 			if (!applyTimeoutHit(hit, options)) return false;
@@ -646,27 +655,39 @@ namespace wbsh {
 		return runUnderTimeout(exec, options);
 	}
 
+	static const std::vector<OptDef> kWatchOptions = {
+		{ 'c', 'c', "color",       OptArg::None },
+		{ 'd', 'd', "differences", OptArg::Optional },
+		{ 'n', 'n', "interval",    OptArg::Required },
+		{ 't', 't', "no-title",    OptArg::None },
+		{ 'x', 'x', "exec",        OptArg::None },
+	};
+
+	static bool parseWatchInterval(const std::string& text, double& interval) {
+		std::size_t used = 0;
+		if (!parseDouble(text, interval, &used) || used != text.size()) {
+			perr("watch", "failed to parse argument: '" + text + "'");
+			return false;
+		}
+
+		interval = (std::max)(interval, kShortestWatchInterval);
+		return true;
+	}
+
 	static bool parseWatchArgs(const std::vector<std::string>& args, WatchOptions& options) {
-		std::size_t i = 0;
-		for (; i < args.size() && args[i].size() > 1 && args[i][0] == '-'; ++i) {
-			const std::string& arg = args[i];
-			if (arg == "--") {
-				++i;
-				break;
-			}
+		OptScanResult scan;
+		if (!scanOptions("watch", args, kWatchOptions, scan, OptOrder::StopAtOperand)) return false;
 
-			if (arg == "-t" || arg == "--no-title") options.show_header = false;
-			else if (arg == "-n" && i + 1 < args.size()) parseDouble(args[++i], options.interval);
-			else if (arg.compare(0, 2, "-n") == 0) parseDouble(arg.substr(2), options.interval);
-			else if (arg != "-d" && arg != "-x") break;
+		options.show_header = !scan.has('t');
+		for (const OptHit& hit : scan.hits) {
+			if (hit.id == 'n' && !parseWatchInterval(hit.value, options.interval)) return false;
 		}
 
-		for (; i < args.size(); ++i) {
+		for (const std::string& word : scan.operands) {
 			if (!options.command.empty()) options.command.push_back(' ');
-			options.command += args[i];
+			options.command += word;
 		}
 
-		if (options.interval < 0.1) options.interval = 0.1;
 		if (!options.command.empty()) return true;
 
 		perr("watch", "usage: watch [-n SECS] [-t] COMMAND...");
@@ -742,14 +763,36 @@ namespace wbsh {
 		return text;
 	}
 
+	static const std::vector<OptDef> kUptimeOptions = {
+		{ 'p', 'p', "pretty", OptArg::None },
+		{ 's', 's', "since",  OptArg::None },
+	};
+
+	static int printBootTime(std::time_t boot) {
+		std::tm local{};
+		localtime_s(&local, &boot);
+		char text[32];
+		std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M:%S", &local);
+		std::printf("%s\n", text);
+		return 0;
+	}
+
 	static int builtin_uptime(Executor&, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("uptime", args, kUptimeOptions, scan)) return 1;
+		if (!scan.operands.empty()) {
+			perr("uptime", "extra operand '" + scan.operands[0] + "'");
+			return 1;
+		}
+
 		const unsigned long long uptime_ms = ::GetTickCount64();
-		if (!args.empty() && (args[0] == "-p" || args[0] == "--pretty")) {
+		const std::time_t now = std::time(nullptr);
+		if (scan.has('s')) return printBootTime(now - static_cast<std::time_t>(uptime_ms / 1000));
+		if (scan.has('p')) {
 			std::printf("up %s\n", uptimeText(uptime_ms).c_str());
 			return 0;
 		}
 
-		const std::time_t now = std::time(nullptr);
 		std::tm local{};
 		localtime_s(&local, &now);
 		std::printf(" %02d:%02d:%02d up %s,  load average: 0.00, 0.00, 0.00\n",
@@ -757,18 +800,49 @@ namespace wbsh {
 		return 0;
 	}
 
-	static double freeUnitDivisor(const std::vector<std::string>& args, bool& human) {
-		const double kibibyte = kBytesPerKibibyte;
-		double divisor = kibibyte;
-		for (const std::string& arg : args) {
-			if (arg == "-b")      divisor = 1.0;
-			else if (arg == "-k") divisor = kibibyte;
-			else if (arg == "-m") divisor = kibibyte * kibibyte;
-			else if (arg == "-g") divisor = kibibyte * kibibyte * kibibyte;
-			else if (arg == "-h") human = true;
+	enum FreeLongOption { kFreeKilo = 256, kFreeMega, kFreeGiga, kFreeSi };
+
+	static const std::vector<OptDef> kFreeOptions = {
+		{ 'b',       'b', "bytes", OptArg::None },
+		{ 'k',       'k', "kibi",  OptArg::None },
+		{ 'm',       'm', "mebi",  OptArg::None },
+		{ 'g',       'g', "gibi",  OptArg::None },
+		{ kFreeKilo, 0,   "kilo",  OptArg::None },
+		{ kFreeMega, 0,   "mega",  OptArg::None },
+		{ kFreeGiga, 0,   "giga",  OptArg::None },
+		{ kFreeSi,   0,   "si",    OptArg::None },
+		{ 'h',       'h', "human", OptArg::None },
+		{ 't',       't', "total", OptArg::None },
+	};
+
+	static double freeUnitDivisor(int option, double kilo) {
+		switch (option) {
+			case 'b':
+				return 1.0;
+			case 'm':
+				return kilo * kilo;
+			case 'g':
+				return kilo * kilo * kilo;
+			case kFreeKilo:
+				return 1e3;
+			case kFreeMega:
+				return 1e6;
+			case kFreeGiga:
+				return 1e9;
+			case 'k':
+			default:
+				return kilo;
+		}
+	}
+
+	static double freeDivisor(const OptScanResult& scan) {
+		const double kilo = scan.has(kFreeSi) ? 1000.0 : kBytesPerKibibyte;
+		int unit = 'k';
+		for (const OptHit& hit : scan.hits) {
+			if (hit.id != 'h' && hit.id != 't' && hit.id != kFreeSi) unit = hit.id;
 		}
 
-		return divisor;
+		return freeUnitDivisor(unit, kilo);
 	}
 
 	static std::string humanSize(unsigned long long bytes) {
@@ -822,6 +896,13 @@ namespace wbsh {
 	}
 
 	static int builtin_free(Executor&, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("free", args, kFreeOptions, scan)) return 1;
+		if (!scan.operands.empty()) {
+			perr("free", "extra operand '" + scan.operands[0] + "'");
+			return 1;
+		}
+
 		MEMORYSTATUSEX status{};
 		status.dwLength = sizeof(status);
 		if (::GlobalMemoryStatusEx(&status) == 0) {
@@ -829,8 +910,8 @@ namespace wbsh {
 			return 1;
 		}
 
-		bool human = false;
-		const double divisor = freeUnitDivisor(args, human);
+		const bool human = scan.has('h');
+		const double divisor = freeDivisor(scan);
 		unsigned long long swap_total = 0;
 		unsigned long long swap_free = 0;
 		pageFileUsage(swap_total, swap_free);
@@ -838,6 +919,11 @@ namespace wbsh {
 		std::printf("%-6s %12s %12s %12s\n", "", "total", "used", "free");
 		printFreeRow("Mem:", status.ullTotalPhys, status.ullAvailPhys, divisor, human);
 		printFreeRow("Swap:", swap_total, swap_free, divisor, human);
+		if (scan.has('t')) {
+			printFreeRow("Total:", status.ullTotalPhys + swap_total,
+				status.ullAvailPhys + swap_free, divisor, human);
+		}
+
 		std::fflush(stdout);
 		return 0;
 	}

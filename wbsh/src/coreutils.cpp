@@ -63,9 +63,6 @@ namespace wbsh {
 	static const int kSignalContinue                 = 18;
 	static const int kSignalStop                     = 19;
 	static const int kSignalTerminalStop             = 20;
-	static const int         kDefaultUserId          = 1000;
-	static const int         kDefaultGroupId         = 1000;
-	static const double      kSeqEpsilon             = 1e-12;
 	static const int         kMktempAttempts         = 200;
 	static const std::size_t kMktempMinPlaceholders  = 3;
 	static const std::size_t kSiblingTempPlaceholders = 6;
@@ -1397,7 +1394,19 @@ namespace wbsh {
 		return stdoutFailed() ? stdoutFailureStatus() : status;
 	}
 
-	static int builtin_clear(Executor&, const std::vector<std::string>&) {
+	static const std::vector<OptDef> kClearOptions = {
+		{ 'x', 'x', nullptr, OptArg::None },
+	};
+
+	static int builtin_clear(Executor&, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("clear", args, kClearOptions, scan)) return 1;
+		if (scan.has('x')) {
+			std::fputs("\x1b[H\x1b[2J", stdout);
+			std::fflush(stdout);
+			return 0;
+		}
+
 		std::fputs("\x1b[H\x1b[2J\x1b[3J", stdout);
 		std::fflush(stdout);
 		requestScrollbackClear();
@@ -1476,94 +1485,6 @@ namespace wbsh {
 
 			std::fprintf(stderr, "wbsh: which: %s: not found\n", name.c_str());
 			status = 1;
-		}
-
-		return status;
-	}
-
-	static bool makeDirectory(Executor& exec, const std::string& path, bool parents) {
-		std::error_code ec;
-		const fs::path native = toNative(exec, path);
-		const bool created = parents
-			? fs::create_directories(native, ec)
-			: fs::create_directory(native, ec);
-		if (ec) {
-			perr("mkdir", path, ec);
-			return false;
-		}
-
-		if (!created && !parents) {
-			perr("mkdir", path + ": already exists");
-			return false;
-		}
-
-		return true;
-	}
-
-	struct MkdirRequest {
-		bool parents = false;
-		std::string mode;
-		std::vector<std::string> paths;
-	};
-
-	// `-m MODE`, `-mMODE` and `--mode=MODE` take the mode chmod applies.
-	static bool takeMkdirMode(const std::vector<std::string>& args, std::size_t& i,
-			MkdirRequest& request) {
-		const std::string& arg = args[i];
-		if (arg.rfind("--mode=", 0) == 0) request.mode = arg.substr(7);
-		else if (arg.rfind("-m", 0) != 0) return false;
-		else if (arg.size() > 2) request.mode = arg.substr(2);
-		else if (i + 1 < args.size()) request.mode = args[++i];
-		return true;
-	}
-
-	static MkdirRequest parseMkdirArgs(const std::vector<std::string>& args) {
-		MkdirRequest request;
-		for (std::size_t i = 0; i < args.size(); ++i) {
-			const std::string& arg = args[i];
-			if (arg == "--parents") request.parents = true;
-			else if (takeMkdirMode(args, i, request)) continue;
-			else if (isShortFlagCluster(arg)) request.parents = request.parents || hasShortFlag(arg, 'p');
-			else request.paths.push_back(arg);
-		}
-
-		return request;
-	}
-
-	static int builtin_mkdir(Executor& exec, const std::vector<std::string>& args) {
-		const MkdirRequest request = parseMkdirArgs(args);
-		if (request.paths.empty()) {
-			perr("mkdir", "missing operand");
-			return 1;
-		}
-
-		int status = 0;
-		for (const auto& path : request.paths) {
-			if (!makeDirectory(exec, path, request.parents)) status = 1;
-			else if (!request.mode.empty()) exec.callBuiltin("chmod", { request.mode, path });
-		}
-
-		return status;
-	}
-
-	static bool removeDirectory(Executor& exec, const std::string& path) {
-		std::error_code ec;
-		if (fs::remove(toNative(exec, path), ec)) return true;
-
-		if (ec) perr("rmdir", path, ec);
-		else    perr("rmdir", path + ": failed");
-		return false;
-	}
-
-	static int builtin_rmdir(Executor& exec, const std::vector<std::string>& args) {
-		if (args.empty()) {
-			perr("rmdir", "missing operand");
-			return 1;
-		}
-
-		int status = 0;
-		for (const auto& path : args) {
-			if (!removeDirectory(exec, path)) status = 1;
 		}
 
 		return status;
@@ -1760,28 +1681,6 @@ namespace wbsh {
 
 		std::fflush(stdout);
 		return status;
-	}
-
-	static int builtin_whoami(Executor& exec, const std::vector<std::string>&) {
-		std::printf("%s\n", currentUserName(exec).c_str());
-		return 0;
-	}
-
-	static std::string windowsComputerName() {
-#ifdef _WIN32
-		wchar_t name[MAX_COMPUTERNAME_LENGTH + 1];
-		DWORD length = MAX_COMPUTERNAME_LENGTH + 1;
-		if (::GetComputerNameW(name, &length) != 0) return wideToUtf8(std::wstring(name, length));
-#endif
-		return {};
-	}
-
-	static int builtin_hostname(Executor& exec, const std::vector<std::string>&) {
-		std::string host = exec.env().get("HOSTNAME");
-		if (host.empty()) host = exec.env().get("COMPUTERNAME");
-		if (host.empty()) host = windowsComputerName();
-		std::printf("%s\n", host.c_str());
-		return 0;
 	}
 
 	using EnvPair = std::pair<std::string, std::string>;
@@ -2167,54 +2066,6 @@ namespace wbsh {
 		return sleepUnlessSignalled(exec, milliseconds);
 	}
 
-	static std::string stripTrailingSlashes(std::string path) {
-		while (path.size() > 1 && (path.back() == '/' || path.back() == '\\')) path.pop_back();
-		return path;
-	}
-
-	static void stripSuffix(std::string& name, const std::string& suffix) {
-		if (name.size() <= suffix.size()) return;
-		if (name.compare(name.size() - suffix.size(), suffix.size(), suffix) != 0) return;
-		name.resize(name.size() - suffix.size());
-	}
-
-	static int builtin_basename(Executor&, const std::vector<std::string>& args) {
-		if (args.empty()) {
-			perr("basename", "missing operand");
-			return 1;
-		}
-
-		const std::string path = stripTrailingSlashes(args[0]);
-		const std::size_t slash = path.find_last_of("/\\");
-		std::string name = (slash == std::string::npos) ? path : path.substr(slash + 1);
-		if (args.size() > 1) stripSuffix(name, args[1]);
-
-		std::printf("%s\n", name.c_str());
-		return 0;
-	}
-
-	static int builtin_dirname(Executor&, const std::vector<std::string>& args) {
-		if (args.empty()) {
-			perr("dirname", "missing operand");
-			return 1;
-		}
-
-		const std::string path = stripTrailingSlashes(args[0]);
-		const std::size_t slash = path.find_last_of("/\\");
-		if (slash == std::string::npos) {
-			std::printf(".\n");
-			return 0;
-		}
-
-		if (slash == 0) {
-			std::printf("/\n");
-			return 0;
-		}
-
-		std::printf("%s\n", path.substr(0, slash).c_str());
-		return 0;
-	}
-
 	bool appendRecord(std::FILE* stream, char terminator, std::string& record) {
 		const int wanted = static_cast<unsigned char>(terminator);
 		char chunk[512];
@@ -2257,698 +2108,6 @@ namespace wbsh {
 		appendLinesFromStream(stream, out);
 		closeUnlessStdin(stream);
 		return !commandInterrupted();
-	}
-
-	struct SeqRange {
-		double first = 1.0;
-		double inc = 1.0;
-		double last = 1.0;
-	};
-
-	static bool parseSeqNumbers(const std::vector<std::string>& nums, SeqRange& range) {
-		if (nums.size() == 1) return parseDouble(nums[0], range.last);
-		if (nums.size() == 2) {
-			return parseDouble(nums[0], range.first) && parseDouble(nums[1], range.last);
-		}
-
-		return parseDouble(nums[0], range.first) && parseDouble(nums[1], range.inc)
-			&& parseDouble(nums[2], range.last);
-	}
-
-	static bool seqContinues(double value, const SeqRange& range) {
-		if (range.inc > 0) return value <= range.last + kSeqEpsilon;
-		return value >= range.last - kSeqEpsilon;
-	}
-
-	static bool seqIsIntegral(const SeqRange& range) {
-		return std::floor(range.first) == range.first && std::floor(range.inc) == range.inc
-			&& std::floor(range.last) == range.last;
-	}
-
-	static void printSeq(const SeqRange& range, const std::string& sep) {
-		const bool integral = seqIsIntegral(range);
-		bool first_out = true;
-		for (double value = range.first; seqContinues(value, range); value += range.inc) {
-			if (stdoutFailed()) return;
-			if (!first_out) std::fputs(sep.c_str(), stdout);
-			if (integral) std::fprintf(stdout, "%lld", static_cast<long long>(value));
-			else          std::fprintf(stdout, "%g", value);
-			first_out = false;
-		}
-	}
-
-	static int builtin_seq(Executor&, const std::vector<std::string>& args) {
-		std::string sep = "\n";
-		std::vector<std::string> nums;
-		for (std::size_t i = 0; i < args.size(); ++i) {
-			const std::string& arg = args[i];
-			if (arg == "--") {
-				takeRemainingOperands(args, i + 1, nums);
-				break;
-			}
-
-			if (arg == "-s" && i + 1 < args.size()) sep = args[++i];
-			else if (arg.size() > 2 && arg.compare(0, 2, "-s") == 0) sep = arg.substr(2);
-			else nums.push_back(arg);
-		}
-
-		if (nums.empty() || nums.size() > 3) {
-			perr("seq", "usage: seq [LAST | FIRST LAST | FIRST INC LAST]");
-			return 1;
-		}
-
-		SeqRange range;
-		if (!parseSeqNumbers(nums, range)) {
-			perr("seq", "invalid number");
-			return 1;
-		}
-
-		if (range.inc == 0) {
-			perr("seq", "increment must be non-zero");
-			return 1;
-		}
-
-		printSeq(range, sep);
-		std::fputc('\n', stdout);
-		std::fflush(stdout);
-		return stdoutFailed() ? stdoutFailureStatus() : 0;
-	}
-
-	struct UnameOptions {
-		bool all = false;
-		bool kernel = false;
-		bool node = false;
-		bool release = false;
-		bool version = false;
-		bool machine = false;
-		bool processor = false;
-		bool platform = false;
-		bool opsys = false;
-	};
-
-	struct UnameInfo {
-		std::string kernel;
-		std::string node;
-		std::string arch;
-		std::string release;
-		std::string version;
-	};
-
-	static const char kUnameUnknown[] = "unknown";
-	static const char kUnameOperatingSystem[] = "Msys";
-
-	static void applyUnameFlag(char flag, UnameOptions& opts) {
-		switch (flag) {
-			case 'a':
-				opts.all = true;
-				break;
-			case 's':
-				opts.kernel = true;
-				break;
-			case 'n':
-				opts.node = true;
-				break;
-			case 'r':
-				opts.release = true;
-				break;
-			case 'v':
-				opts.version = true;
-				break;
-			case 'm':
-				opts.machine = true;
-				break;
-			case 'p':
-				opts.processor = true;
-				break;
-			case 'i':
-				opts.platform = true;
-				break;
-			case 'o':
-				opts.opsys = true;
-				break;
-		}
-	}
-
-	static bool applyUnameLongOption(const std::string& arg, UnameOptions& opts) {
-		if      (arg == "--all")               applyUnameFlag('a', opts);
-		else if (arg == "--kernel-name")       applyUnameFlag('s', opts);
-		else if (arg == "--nodename")          applyUnameFlag('n', opts);
-		else if (arg == "--kernel-release")    applyUnameFlag('r', opts);
-		else if (arg == "--kernel-version")    applyUnameFlag('v', opts);
-		else if (arg == "--machine")           applyUnameFlag('m', opts);
-		else if (arg == "--processor")         applyUnameFlag('p', opts);
-		else if (arg == "--hardware-platform") applyUnameFlag('i', opts);
-		else if (arg == "--operating-system")  applyUnameFlag('o', opts);
-		else return false;
-		return true;
-	}
-
-	static bool anyUnameField(const UnameOptions& opts) {
-		return opts.all || opts.kernel || opts.node || opts.release || opts.version
-			|| opts.machine || opts.processor || opts.platform || opts.opsys;
-	}
-
-	// -a leaves out -p and -i, whose answer is unknown, as GNU uname does.
-	static void selectAllUnameFields(UnameOptions& opts) {
-		opts.kernel = true;
-		opts.node = true;
-		opts.release = true;
-		opts.version = true;
-		opts.machine = true;
-		opts.opsys = true;
-	}
-
-	static UnameOptions parseUnameArgs(const std::vector<std::string>& args) {
-		UnameOptions opts;
-		for (const auto& arg : args) {
-			if (applyUnameLongOption(arg, opts)) continue;
-			if (!isShortFlagCluster(arg)) continue;
-			for (std::size_t k = 1; k < arg.size(); ++k) applyUnameFlag(arg[k], opts);
-		}
-
-		if (!anyUnameField(opts)) opts.kernel = true;
-		if (opts.all) selectAllUnameFields(opts);
-		return opts;
-	}
-
-	static std::string unameMachine() {
-#if defined(_M_ARM64) || defined(__aarch64__)
-		return "aarch64";
-#else
-		return "x86_64";
-#endif
-	}
-
-	static UnameInfo collectUnameInfo(Executor& exec) {
-		UnameInfo info;
-		info.node = exec.env().get("COMPUTERNAME");
-		if (info.node.empty()) info.node = exec.env().get("HOSTNAME");
-
-		info.arch = unameMachine();
-#ifdef _WIN32
-		info.kernel = unameSystemName(exec.env().get("MSYSTEM"), exec.env().get("WBSH_UNAME_S"));
-
-		const WindowsVersion os = windowsVersion();
-		info.release = std::to_string(os.major) + "." + std::to_string(os.minor);
-		info.version = std::to_string(os.build);
-#else
-		info.kernel = "wbsh";
-		info.release = "0";
-		info.version = "0";
-#endif
-		return info;
-	}
-
-	static void appendWord(std::string& out, const std::string& word) {
-		if (!out.empty()) out += " ";
-		out += word;
-	}
-
-	static std::string unameLine(const UnameOptions& opts, const UnameInfo& info) {
-		std::string out;
-		if (opts.kernel)    appendWord(out, info.kernel);
-		if (opts.node)      appendWord(out, info.node);
-		if (opts.release)   appendWord(out, info.release);
-		if (opts.version)   appendWord(out, info.version);
-		if (opts.machine)   appendWord(out, info.arch);
-		if (opts.processor) appendWord(out, kUnameUnknown);
-		if (opts.platform)  appendWord(out, kUnameUnknown);
-		if (opts.opsys)     appendWord(out, kUnameOperatingSystem);
-		return out;
-	}
-
-	static int builtin_uname(Executor& exec, const std::vector<std::string>& args) {
-		const UnameOptions opts = parseUnameArgs(args);
-		const UnameInfo info = collectUnameInfo(exec);
-		std::printf("%s\n", unameLine(opts, info).c_str());
-		return 0;
-	}
-
-	static void printIdField(bool as_name, const std::string& user, int id) {
-		if (as_name) std::printf("%s\n", user.c_str());
-		else         std::printf("%d\n", id);
-	}
-
-	static int builtin_id(Executor& exec, const std::vector<std::string>& args) {
-		bool name_only = false;
-		bool user_only = false;
-		bool group_only = false;
-		for (const auto& arg : args) {
-			if (!isShortFlagCluster(arg)) continue;
-
-			name_only = name_only || hasShortFlag(arg, 'n');
-			user_only = user_only || hasShortFlag(arg, 'u');
-			group_only = group_only || hasShortFlag(arg, 'g');
-		}
-
-		const std::string user = currentUserName(exec);
-		if (user_only) {
-			printIdField(name_only, user, kDefaultUserId);
-			return 0;
-		}
-
-		if (group_only) {
-			printIdField(name_only, user, kDefaultGroupId);
-			return 0;
-		}
-
-		std::printf("uid=%d(%s) gid=%d(%s) groups=%d(%s)\n",
-			kDefaultUserId, user.c_str(), kDefaultGroupId, user.c_str(),
-			kDefaultGroupId, user.c_str());
-		return 0;
-	}
-
-	static bool readLinkTarget(Executor& exec, const std::string& path, bool canonical,
-	                           std::string& target);
-
-	static bool printProcRealPath(Executor& exec, const std::string& path) {
-		std::string resolved;
-		if (!readLinkTarget(exec, path, true, resolved)) {
-			perr("realpath", path + ": No such file or directory");
-			return false;
-		}
-
-		std::printf("%s\n", resolved.c_str());
-		return true;
-	}
-
-	static int builtin_realpath(Executor& exec, const std::vector<std::string>& args) {
-		if (args.empty()) {
-			perr("realpath", "missing operand");
-			return 1;
-		}
-
-		int status = 0;
-		for (const auto& path : args) {
-			if (startsWithDash(path)) continue;
-
-			if (isProcPath(path)) {
-				if (!printProcRealPath(exec, path)) status = 1;
-				continue;
-			}
-
-			std::error_code ec;
-			const fs::path resolved = fs::weakly_canonical(toNative(exec, path), ec);
-			if (ec) {
-				perr("realpath", path, ec);
-				status = 1;
-				continue;
-			}
-
-			std::printf("%s\n", exec.pathConv().toPosix(pathToUtf8(resolved)).c_str());
-		}
-
-		return status;
-	}
-
-	static bool readProcLinkTarget(Executor& exec, const std::string& path, bool canonical,
-	                               std::string& target) {
-		const ProcNode node = lookupProcPath(exec.pathConv(), path, canonical);
-		if (node.type == ProcType::Outside) {
-			return readLinkTarget(exec, node.target, canonical, target);
-		}
-		if (node.type == ProcType::Missing) return false;
-		if (!canonical && node.type != ProcType::Link) return false;
-
-		target = canonical ? node.canonical : node.target;
-		return true;
-	}
-
-	static bool readLinkTarget(Executor& exec, const std::string& path, bool canonical,
-	                           std::string& target) {
-		if (isProcPath(path)) return readProcLinkTarget(exec, path, canonical, target);
-
-		std::error_code ec;
-		const fs::path native = toNative(exec, path);
-		const fs::path resolved = canonical
-			? fs::weakly_canonical(native, ec)
-			: fs::read_symlink(native, ec);
-		if (ec) return false;
-
-		target = exec.pathConv().toPosix(pathToUtf8(resolved));
-		return true;
-	}
-
-	static int builtin_readlink(Executor& exec, const std::vector<std::string>& args) {
-		bool canonical = false;
-		std::vector<std::string> paths;
-		for (const auto& arg : args) {
-			if (arg == "-f" || arg == "-e" || arg == "-m" || arg == "--canonicalize") {
-				canonical = true;
-			} else if (!arg.empty() && arg[0] != '-') {
-				paths.push_back(arg);
-			}
-		}
-
-		if (paths.empty()) {
-			perr("readlink", "missing operand");
-			return 1;
-		}
-
-		int status = 0;
-		for (const auto& path : paths) {
-			std::string target;
-			if (!readLinkTarget(exec, path, canonical, target)) {
-				status = 1;
-				continue;
-			}
-
-			std::printf("%s\n", target.c_str());
-		}
-
-		return status;
-	}
-
-	struct CmpOptions {
-		bool quiet = false;
-		std::vector<std::string> files;
-	};
-
-	static CmpOptions parseCmpArgs(const std::vector<std::string>& args) {
-		CmpOptions opts;
-		for (const auto& arg : args) {
-			if (arg == "-s" || arg == "--silent" || arg == "--quiet") {
-				opts.quiet = true;
-				continue;
-			}
-
-			if (isOptionNotStdin(arg)) continue;
-			opts.files.push_back(arg);
-		}
-
-		return opts;
-	}
-
-	static int compareStreams(std::FILE* first, std::FILE* second, const CmpOptions& opts) {
-		long long byte = 0;
-		long long line = 1;
-		for (;;) {
-			const int a = readByte(first);
-			const int b = readByte(second);
-			if (a == EOF && b == EOF) return 0;
-
-			++byte;
-			if (a == EOF || b == EOF) {
-				const std::string& ended = a == EOF ? opts.files[0] : opts.files[1];
-				if (!opts.quiet) std::fprintf(stderr, "cmp: EOF on %s\n", ended.c_str());
-				return 1;
-			}
-
-			if (a != b) {
-				if (!opts.quiet) {
-					std::printf("%s %s differ: byte %lld, line %lld\n",
-						opts.files[0].c_str(), opts.files[1].c_str(), byte, line);
-				}
-
-				return 1;
-			}
-
-			if (a == '\n') ++line;
-		}
-	}
-
-	static int builtin_cmp(Executor& exec, const std::vector<std::string>& args) {
-		const CmpOptions opts = parseCmpArgs(args);
-		if (opts.files.size() < 2) {
-			perr("cmp", "usage: cmp [-s] FILE1 FILE2");
-			return 2;
-		}
-
-		std::FILE* first = openInputOrStdin(exec, opts.files[0]);
-		if (first == nullptr) {
-			if (!opts.quiet) perr("cmp", withErrno(opts.files[0]));
-			return 2;
-		}
-
-		std::FILE* second = openInputOrStdin(exec, opts.files[1]);
-		if (second == nullptr) {
-			closeUnlessStdin(first);
-			if (!opts.quiet) perr("cmp", withErrno(opts.files[1]));
-			return 2;
-		}
-
-		const int status = compareStreams(first, second, opts);
-		closeUnlessStdin(first);
-		closeUnlessStdin(second);
-		return status;
-	}
-
-	static std::uintmax_t treeSize(const fs::path& path, std::error_code& ec) {
-		if (fs::is_regular_file(path, ec)) return fs::file_size(path, ec);
-		if (!fs::is_directory(path, ec)) return 0;
-
-		fs::recursive_directory_iterator it(path,
-			fs::directory_options::skip_permission_denied, ec);
-		if (ec) return 0;
-
-		std::uintmax_t total = 0;
-		for (auto cur = it; cur != fs::recursive_directory_iterator(); cur.increment(ec)) {
-			if (ec || commandInterrupted()) break;
-
-			std::error_code file_ec;
-			if (!cur->is_regular_file(file_ec)) continue;
-
-			const std::uintmax_t size = cur->file_size(file_ec);
-			if (!file_ec) total += size;
-		}
-
-		return total;
-	}
-
-	struct DuOptions {
-		bool summary = false;
-		bool human = false;
-		bool all = false;
-		std::vector<std::string> paths;
-	};
-
-	static std::string duFormatSize(std::uintmax_t bytes, bool human) {
-		if (human) return humanSize(bytes);
-		return std::to_string((bytes + 1023) / 1024);
-	}
-
-	static void printDuLine(std::uintmax_t bytes, const std::string& label, bool human) {
-		std::printf("%s\t%s\n", duFormatSize(bytes, human).c_str(), label.c_str());
-	}
-
-	static int duEmitDirectory(const fs::path& native, const std::string& label,
-	                           const DuOptions& opts) {
-		std::error_code ec;
-		fs::recursive_directory_iterator it(native,
-			fs::directory_options::skip_permission_denied, ec);
-		if (ec) {
-			perr("du", ec.message());
-			return 1;
-		}
-
-		std::uintmax_t grand = 0;
-		for (auto cur = it; cur != fs::recursive_directory_iterator(); cur.increment(ec)) {
-			if (ec || commandInterrupted()) break;
-
-			std::error_code file_ec;
-			if (!cur->is_regular_file(file_ec)) continue;
-
-			const std::uintmax_t size = cur->file_size(file_ec);
-			if (!file_ec) grand += size;
-			if (opts.all) printDuLine(size, pathToUtf8(cur->path()), opts.human);
-		}
-
-		printDuLine(grand, label, opts.human);
-		return 0;
-	}
-
-	static DuOptions parseDuArgs(const std::vector<std::string>& args) {
-		DuOptions opts;
-		for (const auto& arg : args) {
-			if (arg == "-s" || arg == "--summarize") opts.summary = true;
-			else if (arg == "-h" || arg == "--human-readable") opts.human = true;
-			else if (arg == "-a" || arg == "--all") opts.all = true;
-			else if (startsWithDash(arg)) continue;
-			else opts.paths.push_back(arg);
-		}
-
-		if (opts.paths.empty()) opts.paths.push_back(".");
-		return opts;
-	}
-
-	static int duOnePath(Executor& exec, const std::string& path, const DuOptions& opts) {
-		const fs::path native = withImplicitExe(toNative(exec, path));
-		std::error_code ec;
-		if (!fs::exists(native, ec)) {
-			if (ec) perr("du", path, ec);
-			else    perr("du", "cannot access '" + path + "': No such file or directory");
-			return 1;
-		}
-
-		if (opts.summary) {
-			printDuLine(treeSize(native, ec), path, opts.human);
-			return 0;
-		}
-
-		if (fs::is_regular_file(native, ec)) {
-			printDuLine(fs::file_size(native, ec), path, opts.human);
-			return 0;
-		}
-
-		return duEmitDirectory(native, path, opts);
-	}
-
-	static int builtin_du(Executor& exec, const std::vector<std::string>& args) {
-		const DuOptions opts = parseDuArgs(args);
-		int status = 0;
-		for (const auto& path : opts.paths) status |= duOnePath(exec, path, opts);
-		return status;
-	}
-
-	static std::vector<std::string> logicalDriveRoots() {
-		std::vector<std::string> drives;
-#ifdef _WIN32
-		const DWORD mask = ::GetLogicalDrives();
-		for (int i = 0; i < 26; ++i) {
-			if ((mask & (1u << i)) == 0) continue;
-			const char root[4] = { static_cast<char>('A' + i), ':', '\\', 0 };
-			drives.push_back(root);
-		}
-#endif
-		return drives;
-	}
-
-	static std::string dfFormatSize(std::uintmax_t bytes, bool human) {
-		if (human) return humanSize(bytes);
-		return std::to_string(bytes / 1024);
-	}
-
-	static bool printDfRow(const std::string& drive, bool human) {
-#ifdef _WIN32
-		std::string root = drive;
-		if (!root.empty() && root.back() != '\\' && root.back() != '/') root.push_back('\\');
-
-		ULARGE_INTEGER avail{};
-		ULARGE_INTEGER total{};
-		ULARGE_INTEGER free_bytes{};
-		const std::wstring wide_root = utf8ToWide(root);
-		const BOOL got = ::GetDiskFreeSpaceExW(wide_root.c_str(), &avail, &total, &free_bytes);
-		if (got == 0) return false;
-
-		const std::uintmax_t total_bytes = total.QuadPart;
-		const std::uintmax_t avail_bytes = avail.QuadPart;
-		const std::uintmax_t used_bytes = total_bytes > avail_bytes ? total_bytes - avail_bytes : 0;
-		const int percent = total_bytes == 0
-			? 0
-			: static_cast<int>((used_bytes * 100) / total_bytes);
-		std::printf("%-20s %12s %12s %12s %4d%% %s\n",
-			root.c_str(), dfFormatSize(total_bytes, human).c_str(),
-			dfFormatSize(used_bytes, human).c_str(), dfFormatSize(avail_bytes, human).c_str(),
-			percent, root.c_str());
-#else
-		(void)drive;
-		(void)human;
-#endif
-		return true;
-	}
-
-	static int builtin_df(Executor& exec, const std::vector<std::string>& args) {
-		bool human = false;
-		std::vector<std::string> paths;
-		for (const auto& arg : args) {
-			if (arg == "-h" || arg == "--human-readable") human = true;
-			else if (startsWithDash(arg)) continue;
-			else paths.push_back(arg);
-		}
-
-		std::vector<std::string> drives;
-		if (paths.empty()) drives = logicalDriveRoots();
-		for (const auto& path : paths) drives.push_back(pathToUtf8(toNative(exec, path)));
-
-		std::printf("%-20s %12s %12s %12s %5s %s\n",
-			"Filesystem", "1K-blocks", "Used", "Available", "Use%", "Mounted on");
-		int status = 0;
-		for (const auto& drive : drives) {
-			if (!printDfRow(drive, human)) status = 1;
-		}
-
-		return status;
-	}
-
-	struct LnOptions {
-		bool symbolic = false;
-		bool force = false;
-		std::vector<std::string> operands;
-	};
-
-	static LnOptions parseLnArgs(const std::vector<std::string>& args) {
-		LnOptions opts;
-		for (const auto& arg : args) {
-			if (arg == "-s" || arg == "--symbolic") {
-				opts.symbolic = true;
-			} else if (arg == "-f" || arg == "--force") {
-				opts.force = true;
-			} else if (arg == "-sf" || arg == "-fs") {
-				opts.symbolic = true;
-				opts.force = true;
-			} else if (!startsWithDash(arg)) {
-				opts.operands.push_back(arg);
-			}
-		}
-
-		return opts;
-	}
-
-#ifdef _WIN32
-	static bool createWindowsLink(const std::string& native_target, const std::string& native_link,
-	                              bool symbolic) {
-		const std::wstring wide_target = utf8ToFileWide(native_target);
-		const std::wstring wide_link = utf8ToFileWide(native_link);
-		if (!symbolic) {
-			return ::CreateHardLinkW(wide_link.c_str(), wide_target.c_str(), nullptr) != 0;
-		}
-
-		DWORD flags = SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE;
-		std::error_code ec;
-		const fs::path resolved = utf8ToPath(native_link).parent_path() / utf8ToPath(native_target);
-		const fs::path checked = utf8ToPath(native_target).is_absolute() ? utf8ToPath(native_target)
-			: resolved;
-		if (fs::is_directory(checked, ec)) flags |= SYMBOLIC_LINK_FLAG_DIRECTORY;
-		return ::CreateSymbolicLinkW(wide_link.c_str(), wide_target.c_str(), flags) != 0;
-	}
-
-	// A relative target is relative to the link's directory and Windows
-	// resolves it only with backslashes.
-	static std::string symlinkTargetText(Executor& exec, const std::string& target) {
-		const bool relative = !target.empty() && target[0] != '/' && target[0] != '\\'
-			&& !(target.size() > 1 && target[1] == ':');
-		if (!relative) return exec.pathConv().toWin32(target);
-
-		std::string native = target;
-		std::replace(native.begin(), native.end(), '/', '\\');
-		return native;
-	}
-#endif
-
-	static int builtin_ln(Executor& exec, const std::vector<std::string>& args) {
-		const LnOptions opts = parseLnArgs(args);
-		if (opts.operands.size() < 2) {
-			perr("ln", "usage: ln [-s] [-f] TARGET LINK");
-			return 1;
-		}
-
-#ifdef _WIN32
-		const std::string& target = opts.operands[0];
-		const std::string& link = opts.operands[1];
-		const std::string native_target = opts.symbolic ? symlinkTargetText(exec, target)
-			: exec.pathConv().toWin32(target);
-		const std::string native_link = exec.pathConv().toWin32(link);
-		if (opts.force) ::DeleteFileW(utf8ToFileWide(native_link).c_str());
-		if (createWindowsLink(native_target, native_link, opts.symbolic)) return 0;
-
-		std::fprintf(stderr, "wbsh: ln: %s -> %s failed (err=%lu)\n",
-			link.c_str(), target.c_str(), ::GetLastError());
-		return 1;
-#else
-		(void)exec;
-		perr("ln", "not supported");
-		return 1;
-#endif
 	}
 
 	static std::string currentCwdPosix(Executor& exec) {
@@ -3271,7 +2430,10 @@ namespace wbsh {
 	}
 
 	static int builtin_yes(Executor&, const std::vector<std::string>& args) {
-		std::string line = args.empty() ? "y" : joinWords(args);
+		OptScanResult scan;
+		if (!scanOptions("yes", args, {}, scan)) return 1;
+
+		std::string line = scan.operands.empty() ? "y" : joinWords(scan.operands);
 		line.push_back('\n');
 		for (;;) {
 			if (std::fwrite(line.data(), 1, line.size(), stdout) != line.size()) {
@@ -3280,14 +2442,6 @@ namespace wbsh {
 
 			if (commandInterrupted()) return 1;
 		}
-	}
-
-	// --all / --ignore=N are accepted and ignored.
-	static int builtin_nproc(Executor&, const std::vector<std::string>&) {
-		unsigned count = std::thread::hardware_concurrency();
-		if (count == 0) count = 1;
-		std::printf("%u\n", count);
-		return 0;
 	}
 
 	static void tputConsoleSize(int& columns, int& rows) {
@@ -3738,39 +2892,44 @@ namespace wbsh {
 		exec.registerBuiltin("cat",      builtin_cat);
 		exec.registerBuiltin("clear",    builtin_clear);
 		exec.registerBuiltin("which",    builtin_which);
-		exec.registerBuiltin("mkdir",    builtin_mkdir);
-		exec.registerBuiltin("rmdir",    builtin_rmdir);
 		exec.registerBuiltin("wc",       builtin_wc);
-		exec.registerBuiltin("ln",       builtin_ln);
-		exec.registerBuiltin("cmp",      builtin_cmp);
-		exec.registerBuiltin("du",       builtin_du);
-		exec.registerBuiltin("df",       builtin_df);
-		exec.registerBuiltin("realpath", builtin_realpath);
-		exec.registerBuiltin("readlink", builtin_readlink);
-		exec.registerBuiltin("basename", builtin_basename);
-		exec.registerBuiltin("dirname",  builtin_dirname);
 		exec.registerBuiltin("pushd",    builtin_pushd);
 		exec.registerBuiltin("popd",     builtin_popd);
 		exec.registerBuiltin("dirs",     builtin_dirs);
 	}
 
 	static void registerSystemBuiltins(Executor& exec) {
-		exec.registerBuiltin("whoami",   builtin_whoami);
-		exec.registerBuiltin("hostname", builtin_hostname);
 		exec.registerBuiltin("env",      builtin_env);
 		exec.registerBuiltin("sleep",    builtin_sleep);
-		exec.registerBuiltin("seq",      builtin_seq);
-		exec.registerBuiltin("uname",    builtin_uname);
-		exec.registerBuiltin("id",       builtin_id);
 		exec.registerBuiltin("yes",      builtin_yes);
-		exec.registerBuiltin("nproc",    builtin_nproc);
 		exec.registerBuiltin("tput",     builtin_tput);
 		exec.registerBuiltin("mktemp",   builtin_mktemp);
 		exec.registerBuiltin("kill",     builtin_kill);
 	}
 
+	static void registerBasicFamilies(Executor& exec) {
+		registerDirectoryBuiltins(exec);
+		registerDiskUsageBuiltins(exec);
+		registerPathBuiltins(exec);
+		registerLnBuiltin(exec);
+		registerCmpBuiltin(exec);
+		registerSeqBuiltin(exec);
+		registerIdentityBuiltins(exec);
+	}
+
+	static void registerNetworkFamilies(Executor& exec) {
+		registerCurlBuiltin(exec);
+		registerWgetBuiltin(exec);
+		registerNcBuiltin(exec);
+		registerFtpBuiltins(exec);
+		registerWhoisBuiltin(exec);
+		registerHttpdBuiltin(exec);
+	}
+
 	void registerCoreutils(Executor& exec) {
 		registerFileBuiltins(exec);
+		registerBasicFamilies(exec);
+		registerNetworkFamilies(exec);
 		registerHeadTailBuiltins(exec);
 		registerExprBuiltin(exec);
 		registerTextBuiltins(exec);
@@ -3785,7 +2944,6 @@ namespace wbsh {
 		registerTarBuiltin(exec);
 		registerPatchBuiltin(exec);
 		registerPagerBuiltins(exec);
-		registerWgetBuiltin(exec);
 		registerMiscBuiltins(exec);
 		registerCpioBuiltin(exec);
 		registerArBuiltin(exec);
@@ -3804,7 +2962,6 @@ namespace wbsh {
 		registerFilterBuiltins(exec);
 		registerBcBuiltin(exec);
 		registerHashBuiltins(exec);
-		registerCurlBuiltin(exec);
 		registerFzfBuiltin(exec);
 		registerTmuxBuiltin(exec);
 		registerUtilsBuiltin(exec);
@@ -3819,10 +2976,6 @@ namespace wbsh {
 		registerEdBuiltin(exec);
 		registerViBuiltin(exec);
 		registerMakeBuiltin(exec);
-		registerNcBuiltin(exec);
-		registerFtpBuiltins(exec);
-		registerWhoisBuiltin(exec);
-		registerHttpdBuiltin(exec);
 		registerCronBuiltins(exec);
 		registerScriptBuiltins(exec);
 		registerFifoBuiltins(exec);

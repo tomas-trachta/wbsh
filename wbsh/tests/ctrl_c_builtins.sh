@@ -23,7 +23,7 @@ pressed 'seq 1000000000 > /dev/null'
 
 echo "=== endless input, no half result"
 for command in wc 'grep -c x' sort uniq 'awk "{ n++ } END { print n }"' 'tail -n 1' md5sum \
-	'xargs echo' nl 'sed -n \$='; do
+	'xargs echo' nl 'sed -n \$=' tac 'cmp - /dev/zero'; do
 	pressed "$command < /dev/zero"
 done
 for command in cat 'tr a b' 'head -n 1000000000' 'cut -c 1' 'od -An' base64 gzip; do

@@ -216,6 +216,17 @@ namespace wbsh {
 	/// The `kill -0` check: whether @p pid names a process that is still running.
 	ProcessProbe probeProcess(unsigned long pid);
 
+	/// coreutils_dirs.cpp: mkdir, rmdir.
+	void registerDirectoryBuiltins(Executor& exec);
+	/// coreutils_du.cpp: du, df.
+	void registerDiskUsageBuiltins(Executor& exec);
+	/// coreutils_paths.cpp: realpath, readlink, basename, dirname.
+	void registerPathBuiltins(Executor& exec);
+	void registerLnBuiltin(Executor& exec);
+	void registerCmpBuiltin(Executor& exec);
+	void registerSeqBuiltin(Executor& exec);
+	/// coreutils_identity.cpp: whoami, logname, id, groups, hostname, uname, nproc.
+	void registerIdentityBuiltins(Executor& exec);
 	void registerHeadTailBuiltins(Executor& exec);
 	void registerExprBuiltin(Executor& exec);
 

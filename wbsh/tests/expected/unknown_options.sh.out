@@ -1,0 +1,13 @@
+accepts it: : (0 0 )
+accepts it: break (0 0 )
+accepts it: continue (0 0 )
+accepts it: echo (0 0 )
+accepts it: expr (0 2 )
+not run: fzf
+accepts it: let (0 1 )
+not run: start
+not run: su
+not run: sudo
+accepts it: test (0 2 )
+accepts it: true (0 0 )
+not run: winpty

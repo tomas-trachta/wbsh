@@ -1,0 +1,624 @@
+=== du
+$ du -b dir
+100	dir/sub/deep
+3100	dir/sub
+3133	dir
+status 0
+$ du -ab dir
+16	dir/f.txt
+17	dir/g
+100	dir/sub/deep/h
+100	dir/sub/deep
+3000	dir/sub/g.txt
+3100	dir/sub
+3133	dir
+status 0
+$ du -sb dir
+3133	dir
+status 0
+$ du -b --max-depth=1 dir
+3100	dir/sub
+3133	dir
+status 0
+$ du -b -d0 dir
+3133	dir
+status 0
+$ du -bS dir
+100	dir/sub/deep
+3000	dir/sub
+33	dir
+status 0
+$ du -bc dir/f.txt dir/sub/g.txt
+16	dir/f.txt
+3000	dir/sub/g.txt
+3016	total
+status 0
+$ du -b0s dir
+3133	dir|status 0
+$ du -b dir/sub dir
+100	dir/sub/deep
+3100	dir/sub
+33	dir
+status 0
+$ du -b dir dir
+100	dir/sub/deep
+3100	dir/sub
+3133	dir
+status 0
+$ du -b --exclude=sub dir
+33	dir
+status 0
+$ du -b --exclude=*.txt dir
+100	dir/sub/deep
+100	dir/sub
+117	dir
+status 0
+$ du -b -t 3000 dir
+3100	dir/sub
+3133	dir
+status 0
+$ du --apparent-size dir
+1	dir/sub/deep
+4	dir/sub
+4	dir
+status 0
+$ du -h --apparent-size big dir/sub/g.txt
+2.4M	big
+3.0K	dir/sub/g.txt
+status 0
+$ du --si --apparent-size big
+2.5M	big
+status 0
+$ du -BM --apparent-size big
+3M	big
+status 0
+$ du -B 1000 --apparent-size big
+2500	big
+status 0
+$ du -m --apparent-size big
+3	big
+status 0
+$ du -sh big
+2.4M	big
+status 0
+$ du -s -a dir
+wbsh: du: cannot both summarize and show all entries
+status 1
+$ du -s --max-depth=1 dir
+wbsh: du: summarizing conflicts with --max-depth=1
+status 1
+$ du --max-depth=x dir
+wbsh: du: invalid maximum depth 'x'
+status 1
+$ du nope
+wbsh: du: cannot access 'nope': No such file or directory
+status 1
+$ du -b dir
+100	dir/sub/deep
+3100	dir/sub
+3133	dir
+status 0
+$ du -bl dir
+100	dir/sub/deep
+3100	dir/sub
+3149	dir
+status 0
+=== realpath
+$ realpath --relative-to=dir dir/sub/g.txt
+sub/g.txt
+status 0
+$ realpath --relative-to=dir .
+..
+status 0
+$ realpath --relative-to=dir dir
+.
+status 0
+$ realpath --relative-to dir/sub dir/f.txt
+../f.txt
+status 0
+$ realpath --relative-base=dir dir/f.txt big
+f.txt
+ROOT/big
+status 0
+$ realpath --relative-to=dir --relative-base=. dir/f.txt /c/Windows
+f.txt
+/c/Windows
+status 0
+$ realpath --relative-to=dir/sub --relative-base=dir/sub/deep dir/f.txt
+ROOT/dir/f.txt
+status 0
+$ realpath --relative-to=nope dir
+../dir
+status 0
+$ realpath nope
+ROOT/nope
+status 0
+$ realpath nope/x
+wbsh: realpath: nope/x: No such file or directory
+status 1
+$ realpath -m nope/x/../y
+ROOT/nope/y
+status 0
+$ realpath -e nope
+wbsh: realpath: nope: No such file or directory
+status 1
+$ realpath -q nope/x
+status 1
+$ realpath -z dir big
+ROOT/dir|ROOT/big|status 0
+$ realpath dir/f.txt/
+wbsh: realpath: dir/f.txt/: Not a directory
+status 1
+$ realpath 
+wbsh: realpath: '': No such file or directory
+status 1
+$ realpath
+wbsh: realpath: missing operand
+status 1
+=== readlink
+$ readlink dir
+status 1
+$ readlink -v dir
+wbsh: readlink: dir: Invalid argument
+status 1
+$ readlink -e nope
+status 1
+$ readlink -ev nope
+wbsh: readlink: nope: No such file or directory
+status 1
+$ readlink -f dir/sub/../f.txt
+ROOT/dir/f.txt
+status 0
+$ readlink -fn dir
+ROOT/dirstatus 0
+$ readlink -f nope/x
+status 1
+$ readlink -m nope/x
+ROOT/nope/x
+status 0
+$ readlink
+wbsh: readlink: missing operand
+status 1
+=== basename and dirname
+$ basename -a a/b c/d
+b
+d
+status 0
+$ basename -s .txt a/b.txt c.txt
+b
+c
+status 0
+$ basename --suffix=.c x.c
+x
+status 0
+$ basename -az a/b c
+b|c|status 0
+$ basename a/b.txt .txt
+b
+status 0
+$ basename .txt .txt
+.txt
+status 0
+$ basename a b c
+wbsh: basename: extra operand 'c'
+status 1
+$ basename /
+/
+status 0
+$ basename a//
+a
+status 0
+$ basename -- -a
+-a
+status 0
+$ basename
+wbsh: basename: missing operand
+status 1
+$ dirname a/b c d/e/f / a//b a/b// //a 
+a
+.
+d/e
+/
+a
+a
+/
+.
+status 0
+$ dirname -z a/b c
+a|.|status 0
+$ dirname
+wbsh: dirname: missing operand
+status 1
+=== seq
+$ seq 0
+status 0
+$ seq 3 1
+status 0
+$ seq -w 8 11
+08
+09
+10
+11
+status 0
+$ seq -w -5 5 5
+-5
+00
+05
+status 0
+$ seq -w 0.5 0.25 1.5
+0.50
+0.75
+1.00
+1.25
+1.50
+status 0
+$ seq -w 1 4.5 10
+01.0
+05.5
+10.0
+status 0
+$ seq 1 .1 1.5
+1.0
+1.1
+1.2
+1.3
+1.4
+1.5
+status 0
+$ seq 0 0.1 0.3
+0.0
+0.1
+0.2
+0.3
+status 0
+$ seq 1.5 3
+1.5
+2.5
+status 0
+$ seq 0 0.10 0.2
+0.00
+0.10
+0.20
+status 0
+$ seq -3 -1
+-3
+-2
+-1
+status 0
+$ seq 5 -2 1
+5
+3
+1
+status 0
+$ seq 9007199254740993 9007199254740994
+9007199254740993
+9007199254740994
+status 0
+$ seq 1e2 101
+100
+101
+status 0
+$ seq 0x10 0x11
+16
+17
+status 0
+$ seq -f %03g 2
+001
+002
+status 0
+$ seq -f %% %.2f! 1 0.5 2
+% 1.00!
+% 1.50!
+% 2.00!
+status 0
+$ seq -s , 3
+1,2,3
+status 0
+$ seq -s: 3
+1:2:3
+status 0
+$ seq --separator=- 3
+1-2-3
+status 0
+$ seq -f x 3
+wbsh: seq: format 'x' has no % directive
+status 1
+$ seq -f %d 3
+wbsh: seq: format '%d' has unknown %d directive
+status 1
+$ seq -f %g%g 3
+wbsh: seq: format '%g%g' has too many % directives
+status 1
+$ seq -w -f %g 3
+wbsh: seq: format string may not be specified when printing equal width strings
+status 1
+$ seq 1 0 2
+wbsh: seq: invalid Zero increment value: '0'
+status 1
+$ seq a
+wbsh: seq: invalid floating point argument: 'a'
+status 1
+$ seq 1 2 3 4
+wbsh: seq: extra operand '4'
+status 1
+$ seq
+wbsh: seq: missing operand
+status 1
+$ seq -x 3
+wbsh: seq: invalid option -- 'x'
+status 1
+=== base64 and base32
+histatus 0
+histatus 0
+wbsh: base64: invalid input
+status 1
+aGVsb
+G8sIH
+dvcmx
+k
+aGVsbG8sIHdvcmxk
+hello, world
+NBSWY3DPFQQHO33SNRSA====
+histatus 0
+$ base64 -w x dir/f.txt
+wbsh: base64: invalid wrap size: 'x'
+status 1
+$ base64 dir/f.txt dir/g
+wbsh: base64: extra operand 'dir/g'
+status 1
+$ base64 nope
+wbsh: base64: nope: No such file or directory
+status 1
+=== cmp
+$ cmp dir/f.txt dir/g
+dir/f.txt dir/g differ: byte 5, line 1
+status 1
+$ cmp -b dir/f.txt dir/g
+dir/f.txt dir/g differ: byte 5, line 1 is 157 o 117 O
+status 1
+$ cmp -l dir/f.txt dir/g
+ 5 157 117
+wbsh: cmp: EOF on dir/f.txt after byte 16
+status 1
+$ cmp -bl dir/f.txt dir/g
+ 5 157 o    117 O
+wbsh: cmp: EOF on dir/f.txt after byte 16
+status 1
+$ cmp -s dir/f.txt dir/g
+status 1
+$ cmp -n 4 dir/f.txt dir/g
+status 0
+$ cmp -i 5 dir/f.txt dir/g
+wbsh: cmp: EOF on dir/f.txt after byte 11, in line 3
+status 1
+$ cmp -i 5:4 dir/f.txt dir/g
+dir/f.txt dir/g differ: byte 1, line 1
+status 1
+$ cmp dir/f.txt dir/g 5 5
+wbsh: cmp: EOF on dir/f.txt after byte 11, in line 3
+status 1
+$ cmp dir/f.txt
+wbsh: cmp: EOF on - which is empty
+status 1
+$ cmp -i x dir/g dir/g
+wbsh: cmp: invalid --ignore-initial value 'x'
+status 2
+$ cmp -s -l dir/g dir/g
+wbsh: cmp: options -l and -s are incompatible
+status 2
+$ cmp nope dir/g
+wbsh: cmp: nope: No such file or directory
+status 2
+$ cmp dir dir/g
+wbsh: cmp: dir: Is a directory
+status 2
+$ cmp
+wbsh: cmp: missing operand after 'cmp'
+status 2
+status 0
+$ cmp big big2
+wbsh: cmp: EOF on big after byte 2500000, in line 1
+status 1
+=== tac
+$ tac dir/f.txt
+lastworld
+hello
+status 0
+
+$ tac -b dir/f.txt
+
+last
+worldhellostatus 0
+
+$ tac -s o dir/f.txt
+rld
+last
+wohellostatus 0
+
+$ tac nope
+wbsh: tac: failed to open 'nope' for reading: No such file or directory
+status 1
+=== mkdir and rmdir
+$ mkdir -v m1
+mkdir: created directory 'm1'
+status 0
+$ mkdir -pv m1/a/b
+mkdir: created directory 'm1/a'
+mkdir: created directory 'm1/a/b'
+status 0
+$ mkdir -p m1/a/b
+status 0
+$ mkdir m1
+wbsh: mkdir: m1: already exists
+status 1
+$ rmdir m1
+wbsh: rmdir: failed to remove 'm1': Directory not empty
+status 1
+$ rmdir --ignore-fail-on-non-empty m1
+status 0
+$ rmdir -pv m1/a/b
+rmdir: removing directory, 'm1/a/b'
+rmdir: removing directory, 'm1/a'
+rmdir: removing directory, 'm1'
+status 0
+$ rmdir big
+wbsh: rmdir: failed to remove 'big': Not a directory
+status 1
+$ rmdir nope
+wbsh: rmdir: failed to remove 'nope': No such file or directory
+status 1
+big
+=== ln
+$ ln dir/f.txt h1
+status 0
+$ ln dir/f.txt h1
+wbsh: ln: failed to create hard link 'h1': File exists
+status 1
+$ ln -f dir/g h1
+status 0
+replaced
+$ ln -f h1 h1
+wbsh: ln: 'h1' and 'h1' are the same file
+status 1
+$ ln -v dir/f.txt h2
+'h2' => 'dir/f.txt'
+status 0
+$ ln h1 h2 dir/sub
+status 0
+deep
+g.txt
+h1
+h2
+$ ln -t dir/sub/deep h1
+status 0
+h
+h1
+$ ln dir d2
+wbsh: ln: dir: hard link not allowed for directory
+status 1
+$ ln nope x
+wbsh: ln: failed to access 'nope': No such file or directory
+status 1
+$ ln h1 h2 nodir
+wbsh: ln: target 'nodir': No such file or directory
+status 1
+$ ln -T h1
+wbsh: ln: missing destination file operand after 'h1'
+status 1
+$ ln -r h1 x
+wbsh: ln: cannot do --relative without --symbolic
+status 1
+$ ln
+wbsh: ln: missing file operand
+status 1
+=== truncate
+$ truncate -s 5 --bogus dir/f.txt
+wbsh: truncate: unrecognized option '--bogus'
+status 1
+$ truncate -c -s 5 dir/f.txt
+status 0
+hello
+$ truncate -r dir/f.txt h1
+status 0
+5
+$ truncate h1
+wbsh: truncate: you must specify either '--size' or '--reference'
+status 1
+$ truncate -s x h1
+wbsh: truncate: Invalid number: 'x'
+status 1
+=== who and where
+same name
+$ id -u
+1000
+status 0
+$ id -zu
+1000|status 0
+
+$ id -G
+1000
+status 0
+$ id -n
+wbsh: id: cannot print only names or real IDs in default format
+status 1
+$ id -ug
+wbsh: id: cannot print "only" of more than one choice
+status 1
+$ id no-such-user
+wbsh: id: 'no-such-user': no such user
+status 1
+$ groups no-such-user
+wbsh: groups: 'no-such-user': no such user
+status 1
+$ whoami x
+wbsh: whoami: extra operand 'x'
+status 1
+$ uname -x
+wbsh: uname: invalid option -- 'x'
+status 1
+$ uname x
+wbsh: uname: extra operand 'x'
+status 1
+$ nproc x
+wbsh: nproc: extra operand 'x'
+status 1
+$ nproc --ignore=100000
+1
+status 0
+$ nproc --ignore=x
+wbsh: nproc: invalid number: 'x'
+status 1
+nproc --all
+$ uuidgen --time
+wbsh: uuidgen: unrecognized option '--time'
+status 1
+$ uptime -x
+wbsh: uptime: invalid option -- 'x'
+status 1
+1
+total 3
+Mem: 4
+Swap: 4
+Total: 4
+$ free -x
+wbsh: free: invalid option -- 'x'
+status 1
+$ pwd -x
+coreutils_options.sh: line 14: pwd: -x: invalid option
+pwd: usage: pwd [-LPW]
+status 2
+$ times -x
+coreutils_options.sh: line 14: times: -x: invalid option
+times: usage: times
+status 2
+=== awk
+$ awk --bogus { print } dir/f.txt
+wbsh: awk: unrecognized option '--bogus'
+status 2
+$ awk -x { print } dir/f.txt
+wbsh: awk: invalid option -- 'x'
+status 2
+$ awk -F
+wbsh: awk: option requires an argument -- 'F'
+status 2
+$ awk -F: -v a=1 -- BEGIN { print a, ARGC, ARGV[1], ARGV[2] } -x --bogus
+1 3 -x --bogus
+status 0
+$ awk -f prog.awk -v
+wbsh: awk: option requires an argument -- 'v'
+status 2
+$ awk -vb=2 -F, BEGIN { print b FS }
+2,
+status 0
+$ awk --assign b=3 -e BEGIN { print b }
+3
+status 0
+=== --version
+ls (wbsh) X
+du (wbsh) X
+realpath (wbsh) X
+sort (wbsh) X
+grep (wbsh) X
+awk (wbsh) X
+yes (wbsh) X
+watch (wbsh) X
