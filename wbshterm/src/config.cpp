@@ -162,6 +162,19 @@ namespace wbshterm {
 		"# From how many seconds on a command is a long one; 0 is never.\n"
 		"long_command = 30\n"
 		"\n"
+		"[dropdown]\n"
+		"# One terminal that comes down from the top of the screen on this key,\n"
+		"# from any program, and goes on the same key, e.g. ctrl+alt+d. Empty\n"
+		"# is no such key.\n"
+		"key =\n"
+		"# How much of the screen's height it takes, in percent.\n"
+		"height = 50\n"
+		"# cursor (where the pointer is), focus (where the window in use is)\n"
+		"# or primary.\n"
+		"monitor = cursor\n"
+		"# Go as soon as another window is used.\n"
+		"hide_on_focus_loss = false\n"
+		"\n"
 		"[scrollback]\n"
 		"# Rows kept in memory; older rows are swapped out to a temp file\n"
 		"# and read back when scrolled to. Search covers both.\n"
@@ -318,6 +331,27 @@ namespace wbshterm {
 		return settings;
 	}
 
+	const char* dropDownMonitorName(DropDownMonitor monitor) {
+		switch (monitor) {
+		case DropDownMonitor::Focus:   return "focus";
+		case DropDownMonitor::Primary: return "primary";
+		case DropDownMonitor::Cursor:
+		default:                       return "cursor";
+		}
+	}
+
+	DropDownMonitor dropDownMonitorFrom(const std::string& name, DropDownMonitor fallback) {
+		static const DropDownMonitor kMonitors[] = {
+			DropDownMonitor::Cursor, DropDownMonitor::Focus, DropDownMonitor::Primary,
+		};
+
+		for (const DropDownMonitor monitor : kMonitors) {
+			if (name == dropDownMonitorName(monitor)) return monitor;
+		}
+
+		return fallback;
+	}
+
 	const char* antialiasName(TextAntialias mode) {
 		switch (mode) {
 		case TextAntialias::ClearType: return "cleartype";
@@ -403,6 +437,20 @@ namespace wbshterm {
 		if (setting.key == "classic_keys") config.tabs.classic_keys = parseBool(setting.value);
 		if (setting.key == "confirm_close") config.tabs.confirm_close = parseBool(setting.value);
 		if (setting.key == "reuse_window") config.tabs.reuse_window = parseBool(setting.value);
+	}
+
+	static void applyDropDownSetting(const Setting& setting, Config& config) {
+		DropDownSettings& dropdown = config.dropdown;
+		if (setting.key == "key")    dropdown.key    = setting.value;
+		if (setting.key == "height") dropdown.height = parseInt(setting.value, dropdown.height);
+
+		if (setting.key == "monitor") {
+			dropdown.monitor = dropDownMonitorFrom(setting.value, dropdown.monitor);
+		}
+
+		if (setting.key == "hide_on_focus_loss") {
+			dropdown.hide_on_focus_loss = parseBool(setting.value);
+		}
 	}
 
 	static Profile& profileNamed(const std::string& name, std::vector<Profile>& profiles) {
@@ -609,6 +657,7 @@ namespace wbshterm {
 		if (setting.section == "selection") applySelectionSetting(setting, config);
 		if (setting.section == "attention") applyAttentionSetting(setting, config);
 		if (setting.section == "theme")  applyThemeSetting(setting, config);
+		if (setting.section == "dropdown") applyDropDownSetting(setting, config);
 		applyProfileSetting(setting, config);
 		if (setting.section == "startup" && setting.key == "fetch") {
 			config.startup_fetch = parseBool(setting.value);

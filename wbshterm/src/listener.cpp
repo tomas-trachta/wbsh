@@ -1,12 +1,13 @@
 /**
  * @file listener.cpp
- * @brief A hidden window that holds the new-window key and opens windows.
+ * @brief A hidden window that holds the system-wide keys and opens windows.
  */
 
 #include "listener.h"
 
 #include "config.h"
-#include "keymap.h"
+#include "drop_down.h"
+#include "hotkey.h"
 
 #include <windows.h>
 #include <userenv.h>
@@ -18,13 +19,14 @@ namespace wbshterm {
 	static const wchar_t  kClassName[]     = L"wbshtermListener";
 	static const wchar_t  kMutexName[]     = L"Local\\wbshtermListener";
 	static const int      kHotkeyNewWindow = 1;
+	static const int      kHotkeyDropDown  = 2;
 	static const UINT_PTR kTimerConfig     = 1;
 	static const UINT     kConfigPollMs    = 1000;
 
 	class Listener {
 	public:
 		explicit Listener(const ListenerRequest& request);
-		~Listener();
+		~Listener() { releaseKeys(); }
 
 		bool create();
 		int runMessageLoop();
@@ -36,11 +38,10 @@ namespace wbshterm {
 
 		bool registerClass() const;
 		void followConfig();
-		void readBindingIfChanged();
-		std::string configuredBinding() const;
-		void arm();
-		void disarm();
-		void openWindow() const;
+		void readBindingsIfChanged();
+		void releaseKeys();
+		void answer(WPARAM key) const;
+		void openWindow(const std::wstring& more_arguments) const;
 
 		std::wstring       config_path_;
 		std::wstring       executable_;
@@ -48,8 +49,10 @@ namespace wbshterm {
 		HWND               window_       = nullptr;
 		unsigned long long config_stamp_ = 0;
 		bool               config_read_  = false;
-		std::string        binding_;
-		bool               armed_        = false;
+		std::string        new_window_binding_;
+		std::string        drop_down_binding_;
+		Hotkey             new_window_key_{ kHotkeyNewWindow };
+		Hotkey             drop_down_key_{ kHotkeyDropDown };
 	};
 
 	static std::wstring executablePath() {
@@ -88,10 +91,6 @@ namespace wbshterm {
 		: config_path_(request.config_path),
 		  executable_(executablePath()),
 		  window_command_line_(L"\"" + executable_ + L"\"" + request.window_arguments) {
-	}
-
-	Listener::~Listener() {
-		disarm();
 	}
 
 	bool Listener::create() {
@@ -147,7 +146,7 @@ namespace wbshterm {
 	LRESULT Listener::handleMessage(UINT message, WPARAM wparam, LPARAM lparam) {
 		switch (message) {
 		case WM_HOTKEY:
-			openWindow();
+			answer(wparam);
 			return 0;
 		case WM_TIMER:
 			followConfig();
@@ -157,7 +156,7 @@ namespace wbshterm {
 			return 0;
 		case WM_DESTROY:
 			::KillTimer(window_, kTimerConfig);
-			disarm();
+			releaseKeys();
 			::PostQuitMessage(0);
 			return 0;
 		default:
@@ -167,54 +166,44 @@ namespace wbshterm {
 		return ::DefWindowProcW(window_, message, wparam, lparam);
 	}
 
-	// Asking again on every tick while the key is not held covers whatever
+	// Asking again on every tick while a key is not held covers whatever
 	// held it first: an older install's shortcut lets go only once
 	// Explorer notices the shortcut has changed.
 	void Listener::followConfig() {
-		readBindingIfChanged();
-		if (!armed_) arm();
+		readBindingsIfChanged();
+		new_window_key_.follow(window_, new_window_binding_);
+		drop_down_key_.follow(window_, drop_down_binding_);
 	}
 
-	void Listener::readBindingIfChanged() {
+	void Listener::readBindingsIfChanged() {
 		const unsigned long long stamp = configStamp(config_path_);
 		if (config_read_ && stamp == config_stamp_) return;
 
 		config_read_  = true;
 		config_stamp_ = stamp;
 
-		const std::string binding = configuredBinding();
-		if (binding == binding_) return;
-
-		disarm();
-		binding_ = binding;
-	}
-
-	std::string Listener::configuredBinding() const {
 		Config config;
 		std::string error;
 		if (!config_path_.empty()) loadConfig(config_path_, config, error);
-
-		return config.keyboard.new_window;
+		new_window_binding_ = config.keyboard.new_window;
+		drop_down_binding_  = config.dropdown.key;
 	}
 
-	void Listener::arm() {
-		KeyPress key;
-		if (!parseKeyBinding(binding_, key)) return;
-
-		armed_ = ::RegisterHotKey(window_, kHotkeyNewWindow, hotkeyModifiers(key),
-			key.virtual_key) != 0;
+	void Listener::releaseKeys() {
+		new_window_key_.release();
+		drop_down_key_.release();
 	}
 
-	void Listener::disarm() {
-		if (armed_) ::UnregisterHotKey(window_, kHotkeyNewWindow);
-		armed_ = false;
+	void Listener::answer(WPARAM key) const {
+		if (key != static_cast<WPARAM>(kHotkeyDropDown)) openWindow(std::wstring());
+		else if (!toggleRunningDropDown()) openWindow(L" --drop-down");
 	}
 
 	// Started where the Start Menu shortcut starts it, in the profile
 	// folder. The key press made this process the one allowed to take the
 	// foreground, and that is handed on so the new window comes up in front.
-	void Listener::openWindow() const {
-		std::wstring command_line = window_command_line_;
+	void Listener::openWindow(const std::wstring& more_arguments) const {
+		std::wstring command_line = window_command_line_ + more_arguments;
 		const std::wstring directory = environmentVariable(L"USERPROFILE");
 		void* environment = currentUserEnvironment();
 		const DWORD flags = environment != nullptr ? CREATE_UNICODE_ENVIRONMENT : 0;

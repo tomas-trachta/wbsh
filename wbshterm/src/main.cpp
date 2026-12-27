@@ -4,6 +4,7 @@
  */
 
 #include "config.h"
+#include "drop_down.h"
 #include "fetch.h"
 #include "handoff.h"
 #include "listener.h"
@@ -54,6 +55,7 @@ namespace wbshterm {
 		std::wstring directory;
 		std::wstring profile;
 		bool         as_tab     = false;
+		bool         drop_down  = false;
 		bool         own_shell  = false;
 	};
 
@@ -210,6 +212,7 @@ namespace wbshterm {
 		else if (arg == L"--args")    options.shell_args = value;
 		else if (arg == L"--profile") options.profile = value;
 		else if (arg == L"--tab")     options.as_tab = true;
+		else if (arg == L"--drop-down") options.drop_down = true;
 		else if (arg == L"-d" || arg == L"--directory") options.directory = value;
 		else return false;
 
@@ -470,6 +473,8 @@ namespace wbshterm {
 	// not, along with it, so what asks for its own of either stays here.
 	static bool openedElsewhere(const Options& options, const Config& config,
 	                            const std::wstring& config_path, const TabStart& tab) {
+		if (options.drop_down) return false;
+
 		const bool wanted = options.as_tab || (config.tabs.reuse_window && placeAskedFor(options));
 		if (!wanted || options.own_shell || !options.record_path.empty()) return false;
 
@@ -489,6 +494,7 @@ namespace wbshterm {
 		WindowStart start;
 		start.command_line = shellCommandLine(options);
 		start.asked_for    = placeAskedFor(options);
+		start.drop_down    = options.drop_down;
 		if (!tabFromOptions(options, start.tab)) return 2;
 
 		const std::wstring config_path = options.config_path.empty()
@@ -525,6 +531,15 @@ namespace wbshterm {
 		return window.runMessageLoop();
 	}
 
+	// The key may be pressed again before the first window is there; that
+	// press finds the claim taken and has nothing left to do.
+	static int runDropDown(const Options& options) {
+		if (toggleRunningDropDown()) return 0;
+
+		const DropDownClaim claim;
+		return claim.held() ? runWindow(options) : 0;
+	}
+
 } /* namespace wbshterm */
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
@@ -544,6 +559,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 			"                [--args <text>] [--record <file>] [--config <path>]\n"
 			"       wbshterm --snapshot <png> [--feed <text>]... [--size <cols>x<rows>]\n"
 			"       wbshterm --selftest <report.txt>\n"
+			"       wbshterm --drop-down\n"
 			"       wbshterm --listen [--config <path>] [--shell <path>]");
 		return 2;
 	}
@@ -569,6 +585,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 			L"\"" + options.shell_path + L"\" " + options.shell_args) ? 0 : 1;
 	case wbshterm::Mode::Window:
 	default:
-		return wbshterm::runWindow(options);
+		return options.drop_down
+			? wbshterm::runDropDown(options)
+			: wbshterm::runWindow(options);
 	}
 }

@@ -310,6 +310,8 @@
     <ClInclude Include="src\tab_name.h" />
     <ClInclude Include="src\attention.h" />
     <ClInclude Include="src\handoff.h" />
+    <ClInclude Include="src\hotkey.h" />
+    <ClInclude Include="src\drop_down.h" />
     <ClInclude Include="src\profile.h" />
     <ClInclude Include="src\base64.h" />
     <ClInclude Include="src\notifier.h" />
@@ -411,6 +413,9 @@
     <ClCompile Include="src\tab_name.cpp" />
     <ClCompile Include="src\attention.cpp" />
     <ClCompile Include="src\handoff.cpp" />
+    <ClCompile Include="src\hotkey.cpp" />
+    <ClCompile Include="src\drop_down.cpp" />
+    <ClCompile Include="src\window_drop_down.cpp" />
     <ClCompile Include="src\profile.cpp" />
     <ClCompile Include="src\window_profiles.cpp" />
     <ClCompile Include="src\selftest_profile.cpp" />

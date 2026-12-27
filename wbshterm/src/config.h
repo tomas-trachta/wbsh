@@ -148,6 +148,27 @@ namespace wbshterm {
 		int  long_command     = 30;
 	};
 
+	/** Which monitor the drop-down comes down on. */
+	enum class DropDownMonitor {
+		Cursor,
+		Focus,
+		Primary,
+	};
+
+	const char* dropDownMonitorName(DropDownMonitor monitor);
+	DropDownMonitor dropDownMonitorFrom(const std::string& name, DropDownMonitor fallback);
+
+	/**
+	 * @brief `wbshterm --drop-down`: its system-wide key, empty for none, and
+	 *        how much of the monitor's height it takes, in percent.
+	 */
+	struct DropDownSettings {
+		std::string     key;
+		int             height  = 50;
+		DropDownMonitor monitor = DropDownMonitor::Cursor;
+		bool            hide_on_focus_loss = false;
+	};
+
 	/** Another way to open a tab; whatever is empty is as in any other tab. */
 	struct Profile {
 		std::string name;
@@ -169,6 +190,7 @@ namespace wbshterm {
 		ShellSettings  shell;
 		SelectionSettings selection;
 		AttentionSettings attention;
+		DropDownSettings dropdown;
 		std::vector<Profile> profiles;
 		Palette        palette;
 		std::string    theme_name      = "catppuccin-mocha";

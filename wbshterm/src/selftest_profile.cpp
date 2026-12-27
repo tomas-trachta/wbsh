@@ -1,11 +1,13 @@
 /**
  * @file selftest_profile.cpp
- * @brief Self-test checks for profiles, -d and the request to another window.
+ * @brief Self-test checks for profiles, -d, the request to another window,
+ *        and the drop-down.
  */
 
 #include "selftest_internal.h"
 
 #include "config.h"
+#include "drop_down.h"
 #include "handoff.h"
 #include "layout_store.h"
 #include "profile.h"
@@ -112,6 +114,8 @@ namespace wbshterm {
 			report.check("one more window is not opened where this one was told to",
 				line == L"\"C:\\a b\\wbshterm.exe\" \"--config\" \"-d\" \"--args\" "
 					L"\"-c \\\"ls\\\" \\\\\"", narrowUtf16(line));
+			report.check("nor is it a drop-down",
+				commandLineForNewWindow({ L"t.exe", L"--drop-down" }) == L"\"t.exe\"", "");
 		}
 
 		static void checkProfileTabNames(Report& report) {
@@ -155,6 +159,50 @@ namespace wbshterm {
 			report.check("and none without", !strip.listShown(), "");
 		}
 
+		static void checkDropDownPlace(Report& report) {
+			const RECT work_area = { -1920, 40, 0, 1080 };
+			const RECT half = dropDownBounds(work_area, 50);
+			const RECT sliver = dropDownBounds(work_area, 0);
+			const RECT whole = dropDownBounds(work_area, 400);
+			report.check("the drop-down hangs from the top, as wide as the screen",
+				half.left == -1920 && half.right == 0 && half.top == 40 && half.bottom == 560,
+				std::to_string(half.bottom));
+			report.check("it is never too low to use nor larger than the screen",
+				sliver.bottom == 144 && whole.bottom == 1080, std::to_string(sliver.bottom));
+
+			report.check("it comes down fast at first and all the way",
+				uncoveredPart(400, 0, 140) == 0 && uncoveredPart(400, 70, 140) == 350
+					&& uncoveredPart(400, 140, 140) == 400
+					&& uncoveredPart(400, 9000, 140) == 400,
+				std::to_string(uncoveredPart(400, 70, 140)));
+			report.check("the key shows it, brings it to the front, and hides it",
+				dropDownStepFor(false, false) == DropDownStep::Show
+					&& dropDownStepFor(true, false) == DropDownStep::Focus
+					&& dropDownStepFor(true, true) == DropDownStep::Hide, "");
+		}
+
+		static void checkDropDownSettings(Report& report, const std::wstring& directory) {
+			const std::wstring path = directory + L"wbshterm-dropdown.conf";
+			std::ofstream(path, std::ios::binary | std::ios::trunc)
+				<< "[dropdown]\nkey = ctrl+alt+d\nheight = 40\nmonitor = focus\n"
+					"hide_on_focus_loss = true\n";
+
+			Config config;
+			std::string error;
+			loadConfig(path, config, error);
+			_wremove(path.c_str());
+
+			const DropDownSettings defaults;
+			report.check("there is no drop-down key until one is set", defaults.key.empty(), "");
+			report.check("[dropdown] is read",
+				config.dropdown.key == "ctrl+alt+d" && config.dropdown.height == 40
+					&& config.dropdown.monitor == DropDownMonitor::Focus
+					&& config.dropdown.hide_on_focus_loss && !defaults.hide_on_focus_loss, "");
+			report.check("a monitor nobody knows leaves the setting",
+				dropDownMonitorFrom("left", DropDownMonitor::Primary)
+					== DropDownMonitor::Primary, "");
+		}
+
 	} /* namespace test */
 
 	void runProfileChecks(test::Report& report, const std::wstring& directory) {
@@ -165,6 +213,8 @@ namespace wbshterm {
 		test::checkProfileTabNames(report);
 		test::checkProfileInSession(report);
 		test::checkListButton(report);
+		test::checkDropDownPlace(report);
+		test::checkDropDownSettings(report, directory);
 	}
 
 } /* namespace wbshterm */

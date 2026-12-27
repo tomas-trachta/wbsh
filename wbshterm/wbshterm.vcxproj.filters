@@ -98,6 +98,12 @@
     <ClInclude Include="src\profile.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\hotkey.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\drop_down.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\listener.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -350,6 +356,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\selftest_profile.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hotkey.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\drop_down.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\window_drop_down.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\window_links.cpp">

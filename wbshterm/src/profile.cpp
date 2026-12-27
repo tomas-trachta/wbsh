@@ -57,7 +57,7 @@ namespace wbshterm {
 
 		/** How many arguments an option takes with it, or 0 for one that is kept. */
 		static std::size_t droppedWith(const std::wstring& argument) {
-			if (argument == L"--tab") return 1;
+			if (argument == L"--tab" || argument == L"--drop-down") return 1;
 
 			return argument == L"-d" || argument == L"--directory" || argument == L"--profile"
 				? 2 : 0;

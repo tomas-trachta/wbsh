@@ -9,7 +9,9 @@
 #include "close_request.h"
 #include "config.h"
 #include "copy_mode.h"
+#include "drop_down.h"
 #include "file_links.h"
+#include "hotkey.h"
 #include "keyboard_hook.h"
 #include "keymap.h"
 #include "layout_store.h"
@@ -44,6 +46,7 @@ namespace wbshterm {
 		std::wstring command_line;
 		TabStart     tab;
 		bool         asked_for = false;   ///< tab came from the command line
+		bool         drop_down = false;
 	};
 
 	/** The link Ctrl is held over, in absolute rows; no pane when there is none. */
@@ -111,6 +114,7 @@ namespace wbshterm {
 		static constexpr UINT kMessageAskClose = WM_APP + 3;
 		static constexpr UINT kMessageNotice   = WM_APP + 4;
 		static constexpr UINT kMessageOpenTab  = WM_APP + 5;
+		static constexpr int kHotkeyDropDown = 2;
 		static constexpr UINT_PTR kTimerSelect = 8;
 		static constexpr UINT kSelectScrollMs = 50;
 
@@ -121,6 +125,7 @@ namespace wbshterm {
 
 		bool registerClass(std::string& out_error);
 		bool createWindow(std::string& out_error);
+		void createFramedWindow();
 		bool createTarget(std::string& out_error);
 		void applyFrameAppearance();
 		void applyCornerRegion();
@@ -379,6 +384,20 @@ namespace wbshterm {
 		void openHandedTabs();
 		void openAnotherWindow() const;
 
+		// window_drop_down.cpp: one window that comes and goes on a key.
+		HWND createDropDownWindow();
+		void placeDropDown(const RECT& work_area);
+		void toggleDropDown();
+		void showDropDown();
+		void hideDropDown(bool hand_back_focus);
+		void moveBlind(bool down);
+		void dropDownLostFocus();
+		void hideIfUnfocused();
+		void obeyDropDownOrder(WPARAM order);
+		bool hotkeyMessageTaken(UINT message, WPARAM wparam);
+		void followDisplayChange();
+		void showFirstTime();
+
 		// window_attention.cpp: panes the user is not looking at.
 		void reactToNews(std::size_t index, Pane& pane);
 		void markTab(std::size_t index, TabMark mark);
@@ -449,6 +468,9 @@ namespace wbshterm {
 		bool         binding_repeats_ = false;
 		std::vector<std::string> shown_tab_names_;
 		std::vector<TabStart> handed_tabs_;
+		bool         drop_down_ = false;
+		HWND         focus_before_drop_ = nullptr;
+		Hotkey       drop_down_key_{ kHotkeyDropDown };
 		std::wstring command_line_;
 		std::wstring record_path_;
 		std::wstring shown_title_;

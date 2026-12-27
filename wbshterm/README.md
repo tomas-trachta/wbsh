@@ -80,7 +80,8 @@ checked in CI.
 | `--record <out.raw>` | With `--snapshot` or in the window, also writes every byte the pty produced. |
 | `--replay <in.raw>` | Parses a recording with no shell; `--dump <txt>` writes the grid as text, `--snapshot` (put it before `--replay`) paints it. |
 | `--fetch` | Prints the startup panel (see [The startup panel](#the-startup-panel)). |
-| `--listen` | Shows nothing; holds the new-window key and opens a window on it (see [Opening another window](#opening-another-window)). |
+| `--listen` | Shows nothing; holds the new-window key and the drop-down's, and opens a window on them (see [Opening another window](#opening-another-window)). |
+| `--drop-down` | Starts the drop-down terminal, or shows or hides the one that is running (see [A terminal that drops down](#a-terminal-that-drops-down)). |
 | `--scroll <n>` | With `--snapshot`, scrolls back n lines before painting. |
 | `--select <r:c-r:c>` | With `--snapshot`, highlights a selection in absolute rows. |
 | `-d <folder>`, `--profile <name>`, `--tab` | Opens the window, or a tab of an open one, there or with that profile (see [Profiles](#profiles)). |
@@ -154,7 +155,8 @@ apart from a parsing bug by replaying the same bytes.
 | `script.h/.cpp`, `script_config.cpp`, `script_actions.cpp`, `script_internal.h` | `init.lua`: the embedded Lua host, the config tables and `wbshterm.actions`. |
 | `fetch.h/.cpp` | The startup panel that `--fetch` prints. |
 | `keyboard_hook.h/.cpp` | The keyboard hook that sees the new-window key in every program, on a thread of its own. |
-| `listener.h/.cpp` | `--listen`: a hidden window holding the new-window key while no terminal window is open. |
+| `listener.h/.cpp`, `hotkey.h/.cpp` | `--listen`: a hidden window holding the new-window key and the drop-down's while no terminal window is open. |
+| `drop_down.h/.cpp`, `window_drop_down.cpp` | The drop-down: where it hangs, coming and going, and the focus it hands back. |
 | `utils.h/.cpp` | Loads third-party utils through the SDK, and the status segments they add. |
 | `status.h/.cpp` | A status bar segment: a label, a value, and the colour it takes. |
 | `sysinfo.h/.cpp` | The machine's readings for the status bar: load, memory, disk, battery. |
@@ -335,6 +337,41 @@ new_window = ctrl+alt+t
 On a layout where the right Alt is AltGr, Windows spells AltGr+T as
 Ctrl+Alt+T too, so the right Alt opens a window as readily as the left
 one; pick another key if the layout has a character there.
+
+### A terminal that drops down
+
+One terminal can wait out of sight and come down from the top of the screen
+on a key, in any program, and go again on the same key:
+
+```ini
+[dropdown]
+key = ctrl+alt+d
+height = 50
+monitor = cursor
+hide_on_focus_loss = false
+```
+
+There is no such key until one is set. `height` is in percent of the screen
+without the taskbar, 10 to 100, and the width is all of it. `monitor` is the
+one the pointer is on (`cursor`), the one the window in use is on (`focus`)
+or the main one (`primary`), chosen anew each time. `hide_on_focus_loss`
+hides it as soon as another program is used; without it, the key brings a
+drop-down that is behind to the front, and hides it only from there. Hiding
+it gives the keyboard back to the window that had it.
+
+The first press starts it, which takes as long as opening a window, and from
+then on it is there: its shells go on while it is hidden. It ends with its
+last shell or with `Alt+F4`, and the next press starts a new one. It has tabs
+and panes like any window, but no caption, no full screen and no button in
+the taskbar, and it neither saves nor restores its tabs and its place.
+
+The listener described above holds the key, so the installer's option has to
+be on, or `wbshterm --listen` be running. Without it the drop-down holds the
+key itself, but has to be started once with `wbshterm --drop-down`. That
+command also shows or hides one that is running, for a shortcut or another
+program's key. The listener reads the key from the settings file, not from
+`init.lua`. A key on which another program was first does nothing, and is
+taken over once that program lets go of it.
 
 ## The startup panel
 

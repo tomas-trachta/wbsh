@@ -399,8 +399,11 @@ namespace wbshterm {
 	// hook is called first, so with several open exactly one of them
 	// answers; a reload that leaves the key alone leaves that order alone.
 	// Should the hook be refused, RegisterHotKey is asked instead, which
-	// serves while nothing else holds the same key.
+	// serves while nothing else holds the same key. A drop-down leaves the
+	// key alone: it is there for hours without being in use.
 	void TerminalWindow::armNewWindowHotkey() {
+		if (drop_down_) return;
+
 		KeyPress key;
 		const bool wanted = parseKeyBinding(config_.keyboard.new_window, key);
 		if (wanted && new_window_hook_.watches(key)) return;
@@ -464,7 +467,7 @@ namespace wbshterm {
 	}
 
 	bool TerminalWindow::customFrame() const {
-		return config_.titlebar.custom;
+		return config_.titlebar.custom && !drop_down_;
 	}
 
 	float TerminalWindow::titleHeight() const {
@@ -1034,6 +1037,7 @@ namespace wbshterm {
 	bool TerminalWindow::create(const WindowStart& start, const Config& config,
 			const std::wstring& config_path, std::string& out_error) {
 		command_line_ = start.command_line;
+		drop_down_    = start.drop_down;
 		config_       = config;
 		config_path_  = config_path;
 		loadScript();
@@ -1067,10 +1071,19 @@ namespace wbshterm {
 		armSystemTimer();
 		armScriptTimer();
 		armNewWindowHotkey();
+		showFirstTime();
+		return true;
+	}
+
+	void TerminalWindow::showFirstTime() {
+		if (drop_down_) {
+			drop_down_key_.follow(window_, config_.dropdown.key);
+			showDropDown();
+			return;
+		}
 
 		::ShowWindow(window_, open_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOW);
 		::UpdateWindow(window_);
-		return true;
 	}
 
 	// Opacity needs a layered window; setting it at 1.0 too would cost a
@@ -1126,6 +1139,7 @@ namespace wbshterm {
 	void TerminalWindow::onTimer(WPARAM timer) {
 		if (timer == kTimerConfig) {
 			reloadConfigIfChanged();
+			if (drop_down_) drop_down_key_.follow(window_, config_.dropdown.key);
 			return;
 		}
 
@@ -1267,7 +1281,7 @@ namespace wbshterm {
 		description.hCursor       = ::LoadCursorW(nullptr, IDC_IBEAM);
 		description.hIcon         = ::LoadIconW(description.hInstance, MAKEINTRESOURCEW(1));
 		description.hIconSm       = description.hIcon;
-		description.lpszClassName = kTerminalWindowClass;
+		description.lpszClassName = drop_down_ ? kDropDownWindowClass : kTerminalWindowClass;
 
 		if (::RegisterClassExW(&description) == 0
 			&& ::GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
@@ -1279,6 +1293,21 @@ namespace wbshterm {
 	}
 
 	bool TerminalWindow::createWindow(std::string& out_error) {
+		if (drop_down_) window_ = createDropDownWindow();
+		else createFramedWindow();
+
+		if (window_ == nullptr) {
+			out_error = "CreateWindowEx failed";
+			return false;
+		}
+
+		applyFrameAppearance();
+		if (!drop_down_) restorePlace();
+		::DragAcceptFiles(window_, TRUE);
+		return true;
+	}
+
+	void TerminalWindow::createFramedWindow() {
 		const CellMetrics& cell = renderer_.metrics();
 		const float pad = 2.0f * static_cast<float>(config_.window.padding);
 		RECT client_dips = { 0, 0,
@@ -1293,16 +1322,7 @@ namespace wbshterm {
 		window_ = ::CreateWindowExW(0, kTerminalWindowClass, L"wbsh", WS_OVERLAPPEDWINDOW,
 			CW_USEDEFAULT, CW_USEDEFAULT, client_dips.right, client_dips.bottom,
 			nullptr, nullptr, ::GetModuleHandleW(nullptr), this);
-		if (window_ == nullptr) {
-			out_error = "CreateWindowEx failed";
-			return false;
-		}
-
-		sizeWindowForDpi(client_dips);
-		applyFrameAppearance();
-		restorePlace();
-		::DragAcceptFiles(window_, TRUE);
-		return true;
+		if (window_ != nullptr) sizeWindowForDpi(client_dips);
 	}
 
 	// The grid's size is worked out in DIPs; the window is sized in the
@@ -1487,7 +1507,7 @@ namespace wbshterm {
 
 		const bool key = message >= WM_KEYFIRST && message <= WM_KEYLAST;
 		if (key && onKeyMessage(message, wparam, lparam)) return 0;
-		if (closeMessageTaken(message, wparam)) return 0;
+		if (closeMessageTaken(message, wparam) || hotkeyMessageTaken(message, wparam)) return 0;
 
 		if (handoffMessageTaken(message, lparam, answer)) return answer;
 
@@ -1502,7 +1522,7 @@ namespace wbshterm {
 			break;
 		case WM_DPICHANGED:  onDpiChanged(wparam, lparam); return 0;
 		case WM_DISPLAYCHANGE:
-			if (full_screen_) coverMonitor();
+			followDisplayChange();
 			break;
 		case WM_EXITSIZEMOVE: commitGridSizes(); return 0;
 		case WM_SETCURSOR:
@@ -1520,6 +1540,7 @@ namespace wbshterm {
 			break;
 		case WM_ACTIVATE:
 			setWindowActive(LOWORD(wparam) != WA_INACTIVE);
+			if (LOWORD(wparam) == WA_INACTIVE) dropDownLostFocus();
 			break;
 		case WM_CAPTURECHANGED: onCaptureLost(); return 0;
 		case WM_CONTEXTMENU: onContextMenu(lparam); return 0;
@@ -1527,7 +1548,6 @@ namespace wbshterm {
 		case WM_ERASEBKGND:  return 1;
 		case WM_SETTINGCHANGE: followFontSmoothing(); break;
 		case WM_TIMER:       onTimer(wparam); return 0;
-		case WM_HOTKEY:      openAnotherWindow(); return 0;
 		case kMessagePtyData: onPtyData(); return 0;
 		case kMessageNotice:  onNoticeMessage(lparam); return 0;
 		case kMessageReload:  config_stamp_ = 0; reloadConfigIfChanged(); return 0;
@@ -1542,6 +1562,7 @@ namespace wbshterm {
 	void TerminalWindow::onDestroy() {
 		accessibility_.disconnect(window_);
 		disarmNewWindowHotkey();
+		drop_down_key_.release();
 		notifier_.hide();
 		if (!session_ending_) rememberWindow();
 		stopEveryPane();
