@@ -95,6 +95,8 @@
     <ClInclude Include="src\fileowner.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\filemode.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\archivepath.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\zipentry.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\zipformat.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\filemagic.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\man_pages.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\ed_internal.h"><Filter>Header Files</Filter></ClInclude>
@@ -165,6 +167,9 @@
     <ClCompile Include="src\coreutils_find.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_encoding.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_archive.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_unzip.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\zipentry.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\zipformat.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_grep.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_sed.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\posixregex.cpp"><Filter>Source Files</Filter></ClCompile>

@@ -322,6 +322,8 @@
     <ClInclude Include="src\fileowner.h" />
     <ClInclude Include="src\filemode.h" />
     <ClInclude Include="src\archivepath.h" />
+    <ClInclude Include="src\zipentry.h" />
+    <ClInclude Include="src\zipformat.h" />
     <ClInclude Include="src\filemagic.h" />
     <ClInclude Include="src\man_pages.h" />
     <ClInclude Include="src\ed_internal.h" />
@@ -407,6 +409,9 @@
     <ClCompile Include="src\builtins_test.cpp" />
     <ClCompile Include="src\coreutils.cpp" />
     <ClCompile Include="src\coreutils_archive.cpp" />
+    <ClCompile Include="src\coreutils_unzip.cpp" />
+    <ClCompile Include="src\zipentry.cpp" />
+    <ClCompile Include="src\zipformat.cpp" />
     <ClCompile Include="src\coreutils_bc.cpp" />
     <ClCompile Include="src\bcnum.cpp" />
     <ClCompile Include="src\bc_lexer.cpp" />

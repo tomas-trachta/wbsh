@@ -384,6 +384,18 @@ replacements, `g` / `v` / `G` / `V`, undo, marks and `r !` / `w !` / `e !`.
 - **`cpio`** handles newc, crc, odc, bin, ustar and tar, both ways.
 - **`ar`** can create, replace, append, delete and move, with GNU long names,
   and writes deterministic headers unless given `U`.
+- **`zip`** updates an archive that exists: files are added or replaced and the
+  rest stays. The new archive is written beside the old one and takes its place
+  only when it is complete, so an error, a full disk or Ctrl+C leaves the old
+  one as it was. It takes `-r -q -v -0`…`-9 -x -i -j -D -u -f -d -m -T -@ -X -n
+  -O`, writes UTF-8 names and Zip64, and answers with Info-ZIP's exit statuses,
+  except that a file it could not find or read makes the status 18 even when
+  others were stored. Encryption and `-y` are not supported.
+- **`unzip`** takes `-l -v -t -p -c -z -Z1 -q -o -n -f -u -j -C -d -x` and member
+  patterns. It asks before it replaces a file, and without an answer it keeps
+  the file (status 1), as Info-ZIP does. A member is written to a temporary
+  file first: a damaged one is not extracted and does not cost you the file
+  that was there.
 - Extraction stays inside the target directory. `unzip` strips a leading `/`,
   drive or UNC prefix with a warning and skips names that climb out through
   `..` (exit status 1 either way, as Info-ZIP); `tar` and `cpio` refuse `..`

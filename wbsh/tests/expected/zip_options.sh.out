@@ -1,0 +1,341 @@
+=== an archive is updated, not replaced
+$ zip a.zip f1
+  adding: f1 (stored 0%)
+status 0
+$ zip a.zip f2
+  adding: f2 (stored 0%)
+status 0
+$ zip a.zip f1 big
+updating: f1 (stored 0%)
+  adding: big (deflated 53%)
+status 0
+f1
+f2
+big
+changed
+=== option clusters, directories, filters
+$ zip -rq9 tree.zip dir
+status 0
+dir/
+dir/empty/
+dir/f.txt
+dir/sub/
+dir/sub/s
+$ zip -r filtered.zip . -x *.zip dir/sub/* f2
+  adding: big (deflated 53%)
+  adding: dir/ (stored 0%)
+  adding: dir/empty/ (stored 0%)
+  adding: dir/f.txt (stored 0%)
+  adding: f1 (stored 0%)
+status 0
+$ zip -r included.zip . -i *.txt f1
+  adding: dir/f.txt (stored 0%)
+  adding: f1 (stored 0%)
+status 0
+$ zip -rD files.zip dir
+  adding: dir/f.txt (stored 0%)
+  adding: dir/sub/s (stored 0%)
+status 0
+$ zip -rj flat.zip dir
+  adding: f.txt (stored 0%)
+  adding: s (stored 0%)
+status 0
+$ zip -j once.zip dir/f.txt dir/sub/../f.txt
+  adding: f.txt (stored 0%)
+status 0
+$ zip noext f1
+  adding: f1 (stored 0%)
+status 0
+f1
+f2
+$ zip -0 stored.zip big
+  adding: big (stored 0%)
+status 0
+$ zip -v verbose.zip big
+  adding: big	(in=1892) (out=889) (deflated 53%)
+total bytes=1892, compressed=889 -> 53% savings
+status 0
+$ zip ./dots.zip ./f1 dir//f.txt
+  adding: f1 (stored 0%)
+  adding: dir/f.txt (stored 0%)
+status 0
+f1
+dir/f.txt
+=== freshen, update, delete, test, move
+$ zip -u state.zip f2
+status 12
+$ zip -f state.zip f2 f1
+status 12
+$ zip -u state.zip f2 f1
+  adding: f1 (stored 0%)
+status 0
+$ zip -f state.zip f2 f1
+freshening: f2 (stored 0%)
+status 0
+$ zip -T state.zip
+test of state.zip OK
+status 0
+$ zip -d state.zip f1
+deleting: f1
+status 0
+$ zip -d state.zip nope
+wbsh: zip: warning: name not matched: nope
+wbsh: zip: nothing to do (state.zip)
+status 12
+$ zip -d state.zip *
+deleting: f2
+wbsh: zip: warning: zip file empty
+status 0
+$ unzip -l state.zip
+Archive:  state.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+---------                     -------
+        0                     0 files
+status 11
+$ zip -m move.zip moved
+  adding: moved (stored 0%)
+status 0
+moved is gone
+=== mistakes leave the archive alone
+$ zip a.zip nope
+wbsh: zip: warning: name not matched: nope
+wbsh: zip: nothing to do (a.zip)
+status 12
+$ zip a.zip
+wbsh: zip: nothing to do (a.zip)
+status 12
+$ zip --bogus a.zip f1
+wbsh: zip: unrecognized option '--bogus'
+status 16
+$ zip -K a.zip f1
+wbsh: zip: invalid option -- 'K'
+status 16
+$ zip -e a.zip f1
+wbsh: zip: invalid option -- 'e'
+status 16
+$ zip -j a.zip f1 other/f1
+wbsh: zip: two files would get the name f1 in the archive: f1 and other/f1
+status 16
+$ zip missing/dir.zip f1
+wbsh: zip: cannot create missing/dir.zip: No such file or directory
+status 15
+unchanged
+$ zip junk.zip f1
+wbsh: zip: junk.zip: not a zip archive, or cut off: no end-of-central-directory record; the file is left as it is
+status 3
+not an archive
+$ zip zero.zip f1
+wbsh: zip: zero.zip: not a zip archive, or cut off: no end-of-central-directory record; the file is left as it is
+status 3
+0
+$ zip cut.zip f1
+wbsh: zip: cut.zip: not a zip archive, or cut off: no end-of-central-directory record; the file is left as it is
+status 3
+unchanged
+$ zip partly.zip nope f1
+wbsh: zip: warning: name not matched: nope
+  adding: f1 (stored 0%)
+status 18
+f1
+no temporary files
+=== unzip: list, print, test
+$ unzip -Z1 tree.zip
+dir/
+dir/empty/
+dir/f.txt
+dir/sub/
+dir/sub/s
+status 0
+$ unzip -p tree.zip dir/f.txt
+hi
+status 0
+$ unzip -p tree.zip dir/s*
+sub
+status 0
+$ unzip -c tree.zip dir/f.txt
+Archive:  tree.zip
+ extracting: dir/f.txt
+hi
+
+status 0
+$ unzip -t tree.zip
+Archive:  tree.zip
+    testing: dir/                     OK
+    testing: dir/empty/               OK
+    testing: dir/f.txt                OK
+    testing: dir/sub/                 OK
+    testing: dir/sub/s                OK
+No errors detected in compressed data of tree.zip.
+status 0
+$ unzip -tq tree.zip
+No errors detected in compressed data of tree.zip.
+status 0
+$ unzip -ql tree.zip nope
+wbsh: unzip: caution: filename not matched: nope
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+---------                     -------
+        0                     0 files
+status 11
+$ unzip -qql tree.zip
+        0  2024-01-02 03:04   dir/
+        0  2024-01-02 03:04   dir/empty/
+        3  2024-01-02 03:04   dir/f.txt
+        0  2024-01-02 03:04   dir/sub/
+        4  2024-01-02 03:04   dir/sub/s
+status 0
+$ unzip -v tree.zip dir/f.txt
+Archive:  tree.zip
+ Length   Method    Size  Cmpr    Date    Time   CRC-32   Name
+--------  ------  ------- ---- ---------- ----- --------  ----
+       3  Stored        3   0% 2024-01-02 03:04 ed6f7a7a  dir/f.txt
+--------          -------  ---                            -------
+       3                3   0%                            1 file
+status 0
+=== unzip: existing files
+$ unzip tree.zip -d out
+Archive:  tree.zip
+   creating: out/dir/
+   creating: out/dir/empty/
+ extracting: out/dir/f.txt
+   creating: out/dir/sub/
+ extracting: out/dir/sub/s
+status 0
+$ unzip tree.zip -d out
+Archive:  tree.zip
+replace out/dir/f.txt? [y]es, [n]o, [A]ll, [N]one, [r]ename:  NULL
+(EOF or read error, treating as "[N]one" ...)
+status 1
+mine
+$ unzip -n tree.zip -d out
+Archive:  tree.zip
+status 0
+mine
+replace out/dir/f.txt? [y]es, [n]o, [A]ll, [N]one, [r]ename: replace out/dir/sub/s? [y]es, [n]o, [A]ll, [N]one, [r]ename: status 0
+mine
+replace out/dir/f.txt? [y]es, [n]o, [A]ll, [N]one, [r]ename: error:  invalid response [x]
+replace out/dir/f.txt? [y]es, [n]o, [A]ll, [N]one, [r]ename: replace out/dir/sub/s? [y]es, [n]o, [A]ll, [N]one, [r]ename: status 0
+hi
+replace out/dir/f.txt? [y]es, [n]o, [A]ll, [N]one, [r]ename: new name: replace out/dir/sub/s? [y]es, [n]o, [A]ll, [N]one, [r]ename: status 0
+mine
+hi
+$ unzip -o tree.zip -d out
+Archive:  tree.zip
+ extracting: out/dir/f.txt
+ extracting: out/dir/sub/s
+status 0
+hi
+$ unzip -uo tree.zip -d out
+Archive:  tree.zip
+ extracting: out/dir/sub/s
+status 0
+newer
+$ unzip -fo tree.zip -d out
+Archive:  tree.zip
+status 0
+=== unzip: selection
+$ unzip -d some tree.zip dir/s*
+Archive:  tree.zip
+   creating: some/dir/sub/
+ extracting: some/dir/sub/s
+status 0
+$ unzip tree.zip -x dir/sub/* -d except
+Archive:  tree.zip
+   creating: except/dir/
+   creating: except/dir/empty/
+ extracting: except/dir/f.txt
+status 0
+$ unzip -j tree.zip -d junked
+Archive:  tree.zip
+ extracting: junked/f.txt
+ extracting: junked/s
+status 0
+$ unzip -C tree.zip DIR/F* -d anycase
+Archive:  tree.zip
+ extracting: anycase/dir/f.txt
+status 0
+$ unzip tree nope
+Archive:  tree.zip
+wbsh: unzip: caution: filename not matched: nope
+status 11
+$ unzip -q tree.zip dir/f* nope -d half
+wbsh: unzip: caution: filename not matched: nope
+status 11
+$ unzip missing.zip
+wbsh: unzip: missing.zip: No such file or directory
+status 9
+$ unzip junk.zip
+Archive:  junk.zip
+wbsh: unzip: junk.zip: not a zip archive, or cut off: no end-of-central-directory record
+status 9
+$ unzip cut.zip
+Archive:  cut.zip
+wbsh: unzip: cut.zip: not a zip archive, or cut off: no end-of-central-directory record
+status 9
+$ unzip -Y tree.zip
+wbsh: unzip: invalid option -- 'Y'
+status 10
+$ unzip
+wbsh: unzip: missing archive name
+status 10
+=== damaged data never replaces a good file
+$ unzip -t bad.zip
+Archive:  bad.zip
+wbsh: unzip: dir/f.txt: bad CRC d5223c9a  (should be ed6f7a7a)
+    testing: f1                       OK
+At least one error was detected in bad.zip.
+status 2
+$ unzip -o bad.zip -d keep
+Archive:  bad.zip
+ extracting: keep/dir/f.txt
+wbsh: unzip: dir/f.txt: bad CRC d5223c9a  (should be ed6f7a7a); not extracted
+ extracting: keep/f1
+status 2
+precious
+changed
+no temporary files
+$ zip -T bad.zip f2
+  adding: f2 (stored 0%)
+wbsh: zip: dir/f.txt: bad CRC d5223c9a  (should be ed6f7a7a)
+test of bad.zip FAILED
+status 8
+unchanged
+=== other things in the way
+$ unzip -o a.zip f1 -d way1
+Archive:  a.zip
+wbsh: unzip: way1/f1: exists as a directory
+status 1
+$ unzip tree.zip dir/f.txt -d way2
+Archive:  tree.zip
+wbsh: unzip: cannot create directory way2/dir: a file is in the way
+status 1
+file
+1
+  adding: loop/ (stored 0%)
+  adding: loop/in/ (stored 0%)
+=== names and times
+žluť.txt
+two words
+two words
+žluť.txt
+2024-01-02 03:04:05
+$ unzip -l names.zip ž*
+Archive:  names.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        2  2024-01-02 03:04   žluť.txt
+---------                     -------
+        2                     1 file
+status 0
+=== an archive with a program in front
+$ unzip -tq sfx.zip
+No errors detected in compressed data of sfx.zip.
+status 0
+$ zip -q sfx.zip f1
+status 0
+PROGRAM.
+$ unzip -tq sfx.zip
+No errors detected in compressed data of sfx.zip.
+status 0
+f1

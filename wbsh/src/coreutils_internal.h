@@ -216,6 +216,7 @@ namespace wbsh {
 	void registerDumpBuiltins(Executor& exec);
 
 	void registerArchiveBuiltins(Executor& exec);
+	void registerUnzipBuiltin(Executor& exec);
 
 	void registerCompressBuiltins(Executor& exec);
 
