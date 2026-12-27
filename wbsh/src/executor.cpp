@@ -256,9 +256,12 @@ namespace wbsh {
 
 	static std::string ansiCQuote(const std::string& word) {
 		std::string quoted = "$'";
-		for (std::size_t i = 0; i < word.size(); ++i) {
+		for (std::size_t i = 0; i < word.size();) {
+			const std::size_t length = utf8CharLength(word, i);
 			if (isStrayByte(word, i)) appendOctalByte(quoted, word[i]);
+			else if (length > 1)      quoted.append(word, i, length);
 			else                      appendAnsiCEscape(quoted, word[i]);
+			i += length;
 		}
 
 		quoted.push_back('\'');
@@ -266,7 +269,7 @@ namespace wbsh {
 	}
 
 	bool needsAnsiCQuote(const std::string& word) {
-		for (std::size_t i = 0; i < word.size(); ++i) {
+		for (std::size_t i = 0; i < word.size(); i += utf8CharLength(word, i)) {
 			if (isControlChar(word[i]) || isStrayByte(word, i)) return true;
 		}
 
@@ -6471,7 +6474,7 @@ namespace wbsh {
 
 	static bool printsOwnVersion(const std::string& name) {
 		static const std::unordered_set<std::string> names = {
-			"bc", "curl", "cygpath", "date", "file", "gmake", "make", "mkfifo", "mknod", "nohup",
+			"bc", "curl", "cygpath", "date", "file", "fzf", "gmake", "make", "mkfifo", "mknod", "nohup",
 			"script", "setsid", "start", "su", "sudo", "tar", "tree", "wget", "winpty",
 		};
 		return names.count(name) != 0;

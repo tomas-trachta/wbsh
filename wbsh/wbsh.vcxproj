@@ -295,6 +295,8 @@
     <ClInclude Include="src\fuzzymatch.h" />
     <ClInclude Include="src\help_topics.h" />
     <ClInclude Include="src\promptadvice.h" />
+    <ClInclude Include="src\fzf_match.h" />
+    <ClInclude Include="src\fzf_options.h" />
     <ClInclude Include="src\collsyms.h" />
     <ClInclude Include="src\termreq.h" />
     <ClInclude Include="src\utils.h" />
@@ -607,6 +609,8 @@
     <ClCompile Include="src\coreutils_process.cpp" />
     <ClCompile Include="src\coreutils_ps.cpp" />
     <ClCompile Include="src\fzf.cpp" />
+    <ClCompile Include="src\fzf_match.cpp" />
+    <ClCompile Include="src\fzf_options.cpp" />
     <ClCompile Include="src\termreq.cpp" />
     <ClCompile Include="src\tmux.cpp" />
     <ClCompile Include="src\utils.cpp" />

@@ -57,6 +57,7 @@ accept [echo bye]
 [macro text][]
 [zz][]
 [[aX][bc]]
+[<žlX][uť>4]
 [two one][]
 status 0
 === bind lists and queries
@@ -68,7 +69,7 @@ kill-whole-line is not bound to any keys.
 yank-pop can be found on "\ey".
 "\C-o": "zz"
 "\ez": "macro text"
-"\C-g": "READLINE_LINE=\"[$READLINE_LINE]\"; READLINE_POINT=2"
+"\C-g": "READLINE_LINE=\"<$READLINE_LINE>$READLINE_POINT\"; READLINE_POINT=3"
 111
 set bell-style audible
 === bind -r and bind -u remove bindings

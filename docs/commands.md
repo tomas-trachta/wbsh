@@ -641,6 +641,18 @@ at the prompt it acts on the pick: a directory is entered, and a file opens
 through its file association. Captured or piped uses keep printing the
 selection.
 
+The search is fzf's: `foo bar` needs both, `'foo` is exact, `^foo` and `foo$`
+bind to an end, `!foo` leaves out, `a | b` takes either. The options that
+scripts use work, among them `--filter`, `-q`, `-m`, `-1`, `-0`, `-e`, `+s`,
+`--tac`, `--height`, `--header`, `--prompt`, `--read0`, `--print0`,
+`--scheme`, `--tiebreak` and `$FZF_DEFAULT_OPTS`. Colours, borders and
+previews are accepted and do nothing. Any other option, such as `--bind` or
+`--nth`, is an error. An `fzf.exe` on `PATH` runs instead of the built-in one,
+with everything it can do.
+
+`eval "$(fzf --bash)"` in `~/.wbshrc` binds Ctrl-T (insert picked paths) and
+Alt-C (enter a picked directory). Ctrl-R is the shell's own history list.
+
 **`man`, `apropos` and `whatis`** show a page for every bundled command and
 builtin, page through `$MANPAGER` / `$PAGER` / less, and hand other names to an
 external `man` if there is one.

@@ -35,6 +35,8 @@
 #include "coreutils_internal.h"
 #include "executor.h"
 #include "fuzzymatch.h"
+#include "fzf_match.h"
+#include "fzf_options.h"
 #include "numparse.h"
 #include "pathconv.h"
 #include "termreq.h"
@@ -43,28 +45,6 @@
 namespace wbsh {
 
 	namespace fs = std::filesystem;
-
-	struct FzfMatch {
-		std::size_t index;
-		int score;
-		std::vector<std::size_t> positions;
-	};
-
-	static bool scoreCandidate(const std::string& query, const std::string& text,
-	                           std::size_t index, std::vector<FzfMatch>& matches) {
-		FzfMatch match;
-		match.index = index;
-		if (!fuzzyMatch(query, text, match.score, match.positions)) return false;
-
-		matches.push_back(std::move(match));
-		return true;
-	}
-
-	static bool byScore(const FzfMatch& left, const FzfMatch& right) {
-		if (left.score != right.score) return left.score > right.score;
-
-		return left.index < right.index;
-	}
 
 	static bool stdinIsTty() {
 #ifdef _WIN32
@@ -101,18 +81,123 @@ namespace wbsh {
 		}
 	}
 
-	static std::vector<std::string> collectCandidates(Executor& exec) {
-		std::vector<std::string> lines;
-		if (stdinIsTty()) {
-			walkTree(fs::current_path(), [&lines](std::string entry) {
-				lines.push_back(std::move(entry));
-				return true;
-			});
-			return lines;
+	// Colours and other control sequences: ESC [ ... letter, ESC ] ... BEL.
+	static std::string withoutSequences(const std::string& text) {
+		std::string out;
+		for (std::size_t i = 0; i < text.size(); ++i) {
+			if (text[i] != '\x1b' || i + 1 >= text.size()) {
+				out.push_back(text[i]);
+				continue;
+			}
+
+			const bool command = text[++i] == ']';
+			if (!command && text[i] != '[') continue;
+
+			while (++i < text.size()) {
+				const char letter = text[i];
+				const bool ends = command ? letter == '\a' || letter == '\\'
+					: letter >= '@' && letter <= '~';
+				if (ends) break;
+			}
 		}
 
-		readAllLines(exec, "-", lines);
+		return out;
+	}
+
+	static std::string cleanedCandidate(std::string line, const FzfOptions& options) {
+		if (!options.read_zero && !line.empty() && line.back() == '\r') line.pop_back();
+
+		return options.ansi ? withoutSequences(line) : line;
+	}
+
+	static std::vector<std::string> readCandidates(const FzfOptions& options) {
+		std::vector<std::string> lines;
+		const char terminator = options.read_zero ? '\0' : '\n';
+		std::string line;
+		bool more = true;
+		while (more) {
+			line.clear();
+			more = appendRecord(stdin, terminator, line);
+			if (more || !line.empty()) lines.push_back(cleanedCandidate(line, options));
+		}
+
 		return lines;
+	}
+
+	static std::vector<std::string> collectCandidates(const FzfOptions& options) {
+		if (!stdinIsTty()) return readCandidates(options);
+
+		std::vector<std::string> lines;
+		walkTree(fs::current_path(), [&lines](std::string entry) {
+			lines.push_back(std::move(entry));
+			return !commandInterrupted();
+		});
+		return lines;
+	}
+
+	static bool ranksBefore(const FzfMatch& left, const FzfMatch& right, bool tac) {
+		if (left.rank != right.rank) return left.rank < right.rank;
+
+		return tac ? left.index > right.index : left.index < right.index;
+	}
+
+	static void sortMatches(std::vector<FzfMatch>& matches, const FzfOptions& options) {
+		const bool tac = options.tac;
+		if (options.sort) {
+			std::sort(matches.begin(), matches.end(), [tac](const auto& left, const auto& right) {
+				return ranksBefore(left, right, tac);
+			});
+			return;
+		}
+
+		std::sort(matches.begin(), matches.end(), [tac](const auto& left, const auto& right) {
+			return tac ? left.index > right.index : left.index < right.index;
+		});
+	}
+
+	static void addMatch(FzfQuery& query, const std::vector<std::string>& candidates,
+	                     std::size_t index, std::vector<FzfMatch>& matches) {
+		FzfMatch match;
+		match.index = index;
+		if (query.matches(candidates[index], match)) matches.push_back(std::move(match));
+	}
+
+	// The first lines of the input stay above the list and are never picked.
+	static void moveHeaderLines(std::vector<std::string>& candidates, FzfOptions& options) {
+		const std::size_t count = std::min(options.header_lines, candidates.size());
+		const auto end = candidates.begin() + static_cast<std::ptrdiff_t>(count);
+		options.header.insert(options.header.end(), candidates.begin(), end);
+		candidates.erase(candidates.begin(), end);
+	}
+
+	static int printPicks(const std::vector<std::string>& picks, const FzfOptions& options) {
+		const char terminator = options.print_zero ? '\0' : '\n';
+		std::string out;
+		if (options.print_query) out += options.query + terminator;
+		for (const std::string& pick : picks) out += pick + terminator;
+
+		std::fwrite(out.data(), 1, out.size(), stdout);
+		return picks.empty() ? 1 : 0;
+	}
+
+	static std::vector<std::string> filtered(const std::vector<std::string>& candidates,
+	                                         const FzfOptions& options) {
+		FzfQuery query(options.query, options.search);
+		std::vector<FzfMatch> matches;
+		for (std::size_t i = 0; i < candidates.size() && !commandInterrupted(); ++i) {
+			addMatch(query, candidates, i, matches);
+		}
+
+		sortMatches(matches, options);
+		std::vector<std::string> picks;
+		for (const FzfMatch& match : matches) picks.push_back(candidates[match.index]);
+		return picks;
+	}
+
+	static int filterCandidates(FzfOptions& options) {
+		std::vector<std::string> candidates = collectCandidates(options);
+		moveHeaderLines(candidates, options);
+		return printPicks(filtered(candidates, options), options);
 	}
 
 	// The directory walk runs beside the picker, which shows and filters
@@ -173,6 +258,7 @@ namespace wbsh {
 		std::size_t max_rows = kMaxRows;
 		std::size_t columns = kDefaultColumns;
 
+		FzfOptions options;
 		std::string query;
 		std::vector<std::string> candidates;
 		CandidateFeed* feed = nullptr;
@@ -180,17 +266,32 @@ namespace wbsh {
 
 		// `matches` holds candidates[0, scored) that match `scored_query`.
 		std::string scored_query;
+		FzfQuery search;
 		std::size_t scored = 0;
 		std::vector<FzfMatch> matches;
 
 		std::size_t selected = 0;
 		std::size_t top = 0;
 		std::size_t drawn_lines = 0;
+		std::vector<std::size_t> chosen;    // marked with Tab, in this order
 
 		bool headless = false;
 		std::deque<KEY_EVENT_RECORD> replay;
 		std::string captured;
 	};
+
+	// The list's rows on a screen of `screen` rows, below the prompt, the
+	// numbers and the header.
+	static std::size_t fzfListRows(const FzfOptions& options, std::size_t screen) {
+		const std::size_t above = 2 + options.header.size();
+		const std::size_t most = screen > above + 1 ? screen - above - 1 : 1;
+		const FzfHeight& height = options.height;
+		if (height.amount == 0) return std::min(kMaxRows, most);
+
+		std::size_t total = height.percent ? screen * height.amount / 100 : height.amount;
+		if (height.less_than_screen) total = screen > total ? screen - total : 0;
+		return std::clamp<std::size_t>(total > above ? total - above : 1, 1, most);
+	}
 
 	static void fzfMeasureConsole(FzfSession& session) {
 		CONSOLE_SCREEN_BUFFER_INFO info{};
@@ -199,7 +300,9 @@ namespace wbsh {
 		const int width = info.srWindow.Right - info.srWindow.Left + 1;
 		const int height = info.srWindow.Bottom - info.srWindow.Top + 1;
 		if (width > 0) session.columns = static_cast<std::size_t>(width);
-		if (height > 3) session.max_rows = std::min(kMaxRows, static_cast<std::size_t>(height - 3));
+		if (height > 0) {
+			session.max_rows = fzfListRows(session.options, static_cast<std::size_t>(height));
+		}
 	}
 
 	static bool fzfOpenConsole(FzfSession& session) {
@@ -276,12 +379,10 @@ namespace wbsh {
 		fzfScrollToSelection(session);
 	}
 
-	// A longer query can only match fewer lines, so only the last matches
-	// are scored again.
 	static void fzfNarrowMatches(FzfSession& session) {
 		std::vector<FzfMatch> kept;
 		for (const FzfMatch& match : session.matches) {
-			scoreCandidate(session.query, session.candidates[match.index], match.index, kept);
+			addMatch(session.search, session.candidates, match.index, kept);
 		}
 
 		session.matches = std::move(kept);
@@ -289,7 +390,7 @@ namespace wbsh {
 
 	static void fzfScoreNewCandidates(FzfSession& session) {
 		for (std::size_t i = session.scored; i < session.candidates.size(); ++i) {
-			scoreCandidate(session.query, session.candidates[i], i, session.matches);
+			addMatch(session.search, session.candidates, i, session.matches);
 		}
 
 		session.scored = session.candidates.size();
@@ -297,22 +398,24 @@ namespace wbsh {
 
 	static void fzfRefilter(FzfSession& session) {
 		const bool same_query = session.query == session.scored_query;
-		const bool narrower = !same_query
-			&& session.query.compare(0, session.scored_query.size(), session.scored_query) == 0;
-		if (narrower) fzfNarrowMatches(session);
-		if (!same_query && !narrower) {
-			session.matches.clear();
-			session.scored = 0;
-		}
-
-		session.scored_query = session.query;
-		fzfScoreNewCandidates(session);
-		std::sort(session.matches.begin(), session.matches.end(), byScore);
 		if (!same_query) {
+			FzfQuery next(session.query, session.options.search);
+			const bool narrower = next.narrows(session.search);
+			session.search = std::move(next);
+			if (narrower) {
+				fzfNarrowMatches(session);
+			} else {
+				session.matches.clear();
+				session.scored = 0;
+			}
+
 			session.selected = 0;
 			session.top = 0;
 		}
 
+		session.scored_query = session.query;
+		fzfScoreNewCandidates(session);
+		sortMatches(session.matches, session.options);
 		fzfClampSelection(session);
 	}
 
@@ -334,10 +437,17 @@ namespace wbsh {
 		return session.columns > prefix + 1 ? session.columns - prefix - 1 : 1;
 	}
 
+	static bool fzfIsChosen(const FzfSession& session, std::size_t candidate) {
+		const auto& chosen = session.chosen;
+		return std::find(chosen.begin(), chosen.end(), candidate) != chosen.end();
+	}
+
 	static void fzfRenderRow(FzfSession& session, std::size_t row, std::string& out) {
 		const FzfMatch& match = session.matches[row];
 		const bool is_selected = row == session.selected;
-		out += is_selected ? std::string(kSelectedStyle) + "> " : std::string("  ");
+		if (is_selected) out += kSelectedStyle;
+		out += is_selected ? '>' : ' ';
+		out += fzfIsChosen(session, match.index) ? '*' : ' ';
 		out += textWithMatches(session.candidates[match.index], match.positions, fzfTextCells(session));
 		out += kResetStyle;
 		out += "\r\n";
@@ -346,8 +456,16 @@ namespace wbsh {
 	static std::string fzfInfoLine(const FzfSession& session) {
 		std::string info = "  " + std::to_string(session.matches.size()) + "/"
 			+ std::to_string(session.candidates.size());
+		if (!session.chosen.empty()) info += " (" + std::to_string(session.chosen.size()) + ")";
 		if (session.loading) info += " ...";
 		return info;
+	}
+
+	static std::string fzfPromptLine(const FzfSession& session) {
+		const std::size_t cells = session.columns > 1 ? session.columns - 1 : 1;
+		const std::string prompt = textWithMatches(session.options.prompt, {}, cells);
+		const std::size_t used = displayWidth(prompt, prompt.size());
+		return prompt + fzfQueryTail(session.query, cells > used ? cells - used : 0);
 	}
 
 	static void fzfRender(FzfSession& session) {
@@ -355,13 +473,16 @@ namespace wbsh {
 		if (session.drawn_lines > 0) out += "\x1b[" + std::to_string(session.drawn_lines) + "A";
 		out += "\r\x1b[J";
 
-		out += "> " + fzfQueryTail(session.query, fzfTextCells(session)) + "\r\n";
+		out += fzfPromptLine(session) + "\r\n";
 		out += fzfInfoLine(session) + "\r\n";
+		for (const std::string& line : session.options.header) {
+			out += "  " + textWithMatches(line, {}, fzfTextCells(session)) + "\r\n";
+		}
 
 		const std::size_t end = std::min(session.top + session.max_rows, session.matches.size());
 		for (std::size_t row = session.top; row < end; ++row) fzfRenderRow(session, row, out);
 
-		session.drawn_lines = 2 + end - session.top;
+		session.drawn_lines = 2 + session.options.header.size() + end - session.top;
 		fzfEmit(session, out);
 	}
 
@@ -369,9 +490,21 @@ namespace wbsh {
 		if (session.matches.empty()) return;
 
 		const long last = static_cast<long>(session.matches.size()) - 1;
-		const long next = static_cast<long>(session.selected) + delta;
+		long next = static_cast<long>(session.selected) + delta;
+		if (session.options.cycle && next < 0) next = last;
+		else if (session.options.cycle && next > last) next = 0;
+
 		session.selected = static_cast<std::size_t>(std::clamp(next, 0L, last));
 		fzfScrollToSelection(session);
+	}
+
+	static void fzfToggleChoice(FzfSession& session) {
+		if (session.matches.empty()) return;
+
+		const std::size_t candidate = session.matches[session.selected].index;
+		const auto found = std::find(session.chosen.begin(), session.chosen.end(), candidate);
+		if (found != session.chosen.end()) session.chosen.erase(found);
+		else if (session.chosen.size() < session.options.most_chosen) session.chosen.push_back(candidate);
 	}
 
 	static void fzfInsertChar(FzfSession& session, const std::string& utf8) {
@@ -414,9 +547,15 @@ namespace wbsh {
 		const bool ctrl = (k.dwControlKeyState & (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED)) != 0;
 		const WORD vk = k.wVirtualKeyCode;
 
-		if (vk == VK_RETURN) { accepted = !session.matches.empty(); return false; }
+		if (vk == VK_RETURN) { accepted = true; return false; }
 		if (vk == VK_ESCAPE
 		    || (ctrl && (vk == 'C' || vk == 'G'))) { accepted = false; return false; }
+
+		if (vk == VK_TAB && session.options.multi()) {
+			fzfToggleChoice(session);
+			fzfMoveSelection(session, (k.dwControlKeyState & SHIFT_PRESSED) != 0 ? -1 : 1);
+			return true;
+		}
 
 		long delta = 0;
 		if (fzfMovesSelection(k, ctrl, delta, session.max_rows)) {
@@ -493,7 +632,21 @@ namespace wbsh {
 		fzfRender(session);
 	}
 
-	static bool fzfRunLoop(FzfSession& session, std::string& selected) {
+	static std::vector<std::string> fzfPicks(const FzfSession& session) {
+		std::vector<std::string> picks;
+		for (const std::size_t candidate : session.chosen) {
+			picks.push_back(session.candidates[candidate]);
+		}
+
+		if (picks.empty() && !session.matches.empty()) {
+			picks.push_back(session.candidates[session.matches[session.selected].index]);
+		}
+
+		return picks;
+	}
+
+	// False when the user backed out. Enter on an empty list picks nothing.
+	static bool fzfRunLoop(FzfSession& session, std::vector<std::string>& picks) {
 		bool accepted = false;
 		session.loading = session.feed != nullptr;
 		fzfRefresh(session);
@@ -514,7 +667,7 @@ namespace wbsh {
 		}
 
 		fzfEmit(session, "\r\n");
-		if (accepted) selected = session.candidates[session.matches[session.selected].index];
+		if (accepted) picks = fzfPicks(session);
 		return accepted;
 	}
 
@@ -697,7 +850,20 @@ namespace wbsh {
 		return answered;
 	}
 
-	static int pickThroughTerminal(Executor& exec, const std::vector<std::string>& candidates) {
+	// One pick is acted on where fzfActOnSelection() does so, else printed.
+	static int finishPick(Executor& exec, const std::vector<std::string>& picks,
+	                      const FzfOptions& options) {
+		bool handled = false;
+		int status = 0;
+		if (picks.size() == 1 && !options.print_query) {
+			status = fzfActOnSelection(exec, picks.front(), handled);
+		}
+
+		return handled ? status : printPicks(picks, options);
+	}
+
+	static int pickThroughTerminal(Executor& exec, const std::vector<std::string>& candidates,
+	                               const FzfOptions& options) {
 		const fs::path list_path = pickListPath(exec);
 		const bool list_written = writePickList(list_path, candidates);
 
@@ -711,62 +877,123 @@ namespace wbsh {
 			fs::remove(list_path, ec);
 		}
 
-		if (!answered) return 130;
-
-		bool handled = false;
-		const int status = fzfActOnSelection(exec, selected, handled);
-		if (handled) return status;
-
-		std::fputs(selected.c_str(), stdout);
-		std::fputc('\n', stdout);
-		return 0;
+		return answered ? finishPick(exec, { selected }, options) : 130;
 	}
 
-	static int finishPick(Executor& exec, bool accepted, const std::string& selected) {
-		if (!accepted) return 130;
-
-		bool handled = false;
-		const int status = fzfActOnSelection(exec, selected, handled);
-		if (handled) return status;
-
-		std::fputs(selected.c_str(), stdout);
-		std::fputc('\n', stdout);
-		return 0;
-	}
-
-	static int pickInConsole(Executor& exec) {
-		FzfSession session;
-		CandidateFeed feed;
-		if (stdinIsTty()) {
-			startTreeWalk(feed, fs::current_path());
-			session.feed = &feed;
-		} else {
-			readAllLines(exec, "-", session.candidates);
-			if (session.candidates.empty()) return 1;
-		}
-
+	static int runPicker(Executor& exec, FzfSession& session) {
 		if (!fzfOpenConsole(session)) {
 			perr("fzf", "not attached to a console");
-			stopTreeWalk(feed);
 			fzfCloseConsole(session);
 			return 2;
 		}
 
-		std::string selected;
-		const bool accepted = fzfRunLoop(session, selected);
-		stopTreeWalk(feed);
+		std::vector<std::string> picks;
+		const bool accepted = fzfRunLoop(session, picks);
 		fzfCloseConsole(session);
-		return finishPick(exec, accepted, selected);
+		if (!accepted) return 130;
+
+		session.options.query = session.query;
+		return finishPick(exec, picks, session.options);
 	}
 
-	static int builtin_fzf(Executor& exec, const std::vector<std::string>&) {
-		if (!terminalDrawsPicker()) return pickInConsole(exec);
+	static int pickFromTree(Executor& exec, const FzfOptions& options) {
+		FzfSession session;
+		session.options = options;
+		session.query = options.query;
 
-		const std::vector<std::string> candidates = collectCandidates(exec);
+		CandidateFeed feed;
+		startTreeWalk(feed, fs::current_path());
+		session.feed = &feed;
+		const int status = runPicker(exec, session);
+		stopTreeWalk(feed);
+		return status;
+	}
+
+	// `-1` and `-0`: with one match, or none, nobody has to be asked.
+	static bool settledWithoutAsking(const std::vector<std::string>& candidates,
+	                                 const FzfOptions& options, int& status) {
+		if (!options.select_one && !options.exit_zero) return false;
+
+		const std::vector<std::string> picks = filtered(candidates, options);
+		const bool settled = (options.select_one && picks.size() == 1)
+			|| (options.exit_zero && picks.empty());
+		if (settled) status = printPicks(picks, options);
+		return settled;
+	}
+
+	static int pickFromList(Executor& exec, FzfOptions& options) {
+		std::vector<std::string> candidates = collectCandidates(options);
 		if (candidates.empty()) return 1;
+		if (options.plain() && terminalDrawsPicker()) {
+			return pickThroughTerminal(exec, candidates, options);
+		}
 
-		return pickThroughTerminal(exec, candidates);
+		moveHeaderLines(candidates, options);
+		int status = 0;
+		if (settledWithoutAsking(candidates, options, status)) return status;
+
+		FzfSession session;
+		session.options = options;
+		session.query = options.query;
+		session.candidates = std::move(candidates);
+		return runPicker(exec, session);
 	}
+
+	static bool needsWholeTree(const FzfOptions& options) {
+		return options.select_one || options.exit_zero || options.header_lines > 0
+			|| (options.plain() && terminalDrawsPicker());
+	}
+
+	static int pickInteractively(Executor& exec, FzfOptions& options) {
+		return stdinIsTty() && !needsWholeTree(options)
+			? pickFromTree(exec, options) : pickFromList(exec, options);
+	}
+
+#else
+
+	static int pickInteractively(Executor&, FzfOptions&) {
+		perr("fzf", "the interactive picker requires a Windows console");
+		return 2;
+	}
+
+#endif /* _WIN32 */
+
+	static int printText(const std::string& text) {
+		std::fputs(text.c_str(), stdout);
+		return 0;
+	}
+
+	static bool isInstalledProgram(const std::string& path) {
+		static const std::string kEnding = ".exe";
+		if (path.size() < kEnding.size()) return false;
+
+		const std::string ending = path.substr(path.size() - kEnding.size());
+		return std::equal(ending.begin(), ending.end(), kEnding.begin(), [](char left, char right) {
+			return std::tolower(static_cast<unsigned char>(left)) == right;
+		});
+	}
+
+	static int builtin_fzf(Executor& exec, const std::vector<std::string>& args) {
+		if (isInstalledProgram(exec.findExecutable("fzf"))) {
+			std::vector<std::string> argv = { "fzf" };
+			argv.insert(argv.end(), args.begin(), args.end());
+			return exec.runExternal(argv, {});
+		}
+
+		FzfOptions options;
+		if (!parseFzfOptions(exec, args, options)) return 2;
+
+		switch (options.action) {
+		case FzfOptions::Action::ShowHelp:      return printText(fzfHelpText());
+		case FzfOptions::Action::ShowVersion:   return printText("0.48.0 (built into wbsh)\n");
+		case FzfOptions::Action::ShowBashSetup: return printText(fzfBashSetup());
+		case FzfOptions::Action::Filter:        return filterCandidates(options);
+		case FzfOptions::Action::Pick:
+		default:                                return pickInteractively(exec, options);
+		}
+	}
+
+#ifdef _WIN32
 
 	namespace replay_detail {
 
@@ -794,6 +1021,11 @@ namespace wbsh {
 		}
 
 		static bool namedKey(const std::string& name, KEY_EVENT_RECORD& key) {
+			if (name == "BTAB") {
+				key = pressOf(VK_TAB, 0x09, SHIFT_PRESSED);
+				return true;
+			}
+
 			for (const ReplayKey& entry : kReplayKeys) {
 				if (name != entry.name) continue;
 
@@ -874,11 +1106,15 @@ namespace wbsh {
 	// `__fzf [-c COLUMNS] [-r ROWS] [-w DIR] [-o] KEY...`: the picker over
 	// stdin's lines, or the entries under DIR, with keys typed from the
 	// arguments as `__lineedit` takes them (<UP> <DOWN> <PGUP> <PGDN>
-	// <ENTER> <ESC> <BS> <TAB> <C-x>, or text). Prints what was picked and
-	// with -o what the picker drew; the walk is finished before any key.
+	// <ENTER> <ESC> <BS> <TAB> <BTAB> <C-x>, or text), with the options in
+	// $FZF_DEFAULT_OPTS. Prints what was picked and with -o what the picker
+	// drew; the walk is finished before any key.
 	static int builtin_fzf_replay(Executor& exec, const std::vector<std::string>& args) {
 		FzfSession session;
 		session.headless = true;
+		if (!parseFzfOptions(exec, {}, session.options)) return 2;
+
+		session.query = session.options.query;
 		const replay_detail::ReplayRequest request = replay_detail::takeOptions(args, session);
 		for (std::size_t i = request.first_key; i < args.size(); ++i) {
 			replay_detail::queueToken(args[i], session.replay);
@@ -886,30 +1122,25 @@ namespace wbsh {
 
 		CandidateFeed feed;
 		if (request.walk_dir.empty()) {
-			readAllLines(exec, "-", session.candidates);
+			session.candidates = readCandidates(session.options);
+			moveHeaderLines(session.candidates, session.options);
 		} else {
 			startTreeWalk(feed, toNative(exec, request.walk_dir));
 			feed.worker.join();
 			session.feed = &feed;
 		}
 
-		std::string selected;
-		const bool accepted = fzfRunLoop(session, selected);
+		std::vector<std::string> picks;
+		fzfRunLoop(session, picks);
 		stopTreeWalk(feed);
-		std::printf("%s\n", accepted ? ("accept [" + selected + "]").c_str() : "abort");
+		std::string outcome = picks.empty() ? "abort" : "accept";
+		for (const std::string& pick : picks) outcome += " [" + pick + "]";
+		std::printf("%s\n", outcome.c_str());
 		if (request.show_output) {
 			std::printf("%s\n", replay_detail::spelledOut(session.captured).c_str());
 		}
 
 		return 0;
-	}
-
-#else  // !_WIN32
-
-	static int builtin_fzf(Executor& exec, const std::vector<std::string>&) {
-		collectCandidates(exec);
-		perr("fzf", "interactive picker requires a Windows console");
-		return 1;
 	}
 
 #endif /* _WIN32 */

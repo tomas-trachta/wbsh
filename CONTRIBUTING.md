@@ -91,6 +91,7 @@ get the shape of the codebase:
 | Tool completions | `wbsh/src/completion_tools.cpp/h`, `completion_options.cpp`, `completion_loader.cpp`, `lineedit_tools.cpp` | Tab after a command without a spec: the carried commands' long options, make targets, ssh hosts, signals and processes; running and keeping the script a tool prints (`gh completion -s bash`); and seeing through variables, aliases and `sudo CMD`. |
 | REPL | `wbsh/src/repl.cpp`, `wbsh/src/prompt.cpp/h`, `wbsh/src/lineedit.cpp`, `wbsh/src/lineedit_search.cpp` | Interactive loop: console / VT mode setup, prompt escapes and promptvars expansion, PROMPT_COMMAND, raw-mode line editor (history, completion, `Ctrl-R`, inline predictions). |
 | REPL | `wbsh/src/repl.cpp`, `wbsh/src/prompt.cpp/h`, `wbsh/src/lineedit.cpp` | Interactive loop: console / VT mode setup, prompt escapes and promptvars expansion, PROMPT_COMMAND, raw-mode line editor (history, completion, `Ctrl-R`, inline predictions). `promptadvice.cpp/h`: "did you mean", `cdspell`, lost backslashes. |
+| fzf | `wbsh/src/fzf.cpp`, `fzf_match.cpp/h`, `fzf_options.cpp/h` | The built-in fuzzy finder: the picker on the console, the search and scoring of fzf's extended syntax, and the options with the `--bash` key bindings. |
 | Setup | `wbsh/src/setup.cpp` | Startup environment seeding: registry PATH merge, git / docker install discovery, `WBSH_*` state inheritance from a parent wbsh. |
 | Import | `wbsh/src/shellimport.cpp/h` | `wbsh-import`: aliases, exported variables and history of a bash or PowerShell used before, and the hint at the first start. |
 | Debug | `wbsh/src/printer.cpp` | Token / AST pretty-printer for the `--tokens` and `--ast` dump modes. |
@@ -113,8 +114,6 @@ Two cross-cutting interfaces are worth knowing about up-front:
 
 Bundled utilities live in per-family files: `coreutils.cpp` (file /
 system utilities plus the shared helpers), `coreutils_text.cpp`, `coreutils_tr.cpp`, `coreutils_tree.cpp` (with `gitignore.cpp/h`), `coreutils_sort.cpp`, `coreutils_xargs.cpp`,
-`coreutils_grep.cpp`, `coreutils_find.cpp`, `coreutils_sed.cpp`, `coreutils_headtail.cpp`,
-system utilities plus the shared helpers), `coreutils_text.cpp`, `coreutils_tr.cpp`, `coreutils_sort.cpp`, `coreutils_xargs.cpp`,
 `coreutils_grep.cpp` (with `grep_feed.cpp/h`, which opens the next files ahead of the search), `coreutils_find.cpp`, `coreutils_sed.cpp`, `coreutils_headtail.cpp`,
 `coreutils_filter.cpp`, `coreutils_encoding.cpp`, `coreutils_dump.cpp` (with `hexdump_format.cpp/h`),
 `coreutils_hash.cpp`, `coreutils_archive.cpp` (zip), `coreutils_unzip.cpp`, `coreutils_tar.cpp`,
