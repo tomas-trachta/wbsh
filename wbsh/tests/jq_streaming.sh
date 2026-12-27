@@ -14,6 +14,6 @@ jq -n 'repeat(1)' | head -2
 
 type -t jq
 enable -n jq
-type -t jq || echo "off"
+PATH= type -t jq || echo "off"
 enable jq
 jq -n 1
