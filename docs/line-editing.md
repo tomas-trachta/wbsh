@@ -144,3 +144,27 @@ Meta-q: upcase-word
 "\ez": "macro text"
 set bell-style none
 ```
+
+## Help with mistakes
+
+At the prompt, and only there, wbsh says more than bash when a command fails:
+
+```console
+$ gti status
+wbsh: gti: command not found
+wbsh: did you mean `git`?
+$ cd C:\Users\me
+wbsh: cd: C:Usersme: No such file or directory
+wbsh: a backslash outside of quotes is removed; write 'C:\Users\me' or C:/Users/me
+```
+
+Nothing is run in place of what you typed. A `command_not_found_handle`
+function takes the place of the first hint.
+
+`shopt -s cdspell` lets `cd` correct one wrong, missing, extra or swapped letter
+in each part of a path, and `shopt -s autocd` goes to a directory typed as a
+command. Both are off by default, as in bash; put them into `~/.wbshrc`.
+
+`help` lists the shell builtins, keywords and carried commands. `help NAME`
+explains one (`help for`, `help '[['`), `-s` shows only how it is written and
+`-d` one line about it.

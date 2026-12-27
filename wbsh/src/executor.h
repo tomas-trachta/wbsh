@@ -246,6 +246,11 @@ namespace wbsh {
 		Expander&    expander()   { return expander_; }
 		const PathConv& pathConv() const { return path_conv_; }
 		int          lastStatus() const { return last_status_; }
+
+		/// Where the names of all commands come from when one is not found.
+		void setCommandLister(std::function<std::vector<std::string>()> lister) {
+			command_lister_ = std::move(lister);
+		}
 		void         setLastStatus(int s) { last_status_ = s; env_.setLastStatus(s); }
 
 		/// BASH_ALIASES mirrors the alias table.
@@ -955,6 +960,13 @@ namespace wbsh {
 		int  runFunctionBody(const FunctionDef& def);
 		bool functionNestingAllowed(const std::string& name);
 		bool reportDirectoryCommand(const std::string& name) const;
+		void reportCommandNotFound(const std::string& name) const;
+		/// Running what was typed at the prompt, not a function, script or subshell.
+		bool atPrompt() const;
+		void adviseOnBackslashes(const SimpleCommand& command) const;
+		bool entersDirectory(const std::string& name) const;
+		int  enterDirectory(const std::vector<std::string>& argv,
+		                    const std::vector<std::pair<std::string, std::string>>& assigns);
 		std::string findExecutableWith(const std::string& name,
 		                               const std::vector<std::pair<std::string, std::string>>& temp_env);
 
@@ -1536,6 +1548,7 @@ namespace wbsh {
 		// fail at once until the outermost function returns.
 		bool nesting_exceeded_ = false;
 		int  source_depth_ = 0;
+		std::function<std::vector<std::string>()> command_lister_;
 		int  xtrace_level_ = 1;
 		struct TrapReturnContext {
 			int depth = -1;

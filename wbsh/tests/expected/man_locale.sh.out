@@ -23,8 +23,18 @@ SYNOPSIS
        cd [-L|[-P [-e]]] [DIR]
 
 DESCRIPTION
-       cd is a shell builtin. It behaves as the bash builtin of the same
-       name, which bash(1) documents in full.
+       Goes to DIR, to $HOME without DIR, and to the previous directory with
+       `cd -`. Windows paths work as well as /c/... ones; quote a path with
+       backslashes, as in cd 'C:\Users'.
+
+       A DIR that does not start with / or . is also looked for in the
+       directories of CDPATH. PWD and OLDPWD are set.
+
+         -L  keep the names of links in PWD (the default)
+         -P  replace links by where they lead
+
+       At the prompt, `shopt -s cdspell` corrects small typing errors in DIR,
+       and `shopt -s autocd` goes to a directory typed as a command.
 
 SEE ALSO
        bash(1), help(1)

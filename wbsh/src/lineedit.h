@@ -134,6 +134,9 @@ namespace wbsh {
 		// builds that prompt again and redraws it if it changed.
 		static void requestPromptRefresh();
 
+		// Every command a line can start with, the shell's own names first.
+		std::vector<std::string> commandNames();
+
 		struct ReplayOptions {
 			std::string prompt;
 			std::size_t columns = 0;    // a screen this wide instead of the console's

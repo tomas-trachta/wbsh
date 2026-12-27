@@ -774,6 +774,13 @@ namespace wbsh {
 		if (!hint.empty()) std::printf("%s\n", hint.c_str());
 	}
 
+	static void connectEditor(LineEditor& editor, Environment& env, Executor& exec,
+	                          ReplState& state) {
+		editor.setPromptRefresher([&env, &exec, &state] { return buildPrompt(env, exec, state); });
+		exec.setCommandLister([&editor] { return editor.commandNames(); });
+		setGitStatusListener([] { LineEditor::requestPromptRefresh(); });
+	}
+
 	int runInteractive(const ShellStartup& startup, const std::string& shell_name) {
 		Environment env;
 		prepareEnv(env);
@@ -801,8 +808,7 @@ namespace wbsh {
 		}
 
 		LineEditor editor(env, exec);
-		editor.setPromptRefresher([&env, &exec, &state] { return buildPrompt(env, exec, state); });
-		setGitStatusListener([] { LineEditor::requestPromptRefresh(); });
+		connectEditor(editor, env, exec, state);
 		for (;;) {
 			pumpAsyncEvents(env, exec, state);
 			runPromptCommand(exec, state);

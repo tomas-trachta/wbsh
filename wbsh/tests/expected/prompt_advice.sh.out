@@ -1,0 +1,51 @@
+=== the command that was probably meant
+wbsh: gerp: command not found
+wbsh: did you mean `grep`?
+wbsh: sl: command not found
+wbsh: did you mean `ls`?
+wbsh: zerbacommand: command not found
+wbsh: did you mean `zebracommand`?
+wbsh: zebracomand: command not found
+wbsh: did you mean `zebracommand`?
+wbsh: qqqqqq: command not found
+wbsh: ./gerp: command not found
+wbsh: deplyo: command not found
+wbsh: did you mean `deploy`?
+wbsh: gerp: command not found
+wbsh: gerp: command not found
+wbsh: gerp: command not found
+wbsh: did you mean `grep`?
+=== a handler takes the place of the hint
+handled gerp
+=== an unquoted Windows path
+wbsh: cd: C:nosuchdir: No such file or directory
+wbsh: a backslash outside of quotes is removed; write 'C:\no\such\dir' or C:/no/such/dir
+wbsh: cat: C:nosuchProgram Filesx: No such file or directory
+wbsh: a backslash outside of quotes is removed; write 'C:\no\such\Program Files\x' or 'C:/no/such/Program Files/x'
+wbsh: cd: C:\no\such\dir: No such file or directory
+C:nosuchdir
+=== cdspell
+wbsh: cd: porjects: No such file or directory
+projects
+<dir>/projects
+first one
+<dir>/projects/first one
+../second
+<dir>/projects/second
+wbsh: cd: ../nothing: No such file or directory
+=== autocd
+wbsh: projects: command not found
+wbsh: ./projects: Is a directory
+cd -- projects
+<dir>/projects
+cd -- first one
+<dir>/projects/first one
+cd -- ..
+<dir>/projects
+cd -- second extra
+wbsh: cd: too many arguments
+=== a script gets none of this
+script: line 2: gerp: command not found
+script: line 3: cd: C:nosuchdir: No such file or directory
+script: line 4: cd: porjects: No such file or directory
+script: line 5: ./projects: Is a directory

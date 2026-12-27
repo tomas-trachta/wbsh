@@ -183,7 +183,7 @@ namespace wbsh {
 			"hd [FILE]...", false },
 		{ "head", kUtil, "output the first part of files", "head [OPTION]... [FILE]...", false },
 		{ "help", kShell, "display information about builtin commands",
-			"help [PATTERN ...]", false },
+			"help [-dms] [PATTERN ...]", false },
 		{ "hexdump", kUtil, "display file contents in hexadecimal, decimal, octal, or ascii",
 			"hexdump [-bcCdovx] [-e FORMAT] [-f FILE] [-n LENGTH] [-s OFFSET] [FILE]...", false },
 		{ "history", kShell, "display or manipulate the history list",
@@ -287,7 +287,7 @@ namespace wbsh {
 			"printf [-v VAR] FORMAT [ARGUMENTS]", false },
 		{ "ps", kUtil, "report a snapshot of the current processes", "ps [OPTIONS]", false },
 		{ "pushd", kShell, "add directories to stack", "pushd [-n] [+N | -N | DIR]", false },
-		{ "pwd", kShell, "print the name of the current working directory", "pwd [-LP]", false },
+		{ "pwd", kShell, "print the name of the current working directory", "pwd [-LPW]", false },
 		{ "read", kShell, "read a line from the standard input and split it into fields",
 			"read [-ers] [-a ARRAY] [-d DELIM] [-i TEXT] [-n NCHARS] [-N NCHARS] [-p PROMPT]\n"
 			"     [-t TIMEOUT] [-u FD] [NAME ...]", false },

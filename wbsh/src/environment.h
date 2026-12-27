@@ -468,6 +468,7 @@ namespace wbsh {
 		bool expand_aliases() const { return shopt_.expand_aliases; }
 		void setExpandAliases(bool b) { shopt_.expand_aliases = b; }
 		bool autocd()      const { return shopt_.autocd; }
+		bool cdspell()     const { return shopt_.cdspell; }
 		void setAutocd(bool b) { shopt_.autocd = b; }
 		bool checkwinsize() const { return shopt_.checkwinsize; }
 		void setCheckwinsize(bool b) { shopt_.checkwinsize = b; }
