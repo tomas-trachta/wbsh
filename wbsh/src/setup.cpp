@@ -258,21 +258,36 @@ namespace wbsh {
 		const auto found = std::find_if(path.dirs.begin(), path.dirs.end(), inside_windows);
 		return static_cast<std::size_t>(found - path.dirs.begin());
 	}
+
+	static std::vector<std::string> dirsExcept(const PathConv& path_conv,
+	                                           std::vector<std::string> dirs,
+	                                           const std::vector<std::string>& excluded) {
+		std::unordered_set<std::wstring> keys;
+		for (const std::string& dir : excluded) keys.insert(searchPathKey(path_conv, dir));
+
+		const auto is_excluded = [&](const std::string& dir) {
+			return keys.count(searchPathKey(path_conv, dir)) != 0;
+		};
+		dirs.erase(std::remove_if(dirs.begin(), dirs.end(), is_excluded), dirs.end());
+		return dirs;
+	}
 #endif /* _WIN32 */
 
 	// The caller's order wins, so found directories go behind it. Git's Unix
 	// tools only have to stay ahead of System32, whose bash.exe starts WSL
-	// and whose find.exe and sort.exe are other programs.
+	// and whose find.exe and sort.exe are other programs, even when the
+	// registry lists them behind it.
 	static void addDiscoveredToolDirs(Environment& env, const PathConv& path_conv) {
 		SearchPath path = readSearchPath(env, path_conv);
 		const std::size_t inherited = path.dirs.size();
+		const std::vector<std::string> unix_dirs = findGitUnixDirs(path);
 
 		std::size_t unix_position = inherited;
 #ifdef _WIN32
-		appendMissingDirs(path, registryPathDirs(path_conv));
+		appendMissingDirs(path, dirsExcept(path_conv, registryPathDirs(path_conv), unix_dirs));
 		unix_position = firstWindowsDir(path);
 #endif /* _WIN32 */
-		insertMissingDirs(path, unix_position, findGitUnixDirs(path));
+		insertMissingDirs(path, unix_position, unix_dirs);
 		appendMissingDirs(path, findGitDirs(path));
 		appendMissingDirs(path, findDockerDirs(path));
 
