@@ -743,7 +743,7 @@ namespace wbshterm {
 			typeInto(search, "nowhere");
 			const bool missed = !search.find(screen, view, true, hit);
 			report.check("a miss says so in the caption",
-				missed && search.caption().find(L"no match") != std::wstring::npos, "");
+				missed && search.caption(screen).find(L"no match") != std::wstring::npos, "");
 		}
 
 		static void checkSearchCrossesSoftWraps(Report& report) {
@@ -823,10 +823,10 @@ namespace wbshterm {
 
 			SearchHit hit;
 			const SearchStep first = search.step(screen, view, std::chrono::milliseconds(0), hit);
-			const bool says_so = search.caption().find(L"searching") != std::wstring::npos;
+			const bool says_so = search.caption(screen).find(L"searching") != std::wstring::npos;
 			report.check("a slice with no time left hands back a running search",
 				first == SearchStep::kPending && search.searching() && says_so,
-				narrowUtf16(search.caption()));
+				narrowUtf16(search.caption(screen)));
 
 			search.cancel();
 			report.check("a cancelled search stops",
@@ -3386,6 +3386,7 @@ namespace wbshterm {
 		runVtChecks(report);
 		runMarkChecks(report);
 		runLinkChecks(report);
+		runSearchChecks(report);
 		runPickerChecks(report, directory);
 		runViewChecks(report);
 		runLayoutChecks(report);

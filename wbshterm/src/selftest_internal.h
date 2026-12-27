@@ -40,6 +40,9 @@ namespace wbshterm {
 	/** What Ctrl+click follows: URLs, hyperlinks and paths, and the cells they cover. */
 	void runLinkChecks(test::Report& report);
 
+	/** Search: matches in view, the count, typing, the case and expression switches. */
+	void runSearchChecks(test::Report& report);
+
 	/** Input to the window and text out of it: typing, the wheel, copying, the picker. */
 	void runInputChecks(test::Report& report);
 

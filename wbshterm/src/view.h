@@ -38,6 +38,9 @@ namespace wbshterm {
 		/** Puts @p absolute_row at the top of the window, as far as it can. */
 		void scrollToRow(int absolute_row, const Screen& screen);
 
+		/** Scrolls only when the rows are out of sight, and then shows some text above them. */
+		void reveal(int first_row, int last_row, const Screen& screen);
+
 		/**
 		 * @brief The command before or after the one at the top of the window.
 		 *

@@ -451,13 +451,22 @@ namespace wbshterm {
 	void Renderer::drawSearchBox(const PaneCanvas& canvas, const SearchBox& search) {
 		if (!search.active() || !prepareBrush(canvas.target)) return;
 
+		static const int kStatusCells = 36;
+		static const int kSwitchCells = 7;
+		static const int kFewestQueryCells = 8;
+
 		const CellMetrics& cell = font_.metrics();
 		const D2D1_POINT_2F origin = originOf(canvas);
-		const std::wstring text = search.caption();
-		const float width = static_cast<float>(text.size() + 2) * cell.width;
+		const int query_cells = std::max(kFewestQueryCells,
+			canvas.screen->columns() - kStatusCells);
+		const std::wstring text = search.caption(*canvas.screen,
+			static_cast<std::size_t>(query_cells));
+
+		const float width = static_cast<float>(text.size() + 2 + kSwitchCells) * cell.width;
 		const float right = origin.x + static_cast<float>(canvas.screen->columns()) * cell.width;
 		const float left  = std::max(origin.x, right - width);
 		const float top   = origin.y;
+		const float switches = right - static_cast<float>(kSwitchCells) * cell.width;
 
 		canvas.target->PushAxisAlignedClip(canvas.bounds, D2D1_ANTIALIAS_MODE_ALIASED);
 
@@ -468,10 +477,30 @@ namespace wbshterm {
 		setBrushColor(config_.palette.foreground, 1.0f);
 		canvas.target->DrawText(text.c_str(), static_cast<UINT32>(text.size()),
 			font_.format(false, false),
-			D2D1::RectF(left + cell.width, top, right, top + cell.height), brush_.Get(),
+			D2D1::RectF(left + cell.width, top, switches, top + cell.height), brush_.Get(),
 			text_options_);
 
+		drawSearchSwitch(canvas, L"Aa", search.options().match_case, switches + cell.width);
+		drawSearchSwitch(canvas, L".*", search.options().regex, switches + 4.0f * cell.width);
 		canvas.target->PopAxisAlignedClip();
+	}
+
+	void Renderer::drawSearchSwitch(const PaneCanvas& canvas, const wchar_t* name, bool on,
+			float left) {
+		static const float kOffAlpha = 0.4f;
+		static const UINT32 kNameLength = 2;
+
+		const CellMetrics& cell = font_.metrics();
+		const float top = originOf(canvas).y;
+		const float right = left + static_cast<float>(kNameLength) * cell.width;
+
+		setBrushColor(config_.palette.foreground, on ? 1.0f : kOffAlpha);
+		canvas.target->DrawText(name, kNameLength, font_.format(on, false),
+			D2D1::RectF(left, top, right, top + cell.height), brush_.Get(), text_options_);
+		if (!on) return;
+
+		drawUnderline(canvas.target, kAttrUnderline,
+			D2D1::RectF(left, top + cell.ascent + 1.5f, right, top + cell.height));
 	}
 
 	// The bar lives in the margin, so the grid keeps every column; a

@@ -287,6 +287,8 @@
     <ClInclude Include="src\picker.h" />
     <ClInclude Include="src\box_input.h" />
     <ClInclude Include="src\screen_links.h" />
+    <ClInclude Include="src\search_match.h" />
+    <ClInclude Include="src\search_count.h" />
     <ClInclude Include="src\keyboard_hook.h" />
     <ClInclude Include="src\pane.h" />
     <ClInclude Include="src\pane_tree.h" />
@@ -374,10 +376,32 @@
     <ClCompile Include="src\render_marks.cpp" />
     <ClCompile Include="src\file_links.cpp" />
     <ClCompile Include="src\screen_links.cpp" />
+    <ClCompile Include="src\search_match.cpp" />
+    <ClCompile Include="src\search_count.cpp" />
+    <ClCompile Include="..\wbsh\src\posixregex.cpp">
+      <ObjectFileName>$(IntDir)shared_posixregex.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\posixregex_parse.cpp">
+      <ObjectFileName>$(IntDir)shared_posixregex_parse.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\posixregex_dfa.cpp">
+      <ObjectFileName>$(IntDir)shared_posixregex_dfa.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\posixregex_pike.cpp">
+      <ObjectFileName>$(IntDir)shared_posixregex_pike.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\posixregex_backtrack.cpp">
+      <ObjectFileName>$(IntDir)shared_posixregex_backtrack.obj</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\utf8.cpp">
+      <ObjectFileName>$(IntDir)shared_utf8.obj</ObjectFileName>
+      <UndefinePreprocessorDefinitions>WIN32_LEAN_AND_MEAN</UndefinePreprocessorDefinitions>
+    </ClCompile>
     <ClCompile Include="src\window_links.cpp" />
     <ClCompile Include="src\layout_store.cpp" />
     <ClCompile Include="src\selftest_marks.cpp" />
     <ClCompile Include="src\selftest_links.cpp" />
+    <ClCompile Include="src\selftest_search.cpp" />
     <ClCompile Include="src\window_uia.cpp" />
     <ClCompile Include="src\window_tabs.cpp" />
     <ClCompile Include="src\render_tabs.cpp" />

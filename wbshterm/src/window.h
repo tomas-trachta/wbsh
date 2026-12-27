@@ -168,6 +168,7 @@ namespace wbshterm {
 
 		void onPaint();
 		void paintPanes();
+		void paintSearch(const PaneCanvas& canvas);
 		void paintStatusBar();
 		void paintCaption();
 		void onResize();
@@ -204,7 +205,12 @@ namespace wbshterm {
 		void pasteIntoBox(const std::string& text);
 		void openSearchBox();
 		void runSearch(bool backwards);
+		void searchTyped();
 		void continueSearch();
+		void searchOn();
+		void followSearchedPane();
+		void countAfterOutput();
+		void armSearchTimer();
 		void showSearchHit(Pane& pane, const SearchHit& hit);
 		void settleHistory(Pane& pane);
 		void answerPick(const std::string& choice);
@@ -397,6 +403,7 @@ namespace wbshterm {
 		KeyboardHook new_window_hook_;
 		SearchBox    search_;
 		const Pane*  search_pane_ = nullptr;
+		bool         search_timer_armed_ = false;
 		Win32KeyEvent pending_key_;
 		bool         pending_key_waiting_ = false;
 		bool         pending_key_used_    = false;

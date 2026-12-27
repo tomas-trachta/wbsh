@@ -135,6 +135,9 @@ namespace wbshterm {
 		/** A one-line prompt in the pane's top-right corner; nothing when closed. */
 		void drawSearchBox(const PaneCanvas& canvas, const SearchBox& search);
 
+		/** A tint over every match in sight; the one selected keeps its own colour. */
+		void drawSearchHits(const PaneCanvas& canvas, const std::vector<SearchHit>& hits);
+
 		/** A lit bar is one under the pointer or being dragged. */
 		void drawScrollbar(const PaneCanvas& canvas, const ScrollbarShape& shape, bool lit);
 
@@ -228,6 +231,8 @@ namespace wbshterm {
 		IDWriteTextLayout* layoutFor(const std::wstring& text, bool bold, bool italic);
 		void drawCursor(const PaneCanvas& canvas);
 		void drawBlockCursor(const PaneCanvas& canvas, const D2D1_RECT_F& box);
+		void drawSearchSwitch(const PaneCanvas& canvas, const wchar_t* name, bool on, float left);
+		void fillCells(const PaneCanvas& canvas, GridPoint first, GridPoint last);
 		void drawPickerRow(const PaneCanvas& canvas, const std::wstring& text, float top,
 			float width, bool highlighted);
 		void drawStatusBackdrop(const StatusBarCanvas& canvas, const StatusInk& ink);

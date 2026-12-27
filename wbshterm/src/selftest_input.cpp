@@ -226,12 +226,12 @@ namespace wbshterm {
 			report.check("an endless line is cut",
 				pastedLine(std::string(100000, 'x')).size() == 1024, "");
 
+			const Screen screen(20, 2);
 			SearchBox search;
 			search.open();
 			search.typeText(pastedLine("Needle\nmore"));
 			report.check("the search box shows what was pasted",
-				search.caption().find(L"needle") != std::wstring::npos
-					|| search.caption().find(L"Needle") != std::wstring::npos, "");
+				search.caption(screen).find(L"Needle") != std::wstring::npos, "");
 		}
 
 		static void checkPickerTakesAPaste(Report& report) {

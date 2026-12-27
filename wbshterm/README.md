@@ -111,6 +111,8 @@ apart from a parsing bug by replaying the same bytes.
 | `cell.h` | One cell of the grid, and its colour sentinels. |
 | `history.h/.cpp` | Scrollback that has left memory: lines in a temporary file, read back on demand. |
 | `search.h/.cpp` | Search across the whole session, disk history included. |
+| `search_match.h/.cpp` | What a line holds of the query: text or an expression. The expressions are the shell's own (`wbsh/src/posixregex*.cpp`), compiled in. |
+| `search_count.h/.cpp` | How many matches there are and which one is shown, counted in the background. |
 | `keymap.h/.cpp` | Key presses to bytes: modifiers, cursor-key modes, paste bracketing. |
 | `view.h/.cpp` | What the window looks at: scroll position and selection, in absolute rows. |
 | `scrollbar.h/.cpp` | The thumb in a pane's margin: rows to pixels, and back for a drag. |
@@ -870,7 +872,7 @@ on no matter what arrives afterwards.
 | Action | Binding |
 | --- | --- |
 | Scroll | Wheel, Shift+PageUp/PageDown, Ctrl+Shift+Up/Down, or drag the scrollbar |
-| Search the session | Ctrl+Shift+F, then Enter for older, Shift+Enter for newer, Esc to stop / close |
+| Search the session | Ctrl+Shift+F and type; Enter for older, Shift+Enter for newer, Alt+C for case, Alt+R for expressions, Esc to stop / close |
 | Select | Drag; double click for a word, triple for the line |
 | Copy | Ctrl+Shift+C, Ctrl+Insert |
 | Paste | Ctrl+V, Shift+Insert; a picture goes out as Alt+V for the program to fetch |
@@ -880,12 +882,23 @@ on no matter what arrives afterwards.
 | Font size | Ctrl+=, Ctrl+-, Ctrl+0 |
 | Return to the bottom | Type anything |
 
-Search is case-insensitive (in any script, not just ASCII) and covers
-everything from the live grid back to the oldest line on disk. It matches
-whole lines, so text that wrapped across rows is still found. A long search
-runs in the background with its progress in the box, the window stays
-responsive meanwhile, and Esc stops it. Each hit scrolls into view and is
-highlighted as a selection, so Ctrl+Shift+C copies it.
+Search goes along with typing: it shows the newest match above the bottom of
+the view, and each letter narrows it down. It covers everything from the
+live grid back to the oldest line on disk and matches whole lines, so text
+that wrapped across rows is still found. Every match in sight is tinted; the
+one the search is at is highlighted as a selection, so Ctrl+Shift+C copies
+it. The view moves only when that match is out of sight.
+
+The box counts the matches in the whole session, `3 of 27`, the oldest being
+the first, and keeps the count true while output arrives. `…` after the
+number means it is still counting; it stops at 100,000 and says `100000+`. A
+long search and the count run in the background, the window stays responsive
+meanwhile, and Esc stops the search.
+
+Case makes no difference (in any script, not just ASCII) until `Alt+C` turns
+the `Aa` switch on. `Alt+R` turns on `.*`: the text is then a POSIX extended
+regular expression as in `grep -E`, without back-references, and `^` and `$`
+are the ends of the line's text.
 
 Holding Ctrl over a link underlines all of it and shows a hand. A URL is
 found in plain text too, also one that wraps over several rows, and without

@@ -35,6 +35,12 @@
     <ClInclude Include="src\box_input.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\search_match.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\search_count.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\screen_links.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -140,6 +146,30 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\box_input.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\search_match.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\search_count.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\posixregex.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\posixregex_parse.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\posixregex_dfa.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\posixregex_pike.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\posixregex_backtrack.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\wbsh\src\utf8.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\keyboard_hook.cpp">
@@ -257,6 +287,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\selftest_links.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\selftest_search.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\window_uia.cpp">
