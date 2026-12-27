@@ -319,6 +319,7 @@ namespace wbsh {
 		suggestion_.clear();
 		suggestion_cache_idx_ = kNoHistoryIndex;
 		revsearch_active_ = false;
+		prompt_refresh_due_ = false;
 		interrupted_ = false;
 		done_ = false;
 		eof_ = false;
@@ -853,6 +854,7 @@ namespace wbsh {
 
 		static const UINT kRefreshCommand = 0x7762;
 		static std::atomic<bool> g_reading_keys{ false };
+		static std::atomic<bool> g_missed{ false };
 
 		static bool asksForRefresh(const INPUT_RECORD& record) {
 			return record.EventType == MENU_EVENT
@@ -1099,6 +1101,7 @@ namespace wbsh {
 
 		cooked_input_mode_ = enterRawInputMode(::GetStdHandle(STD_INPUT_HANDLE));
 		refresh_detail::g_reading_keys.store(true);
+		if (refresh_detail::g_missed.exchange(false)) requestPromptRefresh();
 		if (bracketedPasteWanted()) emit("\x1b[?2004h");
 	}
 
@@ -1151,7 +1154,10 @@ namespace wbsh {
 	}
 
 	void LineEditor::requestPromptRefresh() {
-		if (!refresh_detail::g_reading_keys.load()) return;
+		if (!refresh_detail::g_reading_keys.load()) {
+			refresh_detail::g_missed.store(true);
+			if (!refresh_detail::g_reading_keys.load()) return;
+		}
 
 		INPUT_RECORD record{};
 		record.EventType = MENU_EVENT;
@@ -1169,7 +1175,10 @@ namespace wbsh {
 	// The whole prompt is erased and written again, only when it changed;
 	// the line alone when the PATH listing it waited for came in.
 	void LineEditor::refreshPrompt() {
-		if (revsearch_active_ || headless_) return;
+		if (headless_) return;
+
+		prompt_refresh_due_ = revsearch_active_;
+		if (revsearch_active_) return;
 		if (highlightSettled()) redraw();
 		if (!prompt_refresher_) return;
 
@@ -1388,6 +1397,7 @@ namespace wbsh {
 	bool LineEditor::nextInputRecord(INPUT_RECORD& record) {
 		if (headless_) return takeReplayRecord(record);
 		if (redraw_due_ && !keysWaiting()) redraw();
+		if (prompt_refresh_due_ && !revsearch_active_) refreshPrompt();
 
 		if (!readInputRecord(::GetStdHandle(STD_INPUT_HANDLE), record)) return false;
 		if (typeahead_records_ > 0) --typeahead_records_;

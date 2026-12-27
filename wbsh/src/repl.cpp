@@ -80,6 +80,7 @@ namespace wbsh {
 		bool        waiting_for_more = false;
 		bool        color_ok = false;
 		bool        command_lines = false;
+		bool        redraws_prompt = false;
 #ifdef _WIN32
 		HANDLE h_in       = INVALID_HANDLE_VALUE;
 		HANDLE h_out      = INVALID_HANDLE_VALUE;
@@ -461,8 +462,14 @@ namespace wbsh {
 	static std::string buildPrompt(const Environment& env, Executor& exec,
 	                               const ReplState& state) {
 		std::string ps_raw = state.waiting_for_more ? env.get("PS2") : env.get("PS1");
-		const std::string prompt = expandPromptString(exec, ps_raw, stdinIsTty() && stdoutIsTty());
+		const std::string prompt = expandPromptString(exec, ps_raw, state.redraws_prompt);
 		return withPromptEndMark(state, prompt);
+	}
+
+	static std::string buildNextPrompt(const Environment& env, Executor& exec,
+	                                   const ReplState& state) {
+		expireGitStatus();
+		return buildPrompt(env, exec, state);
 	}
 
 	static std::string withoutPromptMarks(const std::string& text) {
@@ -743,7 +750,8 @@ namespace wbsh {
 
 	// The banner greets a person at the console; `-i` given keeps `-n`,
 	// as in bash.
-	static void adaptToInput(Executor& exec, const ReplState& state, const ShellStartup& startup) {
+	static void adaptToInput(Executor& exec, ReplState& state, const ShellStartup& startup) {
+		state.redraws_prompt = startup.line_editing && stdinIsTty() && stdoutIsTty();
 		if (stdinIsTty()) printBanner(state);
 		if (startup.forced_interactive) exec.keepNoexec();
 	}
@@ -796,7 +804,7 @@ namespace wbsh {
 			emitWorkingDirectory(state);
 			if (!state.waiting_for_more) emitShellMark(state, "A");
 
-			const std::string prompt = buildPrompt(env, exec, state);
+			const std::string prompt = buildNextPrompt(env, exec, state);
 			std::string line;
 			editor.setHighlightContext(state.waiting_for_more ? state.buffer + "\n" : std::string());
 			const LineStatus status = readCommandLine(editor, startup, prompt, line);

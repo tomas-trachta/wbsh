@@ -33,7 +33,7 @@ PS1='\[\e[35;1m\]\w\[\e[0m\]\g \$ '
 | `HISTIGNORE` | Colon-separated patterns left out of history (`&` = previous entry). |
 | `COLUMNS`, `LINES` | Updated on resize; fires the `WINCH` trap. |
 | `WBSH_GIT_NO_DIRTY` | Skip the working-tree check in the `\g` prompt, for huge repos. |
-| `WBSH_GIT_STATUS_WAIT` | Milliseconds the prompt waits for `\g`'s background `git status`, default 50. After that it shows the last known state and redraws when the new one arrives. |
+| `WBSH_GIT_STATUS_WAIT` | Milliseconds the first prompt in a repository waits for `\g`'s background `git status`, default 50. Later prompts show the last known state at once. The prompt is drawn again when a different state arrives. |
 | `WBSH_NO_PATHCONV`, `MSYS_NO_PATHCONV` | Suppress POSIX→Win32 argument translation for spawned commands. |
 | `MSYS2_ARG_CONV_EXCL` | `*`, or `;`-separated prefixes of arguments to pass on untranslated, as in Git Bash. See [argument translation](commands.md#arguments-for-native-programs). |
 | `MSYSTEM` | Exported as `MINGW64` when not set; picks the `uname -s` prefix. |
