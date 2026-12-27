@@ -1036,6 +1036,12 @@ namespace wbsh {
 	// word, and scripts that consult the variable see that.
 	const char* const kDefaultWordBreaks = " \t\n\"'><=;|&(";
 
+	void setRunningCompletionOption(const std::string& option) {
+		if (completion_detail::g_running_options == nullptr) return;
+
+		completion_detail::addUnique(*completion_detail::g_running_options, option);
+	}
+
 	void registerCompletionBuiltins(Executor& exec) {
 		if (!exec.env().has("COMP_WORDBREAKS")) {
 			exec.env().set("COMP_WORDBREAKS", kDefaultWordBreaks);
@@ -1044,6 +1050,7 @@ namespace wbsh {
 		exec.registerBuiltin("complete", completion_detail::completeBuiltin);
 		exec.registerBuiltin("compgen",  completion_detail::compgenBuiltin);
 		exec.registerBuiltin("compopt",  completion_detail::compoptBuiltin);
+		registerCompletionHelpers(exec);
 	}
 
 }  // namespace wbsh

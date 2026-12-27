@@ -1,0 +1,60 @@
+=== _get_comp_words_by_ref
+cur=<va> prev=<=> cword=4 words=<tool><run><--name><=><va>
+[tool run --name=va][]
+cur=<--name=va> prev=<run> cword=2 words=<tool><run><--name=va>
+[tool run --name=va][]
+cur=<--name=> prev=<run> cword=2 words=<tool><run><--name=>
+[tool run --name=][]
+cur=<> prev=<d> cword=5 words=<tool><--a=b><--c><=><d><>
+[tool --a=b --c = d ][]
+cur=<--name=v> prev=<tool> cword=1 words=<tool><--name=value><next>
+[tool --name=v][alue next]
+=== into variables of other names
+--b=c|a|tool a --b=c|2
+[tool a --b=c][]
+=== _init_completion
+status 0, 0 replies: 
+cur=<--y=z> prev=<x> cword=2 words=<tool><x><--y=z>
+[tool > out 2>&1 x --y=z][]
+status 0, 0 replies: 
+cur=<va> prev=<--name> cword=1 words=<tool><--name=va> split=true
+[tool --name=va][]
+status 0, 0 replies: 
+cur=<va> prev=<--name> cword=2 words=<tool><--name><va> split=false
+[tool --name va][]
+status 1, 1 replies: a.json
+cur=<a> prev=<>> cword=3 words=<tool><x><>><a>
+[tool x > a.json ][]
+status 1, 3 replies: sub a.json with space.json
+cur=<> prev=<>> cword=3 words=<tool><x><>><>
+[tool x > ][]
+=== _filedir
+[tool ][]
+a.json
+b.YAML
+c.txt
+sub
+with space.json
+sub
+[tool sub/][]
+[tool ][]
+a.json
+b.YAML
+sub
+with space.json
+[tool with\ space.json ][]
+=== unknown options
+_filedir: `--bogus': unknown argument
+status 1
+_init_completion: `--bogus': unknown argument
+status 1
+_get_comp_words_by_ref: `--bogus': unknown argument
+status 1
+=== __ltrim_colon_completions
+[tool image:latest ][]
+[tool image:latest ][]
+=== a generated script
+[tool pr checkout ][]
+=== a function of one's own comes first
+mine
+[tool x][]
