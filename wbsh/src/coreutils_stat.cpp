@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "dateparse.h"
 #include "executor.h"
 #include "filetimes.h"
@@ -660,7 +661,7 @@ namespace wbsh::stat_detail {
 		const std::string chosen = chosenFormat(options, info);
 		const std::string format = withEscapes(chosen, options.interpret_escapes);
 		const std::string text = expandFormat({ exec, info }, format);
-		std::fwrite(text.data(), 1, text.size(), stdout);
+		std::fwrite(text.data(), 1, text.size(), cmdOut());
 		return true;
 	}
 
@@ -673,7 +674,7 @@ namespace wbsh::stat_detail {
 			if (!statOne(exec, path, options)) status = 1;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 

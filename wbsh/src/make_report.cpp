@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <string>
 
+#include "commandio.h"
 #include "executor.h"
 
 namespace wbsh::make_detail {
@@ -27,9 +28,9 @@ namespace wbsh::make_detail {
 	}
 
 	static void writeStderr(const std::string& text) {
-		std::fflush(stdout);
-		std::fputs(text.c_str(), stderr);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fputs(text.c_str(), cmdErr());
+		std::fflush(cmdErr());
 	}
 
 	void reportFatal(Make& make, const Location& where, const std::string& message) {
@@ -60,9 +61,9 @@ namespace wbsh::make_detail {
 	}
 
 	void printLine(const std::string& text) {
-		std::fputs(text.c_str(), stdout);
-		std::fputc('\n', stdout);
-		std::fflush(stdout);
+		std::fputs(text.c_str(), cmdOut());
+		std::fputc('\n', cmdOut());
+		std::fflush(cmdOut());
 	}
 
 }  // namespace wbsh::make_detail

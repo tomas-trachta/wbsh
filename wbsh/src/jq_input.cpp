@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "interrupt.h"
 
 namespace wbsh::jq_detail {
@@ -24,7 +25,7 @@ namespace wbsh::jq_detail {
 	// ---- bytes ----
 
 	void InputReader::closeFile() {
-		if (file_ == stdin) std::clearerr(stdin);
+		if (file_ == cmdIn()) std::clearerr(cmdIn());
 		else if (file_ != nullptr) std::fclose(file_);
 
 		file_ = nullptr;
@@ -39,11 +40,11 @@ namespace wbsh::jq_detail {
 		const std::string& name = files_[next_file_++];
 		buffer_.clear();
 		at_ = 0;
-		file_ = name == "-" ? stdin : fopenNative(exec_, name, "rb");
+		file_ = name == "-" ? cmdIn() : fopenNative(exec_, name, "rb");
 		name_ = name == "-" ? "<stdin>" : name;
 		if (file_ != nullptr) return;
 
-		std::fprintf(stderr, "jq: error: Could not open file %s: %s\n", name.c_str(),
+		std::fprintf(cmdErr(), "jq: error: Could not open file %s: %s\n", name.c_str(),
 			std::strerror(errno));
 		++failures_;
 	}
@@ -51,7 +52,7 @@ namespace wbsh::jq_detail {
 	// What was written so far goes out before a read that may have to wait.
 	bool InputReader::fillBuffer() {
 		if (ctrlCPending()) return false;
-		if (!isDiskStream(file_)) std::fflush(stdout);
+		if (!isDiskStream(file_)) std::fflush(cmdOut());
 
 		buffer_.erase(0, at_);
 		at_ = 0;
@@ -63,7 +64,7 @@ namespace wbsh::jq_detail {
 
 		if (std::ferror(file_) == 0) return false;
 
-		std::fprintf(stderr, "jq: error: %s\n", std::strerror(errno));
+		std::fprintf(cmdErr(), "jq: error: %s\n", std::strerror(errno));
 		++failures_;
 		return false;
 	}

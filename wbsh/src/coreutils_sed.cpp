@@ -33,6 +33,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
@@ -156,7 +157,7 @@ namespace wbsh {
 		};
 
 		struct Output {
-			std::FILE* stream = stdout;
+			std::FILE* stream = cmdOut();
 			std::string* buffer = nullptr;
 			char delimiter = '\n';
 			bool missing_newline = false;
@@ -661,10 +662,10 @@ namespace wbsh {
 		while (source.next_file < source.files.size()) {
 			const std::string& name = source.files[source.next_file++];
 			const bool from_stdin = name == "-" && source.dash_is_stdin;
-			source.current = from_stdin ? stdin : fopenNative(*source.exec, name, "rb");
+			source.current = from_stdin ? cmdIn() : fopenNative(*source.exec, name, "rb");
 			if (source.current != nullptr) return true;
 
-			std::fprintf(stderr, "sed: can't read %s: %s\n", name.c_str(), std::strerror(errno));
+			std::fprintf(cmdErr(), "sed: can't read %s: %s\n", name.c_str(), std::strerror(errno));
 			source.failed = true;
 		}
 
@@ -678,14 +679,14 @@ namespace wbsh {
 
 			terminated = appendRecord(source.current, source.delimiter, line);
 			if (terminated || !line.empty()) return true;
-			if (source.current != stdin) std::fclose(source.current);
+			if (source.current != cmdIn()) std::fclose(source.current);
 			source.current = nullptr;
 		}
 	}
 
 	static bool fillAhead(LineSource& source) {
 		if (source.has_ahead) return true;
-		if (source.unbuffered) std::fflush(stdout);
+		if (source.unbuffered) std::fflush(cmdOut());
 
 		source.has_ahead = readRawLine(source, source.ahead, source.ahead_terminated);
 		return source.has_ahead;
@@ -904,8 +905,8 @@ namespace wbsh {
 	}
 
 	static std::FILE* writeFile(RunState& state, Executor& exec, const std::string& name) {
-		if (name == "/dev/stdout") return stdout;
-		if (name == "/dev/stderr") return stderr;
+		if (name == "/dev/stdout") return cmdOut();
+		if (name == "/dev/stderr") return cmdErr();
 
 		const auto found = state.write_files.find(name);
 		if (found != state.write_files.end()) return found->second;
@@ -927,7 +928,7 @@ namespace wbsh {
 	                            const Command& command) {
 		const PosixRegex* re = resolveRegex(program, state, command.subst.regex);
 		if (re == nullptr) {
-			std::fprintf(stderr, "sed: no previous regular expression\n");
+			std::fprintf(cmdErr(), "sed: no previous regular expression\n");
 			state.quit = true;
 			state.exit_code = kSedSyntaxStatus;
 			return;
@@ -1178,7 +1179,7 @@ namespace wbsh {
 	}
 
 	static bool stopForFailedOutput(RunState& state) {
-		const bool to_stdout = state.out.buffer == nullptr && state.out.stream == stdout;
+		const bool to_stdout = state.out.buffer == nullptr && state.out.stream == cmdOut();
 		if (!to_stdout || !stdoutFailed()) return false;
 
 		state.quit = true;
@@ -1202,7 +1203,7 @@ namespace wbsh {
 
 	static void closeWriteFiles(RunState& state) {
 		for (auto& entry : state.write_files) {
-			if (entry.second != nullptr && entry.second != stdout && entry.second != stderr) {
+			if (entry.second != nullptr && entry.second != cmdOut() && entry.second != cmdErr()) {
 				std::fclose(entry.second);
 			}
 		}
@@ -1213,7 +1214,7 @@ namespace wbsh {
 	static bool appendScriptFile(Executor& exec, const std::string& path, SedOptions& options) {
 		std::vector<std::string> lines;
 		if (!readAllLines(exec, path, lines)) {
-			std::fprintf(stderr, "sed: couldn't open file %s: %s\n", path.c_str(),
+			std::fprintf(cmdErr(), "sed: couldn't open file %s: %s\n", path.c_str(),
 				std::strerror(errno));
 			return false;
 		}
@@ -1335,7 +1336,7 @@ namespace wbsh {
 		source.unbuffered = options.unbuffered;
 		state.out.delimiter = source.delimiter;
 		runProgram(program, state, source, exec, options.quiet || program.quiet);
-		if (source.current != nullptr && source.current != stdin) std::fclose(source.current);
+		if (source.current != nullptr && source.current != cmdIn()) std::fclose(source.current);
 		return source.failed ? kSedInputStatus : 0;
 	}
 
@@ -1376,7 +1377,7 @@ namespace wbsh {
 		const bool missing = ec || status.type() == fs::file_type::not_found;
 		if (missing || fs::is_regular_file(status)) return true;
 
-		std::fprintf(stderr, "sed: couldn't edit %s: not a regular file\n", file.c_str());
+		std::fprintf(cmdErr(), "sed: couldn't edit %s: not a regular file\n", file.c_str());
 		return false;
 	}
 
@@ -1384,7 +1385,7 @@ namespace wbsh {
 	                          const std::string& shown) {
 		const std::size_t written = std::fwrite(content.data(), 1, content.size(), out);
 		if (written != content.size() || std::fflush(out) != 0) {
-			std::fprintf(stderr, "sed: couldn't write %zu items to %s: %s\n",
+			std::fprintf(cmdErr(), "sed: couldn't write %zu items to %s: %s\n",
 				content.size() - written, shown.c_str(), std::strerror(errno));
 			std::fclose(out);
 			return false;
@@ -1392,7 +1393,7 @@ namespace wbsh {
 
 		if (std::fclose(out) == 0) return true;
 
-		std::fprintf(stderr, "sed: couldn't close %s: %s\n", shown.c_str(), std::strerror(errno));
+		std::fprintf(cmdErr(), "sed: couldn't close %s: %s\n", shown.c_str(), std::strerror(errno));
 		return false;
 	}
 
@@ -1400,7 +1401,7 @@ namespace wbsh {
 	                          const std::string& content, fs::path& temp) {
 		std::FILE* out = createSiblingTempFile(target, "sed", temp);
 		if (out == nullptr) {
-			std::fprintf(stderr, "sed: couldn't open temporary file %s: %s\n",
+			std::fprintf(cmdErr(), "sed: couldn't open temporary file %s: %s\n",
 				shownSibling(file, temp).c_str(), std::strerror(errno));
 			return false;
 		}
@@ -1418,7 +1419,8 @@ namespace wbsh {
 			return true;
 		}
 
-		std::fprintf(stderr, "sed: cannot rename %s: %s\n", file.c_str(), lastErrorText().c_str());
+		std::fprintf(cmdErr(), "sed: cannot rename %s: %s\n", file.c_str(),
+			lastErrorText().c_str());
 		return false;
 	}
 
@@ -1434,7 +1436,7 @@ namespace wbsh {
 		if (blocking) ::SetFileAttributesW(target.c_str(), attributes & kSettableAttributes);
 		if (moved) return true;
 
-		std::fprintf(stderr, "sed: cannot rename %s: %s\n",
+		std::fprintf(cmdErr(), "sed: cannot rename %s: %s\n",
 			shownSibling(file, temp).c_str(), error.c_str());
 		return false;
 	}
@@ -1457,7 +1459,7 @@ namespace wbsh {
 
 	static int editInPlace(Executor& exec, Program& program, const SedOptions& options) {
 		if (options.files.empty()) {
-			std::fprintf(stderr, "sed: no input files\n");
+			std::fprintf(cmdErr(), "sed: no input files\n");
 			return kSedPanicStatus;
 		}
 
@@ -1497,7 +1499,7 @@ namespace wbsh {
 		}
 
 		closeWriteFiles(state);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return state.exit_code != 0 ? state.exit_code : status;
 	}
 
@@ -1505,10 +1507,10 @@ namespace wbsh {
 		SedOptions options;
 		if (!parseSedArgs(exec, args, options)) {
 			if (options.bad_option) {
-				std::fprintf(stderr, "Usage: sed [OPTION]... {script-only-if-no-other-script} "
+				std::fprintf(cmdErr(), "Usage: sed [OPTION]... {script-only-if-no-other-script} "
 					"[input-file]...\n");
 			} else if (!options.have_script) {
-				std::fprintf(stderr, "sed: no script specified\n");
+				std::fprintf(cmdErr(), "sed: no script specified\n");
 			}
 			return kSedSyntaxStatus;
 		}
@@ -1516,7 +1518,7 @@ namespace wbsh {
 		Program program;
 		std::string error;
 		if (!parseScript(options.script, options.extended, program, error)) {
-			std::fprintf(stderr, "sed: -e expression #1, %s\n", error.c_str());
+			std::fprintf(cmdErr(), "sed: -e expression #1, %s\n", error.c_str());
 			return kSedSyntaxStatus;
 		}
 
@@ -1526,7 +1528,7 @@ namespace wbsh {
 		RunState state;
 		const int status = runOnFiles(exec, program, options, options.files, state);
 		closeWriteFiles(state);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return state.exit_code != 0 ? state.exit_code : status;
 	}
 

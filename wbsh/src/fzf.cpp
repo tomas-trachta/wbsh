@@ -33,6 +33,7 @@
 
 #include "consolekeys.h"
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "fuzzymatch.h"
 #include "fzf_match.h"
@@ -48,7 +49,7 @@ namespace wbsh {
 
 	static bool stdinIsTty() {
 #ifdef _WIN32
-		return _isatty(_fileno(stdin)) != 0;
+		return _isatty(_fileno(cmdIn())) != 0;
 #else
 		return false;
 #endif
@@ -117,7 +118,7 @@ namespace wbsh {
 		bool more = true;
 		while (more) {
 			line.clear();
-			more = appendRecord(stdin, terminator, line);
+			more = appendRecord(cmdIn(), terminator, line);
 			if (more || !line.empty()) lines.push_back(cleanedCandidate(line, options));
 		}
 
@@ -176,7 +177,7 @@ namespace wbsh {
 		if (options.print_query) out += options.query + terminator;
 		for (const std::string& pick : picks) out += pick + terminator;
 
-		std::fwrite(out.data(), 1, out.size(), stdout);
+		std::fwrite(out.data(), 1, out.size(), cmdOut());
 		return picks.empty() ? 1 : 0;
 	}
 
@@ -722,7 +723,7 @@ namespace wbsh {
 	// the caller falls back to printing otherwise.
 	static int fzfActOnSelection(Executor& exec, const std::string& selected, bool& handled) {
 		handled = false;
-		if (_isatty(_fileno(stdout)) == 0) return 0;
+		if (_isatty(_fileno(cmdOut())) == 0) return 0;
 
 		std::error_code ec;
 		fs::path native = toNative(exec, selected);
@@ -959,7 +960,7 @@ namespace wbsh {
 #endif /* _WIN32 */
 
 	static int printText(const std::string& text) {
-		std::fputs(text.c_str(), stdout);
+		std::fputs(text.c_str(), cmdOut());
 		return 0;
 	}
 
@@ -1135,9 +1136,9 @@ namespace wbsh {
 		stopTreeWalk(feed);
 		std::string outcome = picks.empty() ? "abort" : "accept";
 		for (const std::string& pick : picks) outcome += " [" + pick + "]";
-		std::printf("%s\n", outcome.c_str());
+		std::fprintf(cmdOut(), "%s\n", outcome.c_str());
 		if (request.show_output) {
-			std::printf("%s\n", replay_detail::spelledOut(session.captured).c_str());
+			std::fprintf(cmdOut(), "%s\n", replay_detail::spelledOut(session.captured).c_str());
 		}
 
 		return 0;

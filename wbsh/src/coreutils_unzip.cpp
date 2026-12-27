@@ -23,6 +23,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "zipentry.h"
 #include "archivepath.h"
 #include "bytestream.h"
@@ -108,7 +109,7 @@ namespace wbsh::unzip_detail {
 
 	// Keeps messages and the list of members in order when both go to one place.
 	static void complain(const std::string& message) {
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		perr("unzip", message);
 	}
 
@@ -309,15 +310,15 @@ namespace wbsh::unzip_detail {
 
 	static void listShort(const std::vector<ZipEntry>& entries, bool bare) {
 		if (!bare) {
-			std::printf("  Length      Date    Time    Name\n");
-			std::printf("---------  ---------- -----   ----\n");
+			std::fprintf(cmdOut(), "  Length      Date    Time    Name\n");
+			std::fprintf(cmdOut(), "---------  ---------- -----   ----\n");
 		}
 
 		Totals totals;
 		for (const ZipEntry& entry : entries) {
 			if (stdoutFailed()) return;
 
-			std::printf("%9" PRIu64 "  %s   %s\n", entry.size, dateText(entry).c_str(),
+			std::fprintf(cmdOut(), "%9" PRIu64 "  %s   %s\n", entry.size, dateText(entry).c_str(),
 				entry.name.c_str());
 			totals.size += entry.size;
 			++totals.files;
@@ -325,22 +326,25 @@ namespace wbsh::unzip_detail {
 
 		if (bare) return;
 
-		std::printf("---------                     -------\n");
-		std::printf("%9" PRIu64 "                     %zu %s\n", totals.size, totals.files,
+		std::fprintf(cmdOut(), "---------                     -------\n");
+		std::fprintf(cmdOut(), "%9" PRIu64 "                     %zu %s\n", totals.size,
+			totals.files,
 			totals.noun());
 	}
 
 	static void listVerbose(const std::vector<ZipEntry>& entries, bool bare) {
 		if (!bare) {
-			std::printf(" Length   Method    Size  Cmpr    Date    Time   CRC-32   Name\n");
-			std::printf("--------  ------  ------- ---- ---------- ----- --------  ----\n");
+			std::fprintf(cmdOut(),
+				" Length   Method    Size  Cmpr    Date    Time   CRC-32   Name\n");
+			std::fprintf(cmdOut(),
+				"--------  ------  ------- ---- ---------- ----- --------  ----\n");
 		}
 
 		Totals totals;
 		for (const ZipEntry& entry : entries) {
 			if (stdoutFailed()) return;
 
-			std::printf("%8" PRIu64 "  %6s %8" PRIu64 " %3d%% %s %08x  %s\n", entry.size,
+			std::fprintf(cmdOut(), "%8" PRIu64 "  %6s %8" PRIu64 " %3d%% %s %08x  %s\n", entry.size,
 				methodText(entry).c_str(), entry.compressed_size,
 				zipSavedPercent(entry.size, entry.compressed_size), dateText(entry).c_str(),
 				entry.crc, entry.name.c_str());
@@ -351,8 +355,10 @@ namespace wbsh::unzip_detail {
 
 		if (bare) return;
 
-		std::printf("--------          -------  ---                            -------\n");
-		std::printf("%8" PRIu64 "         %8" PRIu64 " %3d%%                            %zu %s\n",
+		std::fprintf(cmdOut(),
+			"--------          -------  ---                            -------\n");
+		std::fprintf(cmdOut(),
+			"%8" PRIu64 "         %8" PRIu64 " %3d%%                            %zu %s\n",
 			totals.size, totals.compressed, zipSavedPercent(totals.size, totals.compressed),
 			totals.files, totals.noun());
 	}
@@ -379,13 +385,14 @@ namespace wbsh::unzip_detail {
 	static void printEntry(Session& session, const ZipEntry& entry) {
 		const bool with_names = session.options.mode == Mode::PrintWithNames;
 		if (with_names && session.options.quiet == 0) {
-			std::printf(entry.method == kZipStored ? " extracting: %s\n" : "  inflating: %s\n",
+			std::fprintf(cmdOut(),
+				entry.method == kZipStored ? " extracting: %s\n" : "  inflating: %s\n",
 				entry.name.c_str());
 		}
 
-		FileSink sink(stdout);
+		FileSink sink(cmdOut());
 		if (!entry.isDirectory()) unpack(session, entry, sink);
-		if (with_names && session.options.quiet == 0) std::printf("\n");
+		if (with_names && session.options.quiet == 0) std::fprintf(cmdOut(), "\n");
 	}
 
 	static void testEntries(Session& session, const std::vector<ZipEntry>& entries) {
@@ -395,16 +402,16 @@ namespace wbsh::unzip_detail {
 			NullSink sink;
 			const bool ok = entry.isDirectory() || unpack(session, entry, sink);
 			if (ok && session.options.quiet == 0) {
-				std::printf("    testing: %-22s   OK\n", entry.name.c_str());
+				std::fprintf(cmdOut(), "    testing: %-22s   OK\n", entry.name.c_str());
 			}
 		}
 
 		if (session.options.quiet > 1) return;
 		if (session.status == kOk) {
-			std::printf("No errors detected in compressed data of %s.\n",
+			std::fprintf(cmdOut(), "No errors detected in compressed data of %s.\n",
 				session.options.archive.c_str());
 		} else {
-			std::printf("At least one error was detected in %s.\n",
+			std::fprintf(cmdOut(), "At least one error was detected in %s.\n",
 				session.options.archive.c_str());
 		}
 	}
@@ -463,7 +470,7 @@ namespace wbsh::unzip_detail {
 	static bool readLine(std::string& line) {
 		line.clear();
 		int c = 0;
-		while ((c = std::fgetc(stdin)) != EOF && c != '\n') line.push_back(static_cast<char>(c));
+		while ((c = std::fgetc(cmdIn())) != EOF && c != '\n') line.push_back(static_cast<char>(c));
 		if (!line.empty() && line.back() == '\r') line.pop_back();
 		return c != EOF || !line.empty();
 	}
@@ -471,7 +478,7 @@ namespace wbsh::unzip_detail {
 	// Without an answer, at the end of the input or without a terminal,
 	// nothing is overwritten.
 	static Answer answerNone(Session& session) {
-		std::fprintf(stderr, " NULL\n(EOF or read error, treating as \"[N]one\" ...)\n");
+		std::fprintf(cmdErr(), " NULL\n(EOF or read error, treating as \"[N]one\" ...)\n");
 		session.options.existing = Existing::Keep;
 		raise(session, kWarning);
 		return Answer::No;
@@ -479,10 +486,10 @@ namespace wbsh::unzip_detail {
 
 	static Answer askToReplace(Session& session, const std::string& path) {
 		for (;;) {
-			std::fflush(stdout);
-			std::fprintf(stderr, "replace %s? [y]es, [n]o, [A]ll, [N]one, [r]ename: ",
+			std::fflush(cmdOut());
+			std::fprintf(cmdErr(), "replace %s? [y]es, [n]o, [A]ll, [N]one, [r]ename: ",
 				path.c_str());
-			std::fflush(stderr);
+			std::fflush(cmdErr());
 
 			std::string line;
 			if (!readLine(line) || ctrlCPending()) return answerNone(session);
@@ -503,15 +510,15 @@ namespace wbsh::unzip_detail {
 				case 'R':
 					return Answer::Rename;
 				default:
-					std::fprintf(stderr, "error:  invalid response [%s]\n", line.c_str());
+					std::fprintf(cmdErr(), "error:  invalid response [%s]\n", line.c_str());
 					break;
 			}
 		}
 	}
 
 	static bool askNewName(Session& session, std::string& path) {
-		std::fprintf(stderr, "new name: ");
-		std::fflush(stderr);
+		std::fprintf(cmdErr(), "new name: ");
+		std::fflush(cmdErr());
 
 		std::string line;
 		if (!readLine(line)) {
@@ -618,7 +625,7 @@ namespace wbsh::unzip_detail {
 		std::error_code ec;
 		if (session.options.junk_paths || session.options.freshen) return;
 		if (fs::is_directory(toNative(session.exec, path), ec)) return;
-		if (session.options.quiet == 0) std::printf("   creating: %s\n", path.c_str());
+		if (session.options.quiet == 0) std::fprintf(cmdOut(), "   creating: %s\n", path.c_str());
 		if (!makeDirectory(session, path)) return;
 
 		ZipEntry created = entry;
@@ -636,7 +643,8 @@ namespace wbsh::unzip_detail {
 		if (!makeDirectory(session, parentOf(path))) return;
 
 		if (session.options.quiet == 0) {
-			std::printf(entry.method == kZipStored ? " extracting: %s\n" : "  inflating: %s\n",
+			std::fprintf(cmdOut(),
+				entry.method == kZipStored ? " extracting: %s\n" : "  inflating: %s\n",
 				path.c_str());
 		}
 
@@ -666,7 +674,7 @@ namespace wbsh::unzip_detail {
 
 	static void printComment(const ZipDirectory& directory) {
 		if (directory.comment.empty()) return;
-		std::printf("%s\n", directory.comment.c_str());
+		std::fprintf(cmdOut(), "%s\n", directory.comment.c_str());
 	}
 
 	static bool showsArchive(const Options& options) {
@@ -674,7 +682,8 @@ namespace wbsh::unzip_detail {
 	}
 
 	static void printArchiveName(const Options& options) {
-		if (showsArchive(options)) std::printf("Archive:  %s\n", options.archive.c_str());
+		if (showsArchive(options)) std::fprintf(cmdOut(), "Archive:  %s\n",
+			options.archive.c_str());
 	}
 
 	static void runMode(Session& session, const std::vector<ZipEntry>& entries) {
@@ -686,7 +695,8 @@ namespace wbsh::unzip_detail {
 				listVerbose(entries, session.options.quiet > 1);
 				break;
 			case Mode::Names:
-				for (const ZipEntry& entry : entries) std::printf("%s\n", entry.name.c_str());
+				for (const ZipEntry& entry : entries) std::fprintf(cmdOut(), "%s\n",
+					entry.name.c_str());
 				break;
 			case Mode::Test:
 				testEntries(session, entries);
@@ -758,7 +768,7 @@ namespace wbsh::unzip_detail {
 		const ScopedCtrlCCapture capture;
 		runSession(session);
 		std::fclose(session.file);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (ctrlCPending()) return kInterrupted;
 		return stdoutFailed() ? stdoutFailureStatus() : session.status;
 	}

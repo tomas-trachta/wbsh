@@ -16,6 +16,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "fileowner.h"
 #include "numparse.h"
@@ -41,14 +42,14 @@ namespace wbsh::identity_detail {
 	static int builtin_whoami(Executor& exec, const std::vector<std::string>& args) {
 		if (rejectArguments("whoami", args)) return 1;
 
-		std::printf("%s\n", currentUserName(exec).c_str());
+		std::fprintf(cmdOut(), "%s\n", currentUserName(exec).c_str());
 		return 0;
 	}
 
 	static int builtin_logname(Executor& exec, const std::vector<std::string>& args) {
 		if (rejectArguments("logname", args)) return 1;
 
-		std::printf("%s\n", currentUserName(exec).c_str());
+		std::fprintf(cmdOut(), "%s\n", currentUserName(exec).c_str());
 		return 0;
 	}
 
@@ -68,13 +69,13 @@ namespace wbsh::identity_detail {
 	static int builtin_groups(Executor& exec, const std::vector<std::string>& args) {
 		OptScanResult scan;
 		if (!scanOptions("groups", args, {}, scan)) return 1;
-		if (scan.operands.empty()) std::printf("%s\n", currentUserName(exec).c_str());
+		if (scan.operands.empty()) std::fprintf(cmdOut(), "%s\n", currentUserName(exec).c_str());
 
 		int status = 0;
 		for (const std::string& user : scan.operands) {
 			std::string name;
 			if (!findUser(exec, "groups", user, name)) status = 1;
-			else std::printf("%s : %s\n", user.c_str(), name.c_str());
+			else std::fprintf(cmdOut(), "%s : %s\n", user.c_str(), name.c_str());
 		}
 
 		return status;
@@ -131,14 +132,15 @@ namespace wbsh::identity_detail {
 	static void printIdentity(const IdOptions& options, const std::string& user) {
 		const char* const name = user.c_str();
 		if (options.field == 0) {
-			std::printf("uid=%d(%s) gid=%d(%s) groups=%d(%s)\n", kUserId, name, kGroupId, name,
+			std::fprintf(cmdOut(), "uid=%d(%s) gid=%d(%s) groups=%d(%s)\n", kUserId, name, kGroupId,
+				name,
 				kGroupId, name);
 			return;
 		}
 
 		const int id = options.field == 'u' ? kUserId : kGroupId;
 		const std::string shown = options.as_name ? user : std::to_string(id);
-		std::printf("%s%c", shown.c_str(), options.terminator);
+		std::fprintf(cmdOut(), "%s%c", shown.c_str(), options.terminator);
 	}
 
 	static int builtin_id(Executor& exec, const std::vector<std::string>& args) {
@@ -192,7 +194,7 @@ namespace wbsh::identity_detail {
 		if (scan.has('s')) host = host.substr(0, host.find('.'));
 		if (scan.has('f')) host = computerName(ComputerNameDnsFullyQualified);
 		if (scan.has('d')) host = computerName(ComputerNameDnsDomain);
-		std::printf("%s\n", host.c_str());
+		std::fprintf(cmdOut(), "%s\n", host.c_str());
 		return 0;
 	}
 
@@ -255,7 +257,7 @@ namespace wbsh::identity_detail {
 			line += unameField(exec, field);
 		}
 
-		std::printf("%s\n", line.c_str());
+		std::fprintf(cmdOut(), "%s\n", line.c_str());
 		return 0;
 	}
 
@@ -287,7 +289,7 @@ namespace wbsh::identity_detail {
 		if (rejectOperands("nproc", scan) || !parseIgnored(scan, ignored)) return 1;
 
 		const unsigned long count = std::thread::hardware_concurrency();
-		std::printf("%lu\n", count > ignored ? count - ignored : 1);
+		std::fprintf(cmdOut(), "%lu\n", count > ignored ? count - ignored : 1);
 		return 0;
 	}
 

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 
@@ -209,7 +210,7 @@ namespace wbsh {
 		}
 
 		bool readDataSource(Executor& exec, const std::string& name, std::string& data) {
-			std::FILE* file = name == "-" ? stdin : fopenNative(exec, name, "rb");
+			std::FILE* file = name == "-" ? cmdIn() : fopenNative(exec, name, "rb");
 			if (file == nullptr) return false;
 
 			char buffer[16384];
@@ -217,7 +218,7 @@ namespace wbsh {
 			while ((got = std::fread(buffer, 1, sizeof(buffer), file)) > 0) data.append(buffer, got);
 
 			const bool ok = std::ferror(file) == 0;
-			if (file != stdin) std::fclose(file);
+			if (file != cmdIn()) std::fclose(file);
 			return ok;
 		}
 
@@ -273,7 +274,7 @@ namespace wbsh {
 		}
 
 		bool saveCookieFile(Executor& exec, const std::string& path, const CookieJar& jar) {
-			std::FILE* file = path == "-" ? stdout : fopenNative(exec, path, "wb");
+			std::FILE* file = path == "-" ? cmdOut() : fopenNative(exec, path, "wb");
 			if (file == nullptr) return false;
 
 			std::fputs("# Netscape HTTP Cookie File\n", file);
@@ -282,7 +283,7 @@ namespace wbsh {
 			for (const Cookie& cookie : jar.cookies) std::fputs(cookieFileLine(cookie).c_str(), file);
 
 			const bool ok = std::ferror(file) == 0;
-			if (file != stdout) return std::fclose(file) == 0 && ok;
+			if (file != cmdOut()) return std::fclose(file) == 0 && ok;
 			std::fflush(file);
 			return ok;
 		}

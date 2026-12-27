@@ -16,6 +16,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
@@ -382,14 +383,15 @@ namespace wbsh {
 	                            long expected, int fuzz) {
 		if (options.silent || (line == expected && fuzz == 0)) return;
 
-		std::printf("Hunk #%zu succeeded at %ld", number, line + 1);
-		if (fuzz > 0) std::printf(" with fuzz %d", fuzz);
+		std::fprintf(cmdOut(), "Hunk #%zu succeeded at %ld", number, line + 1);
+		if (fuzz > 0) std::fprintf(cmdOut(), " with fuzz %d", fuzz);
 		const long offset = line - expected;
 		if (offset != 0) {
-			std::printf(" (offset %ld line%s)", offset, (offset == 1 || offset == -1) ? "" : "s");
+			std::fprintf(cmdOut(), " (offset %ld line%s)", offset,
+				(offset == 1 || offset == -1) ? "" : "s");
 		}
 
-		std::printf(".\n");
+		std::fprintf(cmdOut(), ".\n");
 	}
 
 	static bool applyHunk(TextFile& file, const Hunk& hunk, const PatchOptions& options,
@@ -428,7 +430,8 @@ namespace wbsh {
 	static void saveRejects(Executor& exec, const std::string& target, std::size_t total,
 	                        const std::vector<const Hunk*>& rejected, const PatchOptions& options) {
 		const std::string name = target + ".rej";
-		std::printf("%zu out of %zu hunk%s FAILED -- saving rejects to file %s\n", rejected.size(),
+		std::fprintf(cmdOut(), "%zu out of %zu hunk%s FAILED -- saving rejects to file %s\n",
+			rejected.size(),
 			total, total == 1 ? "" : "s", name.c_str());
 		if (options.dry_run) return;
 
@@ -482,7 +485,8 @@ namespace wbsh {
 	static int applyFilePatch(Executor& exec, const FilePatch& patch, const PatchOptions& options) {
 		const std::string target = chooseTarget(exec, patch, options);
 		if (!options.silent) {
-			std::printf("%s file %s\n", options.dry_run ? "checking" : "patching", target.c_str());
+			std::fprintf(cmdOut(), "%s file %s\n", options.dry_run ? "checking" : "patching",
+				target.c_str());
 		}
 
 		TextFile file;
@@ -500,11 +504,12 @@ namespace wbsh {
 
 			const bool applied = alreadyApplied(file, hunk, options);
 			if (applied && options.forward) {
-				if (!options.silent) std::printf("Hunk #%zu already applied; skipping.\n", k + 1);
+				if (!options.silent) std::fprintf(cmdOut(),
+					"Hunk #%zu already applied; skipping.\n", k + 1);
 				continue;
 			}
 
-			std::printf("Hunk #%zu FAILED at %ld%s.\n", k + 1, hunk.old_start,
+			std::fprintf(cmdOut(), "Hunk #%zu FAILED at %ld%s.\n", k + 1, hunk.old_start,
 				applied ? " (reversed or previously applied?)" : "");
 			rejected.push_back(&hunk);
 		}
@@ -592,7 +597,7 @@ namespace wbsh {
 			status = (std::max)(status, applyFilePatch(exec, patch, options));
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 

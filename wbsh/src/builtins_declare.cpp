@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "diagnostics.h"
 #include "executor.h"
 #include "funcprint.h"
@@ -131,7 +132,7 @@ namespace wbsh::declare_detail {
 
 	static int reportInvalidOption(const Command& cmd, char sign, char letter) {
 		shellErrorf("%s: %c%c: invalid option\n", cmd.name, sign, letter);
-		std::fprintf(stderr, "%s: usage: %s\n", cmd.name, cmd.usage);
+		std::fprintf(cmdErr(), "%s: usage: %s\n", cmd.name, cmd.usage);
 		return 2;
 	}
 
@@ -410,8 +411,8 @@ namespace wbsh::declare_detail {
 	}
 
 	static void printLine(const std::string& line) {
-		std::fwrite(line.data(), 1, line.size(), stdout);
-		std::fputc('\n', stdout);
+		std::fwrite(line.data(), 1, line.size(), cmdOut());
+		std::fputc('\n', cmdOut());
 	}
 
 	template <typename Container>
@@ -445,7 +446,7 @@ namespace wbsh::declare_detail {
 	}
 
 	static void printFunctionDefinition(const FunctionDef& def) {
-		std::printf("%s\n", functionDefinitionText(def).c_str());
+		std::fprintf(cmdOut(), "%s\n", functionDefinitionText(def).c_str());
 	}
 
 	static std::vector<std::string> sortedFunctionNames(Executor& exec) {
@@ -466,7 +467,8 @@ namespace wbsh::declare_detail {
 	static void printFunctionWithAttributes(const Executor& exec, const FunctionDef& def) {
 		printFunctionDefinition(def);
 		const std::string attributes = functionAttributes(exec, def.name);
-		if (attributes != "-f") std::printf("declare %s %s\n", attributes.c_str(), def.name.c_str());
+		if (attributes != "-f") std::fprintf(cmdOut(), "declare %s %s\n", attributes.c_str(),
+			def.name.c_str());
 	}
 
 	static bool functionPassesFilter(const Executor& exec, const Options& opts,
@@ -480,7 +482,8 @@ namespace wbsh::declare_detail {
 		const bool names_only = opts.function_names;
 		for (const std::string& name : sortedFunctionNames(exec)) {
 			if (!functionPassesFilter(exec, opts, name)) continue;
-			if (names_only) std::printf("declare %s %s\n", functionAttributes(exec, name).c_str(),
+			if (names_only) std::fprintf(cmdOut(), "declare %s %s\n", functionAttributes(exec,
+				name).c_str(),
 				name.c_str());
 			else            printFunctionWithAttributes(exec, *exec.findFunction(name));
 		}
@@ -491,7 +494,7 @@ namespace wbsh::declare_detail {
 			if (exec.isFunctionExported(name)) printFunctionWithAttributes(exec, *exec.findFunction(name));
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 	}
 
 	static bool exportableFunctionName(const std::string& name) {
@@ -595,7 +598,7 @@ namespace wbsh::declare_detail {
 		}
 
 		if (plain && !locals_only) printAllFunctions(exec, Options{});
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -618,7 +621,7 @@ namespace wbsh::declare_detail {
 			printLine(declareLine(exec.env(), name));
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -649,11 +652,12 @@ namespace wbsh::declare_detail {
 		}
 
 		if (!opts.print) {
-			std::printf("%s\n", def.name.c_str());
+			std::fprintf(cmdOut(), "%s\n", def.name.c_str());
 			return;
 		}
 
-		std::printf("declare %s %s\n", functionAttributes(exec, def.name).c_str(), def.name.c_str());
+		std::fprintf(cmdOut(), "declare %s %s\n", functionAttributes(exec, def.name).c_str(),
+			def.name.c_str());
 	}
 
 	static int declareFunctions(Executor& exec, const Options& opts,
@@ -678,7 +682,7 @@ namespace wbsh::declare_detail {
 			else                printNamedFunction(exec, opts, *def);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -687,7 +691,7 @@ namespace wbsh::declare_detail {
 			if (exec.isFunctionReadonly(name)) printFunctionWithAttributes(exec, *exec.findFunction(name));
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 	}
 
 	static int markFunctionsReadonly(Executor& exec, const Command& cmd,

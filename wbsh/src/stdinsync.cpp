@@ -14,6 +14,8 @@
 
 #include <cstdio>
 
+#include "commandio.h"
+
 namespace wbsh::stdinsync_detail {
 
 	struct StreamBuffer {
@@ -23,7 +25,7 @@ namespace wbsh::stdinsync_detail {
 	};
 
 	static bool stdinBuffer(StreamBuffer& buffer) {
-		if (_get_stream_buffer_pointers(stdin, &buffer.base, &buffer.ptr, &buffer.count) != 0) {
+		if (_get_stream_buffer_pointers(cmdIn(), &buffer.base, &buffer.ptr, &buffer.count) != 0) {
 			return false;
 		}
 
@@ -41,7 +43,7 @@ namespace wbsh::stdinsync_detail {
 	}
 
 	static bool stdinIsFile() {
-		const HANDLE handle = reinterpret_cast<HANDLE>(_get_osfhandle(0));
+		const HANDLE handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(cmdIn())));
 		return handle != INVALID_HANDLE_VALUE && GetFileType(handle) == FILE_TYPE_DISK;
 	}
 
@@ -66,11 +68,11 @@ namespace wbsh {
 		const int buffered = stdinsync_detail::bufferedBytes(buffer);
 		if (buffered == 0 || !stdinsync_detail::stdinIsFile()) return;
 
-		const long long physical = _lseeki64(0, 0, SEEK_CUR);
+		const long long physical = _lseeki64(_fileno(cmdIn()), 0, SEEK_CUR);
 		if (physical < buffered) return;
 
 		stdinsync_detail::dropBuffer(buffer);
-		_lseeki64(0, physical - buffered, SEEK_SET);
+		_lseeki64(_fileno(cmdIn()), physical - buffered, SEEK_SET);
 	}
 
 	void resetStdinBuffer() {
@@ -78,7 +80,7 @@ namespace wbsh {
 
 		StreamBuffer buffer;
 		if (stdinsync_detail::stdinBuffer(buffer)) stdinsync_detail::dropBuffer(buffer);
-		std::clearerr(stdin);
+		std::clearerr(cmdIn());
 	}
 
 }  // namespace wbsh

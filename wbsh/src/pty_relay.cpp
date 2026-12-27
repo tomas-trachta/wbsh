@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
 #include "interrupt.h"
@@ -230,8 +231,8 @@ namespace wbsh {
 		writeLog(pump.logs.output, text.data(), text.size(), pump.logs.flush);
 		if (pump.stdout_failed.load()) return;
 
-		const bool written = std::fwrite(text.data(), 1, text.size(), stdout) == text.size();
-		if (std::fflush(stdout) != 0 || !written) pump.stdout_failed.store(true);
+		const bool written = std::fwrite(text.data(), 1, text.size(), cmdOut()) == text.size();
+		if (std::fflush(cmdOut()) != 0 || !written) pump.stdout_failed.store(true);
 	}
 
 	static void runOutputPump(OutputPump& pump) {
@@ -271,7 +272,7 @@ namespace wbsh {
 		if (buffered <= 0) return true;
 
 		std::string data(static_cast<std::size_t>(buffered), '\0');
-		const std::size_t got = std::fread(data.data(), 1, data.size(), stdin);
+		const std::size_t got = std::fread(data.data(), 1, data.size(), cmdIn());
 		return forwardInput(pump, data.data(), static_cast<DWORD>(got));
 	}
 
@@ -388,7 +389,7 @@ namespace wbsh {
 		std::string error;
 		if (relay.console.open(relay.size, error)) return true;
 
-		std::fprintf(stderr, "wbsh: %s\n", error.c_str());
+		std::fprintf(cmdErr(), "wbsh: %s\n", error.c_str());
 		return false;
 	}
 

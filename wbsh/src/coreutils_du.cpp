@@ -22,6 +22,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "fnmatch.h"
 #include "numparse.h"
@@ -385,7 +386,8 @@ namespace wbsh::du_detail {
 		if (options.has_depth && place.depth > options.max_depth) return;
 		if (!passesThreshold(bytes, options.threshold)) return;
 
-		std::printf("%s\t%s%c", formatSize(bytes, options.style).c_str(), place.shown.c_str(),
+		std::fprintf(cmdOut(), "%s\t%s%c", formatSize(bytes, options.style).c_str(),
+			place.shown.c_str(),
 			options.terminator);
 	}
 
@@ -528,11 +530,11 @@ namespace wbsh::du_detail {
 
 		if (stdoutFailed()) return stdoutFailureStatus();
 		if (options.total) {
-			std::printf("%s\ttotal%c", formatSize(walk.total, options.style).c_str(),
+			std::fprintf(cmdOut(), "%s\ttotal%c", formatSize(walk.total, options.style).c_str(),
 				options.terminator);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (stdoutFailed()) return stdoutFailureStatus();
 		return walk.failed ? 1 : 0;
 	}
@@ -618,9 +620,9 @@ namespace wbsh::du_detail {
 
 	static void printDfLine(const DfOptions& options, const std::string (&cells)[6],
 			const std::string& type) {
-		std::printf("%-20s ", cells[0].c_str());
-		if (options.show_type) std::printf("%-8s ", type.c_str());
-		std::printf("%12s %12s %12s %5s %s\n", cells[1].c_str(), cells[2].c_str(),
+		std::fprintf(cmdOut(), "%-20s ", cells[0].c_str());
+		if (options.show_type) std::fprintf(cmdOut(), "%-8s ", type.c_str());
+		std::fprintf(cmdOut(), "%12s %12s %12s %5s %s\n", cells[1].c_str(), cells[2].c_str(),
 			cells[3].c_str(), cells[4].c_str(), cells[5].c_str());
 	}
 

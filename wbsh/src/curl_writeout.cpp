@@ -3,6 +3,8 @@
 #include <cstdio>
 #include <string>
 
+#include "commandio.h"
+
 namespace wbsh {
 
 	namespace curl_detail {
@@ -108,7 +110,7 @@ namespace wbsh {
 		static bool expandVariable(const std::string& name, WriteOutContext& context) {
 			if (name == "stdout" || name == "stderr") {
 				std::fflush(context.stream);
-				context.stream = name == "stdout" ? stdout : stderr;
+				context.stream = name == "stdout" ? cmdOut() : cmdErr();
 				return true;
 			}
 
@@ -116,7 +118,7 @@ namespace wbsh {
 
 			std::string value;
 			if (variableValue(name, context, value)) std::fputs(value.c_str(), context.stream);
-			else std::fprintf(stderr, "curl: unknown --write-out variable: '%s'\n", name.c_str());
+			else std::fprintf(cmdErr(), "curl: unknown --write-out variable: '%s'\n", name.c_str());
 			return true;
 		}
 
@@ -162,7 +164,7 @@ namespace wbsh {
 		void writeOut(Executor& exec, const CurlOptions& options, const ResponseInfo& info, int exit_code,
 				const std::string& filename) {
 			const std::string format = formatText(exec, options);
-			WriteOutContext context{ info, exit_code, filename, stdout };
+			WriteOutContext context{ info, exit_code, filename, cmdOut() };
 			for (std::size_t i = 0; i < format.size(); ++i) {
 				const char c = format[i];
 				if (c == '%') {
@@ -175,8 +177,8 @@ namespace wbsh {
 				std::fputc(escaped != '\0' ? escaped : c, context.stream);
 			}
 
-			std::fflush(stdout);
-			std::fflush(stderr);
+			std::fflush(cmdOut());
+			std::fflush(cmdErr());
 		}
 
 	}  // namespace curl_detail

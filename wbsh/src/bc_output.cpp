@@ -2,6 +2,8 @@
 
 #include <cstdio>
 
+#include "commandio.h"
+
 namespace wbsh {
 
 	namespace bc_detail {
@@ -29,9 +31,9 @@ namespace wbsh {
 		}
 
 		void BcOutput::flush() {
-			if (!pending.empty()) std::fwrite(pending.data(), 1, pending.size(), stdout);
+			if (!pending.empty()) std::fwrite(pending.data(), 1, pending.size(), cmdOut());
 			pending.clear();
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 		}
 
 		static void writeDecimal(BcOutput& out, const BcNum& value) {

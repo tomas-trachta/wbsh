@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
 #include "pathconv.h"
@@ -240,7 +241,7 @@ namespace wbsh::make_detail {
 		const ShellProgram shell = resolveShell(make, ctx);
 		const NameValueList environment = captureEnvironment(make, ctx);
 		int fds[2];
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (_pipe(fds, 65536, _O_BINARY | _O_NOINHERIT) != 0) return false;
 
 		const int saved = _dup(1);

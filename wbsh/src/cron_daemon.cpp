@@ -34,6 +34,7 @@
 #include <system_error>
 #include <utility>
 
+#include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
 #include "interrupt.h"
@@ -230,7 +231,7 @@ namespace wbsh {
 			parsed = false;
 		}
 
-		if (!parsed) printCrondUsage(stderr);
+		if (!parsed) printCrondUsage(cmdErr());
 		return parsed;
 	}
 
@@ -663,7 +664,7 @@ namespace wbsh {
 		CrondOptions options;
 		if (!parseCrondArgs(args, options)) return 1;
 		if (options.help) {
-			printCrondUsage(stdout);
+			printCrondUsage(cmdOut());
 			return 0;
 		}
 

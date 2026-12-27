@@ -27,6 +27,7 @@
 #endif /* _WIN32 */
 
 #include "curl_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 #include "pathconv.h"
@@ -42,7 +43,7 @@ namespace wbsh {
 
 			opened = true;
 			if (path.empty()) {
-				file = stdout;
+				file = cmdOut();
 				return file;
 			}
 
@@ -63,7 +64,7 @@ namespace wbsh {
 		}
 
 		bool OutputSink::hasWaitingReader() const {
-			return path.empty() && !isDiskStream(stdout);
+			return path.empty() && !isDiskStream(cmdOut());
 		}
 
 		bool OutputSink::flush() {
@@ -74,13 +75,13 @@ namespace wbsh {
 			if (file == nullptr) return open_error.empty();
 
 			const bool flushed = std::fflush(file) == 0 && std::ferror(file) == 0;
-			const bool closed = file == stdout || std::fclose(file) == 0;
+			const bool closed = file == cmdOut() || std::fclose(file) == 0;
 			file = nullptr;
 			return flushed && closed;
 		}
 
 		void OutputSink::reset() {
-			if (file != nullptr && file != stdout) std::fclose(file);
+			if (file != nullptr && file != cmdOut()) std::fclose(file);
 			file = nullptr;
 			opened = false;
 			open_error.clear();
@@ -91,7 +92,8 @@ namespace wbsh {
 		}
 
 		static void reportError(const CurlOptions& options, int code, const std::string& message) {
-			if (reportsErrors(options)) std::fprintf(stderr, "curl: (%d) %s\n", code, message.c_str());
+			if (reportsErrors(options)) std::fprintf(cmdErr(), "curl: (%d) %s\n", code,
+				message.c_str());
 		}
 
 		static std::string withScheme(const std::string& url) {
@@ -109,7 +111,8 @@ namespace wbsh {
 			if (remoteNameFor(options, index)) {
 				path = lastPathSegment(url);
 				if (path.empty()) {
-					if (reportsErrors(options)) std::fprintf(stderr, "curl: Remote file name has no length!\n");
+					if (reportsErrors(options)) std::fprintf(cmdErr(),
+						"curl: Remote file name has no length!\n");
 					return kExitWrite;
 				}
 			} else if (index < options.outputs.size()) {
@@ -157,7 +160,8 @@ namespace wbsh {
 
 		static void warnRetry(const CurlOptions& options, int code, double delay, int left) {
 			if (options.silent) return;
-			std::fprintf(stderr, "Warning: Problem : %s. Will retry in %g seconds. %d retr%s left.\n",
+			std::fprintf(cmdErr(),
+				"Warning: Problem : %s. Will retry in %g seconds. %d retr%s left.\n",
 				problemName(code), delay, left, left == 1 ? "y" : "ies");
 		}
 
@@ -272,7 +276,7 @@ namespace wbsh {
 				nullptr, OPEN_EXISTING, 0, nullptr);
 			if (input == INVALID_HANDLE_VALUE) return std::string();
 
-			std::fprintf(stderr, "Enter host password for user '%s':", user.c_str());
+			std::fprintf(cmdErr(), "Enter host password for user '%s':", user.c_str());
 			DWORD mode = 0;
 			::GetConsoleMode(input, &mode);
 			::SetConsoleMode(input, mode & ~static_cast<DWORD>(ENABLE_ECHO_INPUT));
@@ -282,7 +286,7 @@ namespace wbsh {
 			::ReadConsoleW(input, buffer, 511, &read, nullptr);
 			::SetConsoleMode(input, mode);
 			::CloseHandle(input);
-			std::fputc('\n', stderr);
+			std::fputc('\n', cmdErr());
 
 			std::wstring password(buffer, read);
 			while (!password.empty() && (password.back() == L'\n' || password.back() == L'\r')) password.pop_back();
@@ -309,7 +313,7 @@ namespace wbsh {
 
 		static std::FILE* openHeaderDump(Executor& exec, const CurlOptions& options) {
 			if (options.dump_header.empty()) return nullptr;
-			if (options.dump_header == "-") return stdout;
+			if (options.dump_header == "-") return cmdOut();
 			return fopenNative(exec, options.dump_header, "wb");
 		}
 
@@ -329,12 +333,12 @@ namespace wbsh {
 				if (code != 0) status = code;
 			}
 
-			if (header_dump != nullptr && header_dump != stdout) std::fclose(header_dump);
+			if (header_dump != nullptr && header_dump != cmdOut()) std::fclose(header_dump);
 			if (!options.cookie_jar.empty() && !saveCookieFile(exec, options.cookie_jar, jar)) {
 				reportError(options, kExitWrite, "Failed to save cookies in " + options.cookie_jar);
 			}
 
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			return status;
 		}
 

@@ -16,6 +16,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 
@@ -310,7 +311,7 @@ namespace wbsh {
 	static void printJoinLine(const JoinLine* left, const JoinLine* right,
 	                          const JoinOptions& options) {
 		if (!options.format.empty()) {
-			std::printf("%s\n", formattedJoinLine(left, right, options).c_str());
+			std::fprintf(cmdOut(), "%s\n", formattedJoinLine(left, right, options).c_str());
 			return;
 		}
 
@@ -319,7 +320,7 @@ namespace wbsh {
 		std::string out = joinFieldOr(keyed, key_field, "");
 		appendOtherFields(out, left, options.field1, options.separator);
 		appendOtherFields(out, right, options.field2, options.separator);
-		std::printf("%s\n", out.c_str());
+		std::fprintf(cmdOut(), "%s\n", out.c_str());
 	}
 
 	static std::size_t groupEnd(const std::vector<JoinLine>& lines, std::size_t start) {
@@ -386,7 +387,7 @@ namespace wbsh {
 		if (!readJoinFile(exec, options.files[1], options.field2, options, right)) return 1;
 
 		mergeJoin(left, right, options);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -493,15 +494,16 @@ namespace wbsh {
 		std::vector<std::string> lines;
 		if (!shufInputLines(exec, options, lines)) return 1;
 
-		std::FILE* out = options.output.empty() ? stdout : fopenNative(exec, options.output, "wb");
+		std::FILE* out = options.output.empty() ? cmdOut() : fopenNative(exec, options.output,
+			"wb");
 		if (out == nullptr) {
 			perr("shuf", options.output + ": " + std::strerror(errno));
 			return 1;
 		}
 
 		emitShuffled(out, lines, options);
-		if (out != stdout) std::fclose(out);
-		std::fflush(stdout);
+		if (out != cmdOut()) std::fclose(out);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -556,11 +558,11 @@ namespace wbsh {
 
 	static void reportTsortLoop(const TsortGraph& graph, const std::vector<bool>& done,
 	                            std::size_t start, const std::string& file) {
-		std::fprintf(stderr, "tsort: %s: input contains a loop:\n", file.c_str());
+		std::fprintf(cmdErr(), "tsort: %s: input contains a loop:\n", file.c_str());
 		std::vector<bool> seen(graph.names.size(), false);
 		for (std::size_t node = start; !seen[node];) {
 			seen[node] = true;
-			std::fprintf(stderr, "tsort: %s\n", graph.names[node].c_str());
+			std::fprintf(cmdErr(), "tsort: %s\n", graph.names[node].c_str());
 			std::size_t next = node;
 			for (const std::size_t to : graph.edges[node]) {
 				if (done[to]) continue;
@@ -599,7 +601,7 @@ namespace wbsh {
 			const std::size_t node = ready.front();
 			ready.erase(ready.begin());
 			done[node] = true;
-			std::printf("%s\n", graph.names[node].c_str());
+			std::fprintf(cmdOut(), "%s\n", graph.names[node].c_str());
 			releaseNode(graph, node, ready);
 		}
 
@@ -612,7 +614,7 @@ namespace wbsh {
 		if (!readTsortGraph(exec, file, graph)) return 1;
 
 		const bool acyclic = printTopologicalOrder(graph, file);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return acyclic ? 0 : 1;
 	}
 
@@ -645,11 +647,11 @@ namespace wbsh {
 
 	static void printStringRun(const std::string& run, unsigned long long offset,
 	                           const StringsOptions& options, const std::string& name) {
-		if (options.show_name) std::printf("%s: ", name.c_str());
-		if (options.radix == 'o') std::printf("%7llo ", offset);
-		if (options.radix == 'd') std::printf("%7llu ", offset);
-		if (options.radix == 'x') std::printf("%7llx ", offset);
-		std::printf("%s\n", run.c_str());
+		if (options.show_name) std::fprintf(cmdOut(), "%s: ", name.c_str());
+		if (options.radix == 'o') std::fprintf(cmdOut(), "%7llo ", offset);
+		if (options.radix == 'd') std::fprintf(cmdOut(), "%7llu ", offset);
+		if (options.radix == 'x') std::fprintf(cmdOut(), "%7llx ", offset);
+		std::fprintf(cmdOut(), "%s\n", run.c_str());
 	}
 
 	static bool isStringByte(int byte) {
@@ -692,7 +694,7 @@ namespace wbsh {
 		if (options.files.empty()) options.files.push_back("-");
 		int status = 0;
 		for (const std::string& file : options.files) {
-			std::FILE* stream = file == "-" ? stdin : fopenNative(exec, file, "rb");
+			std::FILE* stream = file == "-" ? cmdIn() : fopenNative(exec, file, "rb");
 			if (stream == nullptr) {
 				perr("strings", file + ": " + std::strerror(errno));
 				status = 1;
@@ -700,10 +702,10 @@ namespace wbsh {
 			}
 
 			scanStrings(stream, options, file == "-" ? "{standard input}" : file);
-			if (stream != stdin) std::fclose(stream);
+			if (stream != cmdIn()) std::fclose(stream);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 

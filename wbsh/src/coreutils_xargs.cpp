@@ -23,6 +23,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
@@ -482,8 +483,8 @@ namespace wbsh {
 	}
 
 	static bool confirmXargsCommand(const std::vector<std::string>& argv) {
-		std::fprintf(stderr, "%s ?...", joinXargsArgv(argv).c_str());
-		std::fflush(stderr);
+		std::fprintf(cmdErr(), "%s ?...", joinXargsArgv(argv).c_str());
+		std::fflush(cmdErr());
 
 		FILE* tty = std::fopen("CONIN$", "r");
 		if (tty == nullptr) return xargsFail("failed to open /dev/tty for reading");
@@ -498,8 +499,8 @@ namespace wbsh {
 		if (runner.options.prompt) return confirmXargsCommand(argv);
 
 		if (runner.options.trace) {
-			std::fprintf(stderr, "%s\n", joinXargsArgv(argv).c_str());
-			std::fflush(stderr);
+			std::fprintf(cmdErr(), "%s\n", joinXargsArgv(argv).c_str());
+			std::fflush(cmdErr());
 		}
 
 		return true;
@@ -514,7 +515,7 @@ namespace wbsh {
 	// An in-process builtin whose output pipe closed would have died of
 	// SIGPIPE on POSIX; its failed stdout stands in for that.
 	static void stopIfXargsOutputGone(Runner& runner, const std::string& name) {
-		if (runner.stopped || std::ferror(stdout) == 0) return;
+		if (runner.stopped || std::ferror(cmdOut()) == 0) return;
 		stopForXargsSignal(runner, name, xargs_detail::kSignalPipe);
 	}
 
@@ -572,13 +573,13 @@ namespace wbsh {
 	static auto withXargsChildStdin(const Runner& runner, Fn fn) -> decltype(fn()) {
 		if (runner.child_stdin < 0) return fn();
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		const int saved = _dup(0);
 		_dup2(runner.child_stdin, 0);
 		auto result = fn();
 		_dup2(saved, 0);
 		_close(saved);
-		std::clearerr(stdin);
+		std::clearerr(cmdIn());
 		return result;
 	}
 
@@ -630,7 +631,7 @@ namespace wbsh {
 
 		const int status = withXargsChildStdin(runner,
 			[&]() { return invokeXargsInProcess(runner.exec, argv); });
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		noteXargsStatus(runner, argv[0], status);
 		stopIfXargsOutputGone(runner, argv[0]);
 	}
@@ -734,7 +735,7 @@ namespace wbsh {
 	}
 
 	static bool openXargsReader(Executor& exec, const XargsOptions& options, Reader& reader) {
-		reader.stream = stdin;
+		reader.stream = cmdIn();
 		if (options.have_arg_file && options.arg_file != "-") {
 			reader.stream = fopenNative(exec, options.arg_file, "rb");
 			if (reader.stream == nullptr) {
@@ -767,8 +768,8 @@ namespace wbsh {
 		waitForAllXargsChildren(runner);
 
 		if (runner.child_stdin >= 0) _close(runner.child_stdin);
-		if (reader.stream != stdin) std::fclose(reader.stream);
-		std::fflush(stdout);
+		if (reader.stream != cmdIn()) std::fclose(reader.stream);
+		std::fflush(cmdOut());
 		return xargsExitStatus(runner, ok);
 	}
 

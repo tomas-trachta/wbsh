@@ -28,6 +28,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
@@ -185,8 +186,8 @@ namespace wbsh {
 
 			char text[128];
 			std::strftime(text, sizeof(text), format.c_str(), &parts);
-			std::printf("%s %s\n", text, line.c_str());
-			std::fflush(stdout);
+			std::fprintf(cmdOut(), "%s %s\n", text, line.c_str());
+			std::fflush(cmdOut());
 		}
 
 		return 0;
@@ -209,7 +210,7 @@ namespace wbsh {
 			return false;
 		}
 
-		std::printf("%s %s\n", attributeText(attributes).c_str(), path.c_str());
+		std::fprintf(cmdOut(), "%s %s\n", attributeText(attributes).c_str(), path.c_str());
 		return true;
 	}
 
@@ -408,10 +409,10 @@ namespace wbsh {
 		const std::uint32_t network = address & mask;
 		const std::uint32_t broadcast = network | ~mask;
 		for (const char flag : selected) {
-			if (flag == 'm') std::printf("NETMASK=%s\n", ipv4Text(mask).c_str());
-			if (flag == 'b') std::printf("BROADCAST=%s\n", ipv4Text(broadcast).c_str());
-			if (flag == 'n') std::printf("NETWORK=%s\n", ipv4Text(network).c_str());
-			if (flag == 'p') std::printf("PREFIX=%d\n", prefixOfMask(mask));
+			if (flag == 'm') std::fprintf(cmdOut(), "NETMASK=%s\n", ipv4Text(mask).c_str());
+			if (flag == 'b') std::fprintf(cmdOut(), "BROADCAST=%s\n", ipv4Text(broadcast).c_str());
+			if (flag == 'n') std::fprintf(cmdOut(), "NETWORK=%s\n", ipv4Text(network).c_str());
+			if (flag == 'p') std::fprintf(cmdOut(), "PREFIX=%d\n", prefixOfMask(mask));
 		}
 
 		return 0;
@@ -538,9 +539,9 @@ namespace wbsh {
 	}
 
 	static void listEncodings() {
-		std::printf("UTF-8 UTF-16 UTF-16LE UTF-16BE");
-		for (const CodePageName& entry : kCodePages) std::printf(" %s", entry.name);
-		std::printf(" CPnnnn\n");
+		std::fprintf(cmdOut(), "UTF-8 UTF-16 UTF-16LE UTF-16BE");
+		for (const CodePageName& entry : kCodePages) std::fprintf(cmdOut(), " %s", entry.name);
+		std::fprintf(cmdOut(), " CPnnnn\n");
 	}
 
 	static void parseIconvArgs(const std::vector<std::string>& args, IconvOptions& options) {
@@ -563,7 +564,7 @@ namespace wbsh {
 	static bool readIconvInput(Executor& exec, const std::vector<std::string>& files,
 	                           std::string& bytes) {
 		for (const std::string& file : files) {
-			std::FILE* in = file == "-" ? stdin : fopenNative(exec, file, "rb");
+			std::FILE* in = file == "-" ? cmdIn() : fopenNative(exec, file, "rb");
 			if (in == nullptr) {
 				perr("iconv", file + ": " + std::strerror(errno));
 				return false;
@@ -574,7 +575,7 @@ namespace wbsh {
 				bytes.append(chunk, got);
 			}
 
-			if (in != stdin) std::fclose(in);
+			if (in != cmdIn()) std::fclose(in);
 		}
 
 		return !commandInterrupted();
@@ -582,15 +583,15 @@ namespace wbsh {
 
 	static bool writeIconvOutput(Executor& exec, const std::string& output,
 	                             const std::string& converted) {
-		std::FILE* out = output.empty() ? stdout : fopenNative(exec, output, "wb");
+		std::FILE* out = output.empty() ? cmdOut() : fopenNative(exec, output, "wb");
 		if (out == nullptr) {
 			perr("iconv", output + ": " + std::strerror(errno));
 			return false;
 		}
 
 		std::fwrite(converted.data(), 1, converted.size(), out);
-		if (out != stdout) std::fclose(out);
-		std::fflush(stdout);
+		if (out != cmdOut()) std::fclose(out);
+		std::fflush(cmdOut());
 		return true;
 	}
 
@@ -700,7 +701,7 @@ namespace wbsh {
 
 	static bool dcPop(DcState& state, DcValue& value) {
 		if (state.stack.empty()) {
-			std::fprintf(stderr, "dc: stack empty\n");
+			std::fprintf(cmdErr(), "dc: stack empty\n");
 			state.failed = true;
 			return false;
 		}
@@ -711,7 +712,7 @@ namespace wbsh {
 	}
 
 	static void dcPrint(const DcValue& value) {
-		std::printf("%.*f\n", value.scale, value.number);
+		std::fprintf(cmdOut(), "%.*f\n", value.scale, value.number);
 	}
 
 	// Result scales follow dc(1): sums keep the larger operand scale,
@@ -753,7 +754,7 @@ namespace wbsh {
 		DcValue left;
 		if (!dcPop(state, right) || !dcPop(state, left)) return;
 		if ((op == '/' || op == '%') && right.number == 0.0) {
-			std::fprintf(stderr, "dc: divide by zero\n");
+			std::fprintf(cmdErr(), "dc: divide by zero\n");
 			state.stack.push_back(left);
 			state.stack.push_back(right);
 			return;
@@ -797,7 +798,8 @@ namespace wbsh {
 		DcValue value;
 		switch (op) {
 		case 'p': if (!state.stack.empty()) dcPrint(state.stack.back());               break;
-		case 'n': if (dcPop(state, value)) std::printf("%.*f", value.scale, value.number); break;
+		case 'n': if (dcPop(state, value)) std::fprintf(cmdOut(), "%.*f", value.scale,
+			value.number); break;
 		case 'f': dcPrintStack(state);                                                 break;
 		case 'c': state.stack.clear();                                                 break;
 		case 'd': if (!state.stack.empty()) state.stack.push_back(state.stack.back()); break;
@@ -807,7 +809,7 @@ namespace wbsh {
 		case 'K': state.stack.push_back(DcValue{ static_cast<double>(state.scale), 0 }); break;
 		case 'z': dcPushDepth(state);                                                  break;
 		default:
-			std::fprintf(stderr, "dc: '%c' (%#o) unimplemented\n", op, static_cast<unsigned>(op));
+			std::fprintf(cmdErr(), "dc: '%c' (%#o) unimplemented\n", op, static_cast<unsigned>(op));
 			break;
 		}
 	}
@@ -875,7 +877,7 @@ namespace wbsh {
 			for (const std::string& line : lines) runDc(line, state);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return state.failed ? 1 : 0;
 	}
 

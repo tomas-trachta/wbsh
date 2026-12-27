@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "textcells.h"
 #include "timefmt.h"
 
@@ -44,7 +45,7 @@ namespace wbsh::diff_detail {
 	};
 
 	static void flush(Writer& writer) {
-		std::fwrite(writer.text.data(), 1, writer.text.size(), stdout);
+		std::fwrite(writer.text.data(), 1, writer.text.size(), cmdOut());
 		writer.text.clear();
 	}
 

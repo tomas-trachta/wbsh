@@ -25,6 +25,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
 #include "optscan.h"
@@ -152,25 +153,25 @@ namespace wbsh {
 		"-Xcolor, --mouse, --showkey) are accepted and ignored.\n";
 
 	static int showText(const char* text) {
-		std::fputs(text, stdout);
-		std::fflush(stdout);
+		std::fputs(text, cmdOut());
+		std::fflush(cmdOut());
 		return 0;
 	}
 
 	static void printVersionLine(const char* cmd) {
-		std::printf("%s (wbsh) %d.%d.%d\n", cmd, WBSH_VERSION_MAJOR, WBSH_VERSION_MINOR,
+		std::fprintf(cmdOut(), "%s (wbsh) %d.%d.%d\n", cmd, WBSH_VERSION_MAJOR, WBSH_VERSION_MINOR,
 			WBSH_VERSION_PATCH);
 	}
 
 	static int showVersion(const char* cmd, const char* line) {
 		printVersionLine(cmd);
-		std::fputs(line, stdout);
-		std::fflush(stdout);
+		std::fputs(line, cmdOut());
+		std::fflush(cmdOut());
 		return 0;
 	}
 
 	static int usageFailure(const char* text) {
-		std::fputs(text, stderr);
+		std::fputs(text, cmdErr());
 		return 1;
 	}
 
@@ -296,7 +297,7 @@ namespace wbsh {
 	// Names converted before the failing one go out first, so the message
 	// lands where it happened.
 	static void reportCygpathError(const std::string& message) {
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		perr("cygpath", message);
 	}
 
@@ -374,8 +375,8 @@ namespace wbsh {
 	}
 
 	static void emitName(const std::string& name, const CygpathOptions& options) {
-		std::fwrite(name.data(), 1, name.size(), stdout);
-		std::fputc(options.null_terminated ? '\0' : '\n', stdout);
+		std::fwrite(name.data(), 1, name.size(), cmdOut());
+		std::fputc(options.null_terminated ? '\0' : '\n', cmdOut());
 	}
 
 	static int convertNames(Executor& exec, const CygpathOptions& options,
@@ -395,7 +396,7 @@ namespace wbsh {
 			else status = result;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -495,7 +496,7 @@ namespace wbsh {
 		if (!found) return folderFailure();
 
 		emitName(inForm(exec, options.form, native), options);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 

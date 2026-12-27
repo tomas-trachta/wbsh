@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <thread>
 
+#include "commandio.h"
 #include "fdinherit.h"
 
 namespace wbsh {
@@ -119,8 +120,8 @@ namespace wbsh {
 		}
 
 		static void flushOutput() {
-			std::fflush(stdout);
-			std::fflush(stderr);
+			std::fflush(cmdOut());
+			std::fflush(cmdErr());
 		}
 
 	}  // namespace interrupt_detail
@@ -129,8 +130,8 @@ namespace wbsh {
 		if (saved_out_ >= 0 || saved_err_ >= 0) return;
 
 		interrupt_detail::flushOutput();
-		saved_out_ = interrupt_detail::pointAtNul(_fileno(stdout));
-		saved_err_ = interrupt_detail::pointAtNul(_fileno(stderr));
+		saved_out_ = interrupt_detail::pointAtNul(_fileno(cmdOut()));
+		saved_err_ = interrupt_detail::pointAtNul(_fileno(cmdErr()));
 	}
 
 	InterruptibleCommand::~InterruptibleCommand() {
@@ -138,8 +139,8 @@ namespace wbsh {
 		if (saved_out_ < 0 && saved_err_ < 0) return;
 
 		interrupt_detail::flushOutput();
-		interrupt_detail::restoreFd(saved_out_, _fileno(stdout));
-		interrupt_detail::restoreFd(saved_err_, _fileno(stderr));
+		interrupt_detail::restoreFd(saved_out_, _fileno(cmdOut()));
+		interrupt_detail::restoreFd(saved_err_, _fileno(cmdErr()));
 	}
 #else
 	void InterruptibleCommand::silence() {}

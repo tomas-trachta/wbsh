@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "pathconv.h"
 
@@ -623,7 +624,7 @@ namespace wbsh {
 		};
 
 		static void printErr(const std::string& message) {
-			std::fprintf(stderr, "wbsh: bind: %s\n", message.c_str());
+			std::fprintf(cmdErr(), "wbsh: bind: %s\n", message.c_str());
 		}
 
 		static std::vector<std::string> keysFor(const Keymap& keymap, const std::string& command) {
@@ -639,22 +640,23 @@ namespace wbsh {
 		}
 
 		static void listNames() {
-			for (const std::string& name : editingCommandNames()) std::printf("%s\n", name.c_str());
+			for (const std::string& name : editingCommandNames()) std::fprintf(cmdOut(), "%s\n",
+				name.c_str());
 		}
 
 		static void listCommands(const Keymap& keymap, bool readable) {
 			for (const std::string& name : editingCommandNames()) {
 				const std::vector<std::string> keys = keysFor(keymap, name);
 				if (keys.empty()) {
-					if (readable) std::printf("# %s (not bound)\n", name.c_str());
-					else std::printf("%s is not bound to any keys\n", name.c_str());
+					if (readable) std::fprintf(cmdOut(), "# %s (not bound)\n", name.c_str());
+					else std::fprintf(cmdOut(), "%s is not bound to any keys\n", name.c_str());
 					continue;
 				}
 
 				if (readable) {
 					for (const std::string& key : keys) {
 						const std::string described = keymap_detail::describeKeys(key);
-						std::printf("\"%s\": %s\n", described.c_str(), name.c_str());
+						std::fprintf(cmdOut(), "\"%s\": %s\n", described.c_str(), name.c_str());
 					}
 
 					continue;
@@ -666,7 +668,7 @@ namespace wbsh {
 					list += "\"" + keymap_detail::describeKeys(key) + "\"";
 				}
 
-				std::printf("%s can be found on %s.\n", name.c_str(), list.c_str());
+				std::fprintf(cmdOut(), "%s can be found on %s.\n", name.c_str(), list.c_str());
 			}
 		}
 
@@ -676,15 +678,18 @@ namespace wbsh {
 
 				const std::string keys = keymap_detail::describeKeys(entry.first);
 				const std::string value = keymap_detail::describeMacro(entry.second.value);
-				if (readable) std::printf("\"%s\": \"%s\"\n", keys.c_str(), value.c_str());
-				else std::printf("%s outputs %s\n", keys.c_str(), value.c_str());
+				if (readable) std::fprintf(cmdOut(), "\"%s\": \"%s\"\n", keys.c_str(),
+					value.c_str());
+				else std::fprintf(cmdOut(), "%s outputs %s\n", keys.c_str(), value.c_str());
 			}
 		}
 
 		static void listVariables(bool readable) {
 			for (const auto& entry : shellKeymap().variables()) {
-				if (readable) std::printf("set %s %s\n", entry.first.c_str(), entry.second.c_str());
-				else std::printf("%s is set to `%s'\n", entry.first.c_str(), entry.second.c_str());
+				if (readable) std::fprintf(cmdOut(), "set %s %s\n", entry.first.c_str(),
+					entry.second.c_str());
+				else std::fprintf(cmdOut(), "%s is set to `%s'\n", entry.first.c_str(),
+					entry.second.c_str());
 			}
 		}
 
@@ -696,7 +701,7 @@ namespace wbsh {
 
 			const std::vector<std::string> keys = keysFor(keymap, name);
 			if (keys.empty()) {
-				std::printf("%s is not bound to any keys.\n", name.c_str());
+				std::fprintf(cmdOut(), "%s is not bound to any keys.\n", name.c_str());
 				return 1;
 			}
 
@@ -706,7 +711,7 @@ namespace wbsh {
 				list += "\"" + keymap_detail::describeKeys(key) + "\"";
 			}
 
-			std::printf("%s can be invoked via %s.\n", name.c_str(), list.c_str());
+			std::fprintf(cmdOut(), "%s can be invoked via %s.\n", name.c_str(), list.c_str());
 			return 0;
 		}
 

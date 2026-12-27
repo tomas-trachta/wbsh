@@ -27,6 +27,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "filemode.h"
 #include "fileowner.h"
@@ -327,7 +328,7 @@ namespace wbsh {
 		}
 
 		if (job.options.verbose) {
-			std::printf("install: creating directory %s\n", inQuotes(shown).c_str());
+			std::fprintf(cmdOut(), "install: creating directory %s\n", inQuotes(shown).c_str());
 		}
 
 		return true;
@@ -667,9 +668,10 @@ namespace wbsh {
 	}
 
 	static void announce(const Transfer& transfer, const std::string& backup) {
-		std::printf("%s -> %s", inQuotes(transfer.source).c_str(), inQuotes(transfer.dest).c_str());
-		if (!backup.empty()) std::printf(" (backup: %s)", inQuotes(backup).c_str());
-		std::printf("\n");
+		std::fprintf(cmdOut(), "%s -> %s", inQuotes(transfer.source).c_str(),
+			inQuotes(transfer.dest).c_str());
+		if (!backup.empty()) std::fprintf(cmdOut(), " (backup: %s)", inQuotes(backup).c_str());
+		std::fprintf(cmdOut(), "\n");
 	}
 
 	static bool prepareDestination(const InstallJob& job, const Transfer& transfer,
@@ -732,7 +734,7 @@ namespace wbsh {
 
 		const OwnershipPrivileges privileges;
 		const bool ok = job.options.directories ? installDirectories(job) : installFiles(job);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return ok ? 0 : 1;
 	}
 

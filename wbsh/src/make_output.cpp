@@ -18,6 +18,7 @@
 #include <string>
 
 #include "capturefile.h"
+#include "commandio.h"
 
 namespace wbsh::make_detail {
 
@@ -80,8 +81,8 @@ namespace wbsh::make_detail {
 
 		lockOutput(make);
 		if (make.brackets_output) announceDirectory(make, "Entering");
-		printHeld(out, stdout);
-		printHeld(err, stderr);
+		printHeld(out, cmdOut());
+		printHeld(err, cmdErr());
 		if (make.brackets_output) announceDirectory(make, "Leaving");
 		unlockOutput(make);
 	}
@@ -106,15 +107,15 @@ namespace wbsh::make_detail {
 	OutputRedirect::OutputRedirect(const HeldOutput& held) {
 		if (held.out == nullptr) return;
 
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 		saved_out_ = replaceFd(1, held.out);
 		saved_err_ = replaceFd(2, held.err == nullptr ? held.out : held.err);
 	}
 
 	OutputRedirect::~OutputRedirect() {
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 		restoreFd(1, saved_out_);
 		restoreFd(2, saved_err_);
 	}

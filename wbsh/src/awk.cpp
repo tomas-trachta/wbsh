@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "awk_interp.h"
+#include "commandio.h"
 #include "environment.h"
 #include "executor.h"
 #include "optscan.h"
@@ -52,7 +53,7 @@ namespace wbsh {
 			const std::string native = exec.pathConv().toWin32(path);
 			std::ifstream file(utf8ToPath(native), std::ios::binary);
 			if (!file) {
-				std::fprintf(stderr, "awk: cannot open program file: %s\n", path.c_str());
+				std::fprintf(cmdErr(), "awk: cannot open program file: %s\n", path.c_str());
 				return false;
 			}
 
@@ -64,7 +65,7 @@ namespace wbsh {
 
 		static bool addVarAssign(const std::string& assignment, Invocation& invocation) {
 			if (!isAssignmentOperand(assignment)) {
-				std::fprintf(stderr, "awk: invalid -v argument: %s\n", assignment.c_str());
+				std::fprintf(cmdErr(), "awk: invalid -v argument: %s\n", assignment.c_str());
 				return false;
 			}
 
@@ -200,6 +201,7 @@ namespace wbsh {
 			Executor& exec;
 			const Invocation& invocation;
 			AwkProgram& program;
+			StandardStreams streams = commandStreams();
 			int status = 0;
 		};
 
@@ -210,6 +212,7 @@ namespace wbsh {
 
 		static DWORD WINAPI programThread(LPVOID param) {
 			ProgramRun& run = *static_cast<ProgramRun*>(param);
+			const CommandStreams streams(run.streams);
 			run.status = runProgram(run.exec, run.invocation, run.program);
 			return 0;
 		}
@@ -238,14 +241,14 @@ namespace wbsh {
 		const int status = parseArgs(exec, args, invocation);
 		if (status != 0) return status;
 		if (!invocation.have_program) {
-			std::fprintf(stderr, "awk: missing program text\n");
+			std::fprintf(cmdErr(), "awk: missing program text\n");
 			return kUsageError;
 		}
 
 		AwkProgram program;
 		std::string error;
 		if (!parseAwkProgram(invocation.program_text, program, error)) {
-			std::fprintf(stderr, "%s\n", error.c_str());
+			std::fprintf(cmdErr(), "%s\n", error.c_str());
 			return kUsageError;
 		}
 

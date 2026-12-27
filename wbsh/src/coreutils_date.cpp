@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "dateparse.h"
 #include "executor.h"
 #include "filetimes.h"
@@ -184,7 +185,7 @@ namespace wbsh::date_detail {
 		}
 
 		text.push_back('\n');
-		std::fwrite(text.data(), 1, text.size(), stdout);
+		std::fwrite(text.data(), 1, text.size(), cmdOut());
 		return true;
 	}
 

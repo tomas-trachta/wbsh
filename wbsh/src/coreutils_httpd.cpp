@@ -27,6 +27,7 @@
 #include <thread>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "filetimes.h"
 #include "interrupt.h"
@@ -1241,9 +1242,9 @@ namespace wbsh {
 
 		static void logRequest(const HttpdOptions& options, const Request& request, const std::string& peer) {
 			if (!options.verbose) return;
-			std::fprintf(stderr, "httpd: %s \"%s %s\"\n", peer.c_str(), request.method.c_str(),
+			std::fprintf(cmdErr(), "httpd: %s \"%s %s\"\n", peer.c_str(), request.method.c_str(),
 				request.target.c_str());
-			std::fflush(stderr);
+			std::fflush(cmdErr());
 		}
 
 		static bool readBody(NetReader& reader, Request& request) {

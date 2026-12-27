@@ -21,6 +21,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "help_topics.h"
 #include "man_pages.h"
@@ -228,7 +229,7 @@ namespace wbsh {
 		std::FILE* reserved = directory.empty() ? nullptr
 			: createSiblingTempFile(directory / "wbsh-man", "wbsh-man-", temp);
 		if (reserved == nullptr) {
-			std::fputs(text.c_str(), stdout);
+			std::fputs(text.c_str(), cmdOut());
 			return;
 		}
 
@@ -245,9 +246,9 @@ namespace wbsh {
 
 	static void showText(Executor& exec, const ManOptions& options, const std::string& text) {
 		if (text.empty()) return;
-		if (isConsoleStream(stdout)) pageText(exec, options, text);
-		else std::fputs(text.c_str(), stdout);
-		std::fflush(stdout);
+		if (isConsoleStream(cmdOut())) pageText(exec, options, text);
+		else std::fputs(text.c_str(), cmdOut());
+		std::fflush(cmdOut());
 	}
 
 	static bool delegateToExternal(Executor& exec, const ManOptions& options,
@@ -351,12 +352,12 @@ namespace wbsh {
 
 			if (searchKeyword(exec, options, keyword, regex, out)) continue;
 
-			std::fprintf(stderr, "%s: nothing appropriate.\n", keyword.c_str());
+			std::fprintf(cmdErr(), "%s: nothing appropriate.\n", keyword.c_str());
 			status = kNotFoundStatus;
 		}
 
-		std::fputs(out.c_str(), stdout);
-		std::fflush(stdout);
+		std::fputs(out.c_str(), cmdOut());
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -365,7 +366,7 @@ namespace wbsh {
 		if (!parseManArgs(args, mode, options)) return 1;
 		if (options.mode != ManMode::Show) return searchPages(exec, options);
 		if (options.names.empty()) {
-			std::fprintf(stderr, "What manual page do you want?\nFor example, try 'man man'.\n");
+			std::fprintf(cmdErr(), "What manual page do you want?\nFor example, try 'man man'.\n");
 			return 1;
 		}
 

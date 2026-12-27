@@ -25,6 +25,7 @@
 
 #include "consolekeys.h"
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "stdinsync.h"
 #include "utf8.h"
 
@@ -101,7 +102,7 @@ namespace wbsh {
 		}
 
 		bool openTerminal(Editor& ed) {
-			ed.term.headless = !isConsoleStream(stdin) || !openConsole(ed.term);
+			ed.term.headless = !isConsoleStream(cmdIn()) || !openConsole(ed.term);
 			if (ed.term.headless) return true;
 
 			enterRawModes(ed);
@@ -164,10 +165,10 @@ namespace wbsh {
 				return byte;
 			}
 
-			if (stdinBufferedBytes() > 0) return std::fgetc(stdin);
+			if (stdinBufferedBytes() > 0) return std::fgetc(cmdIn());
 
 			unsigned char byte = 0;
-			return _read(_fileno(stdin), &byte, 1) == 1 ? byte : EOF;
+			return _read(_fileno(cmdIn()), &byte, 1) == 1 ? byte : EOF;
 		}
 
 		static std::size_t sequenceLength(int lead) {

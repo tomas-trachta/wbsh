@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
 #include "pathconv.h"
@@ -228,7 +229,7 @@ namespace wbsh::ln_detail {
 		if (!made) return linkError(options, link, lastErrorText());
 
 		if (options.verbose) {
-			std::printf("'%s' %s '%s'\n", link.c_str(), options.symbolic ? "->" : "=>",
+			std::fprintf(cmdOut(), "'%s' %s '%s'\n", link.c_str(), options.symbolic ? "->" : "=>",
 				target.c_str());
 		}
 

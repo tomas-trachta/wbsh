@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "awk.h"
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 #include "optscan.h"
@@ -100,7 +101,7 @@ namespace wbsh {
 	}
 
 	static FILE* openInputStream(Executor& exec, const char* tool, const std::string& path) {
-		if (path == kStdinPath) return stdin;
+		if (path == kStdinPath) return cmdIn();
 
 		FILE* stream = fopenNative(exec, path, "rb");
 		if (stream == nullptr) perr(tool, path + ": " + std::strerror(errno));
@@ -108,7 +109,7 @@ namespace wbsh {
 	}
 
 	static void closeInputStream(FILE* stream) {
-		if (stream != nullptr && stream != stdin) std::fclose(stream);
+		if (stream != nullptr && stream != cmdIn()) std::fclose(stream);
 	}
 
 	static bool rejectExtraOperand(const char* tool, const std::vector<std::string>& operands,
@@ -125,7 +126,7 @@ namespace wbsh {
 	static int runOnInputs(Executor& exec, const char* tool,
 			const std::vector<std::string>& files, Fn on_stream) {
 		if (readsStdin(files)) {
-			on_stream(stdin);
+			on_stream(cmdIn());
 			return stdoutFailed() ? stdoutFailureStatus() : 0;
 		}
 
@@ -364,7 +365,7 @@ namespace wbsh {
 	}
 
 	static FILE* openUniqOutput(Executor& exec, const std::string& path) {
-		if (path == kStdinPath) return stdout;
+		if (path == kStdinPath) return cmdOut();
 
 		FILE* stream = fopenNative(exec, path, "wb");
 		if (stream == nullptr) perr("uniq", path + ": " + std::strerror(errno));
@@ -386,8 +387,8 @@ namespace wbsh {
 
 		uniqRunStream(in, out, options);
 		closeInputStream(in);
-		if (out != stdout) std::fclose(out);
-		std::fflush(stdout);
+		if (out != cmdOut()) std::fclose(out);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -686,8 +687,8 @@ namespace wbsh {
 			cutEmitFields(line, options, out);
 		}
 
-		writeRecord(stdout, out, options.terminator);
-		return outputOk(stdout);
+		writeRecord(cmdOut(), out, options.terminator);
+		return outputOk(cmdOut());
 	}
 
 	static int builtin_cut(Executor& exec, const std::vector<std::string>& args) {
@@ -708,7 +709,7 @@ namespace wbsh {
 			if (!finished) break;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -808,10 +809,10 @@ namespace wbsh {
 		char chunk[kReadChunk];
 		bool written = true;
 		while (options.outlives_stdout || !stdoutFailed()) {
-			const std::size_t got = readAvailable(stdin, chunk, sizeof(chunk));
+			const std::size_t got = readAvailable(cmdIn(), chunk, sizeof(chunk));
 			if (got == 0) break;
 
-			if (!stdoutFailed()) teeWrite(stdout, chunk, got);
+			if (!stdoutFailed()) teeWrite(cmdOut(), chunk, got);
 			if (!teeWriteFiles(outputs, chunk, got)) written = false;
 			if (!written && options.stops_on_error) break;
 		}
@@ -950,10 +951,10 @@ namespace wbsh {
 
 	static bool pasteSerialLine(const PasteOptions& options, std::size_t& count,
 			const std::string& line) {
-		if (count != 0) std::fputs(pasteDelimiter(options, count - 1).c_str(), stdout);
-		std::fwrite(line.data(), 1, line.size(), stdout);
+		if (count != 0) std::fputs(pasteDelimiter(options, count - 1).c_str(), cmdOut());
+		std::fwrite(line.data(), 1, line.size(), cmdOut());
 		++count;
-		return outputOk(stdout);
+		return outputOk(cmdOut());
 	}
 
 	static bool pasteSerialStream(FILE* stream, const PasteOptions& options) {
@@ -961,8 +962,8 @@ namespace wbsh {
 		const bool finished = forEachRecord(stream, options.terminator,
 			[&](const std::string& line) { return pasteSerialLine(options, count, line); });
 
-		std::fputc(options.terminator, stdout);
-		return finished && outputOk(stdout);
+		std::fputc(options.terminator, cmdOut());
+		return finished && outputOk(cmdOut());
 	}
 
 	static int pasteSerial(const std::vector<FILE*>& streams, const PasteOptions& options) {
@@ -998,8 +999,8 @@ namespace wbsh {
 		std::vector<bool> live(streams.size(), true);
 		std::string row;
 		while (pasteBuildRow(streams, live, options, row)) {
-			writeRecord(stdout, row, options.terminator);
-			if (!outputOk(stdout)) break;
+			writeRecord(cmdOut(), row, options.terminator);
+			if (!outputOk(cmdOut())) break;
 		}
 
 		return 0;
@@ -1016,7 +1017,7 @@ namespace wbsh {
 			? pasteSerial(streams, options)
 			: pasteParallel(streams, options);
 		for (FILE* stream : streams) closeInputStream(stream);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -1026,7 +1027,7 @@ namespace wbsh {
 	};
 
 	static bool readWholeInput(Executor& exec, const std::string& file, std::string& text) {
-		FILE* stream = file == kStdinPath ? stdin : fopenNative(exec, file, "rb");
+		FILE* stream = file == kStdinPath ? cmdIn() : fopenNative(exec, file, "rb");
 		if (stream == nullptr) {
 			perr("tac", "failed to open '" + file + "' for reading: " + std::strerror(errno));
 			return false;
@@ -1054,12 +1055,12 @@ namespace wbsh {
 			if (found == std::string::npos) break;
 
 			const std::size_t start = before ? found : found + separator.size();
-			std::fwrite(text.data() + start, 1, end - start, stdout);
+			std::fwrite(text.data() + start, 1, end - start, cmdOut());
 			end = start;
 			search = found;
 		}
 
-		std::fwrite(text.data(), 1, end, stdout);
+		std::fwrite(text.data(), 1, end, cmdOut());
 	}
 
 	static int builtin_tac(Executor& exec, const std::vector<std::string>& args) {
@@ -1079,7 +1080,7 @@ namespace wbsh {
 			else                                  status = 1;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return stdoutFailed() ? stdoutFailureStatus() : status;
 	}
 
@@ -1116,9 +1117,9 @@ namespace wbsh {
 		bool terminated = false;
 		while (readRecord(stream, terminator, line, terminated)) {
 			const std::string reversed = reverseCharacters(line);
-			std::fwrite(reversed.data(), 1, reversed.size(), stdout);
-			if (terminated) std::fputc(terminator, stdout);
-			if (!outputOk(stdout)) return;
+			std::fwrite(reversed.data(), 1, reversed.size(), cmdOut());
+			if (terminated) std::fputc(terminator, cmdOut());
+			if (!outputOk(cmdOut())) return;
 		}
 	}
 
@@ -1142,7 +1143,7 @@ namespace wbsh {
 			closeInputStream(stream);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -1339,7 +1340,7 @@ namespace wbsh {
 		else                               state.current = &options.footer;
 
 		if (options.renumber) state.line_no = options.start;
-		std::fputc('\n', stdout);
+		std::fputc('\n', cmdOut());
 	}
 
 	// GNU's -l: under style `a`, only every Nth consecutive empty line is numbered.
@@ -1369,8 +1370,8 @@ namespace wbsh {
 		const char* format = options.format == "ln" ? "%-*lld"
 			: options.format == "rz" ? "%0*lld"
 			: "%*lld";
-		std::fprintf(stdout, format, options.width, number);
-		std::fputs(options.separator.c_str(), stdout);
+		std::fprintf(cmdOut(), format, options.width, number);
+		std::fputs(options.separator.c_str(), cmdOut());
 	}
 
 	static bool nlProcessLine(nl_detail::State& state, const nl_detail::Options& options,
@@ -1378,7 +1379,7 @@ namespace wbsh {
 		const nl_detail::Section section = nlSectionOf(line, options.delimiter);
 		if (section != nl_detail::Section::Text) {
 			nlEnterSection(state, options, section);
-			return outputOk(stdout);
+			return outputOk(cmdOut());
 		}
 
 		if (nlNumbersLine(state, options, line)) {
@@ -1387,11 +1388,11 @@ namespace wbsh {
 		} else {
 			const std::size_t pad =
 				static_cast<std::size_t>(options.width) + options.separator.size();
-			std::fprintf(stdout, "%*s", static_cast<int>(pad), "");
+			std::fprintf(cmdOut(), "%*s", static_cast<int>(pad), "");
 		}
 
-		writeRecord(stdout, line, '\n');
-		return outputOk(stdout);
+		writeRecord(cmdOut(), line, '\n');
+		return outputOk(cmdOut());
 	}
 
 	static int builtin_nl(Executor& exec, const std::vector<std::string>& args) {
@@ -1416,7 +1417,7 @@ namespace wbsh {
 			if (!finished) break;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -1466,12 +1467,12 @@ namespace wbsh {
 				if (space != std::string::npos && space >= pos) take = space - pos + 1;
 			}
 
-			std::fwrite(line.data() + pos, 1, take, stdout);
-			std::putchar('\n');
+			std::fwrite(line.data() + pos, 1, take, cmdOut());
+			std::fputc('\n', cmdOut());
 			pos += take;
 		}
 
-		if (line.empty()) std::putchar('\n');
+		if (line.empty()) std::fputc('\n', cmdOut());
 	}
 
 	static void foldRunOnStream(FILE* stream, const FoldOptions& options) {
@@ -1551,11 +1552,11 @@ namespace wbsh {
 	static void columnEmitPlain(const std::vector<std::vector<std::string>>& rows) {
 		for (const auto& row : rows) {
 			for (std::size_t i = 0; i < row.size(); ++i) {
-				if (i != 0) std::fputs(" ", stdout);
-				std::fputs(row[i].c_str(), stdout);
+				if (i != 0) std::fputs(" ", cmdOut());
+				std::fputs(row[i].c_str(), cmdOut());
 			}
 
-			std::putchar('\n');
+			std::fputc('\n', cmdOut());
 		}
 	}
 
@@ -1579,14 +1580,15 @@ namespace wbsh {
 		const std::vector<std::size_t> widths = columnWidths(rows);
 		for (const auto& row : rows) {
 			for (std::size_t i = 0; i < row.size(); ++i) {
-				if (i != 0) std::fputs(out_sep.c_str(), stdout);
-				std::fputs(row[i].c_str(), stdout);
+				if (i != 0) std::fputs(out_sep.c_str(), cmdOut());
+				std::fputs(row[i].c_str(), cmdOut());
 				if (i + 1 < row.size()) {
-					for (std::size_t k = row[i].size(); k < widths[i]; ++k) std::putchar(' ');
+					for (std::size_t k = row[i].size(); k < widths[i]; ++k) std::fputc(' ',
+						cmdOut());
 				}
 			}
 
-			std::putchar('\n');
+			std::fputc('\n', cmdOut());
 		}
 	}
 
@@ -1636,13 +1638,13 @@ namespace wbsh {
 		while (!stdoutFailed() && (c = readByte(stream)) != EOF) {
 			if (c == '\t') {
 				const int spaces = tabstop - (col % tabstop);
-				for (int i = 0; i < spaces; ++i) std::putchar(' ');
+				for (int i = 0; i < spaces; ++i) std::fputc(' ', cmdOut());
 				col += spaces;
 			} else if (c == '\n') {
-				std::putchar('\n');
+				std::fputc('\n', cmdOut());
 				col = 0;
 			} else {
-				std::putchar(c);
+				std::fputc(c, cmdOut());
 				++col;
 			}
 		}
@@ -1691,13 +1693,13 @@ namespace wbsh {
 		int col = from_col;
 		int next_tab = nextTabStop(from_col, tabstop);
 		while (next_tab <= to_col) {
-			std::putchar('\t');
+			std::fputc('\t', cmdOut());
 			col = next_tab;
 			next_tab += tabstop;
 		}
 
 		while (col < to_col) {
-			std::putchar(' ');
+			std::fputc(' ', cmdOut());
 			++col;
 		}
 	}
@@ -1722,7 +1724,7 @@ namespace wbsh {
 
 			const char ch = line[i++];
 			if (ch != ' ' && ch != '\t') past_indent = true;
-			std::putchar(ch);
+			std::fputc(ch, cmdOut());
 			if (ch == '\t') col = nextTabStop(col, tabstop);
 			else ++col;
 		}
@@ -1738,7 +1740,7 @@ namespace wbsh {
 			}
 
 			unexpandEmitLine(line, options.tabstop, options.all);
-			std::putchar('\n');
+			std::fputc('\n', cmdOut());
 			line.clear();
 		}
 
@@ -1770,23 +1772,23 @@ namespace wbsh {
 
 	static std::vector<std::string> commLoadLines(Executor& exec, const std::string& path) {
 		std::vector<std::string> lines;
-		FILE* stream = (path == kStdinPath) ? stdin : fopenNative(exec, path, "rb");
+		FILE* stream = (path == kStdinPath) ? cmdIn() : fopenNative(exec, path, "rb");
 		if (stream == nullptr) {
 			perr("comm", path, std::error_code(errno, std::system_category()));
 			return lines;
 		}
 
 		forEachLine(stream, [&](const std::string& line) { lines.push_back(line); });
-		if (stream != stdin) std::fclose(stream);
+		if (stream != cmdIn()) std::fclose(stream);
 		return lines;
 	}
 
 	static void commEmit(const bool (&suppress)[3], int col, const std::string& line) {
 		if (suppress[col]) return;
 
-		for (int k = 0; k < col; ++k) std::putchar('\t');
-		std::fputs(line.c_str(), stdout);
-		std::putchar('\n');
+		for (int k = 0; k < col; ++k) std::fputc('\t', cmdOut());
+		std::fputs(line.c_str(), cmdOut());
+		std::fputc('\n', cmdOut());
 	}
 
 	static void commMerge(const bool (&suppress)[3], const std::vector<std::string>& left,

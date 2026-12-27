@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <string>
 
+#include "commandio.h"
 #include "environment.h"
 #include "executor.h"
 #include "gitprompt.h"
@@ -52,7 +53,7 @@ namespace wbsh {
 
 		static bool stdoutIsTty() {
 #ifdef _WIN32
-			return _isatty(_fileno(stdout)) != 0;
+			return _isatty(_fileno(cmdOut())) != 0;
 #else
 			return false;
 #endif /* _WIN32 */
@@ -60,7 +61,7 @@ namespace wbsh {
 
 		static bool stdinIsTty() {
 #ifdef _WIN32
-			return _isatty(_fileno(stdin)) != 0;
+			return _isatty(_fileno(cmdIn())) != 0;
 #else
 			return false;
 #endif /* _WIN32 */
@@ -346,7 +347,7 @@ namespace wbsh {
 			Expander& expander = exec.expander();
 			std::string expanded = expander.expandPromptText(text);
 			if (expander.failed()) {
-				std::fprintf(stderr, "wbsh: %s\n", expander.takeError().c_str());
+				std::fprintf(cmdErr(), "wbsh: %s\n", expander.takeError().c_str());
 				expanded = text;
 			}
 

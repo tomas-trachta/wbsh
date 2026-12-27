@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 #include "pathconv.h"
@@ -53,7 +54,7 @@ namespace wbsh {
 				if (end == std::string::npos) end = text.size();
 				std::string line = text.substr(start, end - start);
 				if (!line.empty() && line.back() == '\r') line.pop_back();
-				std::fprintf(stderr, "%s%s\n", prefix, line.c_str());
+				std::fprintf(cmdErr(), "%s%s\n", prefix, line.c_str());
 				start = end + 1;
 			}
 		}
@@ -427,7 +428,8 @@ namespace wbsh {
 
 			if (!streamed) transfer.info.size_upload += inline_size;
 			if (transfer.options.verbose) {
-				std::fprintf(stderr, "* Connected to %s port %d\n", hop.parts.host.c_str(), hop.parts.port);
+				std::fprintf(cmdErr(), "* Connected to %s port %d\n", hop.parts.host.c_str(),
+					hop.parts.port);
 				const DWORD which = WINHTTP_QUERY_RAW_HEADERS_CRLF | WINHTTP_QUERY_FLAG_REQUEST_HEADERS;
 				verboseLines(queryRawHeaders(handle, which), "> ");
 			}

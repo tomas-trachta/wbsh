@@ -38,6 +38,7 @@
 #include <vector>
 
 #include "ast.h"
+#include "commandio.h"
 #include "diagnostics.h"
 #include "environment.h"
 #include "executor.h"
@@ -94,7 +95,7 @@ namespace wbsh {
 
 	static bool stderrIsTty() {
 #ifdef _WIN32
-		return _isatty(_fileno(stderr)) != 0;
+		return _isatty(_fileno(cmdErr())) != 0;
 #else
 		return false;
 #endif /* _WIN32 */
@@ -102,7 +103,7 @@ namespace wbsh {
 
 	static bool stdinIsTty() {
 #ifdef _WIN32
-		return _isatty(_fileno(stdin)) != 0;
+		return _isatty(_fileno(cmdIn())) != 0;
 #else
 		return false;
 #endif /* _WIN32 */
@@ -110,7 +111,7 @@ namespace wbsh {
 
 	static bool stdoutIsTty() {
 #ifdef _WIN32
-		return _isatty(_fileno(stdout)) != 0;
+		return _isatty(_fileno(cmdOut())) != 0;
 #else
 		return false;
 #endif /* _WIN32 */
@@ -243,8 +244,8 @@ namespace wbsh {
 	static void emitShellMark(const ReplState& state, const std::string& body) {
 		if (!state.color_ok) return;
 
-		std::fputs(("\x1b]133;" + body + "\x07").c_str(), stdout);
-		std::fflush(stdout);
+		std::fputs(("\x1b]133;" + body + "\x07").c_str(), cmdOut());
+		std::fflush(cmdOut());
 	}
 
 	// The end of the prompt rides in the prompt itself, so it lands after
@@ -290,8 +291,8 @@ namespace wbsh {
 	static void emitCommandLine(const ReplState& state, const std::string& command) {
 		if (!state.color_ok || !state.command_lines) return;
 
-		std::fputs(("\x1b]633;E;" + escapedCommandLine(command) + "\x07").c_str(), stdout);
-		std::fflush(stdout);
+		std::fputs(("\x1b]633;E;" + escapedCommandLine(command) + "\x07").c_str(), cmdOut());
+		std::fflush(cmdOut());
 	}
 
 	static std::string percentEncodePath(const std::string& path) {
@@ -328,8 +329,8 @@ namespace wbsh {
 			if (letter == '\\') letter = '/';
 		}
 
-		std::fputs(("\x1b]7;file:///" + percentEncodePath(path) + "\x07").c_str(), stdout);
-		std::fflush(stdout);
+		std::fputs(("\x1b]7;file:///" + percentEncodePath(path) + "\x07").c_str(), cmdOut());
+		std::fflush(cmdOut());
 	}
 
 	static void printBanner(const ReplState& state) {
@@ -339,12 +340,12 @@ namespace wbsh {
 				"\x1b[2m— a Bash-compatible shell for Windows\x1b[0m\n"
 				"\x1b[2m   type `\x1b[0;33mexit\x1b[2m` or press "
 				"`\x1b[0;33mCtrl-D\x1b[2m` to quit\x1b[0m\n",
-				stdout);
+				cmdOut());
 		} else {
 			std::fputs(
 				"wbsh " WBSH_VERSION_STR " -- a Bash-compatible shell for Windows\n"
 				"   type `exit` or press Ctrl-D to quit\n",
-				stdout);
+				cmdOut());
 		}
 	}
 
@@ -425,7 +426,7 @@ namespace wbsh {
 		if (!takeCtrlC()) return;
 
 		discardPendingInput(state);
-		std::fputc('\n', stdout);
+		std::fputc('\n', cmdOut());
 		runTrap(exec, "INT", "<trap INT>");
 		exec.setLastStatus(kSigintStatus);
 	}
@@ -454,7 +455,7 @@ namespace wbsh {
 		restoreConsoleModes(state);
 		handlePendingCtrlC(exec, state);
 		trackWindowSize(env, exec, state);
-		exec.reportFinishedJobs(stderr);
+		exec.reportFinishedJobs(cmdErr());
 #else
 		(void)env; (void)exec; (void)state;
 #endif /* _WIN32 */
@@ -489,8 +490,8 @@ namespace wbsh {
 		if (ps0.empty()) return;
 
 		const std::string shown = expandPromptString(exec, ps0, false);
-		std::fputs(withoutPromptMarks(shown).c_str(), stderr);
-		std::fflush(stderr);
+		std::fputs(withoutPromptMarks(shown).c_str(), cmdErr());
+		std::fflush(cmdErr());
 	}
 
 	static bool hasCommandText(const std::string& text) {
@@ -557,8 +558,8 @@ namespace wbsh {
 	}
 
 	static void showExpandedLine(const std::string& text) {
-		std::fprintf(stderr, "%s\n", text.c_str());
-		std::fflush(stderr);
+		std::fprintf(cmdErr(), "%s\n", text.c_str());
+		std::fflush(cmdErr());
 	}
 
 	// As in bash, the expanded line is shown before it runs; a failed
@@ -581,7 +582,7 @@ namespace wbsh {
 			discardPendingInput(state);
 			return false;
 		case HistoryExpansion::Kind::kFailed:
-			std::fprintf(stderr, "%s: %s\n", exec.env().shellName().c_str(),
+			std::fprintf(cmdErr(), "%s: %s\n", exec.env().shellName().c_str(),
 				expansion.text.c_str());
 			discardPendingInput(state);
 			return false;
@@ -640,13 +641,13 @@ namespace wbsh {
 		const char* err_loc = err_color ? "\x1b[33m"   : "";
 		const char* err_msg = err_color ? "\x1b[0m"    : "";
 		for (const auto& error : lex_errs) {
-			std::fprintf(stderr, "%s%s: lex%s %s%zu:%zu:%s %s\n",
+			std::fprintf(cmdErr(), "%s%s: lex%s %s%zu:%zu:%s %s\n",
 				err_pre, shell.c_str(), err_msg, err_loc, error.loc.line, error.loc.column, err_msg,
 				error.message.c_str());
 		}
 
 		for (const auto& error : parse_errs) {
-			std::fprintf(stderr, "%s%s: parse%s %s%zu:%zu:%s %s\n",
+			std::fprintf(cmdErr(), "%s%s: parse%s %s%zu:%zu:%s %s\n",
 				err_pre, shell.c_str(), err_msg, err_loc, error.loc.line, error.loc.column, err_msg,
 				error.message.c_str());
 		}
@@ -702,7 +703,7 @@ namespace wbsh {
 		if (state.buffer.empty()) return false;
 
 		discardPendingInput(state);
-		std::fputc('\n', stdout);
+		std::fputc('\n', cmdOut());
 		return true;
 	}
 
@@ -717,8 +718,8 @@ namespace wbsh {
 	// As bash, a shell reading a pipe says `exit`; at the console the line
 	// just ends.
 	static int exitOnEof(Executor& exec) {
-		if (stdinIsTty()) std::fputc('\n', stdout);
-		else std::fputs("exit\n", stderr);
+		if (stdinIsTty()) std::fputc('\n', cmdOut());
+		else std::fputs("exit\n", cmdErr());
 		const int status = exec.fireExitTrap(exec.lastStatus());
 		finishHistory(exec);
 		return status;
@@ -771,7 +772,7 @@ namespace wbsh {
 		if (!startup.read_rc || !startup.rcfile.empty()) return;
 
 		const std::string hint = importHint(exec);
-		if (!hint.empty()) std::printf("%s\n", hint.c_str());
+		if (!hint.empty()) std::fprintf(cmdOut(), "%s\n", hint.c_str());
 	}
 
 	static void connectEditor(LineEditor& editor, Environment& env, Executor& exec,

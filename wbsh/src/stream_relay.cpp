@@ -22,6 +22,7 @@
 #include <thread>
 #include <vector>
 
+#include "commandio.h"
 #include "interrupt.h"
 #include "stdinsync.h"
 
@@ -126,7 +127,7 @@ namespace wbsh {
 			if (buffered <= 0) return true;
 
 			std::string data(static_cast<std::size_t>(buffered), '\0');
-			const std::size_t got = std::fread(data.data(), 1, data.size(), stdin);
+			const std::size_t got = std::fread(data.data(), 1, data.size(), cmdIn());
 			data.resize(got);
 			return forward(pump, data);
 		}
@@ -183,8 +184,8 @@ namespace wbsh {
 
 		static bool writeOutput(RelayRun& run, const char* data, std::size_t size) {
 			if (run.ends.output_is_stdout) {
-				const bool written = std::fwrite(data, 1, size, stdout) == size;
-				return std::fflush(stdout) == 0 && written;
+				const bool written = std::fwrite(data, 1, size, cmdOut()) == size;
+				return std::fflush(cmdOut()) == 0 && written;
 			}
 
 			if (run.ends.output_fd < 0) return true;

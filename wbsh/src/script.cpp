@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "ast.h"
+#include "commandio.h"
 #include "diagnostics.h"
 #include "environment.h"
 #include "executor.h"
@@ -77,7 +78,7 @@ namespace wbsh {
 
 	static bool stdoutIsTty() {
 #ifdef _WIN32
-		return _isatty(_fileno(stdout)) != 0;
+		return _isatty(_fileno(cmdOut())) != 0;
 #else
 		return false;
 #endif /* _WIN32 */
@@ -85,7 +86,7 @@ namespace wbsh {
 
 	static bool stderrIsTty() {
 #ifdef _WIN32
-		return _isatty(_fileno(stderr)) != 0;
+		return _isatty(_fileno(cmdErr())) != 0;
 #else
 		return false;
 #endif /* _WIN32 */
@@ -594,11 +595,11 @@ namespace wbsh {
 			expandHistoryLine(withoutNewline(line), exec.history(), '\0', last, options.posix);
 		switch (expansion.kind) {
 			case HistoryExpansion::Kind::kExpanded:
-				std::fprintf(stderr, "%s\n", expansion.text.c_str());
+				std::fprintf(cmdErr(), "%s\n", expansion.text.c_str());
 				line = expansion.text + (newline ? "\n" : "");
 				return true;
 			case HistoryExpansion::Kind::kPrintOnly:
-				std::fprintf(stderr, "%s\n", expansion.text.c_str());
+				std::fprintf(cmdErr(), "%s\n", expansion.text.c_str());
 				recordScriptHistory(exec, expansion.text);
 				return false;
 			case HistoryExpansion::Kind::kFailed:

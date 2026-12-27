@@ -175,6 +175,11 @@ namespace wbsh {
 		return stream.out.ok() ? 0 : -1;
 	}
 
+	struct FixedTables {
+		Huffman lengths;
+		Huffman dists;
+	};
+
 	static void buildFixedTables(Huffman& length_table, Huffman& dist_table) {
 		short lengths[kFixedLengthCodes];
 		int sym = 0;
@@ -188,16 +193,15 @@ namespace wbsh {
 		buildHuffman(dist_table, lengths, kMaxDistCodes);
 	}
 
-	static int inflateFixedBlock(BitStream& stream) {
-		static Huffman length_table;
-		static Huffman dist_table;
-		static bool built = false;
-		if (!built) {
-			buildFixedTables(length_table, dist_table);
-			built = true;
-		}
+	static FixedTables builtFixedTables() {
+		FixedTables tables;
+		buildFixedTables(tables.lengths, tables.dists);
+		return tables;
+	}
 
-		return decodeBlockCodes(stream, length_table, dist_table);
+	static int inflateFixedBlock(BitStream& stream) {
+		static const FixedTables tables = builtFixedTables();
+		return decodeBlockCodes(stream, tables.lengths, tables.dists);
 	}
 
 	static bool repeatLength(short* lengths, int& index, int total, short value, int times) {

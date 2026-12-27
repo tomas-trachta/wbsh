@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "diagnostics.h"
 #include "executor.h"
 #include "fnmatch.h"
@@ -102,11 +103,11 @@ namespace wbsh {
 				if (topic.origin != origin) continue;
 
 				const bool last = ++shown % kColumns == 0;
-				if (last) std::printf("  %s\n", topic.name.c_str());
-				else      std::printf("  %-14s", topic.name.c_str());
+				if (last) std::fprintf(cmdOut(), "  %s\n", topic.name.c_str());
+				else      std::fprintf(cmdOut(), "  %-14s", topic.name.c_str());
 			}
 
-			if (shown % kColumns != 0) std::printf("\n");
+			if (shown % kColumns != 0) std::fprintf(cmdOut(), "\n");
 		}
 
 		static void printUtilCommands(const std::vector<Topic>& topics) {
@@ -115,16 +116,17 @@ namespace wbsh {
 			});
 			if (added.empty()) return;
 
-			std::printf("\nadded by utils:\n\n");
+			std::fprintf(cmdOut(), "\nadded by utils:\n\n");
 			for (const Topic& topic : added) {
-				std::printf("  %-14s %s\n", topic.name.c_str(), topic.summary.c_str());
+				std::fprintf(cmdOut(), "  %-14s %s\n", topic.name.c_str(), topic.summary.c_str());
 			}
 		}
 
 		static void printIndex(const std::vector<Topic>& topics) {
-			std::printf("Shell builtins and keywords; `help NAME` explains one:\n\n");
+			std::fprintf(cmdOut(), "Shell builtins and keywords; `help NAME` explains one:\n\n");
 			printColumns(topics, Origin::Shell);
-			std::printf("\nCommands built into wbsh; `man NAME` or `NAME --help` tells more:\n\n");
+			std::fprintf(cmdOut(),
+				"\nCommands built into wbsh; `man NAME` or `NAME --help` tells more:\n\n");
 			printColumns(topics, Origin::Bundled);
 			printUtilCommands(topics);
 		}
@@ -136,30 +138,31 @@ namespace wbsh {
 				if (letter == '\n') line += topic.name + ": ";
 			}
 
-			std::printf("%s\n", line.c_str());
+			std::fprintf(cmdOut(), "%s\n", line.c_str());
 		}
 
 		static void printUtilHelp(const Topic& topic) {
-			std::printf("%s: %s\n", topic.name.c_str(), topic.summary.c_str());
-			if (!topic.synopsis.empty()) std::printf("usage: %s\n", topic.synopsis.c_str());
+			std::fprintf(cmdOut(), "%s: %s\n", topic.name.c_str(), topic.summary.c_str());
+			if (!topic.synopsis.empty()) std::fprintf(cmdOut(), "usage: %s\n",
+				topic.synopsis.c_str());
 		}
 
 		static void printFull(const Topic& topic) {
 			if (topic.origin == Origin::Util) return printUtilHelp(topic);
 
 			printSynopsis(topic);
-			if (!topic.summary.empty()) std::printf("    %s\n", topic.summary.c_str());
+			if (!topic.summary.empty()) std::fprintf(cmdOut(), "    %s\n", topic.summary.c_str());
 			if (topic.origin == Origin::Shell) {
 				printHelpText(topic.name);
 			} else if (topic.page) {
-				std::printf("\n    See `man %s` for more.\n", topic.name.c_str());
+				std::fprintf(cmdOut(), "\n    See `man %s` for more.\n", topic.name.c_str());
 			}
 		}
 
 		static void printTopic(Executor& exec, const Topic& topic, Style style) {
 			switch (style) {
 				case Style::Summary:
-					std::printf("%s - %s\n", topic.name.c_str(), topic.summary.c_str());
+					std::fprintf(cmdOut(), "%s - %s\n", topic.name.c_str(), topic.summary.c_str());
 					return;
 				case Style::Synopsis:
 					printSynopsis(topic);
@@ -167,7 +170,7 @@ namespace wbsh {
 				case Style::Manual:
 					if (!topic.page) break;
 
-					std::fflush(stdout);
+					std::fflush(cmdOut());
 					exec.executeText("man -- " + topic.name, "help");
 					return;
 				default:
@@ -190,7 +193,7 @@ namespace wbsh {
 					return true;
 				default:
 					shellErrorf("help: -%c: invalid option\n", letter);
-					std::fprintf(stderr, "help: usage: help [-dms] [PATTERN ...]\n");
+					std::fprintf(cmdErr(), "help: usage: help [-dms] [PATTERN ...]\n");
 					return false;
 			}
 		}
@@ -226,7 +229,7 @@ namespace wbsh {
 			if (more) out += "    ";
 		}
 
-		std::printf("%s\n", out.c_str());
+		std::fprintf(cmdOut(), "%s\n", out.c_str());
 	}
 
 	int helpBuiltin(Executor& exec, const std::vector<std::string>& args) {
@@ -250,7 +253,7 @@ namespace wbsh {
 			}
 
 			for (const help_detail::Topic& topic : found) {
-				if (separate && style == help_detail::Style::Full) std::printf("\n");
+				if (separate && style == help_detail::Style::Full) std::fprintf(cmdOut(), "\n");
 				help_detail::printTopic(exec, topic, style);
 				separate = true;
 			}

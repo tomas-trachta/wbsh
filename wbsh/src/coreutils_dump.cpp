@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "hexdump_format.h"
 #include "optscan.h"
@@ -88,14 +89,14 @@ namespace wbsh {
 	};
 
 	static void closeCurrent(DumpInput& input) {
-		if (input.current != nullptr && input.current != stdin) std::fclose(input.current);
+		if (input.current != nullptr && input.current != cmdIn()) std::fclose(input.current);
 		input.current = nullptr;
 	}
 
 	static bool openNextFile(DumpInput& input, const char* cmd) {
 		while (input.next_file < input.files.size()) {
 			const std::string& name = input.files[input.next_file++];
-			input.current = name == "-" ? stdin : fopenNative(*input.exec, name, "rb");
+			input.current = name == "-" ? cmdIn() : fopenNative(*input.exec, name, "rb");
 			if (input.current != nullptr) return true;
 
 			perr(cmd, name + ": " + std::strerror(errno));
@@ -470,7 +471,7 @@ namespace wbsh {
 			line += odTextColumn(row.data(), got);
 		}
 
-		std::printf("%s\n", line.c_str());
+		std::fprintf(cmdOut(), "%s\n", line.c_str());
 	}
 
 	static void printOdRow(const DumpOptions& options, unsigned long long offset,
@@ -478,7 +479,7 @@ namespace wbsh {
 		const std::string address = odAddress(offset, options.radix);
 		const std::string blank(address.size(), ' ');
 		for (std::size_t k = 0; k < options.types.size(); ++k) {
-			std::fputs(k == 0 ? address.c_str() : blank.c_str(), stdout);
+			std::fputs(k == 0 ? address.c_str() : blank.c_str(), cmdOut());
 			printOdTypeLine(options.types[k], options, row, got);
 		}
 	}
@@ -512,7 +513,7 @@ namespace wbsh {
 			const std::vector<unsigned char> current(row.begin(), row.begin() + got);
 			const bool full_row = got == options.row_bytes;
 			const bool repeat = !options.all_rows && full_row && current == previous;
-			if (repeat && !squeezing) std::printf("*\n");
+			if (repeat && !squeezing) std::fprintf(cmdOut(), "*\n");
 			squeezing = repeat;
 			if (!repeat) printOdRow(options, offset, row, got);
 
@@ -521,8 +522,9 @@ namespace wbsh {
 		}
 
 		closeCurrent(input);
-		if (options.radix != 'n') std::printf("%s\n", odAddress(offset, options.radix).c_str());
-		std::fflush(stdout);
+		if (options.radix != 'n') std::fprintf(cmdOut(), "%s\n", odAddress(offset,
+			options.radix).c_str());
+		std::fflush(cmdOut());
 		return input.failed ? 1 : 0;
 	}
 
@@ -719,11 +721,12 @@ namespace wbsh {
 
 			const std::vector<unsigned char> current(row.begin(), row.begin() + got);
 			const bool repeat = !options.all_rows && got == row.size() && current == previous;
-			if (repeat && !squeezing) std::printf("*\n");
+			if (repeat && !squeezing) std::fprintf(cmdOut(), "*\n");
 			squeezing = repeat;
 			for (const char format : options.hex_formats) {
 				if (repeat) break;
-				std::printf("%s\n", hexdumpLine(format, row.data(), got, offset).c_str());
+				std::fprintf(cmdOut(), "%s\n", hexdumpLine(format, row.data(), got,
+					offset).c_str());
 			}
 
 			previous = current;
@@ -731,8 +734,8 @@ namespace wbsh {
 		}
 
 		closeCurrent(input);
-		std::printf(options.hex_formats[0] == 'C' ? "%08llx\n" : "%07llx\n", offset);
-		std::fflush(stdout);
+		std::fprintf(cmdOut(), options.hex_formats[0] == 'C' ? "%08llx\n" : "%07llx\n", offset);
+		std::fflush(cmdOut());
 		return input.failed ? 1 : 0;
 	}
 
@@ -751,7 +754,7 @@ namespace wbsh {
 
 	static bool squeezedBlock(FormatRun& run, bool all_rows) {
 		const bool repeat = !all_rows && run.have_previous && run.block == run.previous;
-		if (repeat && !run.squeezing) std::fputs("*\n", stdout);
+		if (repeat && !run.squeezing) std::fputs("*\n", cmdOut());
 		run.squeezing = repeat;
 		return repeat;
 	}
@@ -759,7 +762,7 @@ namespace wbsh {
 	static void printFormattedBlock(const HexdumpProgram& program, const HexdumpBlock& block) {
 		std::string text;
 		renderHexdumpBlock(program, block, text);
-		std::fwrite(text.data(), 1, text.size(), stdout);
+		std::fwrite(text.data(), 1, text.size(), cmdOut());
 	}
 
 	// A short final block is zero-padded and never squeezed; returns the
@@ -805,8 +808,8 @@ namespace wbsh {
 
 		std::string text;
 		if (end != 0) renderHexdumpEnd(program, end, text);
-		std::fwrite(text.data(), 1, text.size(), stdout);
-		std::fflush(stdout);
+		std::fwrite(text.data(), 1, text.size(), cmdOut());
+		std::fflush(cmdOut());
 		return input.failed ? 1 : 0;
 	}
 

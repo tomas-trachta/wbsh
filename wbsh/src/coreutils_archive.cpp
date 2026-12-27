@@ -29,6 +29,7 @@
 
 #include "archivepath.h"
 #include "bytestream.h"
+#include "commandio.h"
 #include "executor.h"
 #include "filemode.h"
 #include "filetimes.h"
@@ -154,7 +155,7 @@ namespace wbsh::zip_detail {
 	struct Session {
 		Executor& exec;
 		Options options;
-		std::FILE* messages = stdout;
+		std::FILE* messages = cmdOut();
 		int status = kOk;
 		std::FILE* old_file = nullptr;
 		ZipDirectory old_directory;
@@ -168,7 +169,7 @@ namespace wbsh::zip_detail {
 
 	// Keeps messages and the list of files in order when both go to one place.
 	static void complain(const std::string& message) {
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		perr("zip", message);
 	}
 
@@ -270,7 +271,7 @@ namespace wbsh::zip_detail {
 	static void readNamesFromInput(Options& options) {
 		std::string line;
 		int c = 0;
-		while ((c = std::fgetc(stdin)) != EOF) {
+		while ((c = std::fgetc(cmdIn())) != EOF) {
 			if (c != '\n') {
 				line.push_back(static_cast<char>(c));
 				continue;
@@ -608,7 +609,7 @@ namespace wbsh::zip_detail {
 			return ok ? PackStatus::Ok : PackStatus::WriteFailed;
 		}
 
-		std::FILE* const in = input.from_stdin ? stdin : ::_wfopen(input.native.c_str(), L"rb");
+		std::FILE* const in = input.from_stdin ? cmdIn() : ::_wfopen(input.native.c_str(), L"rb");
 		if (in == nullptr) return PackStatus::ReadFailed;
 
 		PackSettings settings;
@@ -738,9 +739,9 @@ namespace wbsh::zip_detail {
 		std::FILE* const file = ::_wfopen(temp.c_str(), L"rb");
 		if (file == nullptr) return failPack(session, PackStatus::WriteFailed);
 
-		::_setmode(::_fileno(stdout), _O_BINARY);
+		::_setmode(::_fileno(cmdOut()), _O_BINARY);
 		std::error_code ec;
-		const PackStatus status = copyBytes(file, stdout, fs::file_size(temp, ec));
+		const PackStatus status = copyBytes(file, cmdOut(), fs::file_size(temp, ec));
 		std::fclose(file);
 		return failPack(session, status);
 	}
@@ -861,12 +862,12 @@ namespace wbsh::zip_detail {
 		if (!parseOptions(args, session.options)) return kBadUsage;
 		if (session.options.version) return showToolVersion("zip");
 		if (session.options.names_from_input) readNamesFromInput(session.options);
-		if (session.options.output == "-") session.messages = stderr;
+		if (session.options.output == "-") session.messages = cmdErr();
 
 		const ScopedCtrlCCapture capture;
 		const int status = runSession(session);
 		closeOldArchive(session);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return stdoutFailed() ? stdoutFailureStatus() : status;
 	}
 

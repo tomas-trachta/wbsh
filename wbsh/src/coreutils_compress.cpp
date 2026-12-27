@@ -31,6 +31,7 @@
 
 #include "bytestream.h"
 #include "codecs.h"
+#include "commandio.h"
 #include "executor.h"
 #include "filetimes.h"
 #include "lzop.h"
@@ -583,7 +584,7 @@ namespace wbsh {
 		const double saved = plain == 0 ? 0.0
 			: 100.0 * (static_cast<double>(plain) - static_cast<double>(packed))
 				/ static_cast<double>(plain);
-		std::fprintf(stderr, "%s:\t%5.1f%% -- replaced with %s\n", path.c_str(), saved,
+		std::fprintf(cmdErr(), "%s:\t%5.1f%% -- replaced with %s\n", path.c_str(), saved,
 			target.c_str());
 	}
 
@@ -603,11 +604,11 @@ namespace wbsh {
 		}
 
 		const char* action = run.options.decompress ? "decompressing" : "compressing";
-		std::fprintf(stderr, "%s %s into %s\n", action, run.name.c_str(), target.c_str());
+		std::fprintf(cmdErr(), "%s %s into %s\n", action, run.name.c_str(), target.c_str());
 	}
 
 	static void printListHeader() {
-		std::printf("method      compressed  uncompr.  ratio uncompressed_name\n");
+		std::fprintf(cmdOut(), "method      compressed  uncompr.  ratio uncompressed_name\n");
 	}
 
 	static bool listStream(const CodecRun& run, std::FILE* input, const std::string& shown) {
@@ -622,7 +623,7 @@ namespace wbsh {
 
 		const double ratio = summary.unpacked == 0 ? 0.0
 			: 100.0 * static_cast<double>(summary.packed) / static_cast<double>(summary.unpacked);
-		std::printf("%-11s %10llu %9llu %5.1f%% %s\n", lzopMethodName(summary.method),
+		std::fprintf(cmdOut(), "%-11s %10llu %9llu %5.1f%% %s\n", lzopMethodName(summary.method),
 			static_cast<unsigned long long>(summary.packed),
 			static_cast<unsigned long long>(summary.unpacked), ratio, shown.c_str());
 		return true;
@@ -635,11 +636,12 @@ namespace wbsh {
 	}
 
 	static int streamToStdout(CodecRun& run, std::FILE* input) {
-		FileSink to_stdout(stdout);
+		FileSink to_stdout(cmdOut());
 		NullSink discard;
 		ByteSink& out = run.options.test ? static_cast<ByteSink&>(discard) : to_stdout;
 		const bool ok = transformStream(run, input, out);
-		if (ok && run.options.test && run.options.verbose) std::fprintf(stderr, "%s:\tOK\n", run.name.c_str());
+		if (ok && run.options.test && run.options.verbose) std::fprintf(cmdErr(), "%s:\tOK\n",
+			run.name.c_str());
 		return ok ? 0 : 1;
 	}
 
@@ -649,13 +651,13 @@ namespace wbsh {
 
 	static bool stdinUsable(const CompressTool& tool, const CompressOptions& options) {
 		const bool to_terminal = !options.decompress && options.output.empty();
-		if (to_terminal && !options.force && streamIsTerminal(stdout)) {
+		if (to_terminal && !options.force && streamIsTerminal(cmdOut())) {
 			perr(tool.name, "compressed data not written to a terminal. "
 				"Use -f to force compression.");
 			return false;
 		}
 
-		if (options.decompress && !options.force && streamIsTerminal(stdin)) {
+		if (options.decompress && !options.force && streamIsTerminal(cmdIn())) {
 			perr(tool.name, "compressed data not read from a terminal. "
 				"Use -f to force decompression.");
 			return false;
@@ -670,14 +672,15 @@ namespace wbsh {
 
 		CodecRun run{ tool, options, "stdin" };
 		run.mtime = static_cast<std::int64_t>(std::time(nullptr));
-		if (options.list) return listStream(run, stdin, "-") ? 0 : 1;
-		if (writesOutputFile(options)) return storeStream(exec, run, stdin, options.output) ? 0 : 1;
+		if (options.list) return listStream(run, cmdIn(), "-") ? 0 : 1;
+		if (writesOutputFile(options)) return storeStream(exec, run, cmdIn(),
+			options.output) ? 0 : 1;
 
-		FileSink to_stdout(stdout);
+		FileSink to_stdout(cmdOut());
 		NullSink discard;
 		ByteSink& out = options.test ? static_cast<ByteSink&>(discard) : to_stdout;
-		const bool ok = transformStream(run, stdin, out);
-		std::fflush(stdout);
+		const bool ok = transformStream(run, cmdIn(), out);
+		std::fflush(cmdOut());
 		return ok ? 0 : 1;
 	}
 
@@ -753,7 +756,7 @@ namespace wbsh {
 			if (file_status != 0) status = file_status;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 

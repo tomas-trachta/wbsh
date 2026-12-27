@@ -37,6 +37,7 @@
 #include "archivepath.h"
 #include "bytestream.h"
 #include "codecs.h"
+#include "commandio.h"
 #include "executor.h"
 #include "filemode.h"
 #include "fnmatch.h"
@@ -450,7 +451,7 @@ namespace wbsh {
 	}
 
 	static void printVerboseName(const TarOptions& options, const std::string& name) {
-		std::FILE* stream = options.archive == "-" ? stderr : stdout;
+		std::FILE* stream = options.archive == "-" ? cmdErr() : cmdOut();
 		std::fprintf(stream, "%s\n", name.c_str());
 	}
 
@@ -554,12 +555,12 @@ namespace wbsh {
 
 	static std::FILE* openArchiveOutput(Executor& exec, const TarOptions& options) {
 		if (options.archive != "-") return fopenNative(exec, options.archive, "wb");
-		if (isConsoleStream(stdout)) {
+		if (isConsoleStream(cmdOut())) {
 			perr("tar", "Refusing to write archive contents to terminal (missing -f option?)");
 			return nullptr;
 		}
 
-		return stdout;
+		return cmdOut();
 	}
 
 	static bool finishArchive(TarWriter& writer, Compressor& compressor) {
@@ -604,8 +605,8 @@ namespace wbsh {
 		}
 
 		bool ok = finishArchive(writer, *compressor);
-		if (file != stdout) ok = std::fclose(file) == 0 && ok;
-		std::fflush(stdout);
+		if (file != cmdOut()) ok = std::fclose(file) == 0 && ok;
+		std::fflush(cmdOut());
 		if (!ok) perr("tar", options.archive + ": Cannot write");
 		return ok ? 0 : 2;
 	}
@@ -766,11 +767,11 @@ namespace wbsh {
 
 		const std::string owner = (entry.owner.empty() ? "0" : entry.owner) + "/"
 			+ (entry.group.empty() ? "0" : entry.group);
-		std::printf("%s %s %8llu %s %s", permissionText(entry).c_str(), owner.c_str(),
+		std::fprintf(cmdOut(), "%s %s %8llu %s %s", permissionText(entry).c_str(), owner.c_str(),
 			static_cast<unsigned long long>(entry.size), stamp, entry.name.c_str());
-		if (entry.type == '2') std::printf(" -> %s", entry.link.c_str());
-		if (entry.type == '1') std::printf(" link to %s", entry.link.c_str());
-		std::printf("\n");
+		if (entry.type == '2') std::fprintf(cmdOut(), " -> %s", entry.link.c_str());
+		if (entry.type == '1') std::fprintf(cmdOut(), " link to %s", entry.link.c_str());
+		std::fprintf(cmdOut(), "\n");
 	}
 
 	static bool stripComponents(std::string& name, int count) {
@@ -786,7 +787,7 @@ namespace wbsh {
 	static void stripAbsolutePrefix(ExtractState& state, std::string& name) {
 		if (!stripMemberRoot(name) || state.warned_absolute) return;
 
-		std::fprintf(stderr, "tar: Removing leading '/' from member names\n");
+		std::fprintf(cmdErr(), "tar: Removing leading '/' from member names\n");
 		state.warned_absolute = true;
 	}
 
@@ -794,7 +795,7 @@ namespace wbsh {
 		if (!options.absolute) stripAbsolutePrefix(state, name);
 
 		if (!options.absolute && memberEscapes(name)) {
-			std::fprintf(stderr, "tar: %s: Member name contains '..'\n", name.c_str());
+			std::fprintf(cmdErr(), "tar: %s: Member name contains '..'\n", name.c_str());
 			++state.failures;
 			return false;
 		}
@@ -886,7 +887,7 @@ namespace wbsh {
 		std::error_code ec;
 		const bool replaced = fs::exists(path, ec);
 		if (options.keep_old && replaced) {
-			std::fprintf(stderr, "tar: %s: Cannot open: File exists\n", entry.name.c_str());
+			std::fprintf(cmdErr(), "tar: %s: Cannot open: File exists\n", entry.name.c_str());
 			return false;
 		}
 
@@ -895,7 +896,7 @@ namespace wbsh {
 
 		std::FILE* out = ::_wfopen(path.c_str(), L"wb");
 		if (out == nullptr) {
-			std::fprintf(stderr, "tar: %s: Cannot open: %s\n", entry.name.c_str(),
+			std::fprintf(cmdErr(), "tar: %s: Cannot open: %s\n", entry.name.c_str(),
 				std::strerror(errno));
 			return false;
 		}
@@ -930,7 +931,7 @@ namespace wbsh {
 		}
 
 		if (!ec) return true;
-		std::fprintf(stderr, "tar: %s: Cannot create link: %s\n", entry.name.c_str(),
+		std::fprintf(cmdErr(), "tar: %s: Cannot create link: %s\n", entry.name.c_str(),
 			ec.message().c_str());
 		return false;
 	}
@@ -969,7 +970,7 @@ namespace wbsh {
 
 	static void extractToDisk(Executor& exec, const TarOptions& options, const TarEntry& entry,
 	                          MemberData& data, ExtractState& state) {
-		if (options.verbose > 0) std::printf("%s\n", entry.name.c_str());
+		if (options.verbose > 0) std::fprintf(cmdOut(), "%s\n", entry.name.c_str());
 		const fs::path path = outputPath(exec, options, entry.name);
 		std::error_code ec;
 		switch (entry.type) {
@@ -989,7 +990,8 @@ namespace wbsh {
 				if (!writeMemberFile(path, entry, options, data)) ++state.failures;
 				break;
 			default:
-				std::fprintf(stderr, "tar: %s: Unsupported member type '%c'\n", entry.name.c_str(), entry.type);
+				std::fprintf(cmdErr(), "tar: %s: Unsupported member type '%c'\n",
+					entry.name.c_str(), entry.type);
 				break;
 		}
 	}
@@ -999,7 +1001,7 @@ namespace wbsh {
 		if (!safeMemberName(options, state, entry.name)) return;
 
 		if (options.to_stdout) {
-			if (isRegularType(entry.type)) data.copyTo(stdout);
+			if (isRegularType(entry.type)) data.copyTo(cmdOut());
 			return;
 		}
 
@@ -1016,7 +1018,7 @@ namespace wbsh {
 		}
 
 		if (options.verbose > 0) printLongListing(entry);
-		else                     std::printf("%s\n", entry.name.c_str());
+		else                     std::fprintf(cmdOut(), "%s\n", entry.name.c_str());
 	}
 
 	static bool consumeSpecialHeader(const TarEntry& raw, const std::uint8_t* data,
@@ -1136,7 +1138,8 @@ namespace wbsh {
 	}
 
 	static int readArchive(Executor& exec, const TarOptions& options) {
-		std::FILE* file = options.archive == "-" ? stdin : fopenNative(exec, options.archive, "rb");
+		std::FILE* file = options.archive == "-" ? cmdIn() : fopenNative(exec, options.archive,
+			"rb");
 		if (file == nullptr) {
 			perr("tar", options.archive + ": Cannot open: " + std::strerror(errno));
 			return 2;
@@ -1146,11 +1149,11 @@ namespace wbsh {
 		InputBuffer raw(source);
 		ExtractState state;
 		const int status = walkInput(exec, options, raw, state);
-		if (file != stdin) std::fclose(file);
+		if (file != cmdIn()) std::fclose(file);
 
 		createDeferredLinks(state);
 		applyDirectoryTimes(state, options);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (status != 0) return status;
 		return state.failures == 0 ? 0 : 2;
 	}

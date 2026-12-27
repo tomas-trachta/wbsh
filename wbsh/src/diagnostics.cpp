@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <string>
 
+#include "commandio.h"
 #include "environment.h"
 
 namespace wbsh {
@@ -17,9 +18,22 @@ namespace wbsh {
 	static const char* const kDefaultName = "wbsh";
 
 	static const Environment* g_diagnostic_env = nullptr;
+	static thread_local const Environment* t_diagnostic_env = nullptr;
 
 	void bindDiagnostics(const Environment* env) {
 		g_diagnostic_env = env;
+	}
+
+	ThreadDiagnostics::ThreadDiagnostics(const Environment& env) {
+		t_diagnostic_env = &env;
+	}
+
+	ThreadDiagnostics::~ThreadDiagnostics() {
+		t_diagnostic_env = nullptr;
+	}
+
+	static const Environment* diagnosticEnv() {
+		return t_diagnostic_env != nullptr ? t_diagnostic_env : g_diagnostic_env;
 	}
 
 	static std::string runningFile(const Environment& env) {
@@ -31,9 +45,9 @@ namespace wbsh {
 	}
 
 	static std::string errorName() {
-		if (g_diagnostic_env == nullptr) return kDefaultName;
+		if (diagnosticEnv() == nullptr) return kDefaultName;
 
-		const Environment& env = *g_diagnostic_env;
+		const Environment& env = *diagnosticEnv();
 		if (env.interactive()) return env.shellName();
 
 		const std::string file = runningFile(env);
@@ -41,11 +55,11 @@ namespace wbsh {
 	}
 
 	static bool reportsLines() {
-		return g_diagnostic_env != nullptr && !g_diagnostic_env->interactive();
+		return diagnosticEnv() != nullptr && !diagnosticEnv()->interactive();
 	}
 
 	static int errorLine() {
-		return reportsLines() ? g_diagnostic_env->currentLineno() : 0;
+		return reportsLines() ? diagnosticEnv()->currentLineno() : 0;
 	}
 
 	static std::string prefixAt(int line) {
@@ -60,9 +74,9 @@ namespace wbsh {
 	}
 
 	std::string scriptNamePrefix() {
-		if (g_diagnostic_env == nullptr) return std::string(kDefaultName) + ": ";
+		if (diagnosticEnv() == nullptr) return std::string(kDefaultName) + ": ";
 
-		return g_diagnostic_env->shellName() + ": ";
+		return diagnosticEnv()->shellName() + ": ";
 	}
 
 	std::string syntaxErrorPrefix(const std::string& input, std::size_t line) {
@@ -125,8 +139,8 @@ namespace wbsh {
 	// What a builtin printed before goes out first, as in bash, where both
 	// often share one file.
 	static void writeStderr(const std::string& text) {
-		std::fflush(stdout);
-		std::fwrite(text.data(), 1, text.size(), stderr);
+		std::fflush(cmdOut());
+		std::fwrite(text.data(), 1, text.size(), cmdErr());
 	}
 
 	void shellWarningAt(std::size_t line, const std::string& message) {

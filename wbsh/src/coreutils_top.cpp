@@ -35,6 +35,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "consolekeys.h"
 #include "executor.h"
 #include "interrupt.h"
@@ -533,8 +534,8 @@ namespace wbsh {
 		frame += "\n";
 		for (const Task& task : top.tasks) frame += taskRow(top, task) + "\n";
 
-		std::fputs(frame.c_str(), stdout);
-		std::fflush(stdout);
+		std::fputs(frame.c_str(), cmdOut());
+		std::fflush(cmdOut());
 	}
 
 	static bool reachedLimit(const TopOptions& options, long shown) {
@@ -551,7 +552,7 @@ namespace wbsh {
 		bool proceed = sleepUnlessCtrlC(firstSampleMilliseconds(top.options));
 		for (long shown = 0; proceed; ) {
 			refresh(top);
-			if (shown > 0) std::fputc('\n', stdout);
+			if (shown > 0) std::fputc('\n', cmdOut());
 			printBatchFrame(top);
 			if (stdoutFailed()) return stdoutFailureStatus();
 
@@ -865,7 +866,7 @@ namespace wbsh {
 	}
 
 	static void runInteractive(Top& top) {
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		writeConsole(top.console, "\x1b[?1049h\x1b[?25l");
 		top.previous = takeSnapshot();
 		::Sleep(firstSampleMilliseconds(top.options));
@@ -995,8 +996,8 @@ namespace wbsh {
 		Top top;
 		if (!parseTopArgs(args, top.options)) return 1;
 
-		const bool interactive = !top.options.batch && isConsoleStream(stdin)
-			&& isConsoleStream(stdout) && openTopConsole(top.console);
+		const bool interactive = !top.options.batch && isConsoleStream(cmdIn())
+			&& isConsoleStream(cmdOut()) && openTopConsole(top.console);
 		if (!interactive) return runBatch(top);
 
 		runInteractive(top);

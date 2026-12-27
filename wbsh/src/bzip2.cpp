@@ -8,6 +8,7 @@
 #include "bzip2.h"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 
 #include "bytestream.h"
@@ -112,14 +113,14 @@ namespace wbsh {
 		return entry;
 	}
 
-	static std::uint32_t crcUpdate(std::uint32_t crc, std::uint8_t byte) {
-		static std::uint32_t table[256];
-		static bool built = false;
-		if (!built) {
-			for (std::uint32_t k = 0; k < 256; ++k) table[k] = crcTableEntry(k);
-			built = true;
-		}
+	static std::array<std::uint32_t, 256> buildCrcTable() {
+		std::array<std::uint32_t, 256> table;
+		for (std::uint32_t k = 0; k < 256; ++k) table[k] = crcTableEntry(k);
+		return table;
+	}
 
+	static std::uint32_t crcUpdate(std::uint32_t crc, std::uint8_t byte) {
+		static const std::array<std::uint32_t, 256> table = buildCrcTable();
 		return (crc << 8) ^ table[((crc >> 24) ^ byte) & 0xFF];
 	}
 

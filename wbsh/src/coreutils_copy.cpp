@@ -26,6 +26,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "optscan.h"
@@ -110,7 +111,7 @@ namespace wbsh {
 	using copy_detail::Transfer;
 
 	static void reportCopy(const char* tool, const std::string& message) {
-		std::fprintf(stderr, "wbsh: %s: %s\n", tool, message.c_str());
+		std::fprintf(cmdErr(), "wbsh: %s: %s\n", tool, message.c_str());
 	}
 
 	static std::string inQuotes(const std::string& text) {
@@ -145,11 +146,11 @@ namespace wbsh {
 	}
 
 	static bool askOverwrite(const char* tool, const std::string& dest) {
-		std::fprintf(stderr, "%s: overwrite %s? ", tool, inQuotes(dest).c_str());
-		std::fflush(stderr);
+		std::fprintf(cmdErr(), "%s: overwrite %s? ", tool, inQuotes(dest).c_str());
+		std::fflush(cmdErr());
 
 		char answer[256] = {};
-		if (std::fgets(answer, sizeof(answer), stdin) == nullptr) return false;
+		if (std::fgets(answer, sizeof(answer), cmdIn()) == nullptr) return false;
 
 		std::size_t i = 0;
 		while (answer[i] == ' ' || answer[i] == '\t') ++i;
@@ -493,8 +494,8 @@ namespace wbsh {
 		if (opts.verbose) {
 			const std::string from = inQuotes(src.shown);
 			const std::string to = inQuotes(dst.shown);
-			std::printf("renamed %s -> %s\n", from.c_str(), to.c_str());
-			std::fflush(stdout);
+			std::fprintf(cmdOut(), "renamed %s -> %s\n", from.c_str(), to.c_str());
+			std::fflush(cmdOut());
 		}
 
 		return true;
@@ -701,8 +702,8 @@ namespace wbsh {
 
 		const std::string from = inQuotes(src.shown);
 		const std::string to = inQuotes(dst.shown);
-		std::printf("%s -> %s\n", from.c_str(), to.c_str());
-		std::fflush(stdout);
+		std::fprintf(cmdOut(), "%s -> %s\n", from.c_str(), to.c_str());
+		std::fflush(cmdOut());
 	}
 
 	static bool removeForRetry(const fs::path& native) {

@@ -18,6 +18,7 @@
 #  include <unistd.h>
 #endif /* _WIN32 */
 
+#include "commandio.h"
 #include "diagnostics.h"
 #include "lexer.h"
 #include "numparse.h"
@@ -43,8 +44,8 @@ namespace wbsh {
 		}
 
 		static void writeToFd(int fd, const std::string& line) {
-			std::fflush(stdout);
-			std::fflush(stderr);
+			std::fflush(cmdOut());
+			std::fflush(cmdErr());
 #ifdef _WIN32
 			(void)::_write(fd, line.data(), static_cast<unsigned>(line.size()));
 #else
@@ -59,8 +60,8 @@ namespace wbsh {
 				return;
 			}
 
-			std::fputs(line.c_str(), stderr);
-			std::fflush(stderr);
+			std::fputs(line.c_str(), cmdErr());
+			std::fflush(cmdErr());
 		}
 
 		static std::size_t ansiCEnd(const std::string& raw, std::size_t body) {

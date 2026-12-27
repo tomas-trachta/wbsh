@@ -25,6 +25,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "diagnostics.h"
 #include "environment.h"
 #include "executor.h"
@@ -102,7 +103,7 @@ namespace wbsh {
 #endif
 
 	static int updateError(const std::string& message) {
-		std::fprintf(stderr, "wbsh: update: %s\n", message.c_str());
+		std::fprintf(cmdErr(), "wbsh: update: %s\n", message.c_str());
 		return 1;
 	}
 
@@ -219,9 +220,10 @@ namespace wbsh {
 		const std::string hash = checksumOf(update.release.checksums, file);
 		if (hash.empty()) return updateError("the release has no checksum for " + file);
 
-		std::printf("Updating %s %s to %s\n", product.name.c_str(), product.version.c_str(),
+		std::fprintf(cmdOut(), "Updating %s %s to %s\n", product.name.c_str(),
+			product.version.c_str(),
 			version.c_str());
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 
 		const fs::path setup = update.work_dir / file;
 		if (!download(update.exec, update.base_url + "/download/v" + version + "/" + file, setup)) {
@@ -261,12 +263,14 @@ namespace wbsh {
 		const std::string& version = update.release.version;
 		const std::string app = scoopAppName(self);
 		if (!app.empty()) {
-			std::printf("wbsh %s is available. Scoop manages this copy; run: scoop update %s\n",
+			std::fprintf(cmdOut(),
+				"wbsh %s is available. Scoop manages this copy; run: scoop update %s\n",
 				version.c_str(), app.c_str());
 			return 1;
 		}
 
-		std::printf("wbsh %s is available, but no installer put this copy here. Get the ZIP:\n"
+		std::fprintf(cmdOut(),
+			"wbsh %s is available, but no installer put this copy here. Get the ZIP:\n"
 			"%s/download/v%s/wbsh-%s-portable-%s.zip\n", version.c_str(), update.base_url.c_str(),
 			version.c_str(), version.c_str(), kArch);
 		return 1;
@@ -280,7 +284,7 @@ namespace wbsh {
 			const fs::path program = utf8ToPath(PathConv().toWin32(dir)) / "wbsh.exe";
 			if (!fs::is_regular_file(program, ec) || isInstalled(program, products)) continue;
 
-			std::printf("Not updated: %s (%s), another copy on PATH\n",
+			std::fprintf(cmdOut(), "Not updated: %s (%s), another copy on PATH\n",
 				pathToUtf8(program).c_str(), programVersion(program).c_str());
 		}
 	}
@@ -296,19 +300,20 @@ namespace wbsh {
 		}
 
 		reportOtherCopies(update.exec, products);
-		if (changed) std::puts("Done. Open shells keep the old version until they are restarted.");
-		else if (status == 0) std::puts("Everything installed is up to date.");
+		if (changed) std::fputs("Done. Open shells keep the old version until they are restarted.\n", cmdOut());
+		else if (status == 0) std::fputs("Everything installed is up to date.\n", cmdOut());
 		return status;
 	}
 
 	static int reportCheck(const std::string& latest) {
 		if (isNewer(latest, WBSH_VERSION_STR)) {
-			std::printf("wbsh %s is available, this is %s. Run `wbsh update` to install it.\n",
+			std::fprintf(cmdOut(),
+				"wbsh %s is available, this is %s. Run `wbsh update` to install it.\n",
 				latest.c_str(), WBSH_VERSION_STR);
 			return 0;
 		}
 
-		std::puts("wbsh " WBSH_VERSION_STR " is up to date.");
+		std::fputs("wbsh " WBSH_VERSION_STR " is up to date.\n", cmdOut());
 		return 0;
 	}
 
@@ -437,7 +442,8 @@ namespace wbsh {
 
 		const std::string latest = rememberedVersion(file);
 		if (isNewer(latest, WBSH_VERSION_STR)) {
-			std::printf("wbsh %s is available. Run `wbsh update` to install it.\n", latest.c_str());
+			std::fprintf(cmdOut(), "wbsh %s is available. Run `wbsh update` to install it.\n",
+				latest.c_str());
 		}
 
 		if (!checkIsDue(file)) return;

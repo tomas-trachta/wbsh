@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "base64.h"
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 #include "optscan.h"
@@ -34,7 +35,7 @@ namespace wbsh {
 	static bool readInputBytes(Executor& exec, const char* tool, const std::string& path,
 			std::vector<unsigned char>& bytes) {
 		if (path.empty() || path == "-") {
-			bytes = readAllBytes(stdin);
+			bytes = readAllBytes(cmdIn());
 			return true;
 		}
 
@@ -99,14 +100,14 @@ namespace wbsh {
 
 	static void writeWrapped(const std::string& encoded, std::size_t wrap) {
 		if (wrap == 0) {
-			std::fwrite(encoded.data(), 1, encoded.size(), stdout);
+			std::fwrite(encoded.data(), 1, encoded.size(), cmdOut());
 			return;
 		}
 
 		for (std::size_t i = 0; i < encoded.size(); i += wrap) {
 			const std::size_t take = (std::min)(wrap, encoded.size() - i);
-			std::fwrite(encoded.data() + i, 1, take, stdout);
-			std::fputc('\n', stdout);
+			std::fwrite(encoded.data() + i, 1, take, cmdOut());
+			std::fputc('\n', cmdOut());
 		}
 	}
 
@@ -130,8 +131,8 @@ namespace wbsh {
 
 	// What comes before the invalid part is written, as GNU does.
 	static int writeDecoded(const char* tool, const std::vector<unsigned char>& decoded, bool ok) {
-		std::fwrite(decoded.data(), 1, decoded.size(), stdout);
-		std::fflush(stdout);
+		std::fwrite(decoded.data(), 1, decoded.size(), cmdOut());
+		std::fflush(cmdOut());
 		if (!ok) perr(tool, "invalid input");
 		return ok ? 0 : 1;
 	}
@@ -150,7 +151,7 @@ namespace wbsh {
 		}
 
 		writeWrapped(base64Encode(bytes), options.wrap);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -232,7 +233,7 @@ namespace wbsh {
 		}
 
 		if (!line.empty()) xxdRevertLine(line, plain, out);
-		std::fwrite(out.data(), 1, out.size(), stdout);
+		std::fwrite(out.data(), 1, out.size(), cmdOut());
 		return 0;
 	}
 
@@ -240,34 +241,34 @@ namespace wbsh {
 		const int per_line = (cols > 0) ? cols * 2 : kXxdPlainLineHexDigits;
 		int written = 0;
 		for (unsigned char c : bytes) {
-			std::printf("%02x", c);
+			std::fprintf(cmdOut(), "%02x", c);
 			written += 2;
 			if (written >= per_line) {
-				std::printf("\n");
+				std::fprintf(cmdOut(), "\n");
 				written = 0;
 			}
 		}
 
-		if (written != 0) std::printf("\n");
+		if (written != 0) std::fprintf(cmdOut(), "\n");
 		return 0;
 	}
 
 	static void xxdEmitRow(const std::vector<unsigned char>& bytes, std::size_t addr,
 			std::size_t end, std::size_t cols) {
-		std::printf("%08zx:", addr);
+		std::fprintf(cmdOut(), "%08zx:", addr);
 		for (std::size_t i = addr; i < addr + cols; ++i) {
-			if ((i - addr) % 2 == 0) std::printf(" ");
-			if (i < end) std::printf("%02x", bytes[i]);
-			else         std::printf("  ");
+			if ((i - addr) % 2 == 0) std::fprintf(cmdOut(), " ");
+			if (i < end) std::fprintf(cmdOut(), "%02x", bytes[i]);
+			else         std::fprintf(cmdOut(), "  ");
 		}
 
-		std::printf("  ");
+		std::fprintf(cmdOut(), "  ");
 		for (std::size_t i = addr; i < end; ++i) {
 			const unsigned char c = bytes[i];
-			std::putchar((c >= 32 && c < 127) ? c : '.');
+			std::fputc((c >= 32 && c < 127) ? c : '.', cmdOut());
 		}
 
-		std::printf("\n");
+		std::fprintf(cmdOut(), "\n");
 	}
 
 	static int xxdEmitDefault(const std::vector<unsigned char>& bytes, int cols) {
@@ -361,7 +362,7 @@ namespace wbsh {
 		}
 
 		writeWrapped(base32Encode(bytes), options.wrap);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -382,7 +383,7 @@ namespace wbsh {
 			line.push_back(uuChar(b2 & 0x3F));
 		}
 
-		std::printf("%s\n", line.c_str());
+		std::fprintf(cmdOut(), "%s\n", line.c_str());
 	}
 
 	static const std::vector<OptDef> kUuencodeOptions = {
@@ -405,11 +406,11 @@ namespace wbsh {
 		if (!readInputBytes(exec, "uuencode", input, bytes)) return 1;
 
 		const std::string& name = operands.back();
-		std::printf("begin%s 644 %s\n", base64 ? "-base64" : "", name.c_str());
+		std::fprintf(cmdOut(), "begin%s 644 %s\n", base64 ? "-base64" : "", name.c_str());
 		if (base64) {
 			writeWrapped(base64Encode(bytes), kUuBase64Wrap);
-			std::printf("====\n");
-			std::fflush(stdout);
+			std::fprintf(cmdOut(), "====\n");
+			std::fflush(cmdOut());
 			return 0;
 		}
 
@@ -417,8 +418,8 @@ namespace wbsh {
 			uuEncodeLine(bytes, at, (std::min)(kUuLineBytes, bytes.size() - at));
 		}
 
-		std::printf("`\nend\n");
-		std::fflush(stdout);
+		std::fprintf(cmdOut(), "`\nend\n");
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -482,8 +483,8 @@ namespace wbsh {
 	static bool writeDecodedFile(Executor& exec, const std::string& target,
 	                             const std::vector<unsigned char>& data) {
 		if (target == "-" || target == "/dev/stdout") {
-			std::fwrite(data.data(), 1, data.size(), stdout);
-			std::fflush(stdout);
+			std::fwrite(data.data(), 1, data.size(), cmdOut());
+			std::fflush(cmdOut());
 			return true;
 		}
 

@@ -21,6 +21,7 @@
 #include "executor.h"
 #include "interrupt.h"
 #include "make_internal.h"
+#include "commandio.h"
 #include "numparse.h"
 #include "pathconv.h"
 
@@ -365,9 +366,9 @@ namespace wbsh {
 	}
 
 	static void announceDirectory(Executor& exec, int level, const char* verb) {
-		std::printf("%s: %s directory '%s'\n", prefixFor(level).c_str(), verb,
+		std::fprintf(cmdOut(), "%s: %s directory '%s'\n", prefixFor(level).c_str(), verb,
 			exec.env().get("PWD").c_str());
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 	}
 
 	static bool enterDirectories(Executor& exec, const MakeOptions& options, int level) {
@@ -375,8 +376,8 @@ namespace wbsh {
 			std::string error;
 			if (changeDirectory(exec, dir, error)) continue;
 
-			std::fflush(stdout);
-			std::fprintf(stderr, "%s: *** %s: No such file or directory.  Stop.\n",
+			std::fflush(cmdOut());
+			std::fprintf(cmdErr(), "%s: *** %s: No such file or directory.  Stop.\n",
 				prefixFor(level).c_str(), dir.c_str());
 			return false;
 		}
@@ -407,12 +408,12 @@ namespace wbsh {
 		if (!collectOptions(exec, args, options)) return kStatusError;
 
 		if (options.show_help) {
-			std::fputs(kUsage, stdout);
+			std::fputs(kUsage, cmdOut());
 			return 0;
 		}
 
 		if (options.show_version) {
-			std::puts("GNU Make-compatible make (wbsh) 4.4.1");
+			std::fputs("GNU Make-compatible make (wbsh) 4.4.1\n", cmdOut());
 			return 0;
 		}
 

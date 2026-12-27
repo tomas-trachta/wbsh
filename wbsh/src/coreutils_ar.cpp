@@ -30,6 +30,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
@@ -503,7 +504,7 @@ namespace wbsh {
 	}
 
 	static void report(const ArOptions& options, char action, const std::string& name) {
-		if (options.verbose) std::printf("%c - %s\n", action, name.c_str());
+		if (options.verbose) std::fprintf(cmdOut(), "%c - %s\n", action, name.c_str());
 	}
 
 	static void replaceMember(const ArOptions& options, std::vector<ArMember>& members,
@@ -560,7 +561,8 @@ namespace wbsh {
 			bool found = false;
 			while (eraseMember(options, members, name)) found = true;
 
-			if (!found && options.verbose) std::printf("No member named `%s'\n", name.c_str());
+			if (!found && options.verbose) std::fprintf(cmdOut(), "No member named `%s'\n",
+				name.c_str());
 		}
 	}
 
@@ -637,17 +639,18 @@ namespace wbsh {
 
 	static void listMember(const ArOptions& options, const ArMember& member) {
 		if (!options.verbose) {
-			std::printf("%s\n", member.name.c_str());
+			std::fprintf(cmdOut(), "%s\n", member.name.c_str());
 			return;
 		}
 
-		std::printf("%s %llu/%llu %6zu %s %s\n", permissionText(member.mode).c_str(), member.uid,
+		std::fprintf(cmdOut(), "%s %llu/%llu %6zu %s %s\n", permissionText(member.mode).c_str(),
+			member.uid,
 			member.gid, member.data.size(), listingTime(member.mtime).c_str(), member.name.c_str());
 	}
 
 	static void printMember(const ArOptions& options, const ArMember& member) {
-		if (options.verbose) std::printf("\n<%s>\n\n", member.name.c_str());
-		std::fwrite(member.data.data(), 1, member.data.size(), stdout);
+		if (options.verbose) std::fprintf(cmdOut(), "\n<%s>\n\n", member.name.c_str());
+		std::fwrite(member.data.data(), 1, member.data.size(), cmdOut());
 	}
 
 	static void restoreDate(const fs::path& path, std::int64_t mtime) {
@@ -730,7 +733,7 @@ namespace wbsh {
 		}
 
 		if (!reportUnseen(options, seen)) status = 1;
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 

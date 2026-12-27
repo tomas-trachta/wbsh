@@ -19,6 +19,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "fileowner.h"
 #include "interrupt.h"
@@ -307,17 +308,19 @@ namespace wbsh {
 		const std::string new_text = ownerGroupText(target, requestedNames(target));
 		const char* what = target.has_owner || !target.has_group ? "ownership" : "group";
 		if (!target.has_owner && !target.has_group) {
-			std::printf("ownership of %s retained\n", inQuotes(shown).c_str());
+			std::fprintf(cmdOut(), "ownership of %s retained\n", inQuotes(shown).c_str());
 			return;
 		}
 
 		if (changed) {
-			std::printf("changed %s of %s from %s to %s\n", what, inQuotes(shown).c_str(),
+			std::fprintf(cmdOut(), "changed %s of %s from %s to %s\n", what,
+				inQuotes(shown).c_str(),
 				old_text.c_str(), new_text.c_str());
 			return;
 		}
 
-		std::printf("%s of %s retained as %s\n", what, inQuotes(shown).c_str(), new_text.c_str());
+		std::fprintf(cmdOut(), "%s of %s retained as %s\n", what, inQuotes(shown).c_str(),
+			new_text.c_str());
 	}
 
 	static void reportFailure(const OwnerJob& job, const std::string& shown,
@@ -329,7 +332,8 @@ namespace wbsh {
 		}
 
 		if (job.options.report != Report::Everything) return;
-		std::printf("failed to change %s of %s from %s to %s\n", what, inQuotes(shown).c_str(),
+		std::fprintf(cmdOut(), "failed to change %s of %s from %s to %s\n", what,
+			inQuotes(shown).c_str(),
 			ownerGroupText(job.target, before).c_str(),
 			ownerGroupText(job.target, requestedNames(job.target)).c_str());
 	}
@@ -447,7 +451,7 @@ namespace wbsh {
 			if (refuseRoot(job, visit) || !applyTree(job, visit)) status = 1;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 

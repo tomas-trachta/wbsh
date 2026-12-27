@@ -21,6 +21,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "environment.h"
 #include "executor.h"
 #include "pathconv.h"
@@ -64,9 +65,9 @@ namespace wbsh {
 		static void printHeadless(const Editor& ed, const std::string& text) {
 			if (!ed.term.headless) return;
 
-			std::fflush(stdout);
-			std::fprintf(stderr, "%s\n", text.c_str());
-			std::fflush(stderr);
+			std::fflush(cmdOut());
+			std::fprintf(cmdErr(), "%s\n", text.c_str());
+			std::fflush(cmdErr());
 		}
 
 		void setMessage(Editor& ed, const std::string& text) {
@@ -109,9 +110,9 @@ namespace wbsh {
 
 		void runShell(Editor& ed, const std::string& command) {
 			suspendTerminal(ed);
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			ed.exec->executeText(command + "\n", "vi");
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			if (ed.term.headless) return;
 
 			writeTerminal(ed, std::string("\r\n") + kContinuePrompt);

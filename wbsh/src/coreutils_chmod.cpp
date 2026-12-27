@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "filemode.h"
 #include "interrupt.h"
@@ -215,10 +216,10 @@ namespace wbsh {
 	static void reportChange(const ChmodOptions& options, const std::string& shown,
 	                         unsigned old_mode, unsigned new_mode) {
 		if (old_mode != new_mode && (options.verbose || options.changes)) {
-			std::printf("mode of '%s' changed from %s to %s\n", shown.c_str(),
+			std::fprintf(cmdOut(), "mode of '%s' changed from %s to %s\n", shown.c_str(),
 				describeMode(old_mode).c_str(), describeMode(new_mode).c_str());
 		} else if (old_mode == new_mode && options.verbose) {
-			std::printf("mode of '%s' retained as %s\n", shown.c_str(),
+			std::fprintf(cmdOut(), "mode of '%s' retained as %s\n", shown.c_str(),
 				describeMode(old_mode).c_str());
 		}
 	}
