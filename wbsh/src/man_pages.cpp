@@ -160,7 +160,7 @@ namespace wbsh {
 			"ftpget [-cv] [-u USER] [-p PASS] [-P PORT] HOST LOCAL_FILE REMOTE_FILE", false },
 		{ "ftpput", kUtil, "upload a file via FTP",
 			"ftpput [-v] [-u USER] [-p PASS] [-P PORT] HOST REMOTE_FILE LOCAL_FILE", false },
-		{ "fzf", kUtil, "a command-line fuzzy finder", "fzf [OPTIONS]", false },
+		{ "fzf", kUtil, "a command-line fuzzy finder", "fzf [OPTIONS]", true },
 		{ "gawk", kUtil, "pattern scanning and processing language",
 			"gawk [-F FS] [-v VAR=VALUE] [-f PROGFILE | 'PROGRAM'] [FILE]...", false },
 		{ "getopt", kUtil, "parse command options (enhanced)",

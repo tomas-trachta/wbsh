@@ -1,0 +1,189 @@
+=== fuzzy, best first
+--- --filter foobar
+src/fooBar.h
+docs/Foo Bar.md
+tests/foobar.sh
+a  long line about a foo and a bar
+src/foo_bar.cpp
+rc=0
+--- -f fb
+docs/Foo Bar.md
+src/fooBar.h
+src/foo_bar.cpp
+a  long line about a foo and a bar
+tests/foobar.sh
+rc=0
+--- --filter kun
+kůň.txt
+rc=0
+--- --filter ků
+kůň.txt
+rc=0
+--- -f 
+src/main.cpp
+src/fooBar.h
+src/foo_bar.cpp
+docs/Foo Bar.md
+tests/foobar.sh
+README.md
+kůň.txt
+a  long line about a foo and a bar
+rc=0
+--- --filter nothing-like-it
+rc=1
+=== the query's syntax
+--- -f foo bar
+a  long line about a foo and a bar
+docs/Foo Bar.md
+src/foo_bar.cpp
+src/fooBar.h
+tests/foobar.sh
+rc=0
+--- -f 'bar
+docs/Foo Bar.md
+a  long line about a foo and a bar
+src/foo_bar.cpp
+src/fooBar.h
+tests/foobar.sh
+rc=0
+--- -f ^src .cpp$
+src/main.cpp
+src/foo_bar.cpp
+rc=0
+--- -f foo !src
+a  long line about a foo and a bar
+docs/Foo Bar.md
+tests/foobar.sh
+rc=0
+--- -f !foo
+src/main.cpp
+README.md
+kůň.txt
+rc=0
+--- -f main | readme
+README.md
+src/main.cpp
+rc=0
+--- -f foo\ bar
+docs/Foo Bar.md
+a  long line about a foo and a bar
+rc=0
+--- -e -f fb
+rc=1
+--- +x -f ^src
+rc=1
+=== case
+--- -f Foo
+docs/Foo Bar.md
+rc=0
+--- -i -f Foo
+a  long line about a foo and a bar
+src/fooBar.h
+src/foo_bar.cpp
+docs/Foo Bar.md
+tests/foobar.sh
+rc=0
+--- +i -f foo
+a  long line about a foo and a bar
+src/fooBar.h
+src/foo_bar.cpp
+tests/foobar.sh
+rc=0
+=== order
+--- --no-sort -f foo
+src/fooBar.h
+src/foo_bar.cpp
+docs/Foo Bar.md
+tests/foobar.sh
+a  long line about a foo and a bar
+rc=0
+--- +s --tac -f foo
+a  long line about a foo and a bar
+tests/foobar.sh
+docs/Foo Bar.md
+src/foo_bar.cpp
+src/fooBar.h
+rc=0
+--- --tiebreak=begin -f foo
+a  long line about a foo and a bar
+src/fooBar.h
+src/foo_bar.cpp
+docs/Foo Bar.md
+tests/foobar.sh
+rc=0
+--- --tiebreak=index -f foo
+a  long line about a foo and a bar
+src/fooBar.h
+src/foo_bar.cpp
+docs/Foo Bar.md
+tests/foobar.sh
+rc=0
+--- --scheme=path -f bar
+src/foo_bar.cpp
+docs/Foo Bar.md
+a  long line about a foo and a bar
+src/fooBar.h
+tests/foobar.sh
+rc=0
+=== reading and printing
+one/two@
+red apple
+0000000   d   o   s  \n
+0000004
+--- --print-query -f main
+main
+src/main.cpp
+rc=0
+--- --header-lines=2 -f src
+src/foo_bar.cpp
+rc=0
+=== nobody has to be asked
+--- -q readme -1
+README.md
+rc=0
+--- --query=zzz --exit-0
+rc=1
+=== what is not known is an error, what only looks different is not
+--- --filter main --bind enter:accept
+wbsh: fzf: unrecognized option '--bind'
+The built-in fzf has the options in `fzf --help`; with an fzf.exe on PATH that one runs instead.
+rc=2
+--- --filter main --border --color=dark --preview cat {} --layout=reverse
+src/main.cpp
+rc=0
+--- --filter main --height=x
+wbsh: fzf: --height needs a number: x
+rc=2
+--- --filter main stray
+wbsh: fzf: unknown option: stray
+rc=2
+=== FZF_DEFAULT_OPTS
+--- -f fb
+rc=1
+--- --no-exact -f fb
+docs/Foo Bar.md
+src/fooBar.h
+src/foo_bar.cpp
+a  long line about a foo and a bar
+tests/foobar.sh
+rc=0
+=== several picks
+accept [1] [3]
+accept [4]
+accept [3]
+accept [1] [2]
+accept [3]
+=== prompt, header, query and marks on the screen
+  head line\r\n
+  1\r\n
+ *\e[1;33m1\e[22;39m0\e[0m\r\n
+\e[7m> \e[1;33m1\e[22;39m1\e[0m\r\n
+  \e[1;33m1\e[22;39m2\e[0m\r\n
+\r\n
+
+=== answers about itself
+0.48.0 (built into wbsh)
+Usage: fzf [options]
+declare -f __fzf_change_directory__
+declare -f __fzf_directories__
+declare -f __fzf_insert_paths__

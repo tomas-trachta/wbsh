@@ -1,0 +1,9 @@
+kůň.txt
+žluť\ 日本\ 🐎
+'kůň.txt' 'žluť 日本 🐎'
+declare -- name="kůň.txt"
+declare -- spaced="žluť 日本 🐎"
+=== with a control character or a stray byte
+$'kůň\tž'
+$'ů\257'
+same

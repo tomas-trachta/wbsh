@@ -26,6 +26,7 @@
 #include "pathconv.h"
 #include "termreq.h"
 #include "textcells.h"
+#include "utf8.h"
 
 namespace wbsh {
 
@@ -338,7 +339,7 @@ namespace wbsh {
 	void LineEditor::runShellBinding(const std::string& command) {
 		Environment& env = exec_.env();
 		env.set("READLINE_LINE", buffer_);
-		env.set("READLINE_POINT", std::to_string(cursor_));
+		env.set("READLINE_POINT", std::to_string(utf8Count(buffer_.substr(0, cursor_))));
 
 		moveToLineEnd();
 		emit("\r\n");
@@ -352,8 +353,8 @@ namespace wbsh {
 		buffer_ = env.get("READLINE_LINE");
 		long long point = 0;
 		const bool numeric = parseLL(env.get("READLINE_POINT"), point);
-		cursor_ = numeric && point >= 0 ? static_cast<std::size_t>(point) : buffer_.size();
-		if (cursor_ > buffer_.size()) cursor_ = buffer_.size();
+		cursor_ = numeric && point >= 0
+			? utf8Advance(buffer_, 0, static_cast<std::size_t>(point)) : buffer_.size();
 
 		env.unset("READLINE_LINE");
 		env.unset("READLINE_POINT");
