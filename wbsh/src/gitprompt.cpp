@@ -362,8 +362,9 @@ namespace wbsh {
 			std::string key;
 			std::string git_dir;
 			bool finished = false;
+			bool outdated = false;      // a command has run since the prompt it is for
+			bool run_again = false;
 			bool shown_stale = false;
-			bool redraw_requested = false;
 			std::string shown;
 			std::string result;
 		};
@@ -388,32 +389,27 @@ namespace wbsh {
 		                                          const std::string& result) {
 			const std::lock_guard<std::mutex> guard(reg.lock);
 			job->result = result;
-			job->finished = true;
+			job->finished = !job->run_again;
+			job->run_again = false;
 			reg.last_state[job->git_dir] = result;
 
-			const bool redraw = job == reg.current && job->shown_stale && result != job->shown;
-			if (!redraw) return {};
+			const bool on_screen = job == reg.current && !job->outdated && job->shown_stale;
+			return on_screen && result != job->shown ? reg.listener : nullptr;
+		}
 
-			job->redraw_requested = true;
-			return reg.listener;
+		static bool jobFinished(Registry& reg, const JobPtr& job) {
+			const std::lock_guard<std::mutex> guard(reg.lock);
+			return job->finished;
 		}
 
 		static void runJob(const std::shared_ptr<Registry>& reg, const JobPtr& job,
 		                   const GitCommand& command) {
-			const std::function<void()> listener = recordResult(*reg, job, dirtyStateOf(command));
-			reg->finished.notify_all();
-			if (listener) listener();
-		}
-
-		// A redraw asked for by a finished job takes that job's state
-		// instead of running git again.
-		static bool takeRequestedState(Registry& reg, const std::string& key, std::string& state) {
-			const std::shared_ptr<StatusJob>& job = reg.current;
-			if (!job || job->key != key || !job->finished || !job->redraw_requested) return false;
-
-			job->redraw_requested = false;
-			state = job->result;
-			return true;
+			do {
+				const std::string state = dirtyStateOf(command);
+				const std::function<void()> listener = recordResult(*reg, job, state);
+				reg->finished.notify_all();
+				if (listener) listener();
+			} while (!jobFinished(*reg, job));
 		}
 
 		static long long waitBudgetMs(const Environment& env) {
@@ -434,33 +430,35 @@ namespace wbsh {
 			return job;
 		}
 
-		// A run still going for the same place is waited for again rather
-		// than started twice.
+		// The prompt's own run answers its redraws too. One still going from
+		// an earlier prompt may have missed the last command's changes, so it
+		// goes round again rather than a second git running beside it.
 		static JobPtr jobFor(const std::shared_ptr<Registry>& reg, const std::string& key,
 		                     const std::string& git_dir, const GitCommand& command) {
-			const JobPtr& running = reg->current;
-			if (running && running->key == key && !running->finished) return running;
+			const JobPtr& current = reg->current;
+			const bool same_place = current && current->key == key;
+			if (same_place && !current->outdated) return current;
+			if (!same_place || current->finished) return startJob(reg, key, git_dir, command);
 
-			return startJob(reg, key, git_dir, command);
+			current->outdated = false;
+			current->run_again = true;
+			return current;
 		}
 
 		static std::string dirtyState(const Environment& env, const std::wstring& git,
 		                              const fs::path& git_dir, bool can_redraw) {
 			const GitCommand command{ git, utf8ToWide(kStatusArgs), currentDirectory() };
 			const std::string dir = pathToUtf8(git_dir);
+			if (!can_redraw) return dirtyStateOf(command);
+
 			const std::string key = dir + "|" + wideToUtf8(command.cwd);
-			const long long budget = waitBudgetMs(env);
 			const std::shared_ptr<Registry> reg = registry();
-
 			std::unique_lock<std::mutex> guard(reg->lock);
-			std::string state;
-			if (takeRequestedState(*reg, key, state)) return state;
-
 			const JobPtr job = jobFor(reg, key, dir, command);
-			const auto done = [&job] { return job->finished; };
-			if (!can_redraw) reg->finished.wait(guard, done);
 
-			const auto wait = std::chrono::milliseconds(budget);
+			const bool seen_before = reg->last_state.count(dir) != 0;
+			const std::chrono::milliseconds wait(seen_before ? 0 : waitBudgetMs(env));
+			const auto done = [&job] { return job->finished; };
 			if (reg->finished.wait_for(guard, wait, done)) return job->result;
 
 			job->shown = reg->last_state[dir];
@@ -486,6 +484,12 @@ namespace wbsh {
 		if (check_dirty) info.state = gitprompt_detail::dirtyState(env, git, git_dir, can_redraw);
 
 		return info;
+	}
+
+	void expireGitStatus() {
+		const std::shared_ptr<gitprompt_detail::Registry> reg = gitprompt_detail::registry();
+		const std::lock_guard<std::mutex> guard(reg->lock);
+		if (reg->current) reg->current->outdated = true;
 	}
 
 	void setGitStatusListener(std::function<void()> listener) {

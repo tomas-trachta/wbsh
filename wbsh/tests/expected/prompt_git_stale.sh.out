@@ -1,0 +1,7 @@
+=== prompts that waited for a git status of a second
+prompt 1: waited
+prompt 2: at once
+prompt 3: at once
+=== the new state is drawn when it arrives
+(main)
+(main | unstaged)

@@ -578,6 +578,7 @@ namespace wbsh {
 		// stale wrapped lines above and re-prints the prompt on each row.
 		std::size_t last_cursor_row_ = 0;
 		bool redraw_due_ = false;
+		bool prompt_refresh_due_ = false;
 
 		// Keys typed so far toward a multi-key binding, the keys of the
 		// binding running now, and the commands that ran before and now:
