@@ -97,7 +97,8 @@ namespace wbsh {
 			"cygpath (-d|-m|-u|-w|-t TYPE) [-f FILE] [OPTION]... NAME...\n"
 			"cygpath [-ADHOPSW]\ncygpath [-F ID]", true },
 		{ "date", kUtil, "print or set the system date and time",
-			"date [OPTION]... [+FORMAT]", false },
+			"date [-u] [-d STRING | -f FILE | -r FILE] [-R | -I[PRECISION] |\n"
+			"     --rfc-3339=PRECISION | +FORMAT]", false },
 		{ "dc", kUtil, "an arbitrary precision calculator",
 			"dc [-e EXPRESSION] [-f FILE] [FILE]...", false },
 		{ "dd", kUtil, "convert and copy a file", "dd [OPERAND]...", false },

@@ -246,6 +246,7 @@ namespace wbsh {
 	void registerFileOpsBuiltins(Executor& exec);
 	/// coreutils_stat.cpp: touch, stat.
 	void registerStatBuiltins(Executor& exec);
+	void registerDateBuiltin(Executor& exec);
 
 	void registerRemoveBuiltin(Executor& exec);
 

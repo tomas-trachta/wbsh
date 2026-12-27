@@ -1,0 +1,226 @@
+=== the nanosecond timing idiom
+seconds and nanoseconds
+in order
+=== -d with dates and times
+2026-12-26                           2026-12-26 00:00:00.000000000 Sat
+20261226                             2026-12-26 00:00:00.000000000 Sat
+12/26/2026                           2026-12-26 00:00:00.000000000 Sat
+2026/12/26                           2026-12-26 00:00:00.000000000 Sat
+26 Dec 2026                          2026-12-26 00:00:00.000000000 Sat
+26-Dec-2026                          2026-12-26 00:00:00.000000000 Sat
+December 26, 2026 10pm               2026-12-26 22:00:00.000000000 Sat
+Sat Dec 26 10:00:00 UTC 2026         2026-12-26 10:00:00.000000000 Sat
+Sat, 26 Dec 2026 10:00:00 +0100      2026-12-26 09:00:00.000000000 Sat
+2026-12-26T10:00:00Z                 2026-12-26 10:00:00.000000000 Sat
+2026-12-26T10:00:00.5+05:30          2026-12-26 04:30:00.500000000 Sat
+2026-12-26 10:00 EST                 2026-12-26 15:00:00.000000000 Sat
+2026-12-26 10:30:15,25 p.m.          2026-12-26 22:30:15.250000000 Sat
+1960-02-29                           1960-02-29 00:00:00.000000000 Mon
+0001-01-01                           0001-01-01 00:00:00.000000000 Mon
+69-01-01                             1969-01-01 00:00:00.000000000 Wed
+68-01-01                             2068-01-01 00:00:00.000000000 Sun
+@1700000000                          2023-11-14 22:13:20.000000000 Tue
+@-1.5                                1969-12-31 23:59:58.500000000 Wed
+=== -d with relative items
+2026-01-31 1 month                   2026-03-03 00:00:00
+2026-01-31 1 month ago               2025-12-31 00:00:00
+2024-02-29 +1 year                   2025-03-01 00:00:00
+2026-12-26 -3 days                   2026-12-23 00:00:00
+2026-12-26 tomorrow                  2026-12-27 00:00:00
+2026-12-26 yesterday                 2026-12-25 00:00:00
+2026-12-26 next week                 2027-01-02 00:00:00
+2026-12-26 2 fortnights ago          2026-11-28 00:00:00
+2026-12-26 12:00 3 hours 20 minutes ago 2026-12-26 14:40:00
+2026-12-26 12:00 UTC +2 days         2026-12-28 12:00:00
+2026-12-26 12:00 +2 days             2026-12-27 10:00:00
+2026-12-26 1.5 seconds               2026-12-26 00:00:01
+=== -d relative to now
+now: 0 days
+today: 0 days
+empty: the last midnight
+yesterday: -1 days
+1 day ago: -1 days
+-2 hours: 0 days
++1 week: 7 days
+next friday is a Friday
+last mon is a Monday at midnight
+date reads its own output
+and that of -R
+=== dates that are none
+wbsh: date: invalid date 'bogus'
+status 1
+wbsh: date: invalid date '2026-02-30'
+status 1
+wbsh: date: invalid date '2026-13-01'
+status 1
+wbsh: date: invalid date '25:00'
+status 1
+wbsh: date: invalid date '10:60'
+status 1
+wbsh: date: invalid date '10:00 11:00'
+status 1
+wbsh: date: invalid date 'mon tue'
+status 1
+wbsh: date: invalid date '0pm'
+status 1
+wbsh: date: invalid date '2026-12-26T10'
+status 1
+wbsh: date: invalid date '@'
+status 1
+wbsh: date: invalid date '@1 day'
+status 1
+wbsh: date: invalid date '99999999999999999999 days'
+status 1
+wbsh: date: invalid date '1.5 hours'
+status 1
+=== output formats
+Thu Mar  5 04:07:09 UTC 2026
+status 0
+Thu, 05 Mar 2026 04:07:09 +0000
+status 0
+Thu, 05 Mar 2026 04:07:09 +0000
+status 0
+2026-03-05
+status 0
+2026-03-05
+status 0
+2026-03-05T04+00:00
+status 0
+2026-03-05T04:07+00:00
+status 0
+2026-03-05T04:07:09+00:00
+status 0
+2026-03-05T04:07:09,012340000+00:00
+status 0
+2026-03-05T04+00:00
+status 0
+2026-03-05T04:07:09,012340000+00:00
+status 0
+2026-03-05
+status 0
+2026-03-05 04:07:09+00:00
+status 0
+2026-03-05 04:07:09.012340000+00:00
+status 0
+wbsh: date: invalid argument 'weeks' for '--iso-8601'
+Valid arguments are:
+  - 'hours'
+  - 'minutes'
+  - 'date'
+  - 'seconds'
+  - 'ns'
+status 1
+=== conversions
+a=[Thu|]~A=[Thursday|]~b=[Mar|]~B=[March|]~c=[Thu Mar  5 04:07:09 2026|]~C=[20|]~d=[05|]~D=[03/05/26|]~e=[ 5|]~F=[2026-03-05|]~g=[26|]~G=[2026|]~h=[Mar|]~H=[04|]~I=[04|]~j=[064|]~k=[ 4|]~l=[ 4|]~m=[03|]~M=[07|]~n=[~|]~N=[012340000|]~p=[AM|]~P=[am|]~q=[1|]~r=[04:07:09 AM|]~R=[04:07|]~s=[1772683629|]~S=[09|]~t=[>|]~T=[04:07:09|]~u=[4|]~U=[09|]~V=[10|]~w=[4|]~W=[09|]~x=[03/05/26|]~X=[04:07:09|]~y=[26|]~Y=[2026|]~z=[+0000|]~:z=[+00:00|]~::z=[+00:00:00|]~:::z=[+00|]~Z=[UTC|]~%=[%|]~
+=== flags, widths and modifiers
+-d=[5]
+_d=[ 5]
+5d=[00005]
+_5d=[    5]
+05d=[00005]
+-5d=[5]
+-m=[3]
+_j=[ 64]
+-j=[64]
+0e=[05]
+-e=[5]
+0k=[04]
+-l=[4]
+^a=[THU]
+#a=[THU]
+^b=[MAR]
+#p=[am]
+#Z=[utc]
+10A=[  Thursday]
+-10A=[Thursday]
+010A=[00Thursday]
+^10B=[     MARCH]
+3N=[012]
+6N=[012340]
+-N=[012340000]
+12N=[012340000000]
+_12N=[01234       ]
+-3N=[012]
+6Y=[002026]
+_6Y=[  2026]
++6Y=[+02026]
++Y=[2026]
+5C=[00020]
+12F=[002026-03-05]
+_12F=[  2026-03-05]
++12F=[+02026-03-05]
+-F=[2026-03-05]
+12T=[    04:07:09]
+30c=[      Thu Mar  5 04:07:09 2026]
+^c=[THU MAR  5 04:07:09 2026]
+15s=[000001772683629]
+_15s=[     1772683629]
+3q=[001]
+10z=[+000000000]
+_10z=[        +0]
+-z=[+0]
+10:z=[+000000:00]
+-:z=[+0:00]
+Ey=[26]
+Od=[05]
+OY=[%OY]
+EH=[%EH]
+5%=[  %5%]
+i=[%i]
+5i=[  %5i]
+:Y=[%:Y]
+_=[%_]
+12026 +12026 +12026-01-01 120 +120
+2026-W53-5 26 00 00
+2025-W01-1 25 52 53 365
+wbsh: date: the argument 'no plus' lacks a leading '+';
+when using an option to specify date(s), any non-option
+argument must be a format string beginning with '+'
+status 1
+100%
+=== the zone
+Tue Nov 14 17:13:20 EST 2023
+2023-07-22 00:26:40 EDT -0400 -04:00 -04
+1690000000
+wbsh: date: invalid date '2023-07-22 00:26:40 EST'
+wbsh: date: invalid date '2023-03-12 02:30'
+Tue Nov 14 22:13:20 UTC 2023
+%Z is an abbreviation
+=== -r and -f
+2023-11-14 22:13:20.25
+wbsh: date: missing: No such file or directory
+status 1
+wbsh: date: invalid date 'nonsense'
+2026-01-01
+1970-01-01
+status 1
+2026-01-01
+1970-01-01
+status 1
+wbsh: date: missing: No such file or directory
+status 1
+=== mistakes are errors
+wbsh: date: unrecognized option '--bogus'
+status 1
+wbsh: date: invalid option -- 'Z'
+status 1
+wbsh: date: option requires an argument -- 'd'
+status 1
+wbsh: date: the options to specify dates for printing are mutually exclusive
+status 1
+wbsh: date: multiple output formats specified
+status 1
+wbsh: date: multiple output formats specified
+status 1
+wbsh: date: extra operand '+%T'
+status 1
+wbsh: date: invalid date '2026-12-26'
+status 1
+wbsh: date: the argument 'today' lacks a leading '+';
+when using an option to specify date(s), any non-option
+argument must be a format string beginning with '+'
+status 1
+wbsh: date: cannot set date: setting the system clock is not supported
+status 1
+wbsh: date: cannot set date: setting the system clock is not supported
+status 1

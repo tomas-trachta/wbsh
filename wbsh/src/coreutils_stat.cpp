@@ -14,9 +14,7 @@
 #endif
 
 #include <cctype>
-#include <chrono>
 #include <cstdio>
-#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -114,13 +112,6 @@ namespace wbsh::touch_detail {
 		return true;
 	}
 
-	static DateValue currentTime() {
-		using namespace std::chrono;
-		const auto since_epoch = system_clock::now().time_since_epoch();
-		const long long nanos = duration_cast<nanoseconds>(since_epoch).count();
-		return { nanos / 1000000000LL, static_cast<long>(nanos % 1000000000LL) };
-	}
-
 	static bool referenceTimes(Executor& exec, const std::string& reference, FileTimes& times) {
 		if (readFileTimes(toNative(exec, reference), true, times)) return true;
 
@@ -131,15 +122,14 @@ namespace wbsh::touch_detail {
 	// The access and modification times to set; -r supplies both, -d / -t
 	// one point in time (with -r, -d is read relative to the reference).
 	static bool targetTimes(Executor& exec, const Options& options, FileTimes& times) {
-		const DateValue now = currentTime();
+		const DateValue now = currentDateValue();
 		times.access = times.modify = now;
 		const bool has_reference = !options.reference.empty();
 		if (has_reference && !referenceTimes(exec, options.reference, times)) return false;
 
-		const std::time_t base = static_cast<std::time_t>(
-			options.reference.empty() ? now.seconds : times.modify.seconds);
+		const DateValue base = has_reference ? times.modify : now;
 		DateValue value;
-		if (options.has_date && !parseDateString(options.date, base, value)) {
+		if (options.has_date && !parseDateString(options.date, base, false, value)) {
 			perr("touch", "invalid date format '" + options.date + "'");
 			return false;
 		}

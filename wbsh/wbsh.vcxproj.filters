@@ -39,6 +39,8 @@
     <ClInclude Include="src\filetimes.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\dateparse.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\timefmt.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\civiltime.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\dateparse_lexer.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\timereport.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\diagnostics.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\funcprint.h"><Filter>Header Files</Filter></ClInclude>
@@ -124,9 +126,12 @@
     <ClCompile Include="src\filetimes.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\dateparse.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_stat.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_date.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\builtins_enable.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\builtins_ulimit.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\timefmt.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\civiltime.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\dateparse_lexer.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_gitbash.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\timereport.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\diagnostics.cpp"><Filter>Source Files</Filter></ClCompile>

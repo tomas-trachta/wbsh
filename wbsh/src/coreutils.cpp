@@ -64,7 +64,6 @@ namespace wbsh {
 	static const int kSignalContinue                 = 18;
 	static const int kSignalStop                     = 19;
 	static const int kSignalTerminalStop             = 20;
-	static const std::size_t kTimeTextCapacity       = 256;
 	static const int         kDefaultUserId          = 1000;
 	static const int         kDefaultGroupId         = 1000;
 	static const double      kSeqEpsilon             = 1e-12;
@@ -280,32 +279,6 @@ namespace wbsh {
 		if (user.empty()) user = exec.env().get("USERNAME");
 		if (user.empty()) user = "user";
 		return user;
-	}
-
-	static std::tm brokenDownTime(std::time_t epoch, bool utc) {
-		std::tm result{};
-#ifdef _WIN32
-		if (utc) {
-			gmtime_s(&result, &epoch);
-			return result;
-		}
-
-		localtime_s(&result, &epoch);
-#else
-		if (utc) {
-			gmtime_r(&epoch, &result);
-			return result;
-		}
-
-		localtime_r(&epoch, &result);
-#endif
-		return result;
-	}
-
-	static std::string formatTime(const std::tm& time, const char* format) {
-		char text[kTimeTextCapacity];
-		std::strftime(text, sizeof(text), format, &time);
-		return text;
 	}
 
 	static bool stdoutIsTty() {
@@ -2266,39 +2239,6 @@ namespace wbsh {
 		return true;
 	}
 
-	// MSVC's strftime doesn't understand the glibc `%s` (epoch seconds)
-	// extension: on Windows it hands the format to the CRT's invalid-
-	// parameter handler, which aborts the whole process. Substitute it
-	// ourselves before the real strftime call ever sees it.
-	static std::string substituteDateEpochSpecifier(const std::string& fmt, std::time_t epoch) {
-		std::string out;
-		for (std::size_t i = 0; i < fmt.size(); ++i) {
-			if (fmt[i] == '%' && i + 1 < fmt.size() && fmt[i + 1] == 's') {
-				out += std::to_string(static_cast<long long>(epoch));
-				++i;
-				continue;
-			}
-
-			out += fmt[i];
-		}
-
-		return out;
-	}
-
-	static int builtin_date(Executor&, const std::vector<std::string>& args) {
-		std::string fmt = "%a %b %e %H:%M:%S %Y";
-		bool utc = false;
-		for (const auto& arg : args) {
-			if (arg == "-u" || arg == "--utc") utc = true;
-			else if (!arg.empty() && arg[0] == '+') fmt = arg.substr(1);
-		}
-
-		const std::time_t now = currentEpochTime();
-		fmt = substituteDateEpochSpecifier(fmt, now);
-		std::printf("%s\n", formatTime(brokenDownTime(now, utc), fmt.c_str()).c_str());
-		return 0;
-	}
-
 	struct SeqRange {
 		double first = 1.0;
 		double inc = 1.0;
@@ -4210,7 +4150,6 @@ namespace wbsh {
 		exec.registerBuiltin("hostname", builtin_hostname);
 		exec.registerBuiltin("env",      builtin_env);
 		exec.registerBuiltin("sleep",    builtin_sleep);
-		exec.registerBuiltin("date",     builtin_date);
 		exec.registerBuiltin("seq",      builtin_seq);
 		exec.registerBuiltin("uname",    builtin_uname);
 		exec.registerBuiltin("id",       builtin_id);
@@ -4249,6 +4188,7 @@ namespace wbsh {
 		registerSystemExtraBuiltins(exec);
 		registerFileOpsBuiltins(exec);
 		registerStatBuiltins(exec);
+		registerDateBuiltin(exec);
 		registerRemoveBuiltin(exec);
 		registerCopyBuiltins(exec);
 		registerFilterBuiltins(exec);
