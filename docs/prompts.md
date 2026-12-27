@@ -78,9 +78,29 @@ a reply replaces the text after the last break character. The default
 `COMP_WORDBREAKS` leaves out bash's `:` and `@`, which Windows paths and
 `user@host` contain; scripts that read the variable see that.
 
-The scripts that tools print for bash work too, for example
-`source <(gh completion -s bash)`, and the same for `docker`, `kubectl` and
-other Go programs. The helpers they expect from the bash-completion project
+Without any setup, Tab also completes:
+
+- variables, `$PRO` or `${PRO`, and file names below one, `$HOME/Do`;
+- only directories after `cd`, `pushd` and `rmdir`;
+- the long options of the commands wbsh carries, `ls --`;
+- what an alias stands for, and the command after `sudo`, `time`, `xargs`
+  and the like;
+- `make` targets, `ssh` / `scp` / `sftp` hosts from `~/.ssh`, signals and
+  process ids after `kill`, command names after `man`, `type` and `which`;
+- `git`, `npm`, `yarn` and `scoop` from tables of its own.
+
+For `gh`, `docker`, `kubectl`, `helm`, `minikube`, `rustup`, `cargo`, `pip`
+and `pnpm` the first Tab runs the tool's own generator, such as
+`gh completion -s bash`, and keeps what it prints in
+`%LOCALAPPDATA%\wbsh\completions` until the program changes. `dotnet` and
+`winget` are asked for the words each time. For what the git table does not
+know, such as options, the `git-completion.bash` of Git for Windows is loaded.
+Ctrl-C ends a completion that takes too long.
+A spec of your own comes before all of this, a `complete -D` loader before the
+tools' scripts, and `WBSH_NO_COMPLETION_SCRIPTS=1` turns those off.
+
+The scripts that tools print for bash can be loaded by hand too, for example
+`source <(gh completion -s bash)`. The helpers they expect from the bash-completion project
 are built in: `_get_comp_words_by_ref`, `_init_completion`, `_filedir` and
 `__ltrim_colon_completions`. A function of the same name comes first.
 

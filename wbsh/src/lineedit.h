@@ -478,6 +478,32 @@ namespace wbsh {
 		const std::set<std::string>& pathCommandNames();
 		std::vector<std::string> pathCompletions(const std::string& prefix);
 
+		// lineedit_tools.cpp: variables, aliases, `sudo CMD` and the
+		// commands completed without a script.
+		struct TypedDirectory {
+			std::string in_line;    // up to the last slash, as it stands in the line
+			std::string word;       // the same with quotes removed
+			std::string expanded;   // and with its variables' values
+		};
+		TypedDirectory directoryWithVariables(const Tok& tok) const;
+		std::vector<std::string> variableCompletions(Tok& tok);
+		std::vector<std::string> completionsForCurrentToken();
+		static bool wrapsCommand(const std::string& command);
+		std::vector<std::string> aliasCompletions(const std::string& alias,
+		                                          std::size_t command_start);
+		std::vector<std::string> wrappedCommandCompletions(const std::string& wrapper,
+		                                                   std::size_t command_start);
+		std::vector<std::string> knownCommandCompletions(const std::string& prefix,
+		                                                 const std::vector<std::string>& words);
+		std::vector<std::string> hostCompletions(const std::string& command,
+		                                         const std::string& prefix);
+		std::vector<std::string> processCompletions(const std::string& command,
+		                                            const std::string& prefix);
+		std::vector<std::string> optionCompletions(const std::string& prefix,
+		                                           const std::string& command) const;
+		std::vector<std::string> loadedCompletions(const std::string& prefix, const Tok& tok,
+		                                           const std::vector<std::string>& prev);
+
 		// Per-tool argument completion. Each looks at the token sequence up
 		// to (but not including) the current word; if the head is the tool
 		// name, it returns matches, otherwise empty (caller falls through to
@@ -490,6 +516,8 @@ namespace wbsh {
 		std::vector<std::string> specCompletions(const CompletionSpec& spec,
 		                                         const std::string& prefix, const Tok& tok,
 		                                         const std::vector<std::string>& prev);
+		std::vector<std::string> ownCompletions(const std::string& prefix, const Tok& tok,
+		                                        const std::vector<std::string>& prev);
 		const CompletionSpec* specFor(const std::string& command) const;
 		std::vector<std::string> defaultSpecCompletions(const std::string& prefix, const Tok& tok,
 		                                                const std::vector<std::string>& prev);
@@ -498,7 +526,6 @@ namespace wbsh {
 		                                                const std::vector<std::string>& prev);
 		std::vector<std::string> commandWordCompletions(const std::string& prefix,
 		                                                const Tok& tok);
-		void publishCompletionContext(const Tok& tok, const std::vector<std::string>& prev);
 		void markDirectories(std::vector<std::string>& matches) const;
 		std::vector<std::string> gitCompletions(const std::string& prefix,
 		                                        const std::vector<std::string>& prev);
@@ -506,6 +533,8 @@ namespace wbsh {
 		                                           const std::vector<std::string>& prev);
 		std::vector<std::string> npmCompletions(const std::string& prefix,
 		                                        const std::vector<std::string>& prev);
+		std::vector<std::string> yarnCompletions(const std::string& prefix,
+		                                         const std::vector<std::string>& prev);
 		std::vector<std::string> cargoCompletions(const std::string& prefix,
 		                                          const std::vector<std::string>& prev);
 		std::vector<std::string> kubectlCompletions(const std::string& prefix,
@@ -518,6 +547,7 @@ namespace wbsh {
 		void appendRefsFromGit(const std::string& kind, std::vector<std::string>& names);
 		std::vector<std::string> gitRefTargets(bool tags_and_remotes, bool guesses);
 		std::vector<std::string> gitRemotes();
+		std::vector<std::string> matchesFor(Tok& tok);
 		std::vector<std::string> currentMatches(Tok& tok);
 		void applyCompletion(const Tok& tok,
 		                     const std::vector<std::string>& matches);
@@ -684,6 +714,13 @@ namespace wbsh {
 		// The last matches were file names: they are quoted for the shell
 		// when inserted and listed by their last path component.
 		bool filename_matches_ = false;
+
+		// The directory part of a file name being completed when it holds
+		// variables; aliases expanded for the completion running now; the
+		// commands whose own scripts were asked for.
+		TypedDirectory typed_directory_;
+		std::set<std::string> expanded_aliases_;
+		std::set<std::string> asked_completions_;
 
 		// What the last completion spec asked for: no space after a whole
 		// match (-o nospace), whether a spec answered at all (then its

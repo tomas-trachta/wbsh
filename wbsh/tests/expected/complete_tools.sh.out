@@ -1,0 +1,73 @@
+=== variables
+[echo $ZQ_PLAIN ][]
+[echo ${ZQ_PLAIN} ][]
+[echo "a $ZQ_PLAIN][]
+[cd $ZQ_HOME/][]
+[echo $ZQ_][]
+[echo '$ZQ_PL][]
+[echo \$ZQ_PL][]
+=== file names below a variable
+[cat $ZQ_HOME/Mail.txt ][]
+[cd $ZQ_HOME/My\ Docs/][]
+[cd ${ZQ_HOME}/Music/][]
+[cd "$ZQ_HOME/My Docs/][]
+[cd "$ZQ_HOME"/My\ Docs/][]
+=== only directories after cd
+[cd sub/][]
+[cat subfile ][]
+[cd subf][]
+=== options of the carried commands
+[ls --recursive ][]
+[grep --ignore-case ][]
+[find . -maxdepth ][]
+[grep --ignore-case ][]
+=== aliases and commands that run a command
+[g che][]
+[g cherry-pick ][]
+[gst drop ][]
+[ls --recursive ][]
+[sudo -E git cherry-pick ][]
+[sudo __ltrim_colon_completions ][]
+[time git stash drop ][]
+[which __ltrim_colon_completions ][]
+=== git
+[git remote get-url ][]
+[git worktree repair ][]
+=== make targets
+[make install ][]
+[make prog][]
+[make -C other only-here ][]
+[make no][]
+=== ssh hosts
+[ssh build-box ][]
+[ssh me@included ][]
+[ssh known.example.com ][]
+[scp file build-box:][]
+[scp subfile ][]
+=== signals
+[kill -KILL ][]
+=== yarn and scoop
+[yarn zbuild ][]
+[scoop uninstall ][]
+[scoop update zapp ][]
+=== a tool's own script, printed once and kept
+[gh release ][]
+[gh issue ][]
+[gh release ][]
+called: completion -s bash
+[gh release ][]
+called: completion -s bash
+called: completion -s bash
+[gh rel][]
+=== git's script, for what the table does not know
+[git push --force-with-lease ][]
+[git cherry-pick ][]
+=== a script of one's own, for a command that had one loaded
+[git cherry-pick ][]
+[git cherry-mine ][]
+=== half a script is not kept
+[pip par][]
+=== Ctrl-C ends a completion that takes too long
+interrupt
+interrupt
+gh.bash

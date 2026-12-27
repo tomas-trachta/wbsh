@@ -341,6 +341,7 @@
     <ClInclude Include="src\inflate.h" />
     <ClInclude Include="src\setup.h" />
     <ClInclude Include="src\completion.h" />
+    <ClInclude Include="src\completion_tools.h" />
     <ClInclude Include="src\gitprompt.h" />
     <ClInclude Include="src\jq_ast.h" />
     <ClInclude Include="src\jq_borrowed.h" />
@@ -608,6 +609,7 @@
     <ClCompile Include="src\lineedit.cpp" />
     <ClCompile Include="src\lineedit_commands.cpp" />
     <ClCompile Include="src\lineedit_complete.cpp" />
+    <ClCompile Include="src\lineedit_tools.cpp" />
     <ClCompile Include="src\lineedit_highlight.cpp" />
     <ClCompile Include="src\lineedit_menu.cpp" />
     <ClCompile Include="src\lineedit_search.cpp" />
@@ -634,6 +636,9 @@
     <ClCompile Include="src\setup.cpp" />
     <ClCompile Include="src\completion.cpp" />
     <ClCompile Include="src\completion_helpers.cpp" />
+    <ClCompile Include="src\completion_loader.cpp" />
+    <ClCompile Include="src\completion_options.cpp" />
+    <ClCompile Include="src\completion_tools.cpp" />
     <ClCompile Include="src\gitprompt.cpp" />
     <ClCompile Include="src\update.cpp" />
     <ClCompile Include="src\update_install.cpp" />

@@ -30,6 +30,7 @@ namespace wbsh {
 		std::string command;                ///< -C
 		std::string function;               ///< -F
 		unsigned long long defined_at = 0;  ///< When the name first got a spec.
+		bool loaded_by_tab = false;         ///< Not the user's: wbsh's own words come first.
 
 		bool hasOption(const std::string& name) const;
 	};
