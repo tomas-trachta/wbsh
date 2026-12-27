@@ -71,6 +71,7 @@ namespace wbshterm {
 		virtual void splitPane(SplitAxis axis) = 0;
 		virtual void closePane() = 0;
 		virtual void zoomPane() = 0;
+		virtual void toggleFullScreen() {}
 		virtual void movePane(PaneMove move) = 0;
 		virtual void reloadSettings() = 0;
 		virtual void copyCommandOutput() {}

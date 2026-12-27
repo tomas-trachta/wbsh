@@ -152,6 +152,7 @@ namespace wbshterm {
 			setField(state, "opacity", static_cast<double>(window.opacity));
 			setField(state, "columns", window.columns);
 			setField(state, "rows", window.rows);
+			setField(state, "remember", window.remember);
 			lua_setfield(state, -2, "window");
 		}
 
@@ -175,6 +176,7 @@ namespace wbshterm {
 			setField(state, "right_alt",
 				std::string(keyboard.right_alt == RightAltRole::Meta ? "meta" : "altgr"));
 			setField(state, "new_window", keyboard.new_window);
+			setField(state, "full_screen", keyboard.full_screen);
 			lua_setfield(state, -2, "keyboard");
 		}
 
@@ -289,6 +291,7 @@ namespace wbshterm {
 				window.opacity = fieldFloat(state, -1, "opacity", window.opacity);
 				window.columns = fieldInt(state, -1, "columns", window.columns);
 				window.rows    = fieldInt(state, -1, "rows", window.rows);
+				window.remember = fieldBool(state, -1, "remember", window.remember);
 			}
 
 			lua_pop(state, 1);
@@ -321,6 +324,7 @@ namespace wbshterm {
 					keyboard.right_alt == RightAltRole::Meta ? "meta" : "altgr");
 				keyboard.right_alt  = role == "meta" ? RightAltRole::Meta : RightAltRole::AltGr;
 				keyboard.new_window = fieldString(state, -1, "new_window", keyboard.new_window);
+				keyboard.full_screen = fieldString(state, -1, "full_screen", keyboard.full_screen);
 			}
 
 			lua_pop(state, 1);

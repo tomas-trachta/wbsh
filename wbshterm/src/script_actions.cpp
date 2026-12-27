@@ -118,6 +118,11 @@ namespace wbshterm {
 			return 0;
 		}
 
+		static int actionFullScreen(lua_State* state) {
+			actionsOf(state).toggleFullScreen();
+			return 0;
+		}
+
 		static int actionFocus(lua_State* state) {
 			static const char* const kMoves[] = { "left", "right", "up", "down", "next", nullptr };
 			static const PaneMove kMoveOf[] = { PaneMove::Left, PaneMove::Right, PaneMove::Up,
@@ -188,6 +193,7 @@ namespace wbshterm {
 			{ "split",            actionSplit },
 			{ "close_pane",       actionClosePane },
 			{ "zoom",             actionZoom },
+			{ "full_screen",      actionFullScreen },
 			{ "focus",            actionFocus },
 			{ "new_tab",          actionNewTab },
 			{ "duplicate_tab",    actionDuplicateTab },

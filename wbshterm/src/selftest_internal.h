@@ -43,6 +43,9 @@ namespace wbshterm {
 	/** Search: matches in view, the count, typing, the case and expression switches. */
 	void runSearchChecks(test::Report& report);
 
+	/** Full screen, and where a window opens: the file, lost screens, other windows. */
+	void runPlacementChecks(test::Report& report);
+
 	/** Input to the window and text out of it: typing, the wheel, copying, the picker. */
 	void runInputChecks(test::Report& report);
 

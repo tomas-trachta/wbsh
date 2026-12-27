@@ -74,6 +74,9 @@
     <ClInclude Include="src\keymap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\placement.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\listener.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -275,6 +278,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\screen_links.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\placement.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\window_placement.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\selftest_placement.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\window_links.cpp">

@@ -36,6 +36,7 @@ namespace wbshterm {
 		CopyBlockOutput,
 		SelectBlockOutput,
 		RerunBlock,
+		ToggleFullScreen,
 	};
 
 	/**
@@ -53,10 +54,11 @@ namespace wbshterm {
 		CursorStyle  style  = CursorStyle::Block;
 	};
 
-	/** What the menu can offer beyond its fixed entries. */
+	/** What the menu can offer beyond its fixed entries, and the window's state. */
 	struct MenuLists {
 		std::vector<std::string>  themes;
 		std::vector<std::wstring> fonts;
+		bool                      full_screen = false;
 	};
 
 	/**
