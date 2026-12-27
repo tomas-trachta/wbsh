@@ -485,7 +485,7 @@ namespace wbsh {
 
 	static bool parseSetsidArgs(const std::vector<std::string>& args, SetsidOptions& options) {
 		OptScanResult scanned;
-		if (!scanOptions("setsid", args, setsidOptionDefs(), scanned, true)) return false;
+		if (!scanOptions("setsid", args, setsidOptionDefs(), scanned, OptOrder::StopAtOperand)) return false;
 
 		for (const OptHit& hit : scanned.hits) {
 			if (hit.id == session_detail::kSetsidCtty) options.keep_console = true;
@@ -581,7 +581,7 @@ namespace wbsh {
 		};
 
 		OptScanResult scanned;
-		if (!scanOptions("nice", expandLegacyAdjustments(args), defs, scanned, true)) return false;
+		if (!scanOptions("nice", expandLegacyAdjustments(args), defs, scanned, OptOrder::StopAtOperand)) return false;
 
 		for (const OptHit& hit : scanned.hits) {
 			if (!parseAdjustment(hit.value, options.adjustment)) return false;

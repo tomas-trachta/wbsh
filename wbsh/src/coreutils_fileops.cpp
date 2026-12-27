@@ -23,11 +23,13 @@
 #include <random>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
+#include "optscan.h"
 #include "pathconv.h"
 
 namespace wbsh {
@@ -683,47 +685,39 @@ namespace wbsh {
 		return options.have_size && (!divides || options.size != 0);
 	}
 
-	static bool takeTruncateSize(const std::vector<std::string>& args, std::size_t& i,
-								 std::string& value) {
-		const std::string& arg = args[i];
-		if ((arg == "-s" || arg == "--size") && i + 1 < args.size()) {
-			value = args[++i];
-			return true;
-		}
+	static const std::vector<OptDef> kTruncateOptions = {
+		{ 'c', 'c', "no-create", OptArg::None },
+		{ 'r', 'r', "reference", OptArg::Required },
+		{ 's', 's', "size",      OptArg::Required },
+	};
 
-		if (arg.compare(0, 7, "--size=") == 0) {
-			value = arg.substr(7);
-			return true;
-		}
+	static bool applyTruncateHit(const OptHit& hit, TruncateOptions& options) {
+		if (hit.id == 'c') options.no_create = true;
+		if (hit.id == 'r') options.reference = hit.value;
+		if (hit.id != 's' || parseTruncateSize(hit.value, options)) return true;
 
-		if (arg.size() <= 2 || arg.compare(0, 2, "-s") != 0) return false;
-		value = arg.substr(2);
-		return true;
+		perr("truncate", "Invalid number: '" + hit.value + "'");
+		return false;
 	}
 
 	static bool parseTruncateArgs(const std::vector<std::string>& args, TruncateOptions& options) {
-		for (std::size_t i = 0; i < args.size(); ++i) {
-			const std::string& arg = args[i];
-			std::string size;
-			if (takeTruncateSize(args, i, size)) {
-				if (!parseTruncateSize(size, options)) return false;
-				continue;
-			}
+		OptScanResult scan;
+		if (!scanOptions("truncate", args, kTruncateOptions, scan)) return false;
 
-			if (arg == "-c" || arg == "--no-create") {
-				options.no_create = true;
-				continue;
-			}
-
-			if ((arg == "-r" || arg == "--reference") && i + 1 < args.size()) {
-				options.reference = args[++i];
-				continue;
-			}
-
-			options.files.push_back(arg);
+		for (const OptHit& hit : scan.hits) {
+			if (!applyTruncateHit(hit, options)) return false;
 		}
 
-		return (options.have_size || !options.reference.empty()) && !options.files.empty();
+		options.files = std::move(scan.operands);
+		if (!options.have_size && options.reference.empty()) {
+			perr("truncate", "you must specify either '--size' or '--reference'");
+			return false;
+		}
+
+		if (!options.files.empty()) return true;
+
+		perr("truncate", "missing file operand");
+		return false;
 	}
 
 	static unsigned long long adjustedSize(unsigned long long current,
@@ -767,10 +761,7 @@ namespace wbsh {
 
 	static int builtin_truncate(Executor& exec, const std::vector<std::string>& args) {
 		TruncateOptions options;
-		if (!parseTruncateArgs(args, options)) {
-			perr("truncate", "usage: truncate [-c] -s [+|-|<|>|/|%]SIZE | -r RFILE FILE...");
-			return 1;
-		}
+		if (!parseTruncateArgs(args, options)) return 1;
 
 		if (!options.reference.empty()) {
 			std::error_code ec;
@@ -932,10 +923,17 @@ namespace wbsh {
 
 	// Windows has no user-level "flush every dirty buffer"; files are
 	// flushed one at a time by fsync, and plain sync succeeds as a no-op.
+	static const std::vector<OptDef> kSyncOptions = {
+		{ 'd', 'd', "data",        OptArg::None },
+		{ 'f', 'f', "file-system", OptArg::None },
+	};
+
 	static int builtin_sync(Executor& exec, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("sync", args, kSyncOptions, scan)) return 1;
+
 		int status = 0;
-		for (const std::string& file : args) {
-			if (file.size() > 1 && file[0] == '-') continue;
+		for (const std::string& file : scan.operands) {
 			const std::wstring native = toNative(exec, file).wstring();
 			const HANDLE handle = ::CreateFileW(native.c_str(), GENERIC_WRITE,
 				FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,

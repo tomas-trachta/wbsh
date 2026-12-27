@@ -5,6 +5,7 @@
 
 #include "coreutils_internal.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -14,6 +15,7 @@
 #include "base64.h"
 #include "executor.h"
 #include "numparse.h"
+#include "optscan.h"
 #include "strscan.h"
 
 namespace wbsh {
@@ -38,7 +40,7 @@ namespace wbsh {
 
 		FILE* file = fopenNative(exec, path, "rb");
 		if (file == nullptr) {
-			perr(tool, path, std::error_code(errno, std::system_category()));
+			perr(tool, path + ": " + std::strerror(errno));
 			return false;
 		}
 
@@ -49,50 +51,55 @@ namespace wbsh {
 
 	struct Base64Options {
 		bool decode = false;
+		bool ignore_garbage = false;
 		std::string file = "-";
 		std::size_t wrap = kBase64DefaultWrap;
 	};
 
-	static Base64Options parseBase64Args(const std::vector<std::string>& args) {
-		Base64Options options;
-		for (std::size_t i = 0; i < args.size(); ++i) {
-			const std::string& arg = args[i];
-			if (arg == "-d" || arg == "--decode") {
-				options.decode = true;
-				continue;
-			}
+	static const std::vector<OptDef> kBaseOptions = {
+		{ 'd', 'd', "decode",         OptArg::None },
+		{ 'd', 'D', nullptr,          OptArg::None },
+		{ 'i', 'i', "ignore-garbage", OptArg::None },
+		{ 'w', 'w', "wrap",           OptArg::Required },
+	};
 
-			if (arg == "-w" && i + 1 < args.size()) {
-				unsigned long wrap = 0;
-				if (parseUL(args[++i], wrap)) options.wrap = wrap;
-				continue;
-			}
-
-			if (!arg.empty() && arg[0] == '-' && arg != "-") continue;
-			options.file = arg;
-		}
-
-		return options;
-	}
-
-	static bool readBase64Input(Executor& exec, const std::string& file,
-			std::vector<unsigned char>& bytes) {
-		FILE* stream = (file == "-") ? stdin : fopenNative(exec, file, "rb");
-		if (stream == nullptr) {
-			std::fprintf(stderr, "wbsh: base64: %s: %s\n",
-				file.c_str(), std::strerror(errno));
+	static bool parseWrap(const char* tool, const std::string& text, std::size_t& wrap) {
+		std::size_t used = 0;
+		unsigned long long columns = 0;
+		const bool number = !text.empty() && text[0] != '-' && parseULL(text, columns, &used)
+			&& used == text.size();
+		if (!number) {
+			perr(tool, "invalid wrap size: '" + text + "'");
 			return false;
 		}
 
-		bytes = readAllBytes(stream);
-		if (stream != stdin) std::fclose(stream);
+		wrap = static_cast<std::size_t>(columns);
+		return true;
+	}
+
+	static bool parseBaseArgs(const char* tool, const std::vector<std::string>& args,
+			Base64Options& options) {
+		OptScanResult scan;
+		if (!scanOptions(tool, args, kBaseOptions, scan)) return false;
+
+		options.decode = scan.has('d');
+		options.ignore_garbage = scan.has('i');
+		for (const OptHit& hit : scan.hits) {
+			if (hit.id == 'w' && !parseWrap(tool, hit.value, options.wrap)) return false;
+		}
+
+		if (scan.operands.size() > 1) {
+			perr(tool, "extra operand '" + scan.operands[1] + "'");
+			return false;
+		}
+
+		if (!scan.operands.empty()) options.file = scan.operands[0];
 		return true;
 	}
 
 	static void writeWrapped(const std::string& encoded, std::size_t wrap) {
 		if (wrap == 0) {
 			std::fwrite(encoded.data(), 1, encoded.size(), stdout);
-			std::fputc('\n', stdout);
 			return;
 		}
 
@@ -103,26 +110,46 @@ namespace wbsh {
 		}
 	}
 
-	static int builtin_base64(Executor& exec, const std::vector<std::string>& args) {
-		const Base64Options options = parseBase64Args(args);
+	static bool isBase64Character(char c) {
+		const bool alphanumeric = std::isalnum(static_cast<unsigned char>(c)) != 0;
+		return alphanumeric || c == '+' || c == '/' || c == '=';
+	}
 
-		std::vector<unsigned char> bytes;
-		if (!readBase64Input(exec, options.file, bytes)) return 1;
-
-		if (options.decode) {
-			bool ok;
-			const std::vector<unsigned char> decoded =
-				base64Decode(std::string(bytes.begin(), bytes.end()), ok);
-			if (!ok) {
-				perr("base64", "invalid input");
-				return 1;
-			}
-
-			std::fwrite(decoded.data(), 1, decoded.size(), stdout);
-		} else {
-			writeWrapped(base64Encode(bytes), options.wrap);
+	static bool decodeBase64Input(const std::vector<unsigned char>& bytes, bool ignore_garbage,
+			std::vector<unsigned char>& decoded) {
+		std::string text(bytes.begin(), bytes.end());
+		if (ignore_garbage) {
+			const auto is_garbage = [](char c) { return !isBase64Character(c); };
+			text.erase(std::remove_if(text.begin(), text.end(), is_garbage), text.end());
 		}
 
+		bool ok = false;
+		decoded = base64Decode(text, ok);
+		return ok;
+	}
+
+	// What comes before the invalid part is written, as GNU does.
+	static int writeDecoded(const char* tool, const std::vector<unsigned char>& decoded, bool ok) {
+		std::fwrite(decoded.data(), 1, decoded.size(), stdout);
+		std::fflush(stdout);
+		if (!ok) perr(tool, "invalid input");
+		return ok ? 0 : 1;
+	}
+
+	static int builtin_base64(Executor& exec, const std::vector<std::string>& args) {
+		Base64Options options;
+		if (!parseBaseArgs("base64", args, options)) return 1;
+
+		std::vector<unsigned char> bytes;
+		if (!readInputBytes(exec, "base64", options.file, bytes)) return 1;
+
+		if (options.decode) {
+			std::vector<unsigned char> decoded;
+			const bool ok = decodeBase64Input(bytes, options.ignore_garbage, decoded);
+			return writeDecoded("base64", decoded, ok);
+		}
+
+		writeWrapped(base64Encode(bytes), options.wrap);
 		std::fflush(stdout);
 		return 0;
 	}
@@ -320,28 +347,20 @@ namespace wbsh {
 	}
 
 	static int builtin_base32(Executor& exec, const std::vector<std::string>& args) {
-		const Base64Options options = parseBase64Args(args);
-		bool ignore_garbage = false;
-		for (const std::string& arg : args) {
-			if (arg == "-i" || arg == "--ignore-garbage") ignore_garbage = true;
-		}
+		Base64Options options;
+		if (!parseBaseArgs("base32", args, options)) return 1;
 
 		std::vector<unsigned char> bytes;
-		if (!readBase64Input(exec, options.file, bytes)) return 1;
+		if (!readInputBytes(exec, "base32", options.file, bytes)) return 1;
 
-		if (!options.decode) {
-			writeWrapped(base32Encode(bytes), options.wrap);
-			std::fflush(stdout);
-			return 0;
+		if (options.decode) {
+			std::vector<unsigned char> decoded;
+			const std::string text(bytes.begin(), bytes.end());
+			const bool ok = base32Decode(text, options.ignore_garbage, decoded);
+			return writeDecoded("base32", decoded, ok);
 		}
 
-		std::vector<unsigned char> decoded;
-		if (!base32Decode(std::string(bytes.begin(), bytes.end()), ignore_garbage, decoded)) {
-			perr("base32", "invalid input");
-			return 1;
-		}
-
-		std::fwrite(decoded.data(), 1, decoded.size(), stdout);
+		writeWrapped(base32Encode(bytes), options.wrap);
 		std::fflush(stdout);
 		return 0;
 	}
@@ -366,14 +385,16 @@ namespace wbsh {
 		std::printf("%s\n", line.c_str());
 	}
 
-	static int builtin_uuencode(Executor& exec, const std::vector<std::string>& args) {
-		bool base64 = false;
-		std::vector<std::string> operands;
-		for (const std::string& arg : args) {
-			if (arg == "-m" || arg == "--base64") base64 = true;
-			else                                  operands.push_back(arg);
-		}
+	static const std::vector<OptDef> kUuencodeOptions = {
+		{ 'm', 'm', "base64", OptArg::None },
+	};
 
+	static int builtin_uuencode(Executor& exec, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("uuencode", args, kUuencodeOptions, scan)) return 1;
+
+		const bool base64 = scan.has('m');
+		const std::vector<std::string>& operands = scan.operands;
 		if (operands.empty() || operands.size() > 2) {
 			perr("uuencode", "usage: uuencode [-m] [INFILE] STORED_NAME");
 			return 1;

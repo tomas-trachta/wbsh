@@ -397,7 +397,14 @@
     <ClCompile Include="src\dateparse.cpp" />
     <ClCompile Include="src\coreutils_stat.cpp" />
     <ClCompile Include="src\coreutils_date.cpp" />
+    <ClCompile Include="src\coreutils_cmp.cpp" />
     <ClCompile Include="src\coreutils_diff.cpp" />
+    <ClCompile Include="src\coreutils_dirs.cpp" />
+    <ClCompile Include="src\coreutils_du.cpp" />
+    <ClCompile Include="src\coreutils_identity.cpp" />
+    <ClCompile Include="src\coreutils_ln.cpp" />
+    <ClCompile Include="src\coreutils_paths.cpp" />
+    <ClCompile Include="src\coreutils_seq.cpp" />
     <ClCompile Include="src\diff_engine.cpp" />
     <ClCompile Include="src\diff_lines.cpp" />
     <ClCompile Include="src\diff_output.cpp" />

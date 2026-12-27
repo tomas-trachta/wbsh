@@ -12,6 +12,8 @@ md5sum < /dev/zero: 130
 xargs echo < /dev/zero: 130
 nl < /dev/zero: 130
 sed -n \$= < /dev/zero: 130
+tac < /dev/zero: 130
+cmp - /dev/zero < /dev/zero: 130
 cat < /dev/zero > /dev/null: 130
 tr a b < /dev/zero > /dev/null: 130
 head -n 1000000000 < /dev/zero > /dev/null: 130

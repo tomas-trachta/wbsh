@@ -28,6 +28,7 @@
 #include "environment.h"
 #include "executor.h"
 #include "numparse.h"
+#include "optscan.h"
 
 namespace wbsh {
 
@@ -100,7 +101,7 @@ namespace wbsh {
 		"CAN", "EM",  "SUB", "ESC", "FS",  "GS",  "RS",  "US",
 	};
 
-	static int printExportedVariables(Executor& exec) {
+	static int printExportedVariables(Executor& exec, char terminator) {
 		std::vector<std::pair<std::string, std::string>> exported;
 		for (const auto& entry : exec.env().vars()) {
 			if (exec.env().isExported(entry.first)) exported.push_back(entry);
@@ -110,39 +111,35 @@ namespace wbsh {
 		exec.appendShadowedExports(exported);
 		std::sort(exported.begin(), exported.end());
 		for (const auto& entry : exported) {
-			std::printf("%s=%s\n", entry.first.c_str(), entry.second.c_str());
+			std::printf("%s=%s%c", entry.first.c_str(), entry.second.c_str(), terminator);
 		}
 
 		return 0;
 	}
 
+	static const std::vector<OptDef> kPrintenvOptions = {
+		{ '0', '0', "null", OptArg::None },
+	};
+
 	static int builtin_printenv(Executor& exec, const std::vector<std::string>& args) {
-		if (args.empty()) return printExportedVariables(exec);
+		OptScanResult scan;
+		if (!scanOptions("printenv", args, kPrintenvOptions, scan)) return 2;
+
+		const char terminator = scan.has('0') ? '\0' : '\n';
+		if (scan.operands.empty()) return printExportedVariables(exec, terminator);
 
 		int status = 0;
-		for (const std::string& name : args) {
+		for (const std::string& name : scan.operands) {
 			std::string value;
 			if (!exec.exportedValue(name, value)) {
 				status = 1;
 				continue;
 			}
 
-			std::printf("%s\n", value.c_str());
+			std::printf("%s%c", value.c_str(), terminator);
 		}
 
 		return status;
-	}
-
-	static int builtin_logname(Executor& exec, const std::vector<std::string>&) {
-		std::printf("%s\n", currentUserName(exec).c_str());
-		return 0;
-	}
-
-	static int builtin_groups(Executor& exec, const std::vector<std::string>& args) {
-		const std::string name = args.empty() ? currentUserName(exec) : args[0];
-		if (!args.empty()) std::printf("%s : ", name.c_str());
-		std::printf("%s\n", name.c_str());
-		return 0;
 	}
 
 	static int builtin_usleep(Executor&, const std::vector<std::string>& args) {
@@ -316,7 +313,14 @@ namespace wbsh {
 #endif
 	}
 
-	static int builtin_uuidgen(Executor&, const std::vector<std::string>&) {
+	static const std::vector<OptDef> kUuidgenOptions = {
+		{ 'r', 'r', "random", OptArg::None },
+	};
+
+	static int builtin_uuidgen(Executor&, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("uuidgen", args, kUuidgenOptions, scan)) return 1;
+
 		unsigned char bytes[16];
 		if (!randomBytes(bytes, sizeof(bytes))) {
 			perr("uuidgen", "no random source");
@@ -422,6 +426,11 @@ namespace wbsh {
 		}
 	}
 
+	static const std::vector<OptDef> kCalendarOptions = {
+		{ '1', '1', "one",  OptArg::None },
+		{ 'y', 'y', "year", OptArg::None },
+	};
+
 	static bool parseCalendarArgs(const std::vector<std::string>& args, CalendarRequest& request) {
 		const std::time_t now = std::time(nullptr);
 		std::tm local{};
@@ -429,11 +438,11 @@ namespace wbsh {
 		request.year = local.tm_year + 1900;
 		request.month = local.tm_mon + 1;
 
-		std::vector<std::string> numbers;
-		for (const std::string& arg : args) {
-			if (arg == "-y") request.whole_year = true;
-			else if (!arg.empty() && arg[0] != '-') numbers.push_back(arg);
-		}
+		OptScanResult scan;
+		if (!scanOptions("cal", args, kCalendarOptions, scan)) return false;
+
+		request.whole_year = scan.has('y');
+		const std::vector<std::string>& numbers = scan.operands;
 
 		if (numbers.size() == 1) {
 			request.whole_year = true;
@@ -472,7 +481,9 @@ namespace wbsh {
 		return cell;
 	}
 
-	static int builtin_ascii(Executor&, const std::vector<std::string>&) {
+	static int builtin_ascii(Executor&, const std::vector<std::string>& args) {
+		if (rejectArguments("ascii", args)) return 1;
+
 		std::string header;
 		for (int column = 0; column < kAsciiColumns; ++column) {
 			header += column == 0 ? "Dec Hex" : "     Dec Hex";
@@ -915,7 +926,10 @@ namespace wbsh {
 		return 1;
 	}
 
-	static int builtin_reset(Executor&, const std::vector<std::string>&) {
+	static int builtin_reset(Executor&, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("reset", args, {}, scan)) return 1;
+
 		const HANDLE input = consoleInputHandle();
 		DWORD mode = 0;
 		if (input != INVALID_HANDLE_VALUE && ::GetConsoleMode(input, &mode) != 0) {
@@ -928,6 +942,9 @@ namespace wbsh {
 	}
 
 	static int builtin_ttysize(Executor&, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions("ttysize", args, {}, scan)) return 1;
+
 		int columns = kFallbackColumns;
 		int rows = kFallbackRows;
 		consoleWindowSize(columns, rows);
@@ -949,8 +966,6 @@ namespace wbsh {
 
 	void registerSystemExtraBuiltins(Executor& exec) {
 		exec.registerBuiltin("printenv", builtin_printenv);
-		exec.registerBuiltin("logname",  builtin_logname);
-		exec.registerBuiltin("groups",   builtin_groups);
 		exec.registerBuiltin("usleep",   builtin_usleep);
 		exec.registerBuiltin("factor",   builtin_factor);
 		exec.registerBuiltin("uuidgen",  builtin_uuidgen);

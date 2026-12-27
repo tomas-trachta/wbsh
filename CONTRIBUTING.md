@@ -115,6 +115,8 @@ system utilities plus the shared helpers), `coreutils_text.cpp`, `coreutils_tr.c
 `coreutils_filter.cpp`, `coreutils_encoding.cpp`, `coreutils_dump.cpp` (with `hexdump_format.cpp/h`),
 `coreutils_hash.cpp`, `coreutils_archive.cpp` (zip), `coreutils_unzip.cpp`, `coreutils_tar.cpp`,
 `coreutils_compress.cpp`, `coreutils_cpio.cpp`, `coreutils_ar.cpp`, `coreutils_fileops.cpp`,
+`coreutils_dirs.cpp` (mkdir, rmdir), `coreutils_du.cpp` (du, df), `coreutils_ln.cpp`, `coreutils_cmp.cpp`, `coreutils_seq.cpp`,
+`coreutils_paths.cpp` (realpath, readlink, basename, dirname), `coreutils_identity.cpp` (whoami, id, groups, hostname, uname, nproc),
 `coreutils_date.cpp`, `coreutils_diff.cpp`, `coreutils_patch.cpp`, `coreutils_process.cpp`, `coreutils_ps.cpp`, `coreutils_remove.cpp`, `coreutils_copy.cpp`, `coreutils_system.cpp`,
 `coreutils_misc.cpp`, `coreutils_pager.cpp`, `coreutils_bc.cpp`,
 `coreutils_curl.cpp`, `coreutils_wget.cpp`, `coreutils_session.cpp` (nohup, setsid, nice,
@@ -135,7 +137,9 @@ adding a new group:
    `coreutils.cpp` and delete the moved code from there.
 4. Add the new file to `wbsh/wbsh.vcxproj` (`<ClCompile ... />`) and
    `wbsh/wbsh.vcxproj.filters`.
-5. Run the full test suite in golden mode before opening the PR.
+5. Read the options with `scanOptions` (`optscan.h`), which rejects the ones
+   the command does not know. `tests/unknown_options.sh` checks every builtin.
+6. Run the full test suite in golden mode before opening the PR.
 
 The same pattern is the plan for `executor.cpp` if it grows further — the
 natural split is `executor_redirection.cpp` (fd plumbing) and

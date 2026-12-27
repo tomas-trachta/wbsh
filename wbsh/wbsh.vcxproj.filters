@@ -147,7 +147,14 @@
     <ClCompile Include="src\dateparse.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_stat.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_date.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_cmp.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_diff.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_dirs.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_du.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_identity.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_ln.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_paths.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\coreutils_seq.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\diff_engine.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\diff_lines.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\diff_output.cpp"><Filter>Source Files</Filter></ClCompile>

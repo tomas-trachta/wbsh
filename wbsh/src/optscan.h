@@ -35,6 +35,24 @@ namespace wbsh {
 	struct OptScanResult {
 		std::vector<OptHit> hits;
 		std::vector<std::string> operands;
+
+		bool has(int id) const {
+			for (const OptHit& hit : hits) {
+				if (hit.id == id) return true;
+			}
+
+			return false;
+		}
+	};
+
+	enum class OptOrder {
+		/// Options and operands may be interleaved.
+		Permute,
+		/// The first operand ends the options (xargs, where everything after
+		/// it belongs to the command).
+		StopAtOperand,
+		/// StopAtOperand, and a negative number is an operand (seq).
+		StopAtNumber,
 	};
 
 	namespace optscan_detail {
@@ -46,6 +64,11 @@ namespace wbsh {
 			OptScanResult& out;
 			std::size_t index = 0;
 		};
+
+		inline bool isNegativeNumber(const std::string& arg) {
+			if (arg.size() < 2 || arg[0] != '-') return false;
+			return arg[1] == '.' || (arg[1] >= '0' && arg[1] <= '9');
+		}
 
 		inline bool fail(const Scan& scan, const std::string& message) {
 			std::fprintf(stderr, "wbsh: %s: %s\n", scan.tool, message.c_str());
@@ -170,11 +193,8 @@ namespace wbsh {
 
 	}  // namespace optscan_detail
 
-	/// With @p stop_at_operand the first operand ends option scanning (xargs,
-	/// where everything after it belongs to the command); otherwise options
-	/// and operands may be interleaved.
 	inline bool scanOptions(const char* tool, const std::vector<std::string>& args,
-			const std::vector<OptDef>& defs, OptScanResult& out, bool stop_at_operand = false) {
+			const std::vector<OptDef>& defs, OptScanResult& out, OptOrder order = OptOrder::Permute) {
 		optscan_detail::Scan scan{ tool, args, defs, out };
 		for (; scan.index < args.size(); ++scan.index) {
 			const std::string& arg = args[scan.index];
@@ -183,8 +203,10 @@ namespace wbsh {
 				return true;
 			}
 
-			if (!optscan_detail::isOption(arg)) {
-				if (stop_at_operand) {
+			const bool is_number = order == OptOrder::StopAtNumber
+				&& optscan_detail::isNegativeNumber(arg);
+			if (is_number || !optscan_detail::isOption(arg)) {
+				if (order != OptOrder::Permute) {
 					optscan_detail::takeRest(scan, scan.index);
 					return true;
 				}
@@ -199,6 +221,16 @@ namespace wbsh {
 			if (!ok) return false;
 		}
 
+		return true;
+	}
+
+	/// scanOptions for a command that takes neither options nor operands.
+	inline bool rejectArguments(const char* tool, const std::vector<std::string>& args) {
+		OptScanResult scan;
+		if (!scanOptions(tool, args, {}, scan)) return true;
+		if (scan.operands.empty()) return false;
+
+		std::fprintf(stderr, "wbsh: %s: extra operand '%s'\n", tool, scan.operands[0].c_str());
 		return true;
 	}
 
