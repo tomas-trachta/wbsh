@@ -374,6 +374,7 @@
     <ClCompile Include="..\wbshterm\src\charwidth_ucd.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\setup.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\completion.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\completion_helpers.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\gitprompt.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\update.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\update_install.cpp"><Filter>Source Files</Filter></ClCompile>

@@ -78,6 +78,12 @@ a reply replaces the text after the last break character. The default
 `COMP_WORDBREAKS` leaves out bash's `:` and `@`, which Windows paths and
 `user@host` contain; scripts that read the variable see that.
 
+The scripts that tools print for bash work too, for example
+`source <(gh completion -s bash)`, and the same for `docker`, `kubectl` and
+other Go programs. The helpers they expect from the bash-completion project
+are built in: `_get_comp_words_by_ref`, `_init_completion`, `_filedir` and
+`__ltrim_colon_completions`. A function of the same name comes first.
+
 git's own `git-completion.bash` (as Git for Windows ships it) works
 unchanged. The bash-completion project (checked with 2.16.0) does not load
 yet: it needs four shell fixes outside the completion code — a line break

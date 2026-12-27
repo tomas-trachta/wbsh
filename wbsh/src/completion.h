@@ -79,7 +79,13 @@ namespace wbsh {
 	/** Every spec as `complete` commands, for a self-spawned subshell to run. */
 	std::string serializeCompletionSpecs(const Executor& exec);
 
+	/** `compopt -o` for the completion running now; nothing when none is. */
+	void setRunningCompletionOption(const std::string& option);
+
 	/** Registers `complete`, `compgen` and `compopt`. */
 	void registerCompletionBuiltins(Executor& exec);
+
+	/** Registers the helpers that tools' completion scripts call, such as `_init_completion`. */
+	void registerCompletionHelpers(Executor& exec);
 
 }  // namespace wbsh
