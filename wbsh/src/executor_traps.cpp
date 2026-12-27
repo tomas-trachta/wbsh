@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "exitstatus.h"
+#include "interrupt.h"
 #include "signalbox.h"
 #include "signals.h"
 
@@ -195,6 +196,10 @@ namespace wbsh {
 		}
 
 		return 0;
+	}
+
+	int Executor::waitInterruption() {
+		return ctrlCPending() ? kSigInt : interruptingSignal();
 	}
 
 	// As in bash, a signal with no trap that is not ignored ends the shell

@@ -19,6 +19,8 @@
 #include <system_error>
 #include <vector>
 
+#include "interrupt.h"
+
 namespace wbsh {
 
 	class Executor;
@@ -177,9 +179,23 @@ namespace wbsh {
 	/// got before the next call passes a slow producer's lines on as they come.
 	std::size_t readAvailable(std::FILE* stream, char* buffer, std::size_t size);
 
-	/// A write to stdout failed, typically because the pipe's reader exited.
-	/// Producer loops stop then, as SIGPIPE would stop them on POSIX.
+	/// A write to stdout failed, typically because the pipe's reader exited, or
+	/// Ctrl+C was pressed. Producer loops stop then, as SIGPIPE or SIGINT would
+	/// stop them on POSIX.
 	bool stdoutFailed();
+
+	/// fread and fgetc that report the end of the file once Ctrl+C was
+	/// pressed. A caller that goes on to replace or remove a file has to ask
+	/// commandInterrupted() first.
+	std::size_t readBlock(void* data, std::size_t size, std::FILE* stream);
+
+	inline int readByte(std::FILE* stream) {
+		return commandInterrupted() ? EOF : std::fgetc(stream);
+	}
+
+	/// Appends the input up to @p terminator, which is taken but not stored.
+	/// False when the input ended, or Ctrl+C was pressed, before one came.
+	bool appendRecord(std::FILE* stream, char terminator, std::string& record);
 
 	/// The status a builtin stopped by stdoutFailed() returns: 141 (killed by
 	/// SIGPIPE) when stdout is a pipe, 1 otherwise.

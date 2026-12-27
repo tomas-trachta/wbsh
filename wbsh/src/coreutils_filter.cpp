@@ -443,6 +443,8 @@ namespace wbsh {
 
 		if (options.have_range) {
 			for (long long value = options.low; value <= options.high; ++value) {
+				if (commandInterrupted()) return false;
+
 				lines.push_back(std::to_string(value));
 			}
 
@@ -659,7 +661,7 @@ namespace wbsh {
 		std::string run;
 		unsigned long long offset = 0;
 		unsigned long long run_start = 0;
-		for (int byte = std::fgetc(stream); byte != EOF; byte = std::fgetc(stream), ++offset) {
+		for (int byte = readByte(stream); byte != EOF; byte = readByte(stream), ++offset) {
 			if (isStringByte(byte)) {
 				if (run.empty()) run_start = offset;
 				run.push_back(static_cast<char>(byte));

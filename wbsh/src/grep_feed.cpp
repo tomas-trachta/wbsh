@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <system_error>
 #include <utility>
 
@@ -22,6 +23,7 @@ namespace wbsh {
 
 		static const std::size_t kMostAhead = 128;
 		static const std::size_t kMostOpeners = 8;
+		static const std::chrono::milliseconds kInterruptPoll{ 50 };
 
 		static bool globListMatches(const std::vector<std::string>& globs,
 				const std::string& name) {
@@ -85,9 +87,11 @@ namespace wbsh {
 
 		bool GrepFeed::next(FeedItem& out) {
 			std::unique_lock<std::mutex> lock(mutex_);
-			ready_.wait(lock, [this] {
-				return order_.empty() ? walked_ : order_.front()->ready;
-			});
+			const auto known = [this] { return order_.empty() ? walked_ : order_.front()->ready; };
+			while (!ready_.wait_for(lock, kInterruptPoll, known)) {
+				if (commandInterrupted()) return false;
+			}
+
 			if (order_.empty()) return false;
 
 			out = std::move(order_.front()->item);

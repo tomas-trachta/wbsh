@@ -76,7 +76,6 @@ namespace wbsh {
 	static const int kStatusBadUsage = 2;
 	static const int kStatusCannotExecute = 126;
 	static const std::size_t kStackReserveMargin = 1024 * 1024;
-	static const int kStatusInterrupted = 130;
 	static const int kStatusStopped = 148;
 	static const int kStatusHangup = 129;
 	static const int kSignalContinue = 18;
@@ -1130,6 +1129,8 @@ namespace wbsh {
 	}
 
 	int Executor::negateBangStatus(int status) {
+		if (stopForCtrlC(status)) return status;
+
 		status_judged_ = true;
 		return (status == 0) ? 1 : 0;
 	}
@@ -1318,6 +1319,16 @@ namespace wbsh {
 		return true;
 	}
 
+	// As in bash, a program that answered Ctrl+C itself and ended with a status
+	// of its own does not end the `if` or the `&&` / `||` list it is part of.
+	bool Executor::chainStoppedByCtrlC(int& status) const {
+		const bool answered = program_saw_ctrl_c_ && status != kStatusInterrupted;
+		if (!answered) return stopForCtrlC(status);
+
+		takeCtrlC();
+		return false;
+	}
+
 	static int lastLineOf(const Node& node);
 
 	int Executor::execList(const List& list) {
@@ -1465,6 +1476,8 @@ namespace wbsh {
 		setLastStatus(status);
 
 		for (std::size_t k = links.size(); k-- > 0;) {
+			if (chainStoppedByCtrlC(status)) return status;
+
 			const AndOr& link = *links[k];
 			const bool skip = (link.op == AndOr::Op::AndIf) ? (status != 0) : (status == 0);
 			if (skip) {
@@ -4452,6 +4465,7 @@ namespace wbsh {
 
 	int Executor::runSimpleCommand(const SimpleCommand& sc) {
 		cmdsubst_ran_ = false;
+		program_saw_ctrl_c_ = false;
 		command_end_line_ = lastLineOf(sc);
 
 		std::vector<std::string> argv;
@@ -4463,6 +4477,10 @@ namespace wbsh {
 		if (!expandSimpleCmdAssigns(sc, assigns_data, argv.empty())) return 1;
 		if (prefix_assign_failed_ && !argv.empty() && abandonsAfterAssignError(argv[0])) return 1;
 		NameValueList assigns = assigns_data.scalarPairs();
+
+		// The words may be the half of an interrupted `$(...)` or `**`.
+		int interrupted = 0;
+		if (stopForCtrlC(interrupted)) return interrupted;
 
 		if (isBareExec(argv)) return execBareRedirsForExec(sc.redirs);
 		if (argv.empty()) return execSimpleCommandNoArgv(sc, assigns_data);
@@ -5055,6 +5073,7 @@ namespace wbsh {
 
 		statuses.clear();
 		for (const HANDLE process : processes) statuses.push_back(waitProcessAndClose(process));
+		program_saw_ctrl_c_ = ctrlCPending();
 		if (group != nullptr) ::CloseHandle(group);
 		return statuses.empty() ? 0 : statuses.back();
 	}
@@ -5570,9 +5589,10 @@ namespace wbsh {
 		int status = 0;
 		for (const auto& branch : clause.branches) {
 			pushErrexitSuppress();
-			const int cond = (branch.cond != nullptr) ? execNode(*branch.cond) : 0;
+			int cond = (branch.cond != nullptr) ? execNode(*branch.cond) : 0;
 			popErrexitSuppress();
 			if (flowPending()) return status;
+			if (chainStoppedByCtrlC(cond)) return cond;
 
 			setLastStatus(cond);
 			if (cond != 0) continue;
@@ -5624,7 +5644,7 @@ namespace wbsh {
 			pushErrexitSuppress();
 			const int cond = (clause.cond != nullptr) ? execNode(*clause.cond) : 0;
 			popErrexitSuppress();
-			if (flowPending()) break;
+			if (flowPending() || stopForCtrlC(status)) break;
 
 			setLastStatus(cond);
 			const bool keep_going = clause.until ? (cond != 0) : (cond == 0);
@@ -6362,6 +6382,13 @@ namespace wbsh {
 	}
 
 	int Executor::callBuiltin(const std::string& name, const std::vector<std::string>& args) {
+		const InterruptibleCommand running;
+		int status = dispatchBuiltin(name, args);
+		stopForCtrlC(status);
+		return status;
+	}
+
+	int Executor::dispatchBuiltin(const std::string& name, const std::vector<std::string>& args) {
 		const auto builtin = builtins_.find(name);
 		std::clearerr(stdout);
 		if (builtin != builtins_.end()) {
@@ -6639,19 +6666,24 @@ namespace wbsh {
 	}
 
 #ifdef _WIN32
+	static void appendInterruptionEvents(std::vector<HANDLE>& waits) {
+		waits.push_back(static_cast<HANDLE>(ctrlCEvent()));
+		const HANDLE signal_event = static_cast<HANDLE>(shellSignalEvent());
+		if (signal_event != nullptr) waits.push_back(signal_event);
+	}
+
 	// The signal event stays set while a signal is pending, so one that is
 	// to be ignored is dropped before the wait goes on.
 	static bool waitUnlessSignalled(Executor& exec, HANDLE handle) {
-		const HANDLE signal_event = static_cast<HANDLE>(shellSignalEvent());
-		if (signal_event == nullptr) {
-			return ::WaitForSingleObject(handle, INFINITE) == WAIT_OBJECT_0;
-		}
+		std::vector<HANDLE> waits = { handle };
+		appendInterruptionEvents(waits);
 
 		for (;;) {
-			const HANDLE waits[2] = { handle, signal_event };
-			const DWORD woke = ::WaitForMultipleObjects(2, waits, FALSE, INFINITE);
-			if (woke != WAIT_OBJECT_0 + 1) return true;
-			if (exec.interruptingSignal() != 0) return false;
+			const DWORD woke = ::WaitForMultipleObjects(static_cast<DWORD>(waits.size()),
+				waits.data(), FALSE, INFINITE);
+			const bool interrupting = woke > WAIT_OBJECT_0 && woke < WAIT_OBJECT_0 + waits.size();
+			if (!interrupting) return true;
+			if (exec.waitInterruption() != 0) return false;
 		}
 	}
 
@@ -6673,7 +6705,7 @@ namespace wbsh {
 			if (job.id != id) continue;
 			if (job.stopped) return job.exit_code;
 			if (job.running && interruptible && !awaitJobUnlessSignalled(*this, job)) {
-				return kSignalStatusBase + interruptingSignal();
+				return kSignalStatusBase + waitInterruption();
 			}
 
 			if (job.running) {
@@ -6700,7 +6732,7 @@ namespace wbsh {
 		for (const int id : ids) {
 			const int status = waitForJob(id, interruptible);
 			const bool interrupted = interruptible && status > kSignalStatusBase;
-			if (interrupted && interruptingSignal() != 0) return status;
+			if (interrupted && waitInterruption() != 0) return status;
 		}
 
 		return 0;
@@ -6731,19 +6763,17 @@ namespace wbsh {
 			ids.push_back(job.id);
 		}
 
-		if (handles.empty() || handles.size() >= MAXIMUM_WAIT_OBJECTS) return -1;
-
 		const DWORD count = static_cast<DWORD>(handles.size());
-		const HANDLE signal_event = static_cast<HANDLE>(shellSignalEvent());
-		if (signal_event != nullptr) handles.push_back(signal_event);
+		appendInterruptionEvents(handles);
+		if (count == 0 || handles.size() > MAXIMUM_WAIT_OBJECTS) return -1;
 
 		for (;;) {
 			const DWORD which = ::WaitForMultipleObjects(static_cast<DWORD>(handles.size()),
 				handles.data(), FALSE, INFINITE);
 			if (which < WAIT_OBJECT_0 + count) return waitForJob(ids[which - WAIT_OBJECT_0]);
-			if (which != WAIT_OBJECT_0 + count) return -1;
+			if (which >= WAIT_OBJECT_0 + handles.size()) return -1;
 
-			const int signum = interruptingSignal();
+			const int signum = waitInterruption();
 			if (signum != 0) return kSignalStatusBase + signum;
 		}
 #else

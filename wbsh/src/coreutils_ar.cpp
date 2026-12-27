@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "pathconv.h"
 
@@ -217,7 +218,7 @@ namespace wbsh {
 
 	static void readStream(std::FILE* in, std::vector<std::uint8_t>& bytes) {
 		std::uint8_t chunk[65536];
-		for (std::size_t got = 0; (got = std::fread(chunk, 1, sizeof(chunk), in)) != 0;) {
+		for (std::size_t got = 0; (got = readBlock(chunk, sizeof(chunk), in)) != 0;) {
 			bytes.insert(bytes.end(), chunk, chunk + got);
 		}
 	}
@@ -408,6 +409,8 @@ namespace wbsh {
 
 	static bool saveArchive(Executor& exec, const std::string& path,
 	                        const std::vector<ArMember>& members) {
+		if (commandInterrupted()) return false;
+
 		const fs::path target = toNative(exec, path);
 		fs::path temp;
 		std::FILE* out = createSiblingTempFile(target, "ar", temp);

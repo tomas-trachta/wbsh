@@ -31,6 +31,7 @@
 #include "filemode.h"
 #include "fileowner.h"
 #include "filetimes.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "optscan.h"
 #include "pathconv.h"
@@ -503,8 +504,8 @@ namespace wbsh {
 		char left[16384];
 		char right[16384];
 		while (same) {
-			const std::size_t got = std::fread(left, 1, sizeof(left), first);
-			same = std::fread(right, 1, sizeof(right), second) == got
+			const std::size_t got = readBlock(left, sizeof(left), first);
+			same = readBlock(right, sizeof(right), second) == got
 				&& std::memcmp(left, right, got) == 0;
 			if (got == 0) break;
 		}
@@ -692,11 +693,14 @@ namespace wbsh {
 	}
 
 	static bool installFile(const InstallJob& job, const Transfer& transfer) {
+		if (commandInterrupted()) return false;
+
 		const fs::path source = toNative(*job.exec, transfer.source);
 		const fs::path dest = toNative(*job.exec, transfer.dest);
 		if (!checkSource(transfer, source)) return false;
 		if (!prepareDestination(job, transfer, source, dest)) return false;
 		if (unchangedTarget(job, source, dest)) return true;
+		if (commandInterrupted()) return false;
 
 		std::string backup;
 		if (!moveAside(job, transfer, dest, backup)) return false;

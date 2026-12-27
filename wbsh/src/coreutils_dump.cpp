@@ -112,7 +112,7 @@ namespace wbsh {
 		while (total < wanted) {
 			if (input.current == nullptr && !openNextFile(input, cmd)) break;
 
-			const std::size_t got = std::fread(buffer + total, 1, wanted - total, input.current);
+			const std::size_t got = readBlock(buffer + total, wanted - total, input.current);
 			total += got;
 			if (got == 0) closeCurrent(input);
 		}

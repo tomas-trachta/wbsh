@@ -19,6 +19,7 @@
 
 #include "bc_internal.h"
 #include "executor.h"
+#include "interrupt.h"
 #include "numparse.h"
 
 namespace wbsh {
@@ -155,7 +156,7 @@ namespace wbsh {
 						state.out.flush();
 						return SourceResult::Stop;
 					case ParseStatus::Item:
-						if (!runItem(state, item)) {
+						if (!runItem(state, item) || commandInterrupted()) {
 							state.out.flush();
 							return SourceResult::Stop;
 						}

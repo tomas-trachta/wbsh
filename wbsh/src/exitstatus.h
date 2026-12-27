@@ -46,6 +46,9 @@ namespace wbsh {
 
 	constexpr int kSignalStatusBase = 128;
 
+	/// `$?` after Ctrl+C.
+	constexpr int kStatusInterrupted = kSignalStatusBase + 2;
+
 	/** What `$?` shows for a command killed by SIGPIPE, which wbsh imitates. */
 	constexpr int kSigPipeStatus = kSignalStatusBase + 13;
 

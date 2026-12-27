@@ -2,6 +2,8 @@
 
 #include <cstring>
 
+#include "interrupt.h"
+
 namespace wbsh {
 
 	namespace bc_detail {
@@ -19,7 +21,7 @@ namespace wbsh {
 			}
 
 			int c = 0;
-			while ((c = std::fgetc(file)) != EOF) {
+			while (!commandInterrupted() && (c = std::fgetc(file)) != EOF) {
 				line.push_back(static_cast<char>(c));
 				if (c == '\n') break;
 			}

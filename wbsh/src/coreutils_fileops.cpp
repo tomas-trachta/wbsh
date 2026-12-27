@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "pathconv.h"
 
@@ -262,7 +263,7 @@ namespace wbsh {
 		std::vector<char> chunk(kCopyChunk);
 		while (count > 0) {
 			const std::size_t want = chunkFor(count, chunk.size());
-			const std::size_t got = std::fread(chunk.data(), 1, want, stream);
+			const std::size_t got = readBlock(chunk.data(), want, stream);
 			if (got == 0) return;
 			count -= got;
 		}
@@ -360,7 +361,7 @@ namespace wbsh {
 		const auto started = std::chrono::steady_clock::now();
 		auto last_report = started;
 		while (!ddFinished(options, tally)) {
-			const std::size_t got = std::fread(block.data(), 1, nextDdReadSize(options, tally), in);
+			const std::size_t got = readBlock(block.data(), nextDdReadSize(options, tally), in);
 			if (got == 0 && std::ferror(in) != 0 && options.no_error) {
 				std::clearerr(in);
 				continue;
@@ -427,8 +428,8 @@ namespace wbsh {
 	static bool readWholeStream(std::FILE* stream, std::string& text) {
 		std::vector<char> chunk(kCopyChunk);
 		for (;;) {
-			const std::size_t got = std::fread(chunk.data(), 1, chunk.size(), stream);
-			if (got == 0) return std::ferror(stream) == 0;
+			const std::size_t got = readBlock(chunk.data(), chunk.size(), stream);
+			if (got == 0) return std::ferror(stream) == 0 && !commandInterrupted();
 			text.append(chunk.data(), got);
 		}
 	}
@@ -563,7 +564,7 @@ namespace wbsh {
 		std::vector<char> chunk(kCopyChunk);
 		for (;;) {
 			const unsigned long long room = options.amount - writer.used;
-			const std::size_t got = std::fread(chunk.data(), 1, chunkFor(room, chunk.size()), in);
+			const std::size_t got = readBlock(chunk.data(), chunkFor(room, chunk.size()), in);
 			if (got == 0) return;
 			if (!writePiece(exec, options, writer, chunk.data(), got)) return;
 			if (writer.used < options.amount) continue;
@@ -575,7 +576,7 @@ namespace wbsh {
 
 	static bool readSplitLine(std::FILE* in, std::string& line) {
 		line.clear();
-		for (int c = std::fgetc(in); c != EOF; c = std::fgetc(in)) {
+		for (int c = readByte(in); c != EOF; c = readByte(in)) {
 			line.push_back(static_cast<char>(c));
 			if (c == '\n') return true;
 		}
@@ -625,6 +626,7 @@ namespace wbsh {
 	                            SplitWriter& writer) {
 		std::string all;
 		readWholeStream(in, all);
+		if (commandInterrupted()) return;
 
 		const unsigned long long pieces = options.amount;
 		const std::size_t size = static_cast<std::size_t>(all.size() / pieces);
@@ -833,6 +835,8 @@ namespace wbsh {
 		std::vector<unsigned char> chunk(kShredChunk, 0);
 		_fseeki64(file, 0, SEEK_SET);
 		for (unsigned long long left = size; left > 0;) {
+			if (commandInterrupted()) return false;
+
 			const std::size_t want = chunkFor(left, chunk.size());
 			if (!zeros) {
 				for (unsigned char& byte : chunk) byte = static_cast<unsigned char>(generator());

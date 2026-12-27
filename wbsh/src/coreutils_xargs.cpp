@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "optscan.h"
 
@@ -329,6 +330,8 @@ namespace wbsh {
 			return c;
 		}
 
+		if (commandInterrupted()) return EOF;
+
 		if (!reader.stdio_drained) {
 			if (stdioBufferedBytes(reader.stream) > 0) return std::fgetc(reader.stream);
 			reader.stdio_drained = true;
@@ -615,6 +618,8 @@ namespace wbsh {
 
 	static void runXargsCommand(Runner& runner, const std::vector<std::string>& argv) {
 		runner.ran = true;
+		if (commandInterrupted()) runner.stopped = true;
+		if (runner.stopped) return;
 		if (!xargsCommandExists(runner, argv[0])) return;
 		if (!announceXargsCommand(runner, argv)) return;
 

@@ -820,6 +820,8 @@ namespace wbsh {
 
 
 	static std::size_t readUpToDelimiter(LineReader& reader) {
+		if (commandInterrupted()) return 0;
+
 		std::size_t got = 0;
 		int c = EOF;
 		_lock_file(reader.stream);
@@ -836,7 +838,7 @@ namespace wbsh {
 	// would hold matches back until 64 KiB arrived; there a line is enough.
 	static std::size_t refillLineReader(LineReader& reader) {
 		if (reader.line_at_a_time) return readUpToDelimiter(reader);
-		return std::fread(reader.buffer.data(), 1, reader.buffer.size(), reader.stream);
+		return readBlock(reader.buffer.data(), reader.buffer.size(), reader.stream);
 	}
 
 	static bool readLine(LineReader& reader, std::string& line, bool& terminated) {
@@ -1013,7 +1015,7 @@ namespace wbsh {
 		if (!isDiskStream(stream)) return false;
 
 		std::vector<char> probe(32 * 1024);
-		const std::size_t got = std::fread(probe.data(), 1, probe.size(), stream);
+		const std::size_t got = readBlock(probe.data(), probe.size(), stream);
 		_fseeki64(stream, 0, SEEK_SET);
 		return std::memchr(probe.data(), '\0', got) != nullptr;
 	}

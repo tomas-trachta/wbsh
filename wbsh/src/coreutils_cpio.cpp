@@ -25,6 +25,7 @@
 #include "bytestream.h"
 #include "executor.h"
 #include "fnmatch.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "optscan.h"
 #include "pathconv.h"
@@ -730,7 +731,7 @@ namespace wbsh {
 		std::uint32_t sum = 0;
 		while (size > 0) {
 			const std::size_t want = chunkLength(size);
-			const std::size_t got = std::fread(chunk.data(), 1, want, in);
+			const std::size_t got = readBlock(chunk.data(), want, in);
 			if (got == 0) break;
 			sum = byteSum(sum, chunk.data(), got);
 			size -= got;
@@ -746,7 +747,8 @@ namespace wbsh {
 		std::vector<std::uint8_t> chunk(kCopyChunk);
 		while (size > 0) {
 			const std::size_t want = chunkLength(size);
-			const std::size_t got = std::fread(chunk.data(), 1, want, in);
+			const std::size_t got = readBlock(chunk.data(), want, in);
+			if (commandInterrupted()) return;
 			if (got < want) std::memset(chunk.data() + got, 0, want - got);
 			emit(writer, chunk.data(), want);
 			size -= want;
@@ -844,6 +846,7 @@ namespace wbsh {
 		writer.format = options.format;
 		int status = 0;
 		for (const std::string& name : names) {
+			if (commandInterrupted()) break;
 			if (name.empty()) continue;
 			if (options.verbose) std::fprintf(stderr, "%s\n", name.c_str());
 			if (!addCpioMember(exec, name, writer)) status = 1;

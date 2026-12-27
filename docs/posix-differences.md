@@ -47,7 +47,9 @@ Windows has no signals. wbsh emulates them where it can:
   `timeout -k` first sends a Ctrl+Break, the one thing such a program can
   survive.
 - **Ctrl-C** is the console's Ctrl+C event. It reaches every process on the
-  console at once, and wbsh runs its `INT` trap. **Ctrl-Z** is handled by
+  console at once, and wbsh runs its `INT` trap. A built-in command such as
+  `grep -r` or `sort` stops with status 130, prints no half result and leaves
+  the file it was about to replace as it was. **Ctrl-Z** is handled by
   wbsh, not by a terminal driver: it suspends the foreground job, and
   `jobs`, `fg`, `bg` and `kill -CONT` work as in bash.
 - Signals the shell raises for itself: `EXIT`, `ERR`, `DEBUG`, `RETURN`,

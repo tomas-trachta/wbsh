@@ -34,6 +34,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "optscan.h"
 #include "pathconv.h"
@@ -675,12 +676,7 @@ namespace wbsh {
 		for (;;) {
 			if (source.current == nullptr && !openNextFile(source)) return false;
 
-			int c = 0;
-			while ((c = std::fgetc(source.current)) != EOF && c != source.delimiter) {
-				line.push_back(static_cast<char>(c));
-			}
-
-			terminated = c != EOF;
+			terminated = appendRecord(source.current, source.delimiter, line);
 			if (terminated || !line.empty()) return true;
 			if (source.current != stdin) std::fclose(source.current);
 			source.current = nullptr;
@@ -989,7 +985,7 @@ namespace wbsh {
 
 		std::string content;
 		char chunk[8192];
-		for (std::size_t got = 0; (got = std::fread(chunk, 1, sizeof(chunk), in)) != 0;) {
+		for (std::size_t got = 0; (got = readBlock(chunk, sizeof(chunk), in)) != 0;) {
 			content.append(chunk, got);
 		}
 
@@ -1151,7 +1147,7 @@ namespace wbsh {
 	static bool runCycle(Program& program, RunState& state, LineSource& source, Executor& exec,
 	                     bool quiet) {
 		std::size_t pc = 0;
-		while (pc < program.commands.size() && !state.quit) {
+		while (pc < program.commands.size() && !state.quit && !commandInterrupted()) {
 			Command& command = program.commands[pc];
 			const bool selected = addressMatches(program, state, source, command) != command.negate;
 			if (!selected) {
@@ -1194,7 +1190,7 @@ namespace wbsh {
 	                       bool quiet) {
 		bool reuse = false;
 		while (!state.quit) {
-			if (stopForFailedOutput(state)) break;
+			if (stopForFailedOutput(state) || commandInterrupted()) break;
 			if (!reuse) {
 				if (!nextLine(source, state.pattern, state.terminated)) break;
 				state.substituted = false;
@@ -1478,6 +1474,7 @@ namespace wbsh {
 			resetRanges(program);
 			const int file_status = runOnFiles(exec, program, options, { file }, state);
 			closeWriteFiles(state);
+			if (commandInterrupted()) return status;
 			if (file_status != 0) {
 				status = file_status;
 				continue;

@@ -80,19 +80,11 @@ namespace wbsh {
 	static bool forEachRecord(FILE* stream, char terminator, Fn on_record) {
 		std::string record;
 		bool keep_going = true;
-		int c;
-		_lock_file(stream);
-		while (keep_going && (c = _fgetc_nolock(stream)) != EOF) {
-			if (c != static_cast<unsigned char>(terminator)) {
-				record.push_back(static_cast<char>(c));
-				continue;
-			}
-
+		while (keep_going && appendRecord(stream, terminator, record)) {
 			keep_going = on_record(record);
 			record.clear();
 		}
 
-		_unlock_file(stream);
 		if (keep_going && !record.empty()) keep_going = on_record(record);
 		return keep_going;
 	}
@@ -862,14 +854,7 @@ namespace wbsh {
 
 	static bool readRecord(FILE* stream, char terminator, std::string& record, bool& terminated) {
 		record.clear();
-		int c = EOF;
-		_lock_file(stream);
-		while ((c = _fgetc_nolock(stream)) != EOF && c != static_cast<unsigned char>(terminator)) {
-			record.push_back(static_cast<char>(c));
-		}
-
-		_unlock_file(stream);
-		terminated = c != EOF;
+		terminated = appendRecord(stream, terminator, record);
 		return terminated || !record.empty();
 	}
 
@@ -1621,7 +1606,7 @@ namespace wbsh {
 	static void expandStream(FILE* stream, int tabstop) {
 		int col = 0;
 		int c;
-		while (!stdoutFailed() && (c = std::fgetc(stream)) != EOF) {
+		while (!stdoutFailed() && (c = readByte(stream)) != EOF) {
 			if (c == '\t') {
 				const int spaces = tabstop - (col % tabstop);
 				for (int i = 0; i < spaces; ++i) std::putchar(' ');
@@ -1719,7 +1704,7 @@ namespace wbsh {
 	static void unexpandRunOnStream(FILE* stream, const UnexpandOptions& options) {
 		std::string line;
 		int c;
-		while (!stdoutFailed() && (c = std::fgetc(stream)) != EOF) {
+		while (!stdoutFailed() && (c = readByte(stream)) != EOF) {
 			if (c != '\n') {
 				line.push_back(static_cast<char>(c));
 				continue;

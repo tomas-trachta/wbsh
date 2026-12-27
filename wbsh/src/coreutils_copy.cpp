@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "interrupt.h"
 #include "optscan.h"
 #include "pathconv.h"
 
@@ -474,6 +475,8 @@ namespace wbsh {
 	}
 
 	static bool moveOne(Executor& exec, const Transfer& transfer, const MvOptions& opts) {
+		if (commandInterrupted()) return false;
+
 		Endpoint src;
 		if (!loadEndpoint(exec, transfer.source, src)) {
 			reportCopy("mv", "cannot stat " + inQuotes(transfer.source)
@@ -709,9 +712,19 @@ namespace wbsh {
 		return fs::remove(native, ec);
 	}
 
+#ifdef _WIN32
+	static DWORD CALLBACK cancelInterruptedCopy(LARGE_INTEGER, LARGE_INTEGER, LARGE_INTEGER,
+	                                            LARGE_INTEGER, DWORD, DWORD, HANDLE, HANDLE,
+	                                            LPVOID) {
+		return commandInterrupted() ? PROGRESS_CANCEL : PROGRESS_CONTINUE;
+	}
+#endif /* _WIN32 */
+
 	static bool copyFileContents(const fs::path& from, const fs::path& to, std::error_code& ec) {
 #ifdef _WIN32
-		if (::CopyFileW(from.c_str(), to.c_str(), FALSE) != 0) return true;
+		const BOOL copied = ::CopyFileExW(from.c_str(), to.c_str(), cancelInterruptedCopy, nullptr,
+			nullptr, 0);
+		if (copied != FALSE) return true;
 
 		ec = lastWin32Error();
 		return false;
@@ -926,6 +939,7 @@ namespace wbsh {
 	}
 
 	static bool copyEntry(const Endpoint& src, const Endpoint& dst, const CpOptions& opts) {
+		if (commandInterrupted()) return false;
 		if (isLinkStatus(src.status)) return copyLink(src, dst, opts);
 		if (isRealDirectory(src.status)) return copyDirectory(src, dst, opts);
 		return copyRegularFile(src, dst, opts);

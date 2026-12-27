@@ -92,7 +92,7 @@ namespace wbsh {
 	};
 
 	static bool readChunk(std::FILE* stream, std::vector<unsigned char>& chunk, std::size_t& got) {
-		got = std::fread(chunk.data(), 1, chunk.size(), stream);
+		got = readBlock(chunk.data(), chunk.size(), stream);
 		return got != 0;
 	}
 

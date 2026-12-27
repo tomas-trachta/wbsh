@@ -51,7 +51,7 @@ namespace wbsh {
 			const std::size_t old_size = stream.buffer.size();
 			stream.buffer.resize(old_size + kBlockSize);
 			char* destination = &stream.buffer[old_size];
-			const std::size_t got = std::fread(destination, 1, kBlockSize, stream.file);
+			const std::size_t got = readBlock(destination, kBlockSize, stream.file);
 			stream.buffer.resize(old_size + got);
 			return got > 0;
 		}
@@ -61,7 +61,7 @@ namespace wbsh {
 			if (stream.block_reads) return fillBlock(stream);
 			if (stream.file == nullptr) return false;
 
-			const int c = std::getc(stream.file);
+			const int c = readByte(stream.file);
 			if (c == EOF) return false;
 
 			stream.buffer.assign(1, static_cast<char>(c));
@@ -99,18 +99,8 @@ namespace wbsh {
 		}
 
 		static bool readFileUntil(std::FILE* file, char separator, std::string& out) {
-			bool any = false;
-			const int wanted = static_cast<unsigned char>(separator);
-			_lock_file(file);
-			int c = 0;
-			while ((c = _getc_nolock(file)) != EOF) {
-				any = true;
-				if (c == wanted) break;
-				out.push_back(static_cast<char>(c));
-			}
-
-			_unlock_file(file);
-			return any;
+			const std::size_t before = out.size();
+			return appendRecord(file, separator, out) || out.size() != before;
 		}
 
 		bool Interpreter::readBlockRecord(InputStream& stream, char separator, std::string& out) {
@@ -178,7 +168,7 @@ namespace wbsh {
 
 			std::vector<char> chunk(kBlockSize);
 			std::size_t got = 0;
-			while ((got = std::fread(chunk.data(), 1, chunk.size(), stream.file)) > 0) {
+			while ((got = readBlock(chunk.data(), chunk.size(), stream.file)) > 0) {
 				stream.buffer.append(chunk.data(), got);
 			}
 		}
