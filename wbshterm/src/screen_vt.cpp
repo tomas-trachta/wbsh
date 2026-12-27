@@ -16,6 +16,18 @@ namespace wbshterm {
 	static const int kTabWidth = 8;
 	static const std::size_t kMaxLinks = 0xFFFF;
 
+	// Most sessions never print blinking text, and then there is nothing
+	// to look through on every tick of the blink.
+	bool Screen::rowBlinks(int absolute_row) const {
+		if (!has_blinked_) return false;
+
+		for (int column = 0; column < columns_; ++column) {
+			if ((cellAt(absolute_row, column).attributes & kAttrBlink) != 0) return true;
+		}
+
+		return false;
+	}
+
 	void Screen::resetTabStops() {
 		tab_stops_.assign(static_cast<std::size_t>(columns_), false);
 		for (int column = kTabWidth; column < columns_; column += kTabWidth) {

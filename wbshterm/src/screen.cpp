@@ -1784,6 +1784,11 @@ namespace wbshterm {
 		applyAttributeSgr(code);
 	}
 
+	void Screen::startBlinking() {
+		pen_.attributes |= kAttrBlink;
+		has_blinked_ = true;
+	}
+
 	void Screen::applyAttributeSgr(int code) {
 		switch (code) {
 		case 0:  pen_ = Cell(); break;
@@ -1791,16 +1796,23 @@ namespace wbshterm {
 		case 2:  pen_.attributes |= kAttrDim; break;
 		case 3:  pen_.attributes |= kAttrItalic; break;
 		case 4:  setUnderlineShape(kAttrUnderline); break;
+		case 5:
+		case 6:  startBlinking(); break;
 		case 7:  pen_.attributes |= kAttrReverse; break;
 		case 8:  pen_.attributes |= kAttrInvisible; break;
+		case 9:  pen_.attributes |= kAttrStrike; break;
 		case 21: setUnderlineShape(kAttrUnderlineDouble); break;
 		case 22: clearAttributes(pen_, kAttrBold | kAttrDim); break;
 		case 23: clearAttributes(pen_, kAttrItalic); break;
 		case 24: setUnderlineShape(kAttrNone); break;
+		case 25: clearAttributes(pen_, kAttrBlink); break;
 		case 27: clearAttributes(pen_, kAttrReverse); break;
 		case 28: clearAttributes(pen_, kAttrInvisible); break;
+		case 29: clearAttributes(pen_, kAttrStrike); break;
 		case 39: pen_.foreground = kDefaultColor; break;
 		case 49: pen_.background = kDefaultColor; break;
+		case 53: pen_.attributes |= kAttrOverline; break;
+		case 55: clearAttributes(pen_, kAttrOverline); break;
 		case 59: pen_.underline = kDefaultColor; break;
 		default: break;
 		}

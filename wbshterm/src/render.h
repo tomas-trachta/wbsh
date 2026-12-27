@@ -123,6 +123,10 @@ namespace wbshterm {
 		/** Cursor drawing alternates with this; the window drives the phase. */
 		void setCursorVisible(bool visible) { cursor_phase_ = visible; }
 
+		/** Blinking text alternates with this one, which the window drives too. */
+		void setBlinkingTextShown(bool shown) { blinking_shown_ = shown; }
+		bool blinkingTextShown() const { return blinking_shown_; }
+
 		void draw(const PaneCanvas& canvas);
 
 		/** Paints the overlay over a drawn grid; does nothing when inactive. */
@@ -159,9 +163,19 @@ namespace wbshterm {
 			int         columns    = 0;
 			int         rows       = 0;
 			bool        selection  = false;
+			bool        blinking_shown = true;
 		};
 
-		void drawGrid(const PaneCanvas& canvas, bool whole);
+		/** Which rows a frame draws again. */
+		enum class Damage {
+			Whole,
+			DirtyRows,
+			DirtyAndBlinkingRows,
+		};
+
+		void drawGrid(const PaneCanvas& canvas, Damage damage);
+		static bool rowNeedsDrawing(const PaneCanvas& canvas, int absolute_row, Damage damage);
+		Damage damageSince(const GridCache& cache, const PaneCanvas& canvas) const;
 		void drawRow(const PaneCanvas& canvas, int absolute_row, int viewport_row);
 		GridCache* gridCacheFor(const PaneCanvas& canvas);
 		bool gridCacheIsCurrent(const GridCache& cache, const PaneCanvas& canvas) const;
@@ -199,6 +213,10 @@ namespace wbshterm {
 		void drawLoneCell(const PaneCanvas& canvas, const Cell& cell, int row, int column);
 		void drawRun(const PaneCanvas& canvas, const std::wstring& text, const Cell& style,
 			const RunPlacement& placement);
+		void drawRunText(const PaneCanvas& canvas, const std::wstring& text, const Cell& style,
+			const D2D1_RECT_F& box, bool centred);
+		void drawRunLines(ID2D1RenderTarget* target, const Cell& style, const D2D1_RECT_F& box,
+			float alpha);
 		void drawUnderline(ID2D1RenderTarget* target, std::uint16_t attributes,
 			const D2D1_RECT_F& span);
 		void drawCurlyUnderline(ID2D1RenderTarget* target, const D2D1_RECT_F& span);
@@ -252,6 +270,7 @@ namespace wbshterm {
 		FontSet                                      font_;
 		Config                                       config_;
 		bool                                         cursor_phase_ = true;
+		bool                                         blinking_shown_ = true;
 		bool                                         color_fonts_  = false;
 		D2D1_TEXT_ANTIALIAS_MODE                     text_mode_    =
 			D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE;

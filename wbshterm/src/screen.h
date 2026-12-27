@@ -250,6 +250,9 @@ namespace wbshterm {
 
 		CursorShape cursorShape() const { return cursor_shape_; }
 
+		/** Whether a row holds text that blinks (SGR 5 or 6). */
+		bool rowBlinks(int absolute_row) const;
+
 		/**
 		 * @brief A cell's whole grapheme cluster, or null for a lone code point.
 		 *
@@ -445,6 +448,7 @@ namespace wbshterm {
 		void setUnderlineShape(std::uint16_t shape);
 		void applySimpleSgr(int code);
 		void applyAttributeSgr(int code);
+		void startBlinking();
 		void applyEraseInDisplay(const VtSequence& sequence);
 		void applyEraseInLine(const VtSequence& sequence);
 		void applyInsertDelete(const VtSequence& sequence);
@@ -481,6 +485,7 @@ namespace wbshterm {
 		CursorState cursor_;
 		SavedCursor saved_cursor_;
 		Cell        pen_;
+		bool        has_blinked_  = false;
 		bool        wrap_pending_ = false;
 		bool        origin_mode_  = false;
 

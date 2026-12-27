@@ -477,6 +477,14 @@ The standard Lua libraries are all there, and `require` looks in the
 script's own folder. Lua is compiled into wbshterm (see `wbshterm/lua`,
 MIT); nothing else is installed.
 
+## Text attributes
+
+Bold, dim, italic, reverse, invisible, strikethrough (`CSI 9 m`), overline
+(`CSI 53 m`), blinking (`CSI 5 m`) and five shapes of underline, which may
+have a colour of their own. Blinking text keeps the cursor's time and stays
+steady when Windows is set not to show animations; nothing is repainted for
+it while none is in sight.
+
 ## Text that is not ASCII
 
 `charwidth.cpp` decides how many cells a character claims — zero for

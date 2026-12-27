@@ -236,6 +236,42 @@ namespace wbshterm {
 				hasAttributes(penAfter("\x1b[21m"), kAttrUnderline | kAttrUnderlineDouble), "");
 		}
 
+		static void checkStrikeOverlineAndBlink(Report& report) {
+			const std::uint16_t all = kAttrStrike | kAttrOverline | kAttrBlink;
+			const Cell lined = penAfter("\x1b[9;53;5m");
+			report.check("SGR 9, 53 and 5 strike out, overline and blink",
+				hasAttributes(lined, all)
+					&& (lined.attributes & (kAttrUnderline | kAttrUnderlineShapes)) == 0, "");
+			report.check("SGR 6 blinks as SGR 5 does",
+				hasAttributes(penAfter("\x1b[6m"), kAttrBlink), "");
+
+			report.check("SGR 29, 55 and 25 each take off their own",
+				hasAttributes(penAfter("\x1b[9;53;5;29m"), kAttrOverline | kAttrBlink)
+					&& hasAttributes(penAfter("\x1b[9;53;5;55m"), kAttrStrike | kAttrBlink)
+					&& hasAttributes(penAfter("\x1b[9;53;5;25m"), kAttrStrike | kAttrOverline)
+					&& penAfter("\x1b[9;53;5;29;55;25m").attributes == kAttrNone, "");
+			report.check("SGR 0 takes all three off",
+				penAfter("\x1b[9;53;5;0m").attributes == kAttrNone, "");
+		}
+
+		static void checkOnlyBlinkingRowsAreFound(Report& report) {
+			Screen screen(10, 3);
+			TerminalView view;
+			feedToScreen(screen, "still\r\n");
+			view.followOutput(screen);
+			report.check("a screen without blinking text has nothing to repaint",
+				!view.showsBlinkingText(screen), "");
+
+			feedToScreen(screen, "\x1b[5mon\x1b[0m");
+			report.check("a blinking row is found, and only that one",
+				view.showsBlinkingText(screen) && screen.rowBlinks(1)
+					&& !screen.rowBlinks(0) && !screen.rowBlinks(2), "");
+
+			feedToScreen(screen, "\r\n1\r\n2\r\n3\r\n4");
+			report.check("scrolled out of sight it counts no more",
+				screen.rowBlinks(1) && !view.showsBlinkingText(screen), "");
+		}
+
 		static void checkUnderlineColour(Report& report) {
 			const Cell semicolons = penAfter("\x1b[1;31;58;2;255;0;0m");
 			report.check("SGR 58;2 takes its own arguments, not the pen's",
@@ -289,6 +325,8 @@ namespace wbshterm {
 
 		static void runSgrChecks(Report& report) {
 			checkColonUnderlineStyles(report);
+			checkStrikeOverlineAndBlink(report);
+			checkOnlyBlinkingRowsAreFound(report);
 			checkUnderlineColour(report);
 			checkColonColours(report);
 			checkParameterCap(report);
