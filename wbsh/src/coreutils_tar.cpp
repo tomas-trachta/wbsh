@@ -806,21 +806,29 @@ namespace wbsh {
 		return base / utf8ToPath(name);
 	}
 
-	static void setTimes(const fs::path& path, const TarEntry& entry, const TarOptions& options) {
-		if (options.no_mtime) return;
-		std::error_code ec;
-		fs::last_write_time(path, fileTimeOf(entry.mtime), ec);
+	// Through the handle that wrote the data: a virus scanner makes opening a
+	// file that was just written slow.
+	static void setTimes(std::FILE* out, const TarEntry& entry, const TarOptions& options) {
+		if (options.no_mtime || std::fflush(out) != 0) return;
+
+		ULARGE_INTEGER ticks{};
+		ticks.QuadPart = static_cast<ULONGLONG>(fileTimeOf(entry.mtime).time_since_epoch().count());
+		const FILETIME when = { ticks.LowPart, ticks.HighPart };
+		::SetFileTime(reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(out))), nullptr, nullptr, &when);
 	}
 
 	static const std::size_t kCopyChunk = 64 * 1024;
+	static const std::size_t kKeptStart = 2;
 
-	// Copies @p size archive bytes to @p out (nullptr discards them); false
-	// when the archive ends first.
-	static bool copyData(InputBuffer& in, std::uint64_t size, std::FILE* out, bool& write_ok) {
+	// Copies @p size archive bytes to @p out (nullptr discards them) and keeps
+	// the first few in @p start; false when the archive ends first.
+	static bool copyData(InputBuffer& in, std::uint64_t size, std::FILE* out, bool& write_ok,
+	                     std::string& start) {
 		std::vector<std::uint8_t> chunk(kCopyChunk);
 		while (size > 0) {
 			const std::size_t want = static_cast<std::size_t>((std::min<std::uint64_t>)(size, chunk.size()));
 			if (!in.readExact(chunk.data(), want)) return false;
+			if (start.empty()) start.assign(chunk.begin(), chunk.begin() + (std::min)(want, kKeptStart));
 			if (out != nullptr && write_ok) write_ok = std::fwrite(chunk.data(), 1, want, out) == want;
 			size -= want;
 		}
@@ -830,7 +838,8 @@ namespace wbsh {
 
 	static bool skipData(InputBuffer& in, std::uint64_t size) {
 		bool ignored = true;
-		return copyData(in, size, nullptr, ignored);
+		std::string start;
+		return copyData(in, size, nullptr, ignored, start);
 	}
 
 	// The data of the member being handled: whoever reads it says so, and
@@ -840,40 +849,48 @@ namespace wbsh {
 		std::uint64_t size = 0;
 		bool consumed = false;
 		bool truncated = false;
+		std::string start;
 
 		bool copyTo(std::FILE* out) {
 			bool write_ok = true;
 			consumed = true;
-			truncated = !copyData(in, size, out, write_ok);
+			truncated = !copyData(in, size, out, write_ok, start);
 			return write_ok && !truncated;
 		}
 	};
 
+	// The standard library sets the read-only attribute only when no one is left
+	// to write.
+	static const fs::perms kEveryWrite = fs::perms::owner_write | fs::perms::group_write
+		| fs::perms::others_write;
+
 	// An execute bit is stored only when it differs from what the name and
 	// content already imply, so most members get no mode stream.
-	static void applyMemberMode(const fs::path& path, unsigned mode) {
+	static void applyMemberMode(const fs::path& path, unsigned mode, bool executes) {
 		std::error_code ec;
 		const bool execute = (mode & 0100) != 0;
-		if (execute != hasOwnerExecute(path, false)) {
+		if (execute != executes) {
 			setFilePermissions(path, mode & 0777, ec);
 			return;
 		}
 
 		if ((mode & 0200) != 0) return;
 
-		fs::permissions(path, fs::perms::owner_write, fs::perm_options::remove, ec);
+		fs::permissions(path, kEveryWrite, fs::perm_options::remove, ec);
 	}
 
 	static bool writeMemberFile(const fs::path& path, const TarEntry& entry,
 	                            const TarOptions& options, MemberData& data) {
 		std::error_code ec;
-		if (options.keep_old && fs::exists(path, ec)) {
+		const bool replaced = fs::exists(path, ec);
+		if (options.keep_old && replaced) {
 			std::fprintf(stderr, "tar: %s: Cannot open: File exists\n", entry.name.c_str());
 			return false;
 		}
 
 		fs::create_directories(path.parent_path(), ec);
-		fs::permissions(path, fs::perms::owner_write, fs::perm_options::add, ec);
+		if (replaced) fs::permissions(path, fs::perms::owner_write, fs::perm_options::add, ec);
+
 		std::FILE* out = ::_wfopen(path.c_str(), L"wb");
 		if (out == nullptr) {
 			std::fprintf(stderr, "tar: %s: Cannot open: %s\n", entry.name.c_str(),
@@ -882,9 +899,13 @@ namespace wbsh {
 		}
 
 		bool ok = data.copyTo(out);
+		setTimes(out, entry, options);
 		ok = std::fclose(out) == 0 && ok;
-		setTimes(path, entry, options);
-		applyMemberMode(path, entry.mode);
+
+		const bool executes = replaced
+			? hasOwnerExecute(path, false)
+			: executesByDefault(path, data.start);
+		applyMemberMode(path, entry.mode, executes);
 		return ok;
 	}
 

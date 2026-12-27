@@ -1,0 +1,27 @@
+== new files
+644 new/src/data
+644 new/src/empty
+444 new/src/locked
+644 new/src/one_byte
+644 new/src/plain_script
+755 new/src/script
+755 new/src/tool
+data
+xlocked
+
+== over files with other modes
+644 new/src/data
+644 new/src/empty
+444 new/src/locked
+644 new/src/one_byte
+644 new/src/plain_script
+755 new/src/script
+755 new/src/tool
+== without times
+data keeps the time it was written
+755 now/src/tool
+444 now/src/locked
+== kept
+tar: src/data: Cannot open: File exists
+status 2
+mine
