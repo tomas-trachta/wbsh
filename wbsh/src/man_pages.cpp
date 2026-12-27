@@ -354,6 +354,8 @@ namespace wbsh {
 			"tr [OPTION]... STRING1 [STRING2]", false },
 		{ "trap", kShell, "trap signals and other events",
 			"trap [-lp] [[ARG] SIGNAL_SPEC ...]", false },
+		{ "tree", kUtil, "list contents of directories in a tree-like format",
+			"tree [-adfFJ] [-L LEVEL] [-I PATTERN] [-P PATTERN] [--gitignore] [DIRECTORY]...", false },
 		{ "true", kShell, "do nothing, successfully", "true", false },
 		{ "truncate", kUtil, "shrink or extend the size of a file to the specified size",
 			"truncate [-c] -s [+|-|<|>|/|%]SIZE FILE...\ntruncate [-c] -r RFILE FILE...", false },

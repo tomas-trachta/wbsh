@@ -132,6 +132,9 @@ namespace wbsh {
 	bool readAllLines(Executor& exec, const std::string& path,
 	                  std::vector<std::string>& lines);
 
+	/// The order of `sort -V`: runs of digits compare as numbers.
+	int compareVersions(const std::string& a, const std::string& b);
+
 	/// zlib / gzip / zip CRC-32; pass 0 to start, the previous result to continue.
 	std::uint32_t crc32Update(std::uint32_t crc, const std::uint8_t* data, std::size_t length);
 
@@ -291,6 +294,7 @@ namespace wbsh {
 	void registerCronBuiltins(Executor& exec);
 	void registerScriptBuiltins(Executor& exec);
 	void registerFifoBuiltins(Executor& exec);
+	void registerTreeBuiltin(Executor& exec);
 	/// coreutils_gitbash.cpp: cygpath, start, winpty.
 	void registerGitBashBuiltins(Executor& exec);
 

@@ -340,6 +340,7 @@
     <ClInclude Include="src\gitprompt.h" />
     <ClInclude Include="src\update.h" />
     <ClInclude Include="src\update_install.h" />
+    <ClInclude Include="src\gitignore.h" />
     <ClInclude Include="src\history.h" />
     <ClInclude Include="src\prompt.h" />
     <ClInclude Include="src\repl.h" />
@@ -413,6 +414,8 @@
     <ClCompile Include="src\coreutils_xargs.cpp" />
     <ClCompile Include="src\coreutils_sort.cpp" />
     <ClCompile Include="src\coreutils_tr.cpp" />
+    <ClCompile Include="src\coreutils_tree.cpp" />
+    <ClCompile Include="src\gitignore.cpp" />
     <ClCompile Include="src\coreutils_find.cpp" />
     <ClCompile Include="src\coreutils_curl.cpp" />
     <ClCompile Include="src\curl_options.cpp" />
