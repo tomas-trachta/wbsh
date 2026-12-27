@@ -24,11 +24,13 @@ namespace wbsh {
 
 		enum class Style { Full, Summary, Synopsis, Manual };
 
+		enum class Origin { Shell, Bundled, Util };
+
 		struct Topic {
 			std::string name;
 			std::string synopsis;
 			std::string summary;
-			bool shell = false;    // a builtin of bash or a keyword
+			Origin origin = Origin::Bundled;
 			bool page = false;     // `man` has it
 		};
 
@@ -40,9 +42,10 @@ namespace wbsh {
 			if (page != nullptr) {
 				topic.synopsis = page->synopsis;
 				topic.summary = page->summary;
-				topic.shell = page->kind == ManKind::Shell;
+				if (page->kind == ManKind::Shell) topic.origin = Origin::Shell;
 				topic.page = true;
 			} else if (plugin != nullptr) {
+				topic.origin = Origin::Util;
 				topic.synopsis = plugin->usage;
 				topic.summary = plugin->summary.empty() ? "a command added by a util"
 					: plugin->summary;
@@ -59,7 +62,7 @@ namespace wbsh {
 			}
 
 			for (const KeywordTopic* at = keywordTopicsBegin(); at != keywordTopicsEnd(); ++at) {
-				topics.push_back({ at->name, at->synopsis, at->summary, true, false });
+				topics.push_back({ at->name, at->synopsis, at->summary, Origin::Shell, false });
 			}
 
 			std::sort(topics.begin(), topics.end(),
@@ -93,10 +96,10 @@ namespace wbsh {
 			});
 		}
 
-		static void printColumns(const std::vector<Topic>& topics, bool shell) {
+		static void printColumns(const std::vector<Topic>& topics, Origin origin) {
 			std::size_t shown = 0;
 			for (const Topic& topic : topics) {
-				if (topic.shell != shell) continue;
+				if (topic.origin != origin) continue;
 
 				const bool last = ++shown % kColumns == 0;
 				if (last) std::printf("  %s\n", topic.name.c_str());
@@ -106,11 +109,24 @@ namespace wbsh {
 			if (shown % kColumns != 0) std::printf("\n");
 		}
 
+		static void printUtilCommands(const std::vector<Topic>& topics) {
+			const std::vector<Topic> added = selected(topics, [](const Topic& topic) {
+				return topic.origin == Origin::Util;
+			});
+			if (added.empty()) return;
+
+			std::printf("\nadded by utils:\n\n");
+			for (const Topic& topic : added) {
+				std::printf("  %-14s %s\n", topic.name.c_str(), topic.summary.c_str());
+			}
+		}
+
 		static void printIndex(const std::vector<Topic>& topics) {
 			std::printf("Shell builtins and keywords; `help NAME` explains one:\n\n");
-			printColumns(topics, true);
+			printColumns(topics, Origin::Shell);
 			std::printf("\nCommands built into wbsh; `man NAME` or `NAME --help` tells more:\n\n");
-			printColumns(topics, false);
+			printColumns(topics, Origin::Bundled);
+			printUtilCommands(topics);
 		}
 
 		static void printSynopsis(const Topic& topic) {
@@ -123,10 +139,17 @@ namespace wbsh {
 			std::printf("%s\n", line.c_str());
 		}
 
+		static void printUtilHelp(const Topic& topic) {
+			std::printf("%s: %s\n", topic.name.c_str(), topic.summary.c_str());
+			if (!topic.synopsis.empty()) std::printf("usage: %s\n", topic.synopsis.c_str());
+		}
+
 		static void printFull(const Topic& topic) {
+			if (topic.origin == Origin::Util) return printUtilHelp(topic);
+
 			printSynopsis(topic);
 			if (!topic.summary.empty()) std::printf("    %s\n", topic.summary.c_str());
-			if (topic.shell) {
+			if (topic.origin == Origin::Shell) {
 				printHelpText(topic.name);
 			} else if (topic.page) {
 				std::printf("\n    See `man %s` for more.\n", topic.name.c_str());
