@@ -149,6 +149,9 @@ Root: HKCU; Subkey: "Software\Classes\Directory\shell\wbsh\command"; \
   Tasks: explorer; Flags: uninsdeletekey
 
 [UninstallDelete]
+; Files of running copies that `wbsh update` moved aside.
+Type: files; Name: "{app}\*.old*"
+Type: files; Name: "{app}\bin\*.old*"
 Type: dirifempty; Name: "{localappdata}\Microsoft\Windows Terminal\Fragments\wbsh"
 Type: dirifempty; Name: "{app}\bin"
 
@@ -233,8 +236,12 @@ begin
   SaveStringToFile(Fragment, AnsiString(Text), False);
 end;
 
+#include "other-copy.iss"
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if CurStep = ssPostInstall then
+    CheckOtherCopy;
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('installgit') then
     InstallMinGit;
 end;

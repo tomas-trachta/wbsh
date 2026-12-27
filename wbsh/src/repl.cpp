@@ -51,6 +51,7 @@
 #include "prompt.h"
 #include "setup.h"
 #include "startup.h"
+#include "update.h"
 
 #if !defined(WBSH_VERSION_MAJOR) || !defined(WBSH_VERSION_MINOR) || !defined(WBSH_VERSION_PATCH)
 #define WBSH_VERSION_MAJOR 0
@@ -773,6 +774,7 @@ namespace wbsh {
 		initHistoryVariables(env);
 
 		readStartupFiles(exec, startup);
+		if (stdinIsTty()) announceUpdate(env);
 		loadHistory(exec);
 		runInitCommand(env, exec);
 		int init_status = 0;

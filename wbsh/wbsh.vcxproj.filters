@@ -54,6 +54,8 @@
     <ClInclude Include="src\setup.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\completion.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\gitprompt.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\update.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\update_install.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\history.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\prompt.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\repl.h"><Filter>Header Files</Filter></ClInclude>
@@ -316,6 +318,8 @@
     <ClCompile Include="src\setup.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\completion.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\gitprompt.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\update.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\update_install.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\histexpand.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\history.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\historyfile.cpp"><Filter>Source Files</Filter></ClCompile>

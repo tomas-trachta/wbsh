@@ -53,6 +53,7 @@ namespace wbsh {
 			Verbose,
 			Encoded,
 			Json,
+			Update,
 		};
 
 		struct LongOption {
@@ -90,6 +91,7 @@ namespace wbsh {
 		{ "--ec",             LongKind::Encoded     },
 		{ "--encodedcommand", LongKind::Encoded     },
 		{ "--json",           LongKind::Json        },
+		{ "--update",         LongKind::Update      },
 	};
 
 	static std::string asciiLower(std::string text) {
@@ -192,6 +194,11 @@ namespace wbsh {
 		return true;
 	}
 
+	static void takeUpdateArgs(Invocation& out, ArgCursor& cursor) {
+		setAction(out, InvocationAction::Update);
+		while (hasArg(cursor)) out.operands.push_back(takeArg(cursor));
+	}
+
 	static void applyModeLongOption(Invocation& out, LongKind kind) {
 		switch (kind) {
 		case LongKind::Help:        setAction(out, InvocationAction::PrintHelp);      return;
@@ -224,6 +231,9 @@ namespace wbsh {
 			return takeOptionValue(state, cursor, option.name, startup.rcfile);
 		case LongKind::Encoded:
 			return takeEncodedCommand(state, cursor, option.name);
+		case LongKind::Update:
+			takeUpdateArgs(state.out, cursor);
+			return true;
 		default:
 			applyModeLongOption(state.out, option.kind);
 			return true;
@@ -376,8 +386,16 @@ namespace wbsh {
 		if (isInvokedAsSh(out.shell_name)) addPosixMode(out.startup);
 
 		if (!parseOptions(state, cursor)) return false;
+		if (out.action == InvocationAction::Update) return true;
 
 		return assignSource(state, cursor);
+	}
+
+	bool looksLikeUpdateCommand(const Invocation& invocation) {
+		return invocation.action == InvocationAction::RunScript
+			&& invocation.source == InvocationSource::File
+			&& invocation.file_path == "update"
+			&& asciiLower(invocation.shell_name) == "wbsh";
 	}
 
 	bool invocationExecutes(const Invocation& invocation) {

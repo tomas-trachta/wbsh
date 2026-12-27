@@ -336,6 +336,8 @@
     <ClInclude Include="src\setup.h" />
     <ClInclude Include="src\completion.h" />
     <ClInclude Include="src\gitprompt.h" />
+    <ClInclude Include="src\update.h" />
+    <ClInclude Include="src\update_install.h" />
     <ClInclude Include="src\history.h" />
     <ClInclude Include="src\prompt.h" />
     <ClInclude Include="src\repl.h" />
@@ -575,6 +577,8 @@
     <ClCompile Include="src\setup.cpp" />
     <ClCompile Include="src\completion.cpp" />
     <ClCompile Include="src\gitprompt.cpp" />
+    <ClCompile Include="src\update.cpp" />
+    <ClCompile Include="src\update_install.cpp" />
     <ClCompile Include="src\histexpand.cpp" />
     <ClCompile Include="src\history.cpp" />
     <ClCompile Include="src\historyfile.cpp" />
