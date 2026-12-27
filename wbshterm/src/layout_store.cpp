@@ -23,6 +23,7 @@ namespace wbshterm {
 		static const char* const kPaneWord = "pane";
 		static const std::string kNameWord = "name ";
 		static const std::string kColorWord = "color ";
+		static const std::string kProfileWord = "profile ";
 		static const std::size_t kMaxDepth = 64;
 
 		static const PaneNode& rootOf(const PaneNode& leaf) {
@@ -103,6 +104,7 @@ namespace wbshterm {
 
 		static void writeLook(const TabLook& look, std::string& out) {
 			if (!look.name.empty()) out += kNameWord + look.name + "\n";
+			if (!look.profile.empty()) out += kProfileWord + look.profile + "\n";
 
 			const std::vector<std::string>& colors = tabColorNames();
 			const auto color = static_cast<std::size_t>(std::max(look.color, 0));
@@ -114,7 +116,9 @@ namespace wbshterm {
 			for (; reader.next < reader.lines.size(); ++reader.next) {
 				const std::string& line = reader.lines[reader.next];
 				if (line.rfind(kNameWord, 0) == 0) look.name = line.substr(kNameWord.size());
-				else if (line.rfind(kColorWord, 0) == 0) {
+				else if (line.rfind(kProfileWord, 0) == 0) {
+					look.profile = line.substr(kProfileWord.size());
+				} else if (line.rfind(kColorWord, 0) == 0) {
 					look.color = std::max(0, tabColorNamed(line.substr(kColorWord.size())));
 				} else {
 					break;

@@ -85,6 +85,7 @@ namespace wbshterm {
 		virtual void moveTab(int delta) { (void)delta; }
 		virtual void renameTab(const std::string& name) { (void)name; }
 		virtual bool setTabColor(const std::string& name) { (void)name; return false; }
+		virtual bool openProfile(const std::string& name) { (void)name; return false; }
 	};
 
 	/**

@@ -39,7 +39,8 @@ namespace wbshterm {
 	 * so a caption full of tabs can still be dragged. A tab narrower
 	 * than close_width shows its close mark only while it is the active one.
 	 * Tabs that do not fit at min_width are scrolled out of sight, and a
-	 * button that lists them all follows the new-tab button.
+	 * button that lists them all follows the new-tab button. The button is
+	 * also there when wanted for something else.
 	 */
 	struct TabStripMetrics {
 		float top_inset   = 7.0f;
@@ -58,6 +59,7 @@ namespace wbshterm {
 		void applyMetrics(const TabStripMetrics& metrics) { metrics_ = metrics; }
 
 		void setBounds(const D2D1_RECT_F& bounds);
+		void wantList(bool wanted) { list_wanted_ = wanted; }
 		const D2D1_RECT_F& bounds() const { return bounds_; }
 
 		/** A tab that becomes the active one is scrolled into sight. */
@@ -66,6 +68,7 @@ namespace wbshterm {
 		int active() const { return active_; }
 
 		bool overflows() const;
+		bool listShown() const { return list_wanted_ || overflows(); }
 
 		/** How many tabs fit, and the first of them. */
 		int shownCount() const;
@@ -117,6 +120,7 @@ namespace wbshterm {
 		int             count_  = 0;
 		int             active_ = 0;
 		int             first_  = 0;
+		bool            list_wanted_ = false;
 		TabHit          hovered_;
 		TabHit          pressed_;
 	};

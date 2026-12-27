@@ -4,6 +4,7 @@
  */
 
 #include "script_internal.h"
+#include "utf8.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #  define WIN32_LEAN_AND_MEAN
@@ -214,6 +215,22 @@ namespace wbshterm {
 			lua_setfield(state, -2, "tabs");
 		}
 
+		static void pushProfiles(lua_State* state, const std::vector<Profile>& profiles) {
+			lua_newtable(state);
+			for (std::size_t index = 0; index < profiles.size(); ++index) {
+				const Profile& profile = profiles[index];
+				lua_newtable(state);
+				setField(state, "name", profile.name);
+				setField(state, "command", profile.command);
+				setField(state, "directory", profile.directory);
+				setField(state, "theme", profile.theme);
+				setField(state, "title", profile.title);
+				lua_rawseti(state, -2, static_cast<lua_Integer>(index + 1));
+			}
+
+			lua_setfield(state, -2, "profiles");
+		}
+
 		static void pushStatusBar(lua_State* state, const StatusBarSettings& bar) {
 			lua_newtable(state);
 			setField(state, "enabled", bar.enabled);
@@ -265,6 +282,7 @@ namespace wbshterm {
 			pushWindow(state, config.window);
 			pushSelection(state, config.selection);
 			pushAttention(state, config.attention);
+			pushProfiles(state, config.profiles);
 			pushCursor(state, config.cursor);
 			pushTitleBar(state, config.titlebar);
 			pushKeyboard(state, config.keyboard);
@@ -387,6 +405,30 @@ namespace wbshterm {
 			lua_pop(state, 1);
 		}
 
+		// The list as the script left it, so that one can be taken out too;
+		// an entry without a name could not be opened and is dropped.
+		static void pullProfiles(lua_State* state, std::vector<Profile>& profiles) {
+			if (lua_getfield(state, -1, "profiles") == LUA_TTABLE) {
+				profiles.clear();
+				const auto count = static_cast<lua_Integer>(lua_rawlen(state, -1));
+				for (lua_Integer index = 1; index <= count; ++index) {
+					if (lua_rawgeti(state, -1, index) == LUA_TTABLE) {
+						Profile profile;
+						profile.name      = oneLine(fieldString(state, -1, "name", ""));
+						profile.command   = fieldString(state, -1, "command", "");
+						profile.directory = fieldString(state, -1, "directory", "");
+						profile.theme     = fieldString(state, -1, "theme", "");
+						profile.title     = oneLine(fieldString(state, -1, "title", ""));
+						if (!profile.name.empty()) profiles.push_back(profile);
+					}
+
+					lua_pop(state, 1);
+				}
+			}
+
+			lua_pop(state, 1);
+		}
+
 		static void pullTabs(lua_State* state, TabSettings& tabs) {
 			if (lua_getfield(state, -1, "tabs") == LUA_TTABLE) {
 				tabs.enabled       = fieldBool(state, -1, "enabled", tabs.enabled);
@@ -504,6 +546,7 @@ namespace wbshterm {
 			pullWindow(state, config.window);
 			pullSelection(state, config.selection);
 			pullAttention(state, config.attention);
+			pullProfiles(state, config.profiles);
 			pullCursor(state, config.cursor);
 			pullTitleBar(state, config.titlebar);
 			pullKeyboard(state, config.keyboard);

@@ -29,6 +29,8 @@ namespace wbshterm {
 		};
 	};
 
+	bool samePalette(const Palette& left, const Palette& right);
+
 	/** Looks up a theme by name, case-insensitively. */
 	bool findBuiltInTheme(const std::string& name, Palette& out_palette);
 

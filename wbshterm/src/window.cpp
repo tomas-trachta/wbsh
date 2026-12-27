@@ -5,6 +5,8 @@
 
 #include "window.h"
 
+#include "handoff.h"
+
 #include "font.h"
 #include "utf8.h"
 #include "utils.h"
@@ -23,7 +25,6 @@
 
 namespace wbshterm {
 
-	static const wchar_t kClassName[] = L"wbshtermWindow";
 	static const UINT    kMessagePtyData = WM_APP + 1;
 	static const UINT    kMessageReload  = WM_APP + 2;
 	static const UINT_PTR kTimerBlink = 1;
@@ -189,7 +190,7 @@ namespace wbshterm {
 	// prompt at the width it will keep, rather than at one it never had.
 	bool TerminalWindow::startPane(Pane& pane, std::string& out_error) {
 		ShellCommand shell;
-		shell.command_line = command_line_;
+		shell.command_line = tabCommandLine();
 		shell.working_directory = directory_hint_;
 
 		pane.screen().setTmuxHandler(this);
@@ -413,25 +414,6 @@ namespace wbshterm {
 	void TerminalWindow::disarmNewWindowHotkey() {
 		new_window_hook_.stop();
 		::UnregisterHotKey(window_, kHotkeyNewWindow);
-	}
-
-	// The same executable with the same arguments, so a --config or
-	// --shell given to this window is given to the next one too.
-	static void openAnotherWindow() {
-		wchar_t path[MAX_PATH] = {};
-		if (::GetModuleFileNameW(nullptr, path, MAX_PATH) == 0) return;
-
-		std::wstring command_line = ::GetCommandLineW();
-		STARTUPINFOW startup{};
-		startup.cb = sizeof(startup);
-		PROCESS_INFORMATION process{};
-		if (::CreateProcessW(path, command_line.data(), nullptr, nullptr, FALSE, 0, nullptr,
-				nullptr, &startup, &process) == 0) {
-			return;
-		}
-
-		::CloseHandle(process.hThread);
-		::CloseHandle(process.hProcess);
 	}
 
 	void TerminalWindow::refreshSystemInfo() {
@@ -1049,12 +1031,16 @@ namespace wbshterm {
 		return true;
 	}
 
-	bool TerminalWindow::create(const std::wstring& command_line, const Config& config,
+	bool TerminalWindow::create(const WindowStart& start, const Config& config,
 			const std::wstring& config_path, std::string& out_error) {
-		command_line_ = command_line;
+		command_line_ = start.command_line;
 		config_       = config;
 		config_path_  = config_path;
 		loadScript();
+		if (!profileKnown(start.tab.profile)) {
+			out_error = "no profile named " + start.tab.profile + " in the settings";
+			return false;
+		}
 
 		if (!renderer_.create(config_, out_error)) {
 			Config fallback = config_;
@@ -1071,14 +1057,8 @@ namespace wbshterm {
 		loadUtils();
 		if (config_.startup_fetch) announceStartupFetch();
 
-		SavedSession saved;
-		const bool restoring = loadLayout(saved);
-		const std::wstring directory = restoring
-			? nativeDirectory(firstSavedPane(saved.tabs.front()).directory)
-			: std::wstring();
-
-		if (!openTab(directory, 0, out_error)) return false;
-		if (restoring) restoreSession(saved);
+		if (!openFirstTabs(start, out_error)) return false;
+		followTabTheme();
 
 		applyWindowSettings();
 
@@ -1130,7 +1110,8 @@ namespace wbshterm {
 		config_ = reloaded;
 		if (font_changed && !renderer_.create(config_, error)) return;
 
-		renderer_.applyConfig(config_);
+		readEveryTabTheme();
+		applyLook();
 		applyFrameAppearance();
 		parseKeyBinding(config_.panes.prefix, prefix_);
 		applyScrollbackLimit();
@@ -1286,7 +1267,7 @@ namespace wbshterm {
 		description.hCursor       = ::LoadCursorW(nullptr, IDC_IBEAM);
 		description.hIcon         = ::LoadIconW(description.hInstance, MAKEINTRESOURCEW(1));
 		description.hIconSm       = description.hIcon;
-		description.lpszClassName = kClassName;
+		description.lpszClassName = kTerminalWindowClass;
 
 		if (::RegisterClassExW(&description) == 0
 			&& ::GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
@@ -1309,7 +1290,7 @@ namespace wbshterm {
 		client_dips.bottom += static_cast<LONG>(statusHeight() + tabBandHeight());
 		if (customFrame()) client_dips.bottom += static_cast<LONG>(titleHeight());
 
-		window_ = ::CreateWindowExW(0, kClassName, L"wbsh", WS_OVERLAPPEDWINDOW,
+		window_ = ::CreateWindowExW(0, kTerminalWindowClass, L"wbsh", WS_OVERLAPPEDWINDOW,
 			CW_USEDEFAULT, CW_USEDEFAULT, client_dips.right, client_dips.bottom,
 			nullptr, nullptr, ::GetModuleHandleW(nullptr), this);
 		if (window_ == nullptr) {
@@ -1507,6 +1488,8 @@ namespace wbshterm {
 		const bool key = message >= WM_KEYFIRST && message <= WM_KEYLAST;
 		if (key && onKeyMessage(message, wparam, lparam)) return 0;
 		if (closeMessageTaken(message, wparam)) return 0;
+
+		if (handoffMessageTaken(message, lparam, answer)) return answer;
 
 		switch (message) {
 		case WM_PAINT:       onPaint(); return 0;
@@ -1915,7 +1898,8 @@ namespace wbshterm {
 		std::string error;
 		if (font_changed && !renderer_.create(config_, error)) return;
 
-		renderer_.applyConfig(config_);
+		readEveryTabTheme();
+		applyLook();
 		renderer_.setCursorVisible(true);
 		cursor_phase_ = true;
 		applyWindowSettings();
@@ -2561,12 +2545,8 @@ namespace wbshterm {
 		if (!palette_scripted_) return;
 
 		palette_scripted_ = false;
-		renderer_.applyConfig(config_);
+		applyLook();
 		::InvalidateRect(window_, nullptr, FALSE);
-	}
-
-	static bool samePalette(const Palette& left, const Palette& right) {
-		return std::memcmp(&left, &right, sizeof(Palette)) == 0;
 	}
 
 	// A frame that answers nothing hands the theme back; one that answers
@@ -2579,7 +2559,7 @@ namespace wbshterm {
 			static_cast<double>(::GetTickCount64() - script_started_) / 1000.0;
 
 		Palette frame;
-		const bool painted = script_.tick(seconds, config_.palette, frame);
+		const bool painted = script_.tick(seconds, basePalette(), frame);
 		syncTitle();
 		if (!painted) {
 			if (!script_.lastError().empty()) ::KillTimer(window_, kTimerScript);

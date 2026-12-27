@@ -38,7 +38,8 @@ namespace wbshterm {
 
 		static TabFacts factsOf(const Tab& tab) {
 			TabFacts facts;
-			facts.given = tab.look.name;
+			facts.given   = tab.look.name;
+			facts.profile = tab.look.profile;
 
 			const PaneNode* leaf = tab.panes.focused();
 			if (leaf == nullptr) return facts;
@@ -155,6 +156,7 @@ namespace wbshterm {
 	}
 
 	void TerminalWindow::syncTabStrip() {
+		tab_strip_.wantList(!config_.profiles.empty());
 		if (!tabs_.empty()) tabs_.active().mark = TabMark::None;
 		tab_strip_.setTabs(static_cast<int>(tabs_.count()), static_cast<int>(tabs_.activeIndex()));
 	}
@@ -198,18 +200,19 @@ namespace wbshterm {
 	// A tab is laid out before its shell starts, as a split is, so the
 	// first prompt is drawn at the width it keeps. The window's first tab
 	// stays even when its shell would not start: it is all there is.
-	bool TerminalWindow::openTab(const std::wstring& directory, std::size_t index,
+	bool TerminalWindow::openTab(const TabStart& start, std::size_t index,
 			std::string& out_error) {
 		auto tab = std::make_unique<Tab>();
 		auto first = std::make_unique<Pane>();
 		Pane* only = first.get();
 		tab->panes.adopt(std::move(first));
+		dressTab(*tab, start.profile);
 
 		leaveShownTab();
 		tabs_.insert(index, std::move(tab));
 		layoutPanes();
 
-		directory_hint_ = directory;
+		directory_hint_ = startDirectory(start);
 		if (startPane(*only, out_error)) return true;
 		if (tabs_.count() == 1) return false;
 
@@ -224,7 +227,7 @@ namespace wbshterm {
 		if (!config_.tabs.enabled) return;
 
 		std::string error;
-		openTab(std::wstring(), tabs_.count(), error);
+		openTab(TabStart(), tabs_.count(), error);
 		showActiveTab();
 	}
 
@@ -232,12 +235,14 @@ namespace wbshterm {
 		if (!config_.tabs.enabled || index >= tabs_.count()) return;
 
 		const PaneNode* leaf = tabs_.at(index).panes.focused();
-		const std::wstring directory = leaf != nullptr
-			? nativeDirectory(leaf->pane()->screen().workingDirectory())
-			: std::wstring();
+		TabStart start;
+		start.profile = tabs_.at(index).look.profile;
+		if (leaf != nullptr) {
+			start.directory = nativeDirectory(leaf->pane()->screen().workingDirectory());
+		}
 
 		std::string error;
-		openTab(directory, index + 1, error);
+		openTab(start, index + 1, error);
 		showActiveTab();
 	}
 
@@ -287,6 +292,7 @@ namespace wbshterm {
 	// Every tab is already laid out at the window's size, so showing one
 	// resizes no pseudoconsole unless the strip itself came or went.
 	void TerminalWindow::showActiveTab() {
+		followTabTheme();
 		layoutPanes();
 		commitGridSizes();
 		syncTitle();
@@ -471,6 +477,11 @@ namespace wbshterm {
 
 		const D2D1_POINT_2F point = dipsOf(where);
 		const TabHit hit = tab_strip_.hitAt(point.x, point.y);
+		if (hit.part == TabPart::New || hit.part == TabPart::List) {
+			if (tab_strip_.listShown()) showTabList();
+			return true;
+		}
+
 		if (hit.part != TabPart::Tab && hit.part != TabPart::Close) return false;
 
 		const auto index = static_cast<std::size_t>(hit.index);

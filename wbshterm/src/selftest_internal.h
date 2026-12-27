@@ -61,6 +61,9 @@ namespace wbshterm {
 	/** Notices, progress and the bell, and what is done about them. */
 	void runAttentionChecks(test::Report& report);
 
+	/** Profiles: the settings, the command line, the request to another window. */
+	void runProfileChecks(test::Report& report, const std::wstring& directory);
+
 	/** Closing: the keys, what goes, when a command runs, the question. */
 	void runCloseChecks(test::Report& report);
 

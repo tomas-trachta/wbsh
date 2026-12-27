@@ -88,12 +88,15 @@ namespace wbshterm {
 	 *
 	 * classic_keys adds the browser's Ctrl+T and Ctrl+1 to 9. Its Ctrl+W is
 	 * left out: the shell deletes a word with it. confirm_close asks before
-	 * a pane, tab or window goes in which a command is running.
+	 * a pane, tab or window goes in which a command is running. reuse_window
+	 * opens a folder or profile asked for on the command line as a tab of a
+	 * window that is already there.
 	 */
 	struct TabSettings {
 		bool enabled       = true;
 		bool classic_keys  = true;
 		bool confirm_close = true;
+		bool reuse_window  = false;
 	};
 
 	struct PaneSettings {
@@ -145,6 +148,15 @@ namespace wbshterm {
 		int  long_command     = 30;
 	};
 
+	/** Another way to open a tab; whatever is empty is as in any other tab. */
+	struct Profile {
+		std::string name;
+		std::string command;
+		std::string directory;
+		std::string theme;
+		std::string title;
+	};
+
 	struct Config {
 		FontSettings   font;
 		WindowSettings window;
@@ -157,6 +169,7 @@ namespace wbshterm {
 		ShellSettings  shell;
 		SelectionSettings selection;
 		AttentionSettings attention;
+		std::vector<Profile> profiles;
 		Palette        palette;
 		std::string    theme_name      = "catppuccin-mocha";
 		int            scrollback_lines = 10000;

@@ -9,6 +9,7 @@
 
 #include <windowsx.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -26,10 +27,22 @@ namespace wbshterm {
 			return label;
 		}
 
-		// Commands count from 1: 0 is a menu closed without a choice.
+		static const std::size_t kProfileCommands = 10000;
+
+		static void appendProfiles(HMENU menu, const std::vector<Profile>& profiles) {
+			for (std::size_t index = 0; index < profiles.size(); ++index) {
+				::AppendMenuW(menu, MF_STRING, kProfileCommands + index,
+					menuLabel(profiles[index].name).c_str());
+			}
+
+			if (!profiles.empty()) ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+		}
+
+		// Tabs count from 1: 0 is a menu closed without a choice.
 		static HMENU buildTabListMenu(const std::vector<std::string>& names,
-				const TabList& tabs) {
+				const TabList& tabs, const std::vector<Profile>& profiles) {
 			HMENU menu = ::CreatePopupMenu();
+			appendProfiles(menu, profiles);
 			for (std::size_t index = 0; index < names.size(); ++index) {
 				const UINT ticked = index == tabs.activeIndex() ? MF_CHECKED : MF_UNCHECKED;
 				const std::string mark = tabMarkText(tabs.at(index).mark);
@@ -125,6 +138,8 @@ namespace wbshterm {
 		return true;
 	}
 
+	// The chosen profile goes by its name and the tab by its address: the
+	// settings and the tabs may both have changed while the menu was open.
 	void TerminalWindow::showTabList() {
 		const D2D1_RECT_F button = tab_strip_.listRect();
 		POINT where = { static_cast<LONG>(button.left), static_cast<LONG>(button.bottom) };
@@ -132,7 +147,9 @@ namespace wbshterm {
 		where.y = ::MulDiv(where.y, static_cast<int>(dpi_), USER_DEFAULT_SCREEN_DPI);
 		::ClientToScreen(window_, &where);
 
-		HMENU menu = tab_look_detail::buildTabListMenu(tabNames(), tabs_);
+		HMENU menu = tab_look_detail::buildTabListMenu(tabNames(), tabs_,
+			config_.profiles);
+		const std::vector<Profile> profiles = config_.profiles;
 		std::vector<const Tab*> listed;
 		for (std::size_t index = 0; index < tabs_.count(); ++index) {
 			listed.push_back(&tabs_.at(index));
@@ -141,9 +158,12 @@ namespace wbshterm {
 		const int command = ::TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY, where.x, where.y,
 			0, window_, nullptr);
 		::DestroyMenu(menu);
-		if (command <= 0 || static_cast<std::size_t>(command) > listed.size()) return;
-
-		activateTab(tabs_.indexOf(listed[static_cast<std::size_t>(command - 1)]));
+		const auto chosen = static_cast<std::size_t>(std::max(command, 0));
+		if (chosen >= tab_look_detail::kProfileCommands) {
+			openProfile(profiles[chosen - tab_look_detail::kProfileCommands].name);
+		} else if (chosen != 0) {
+			activateTab(tabs_.indexOf(listed[chosen - 1]));
+		}
 	}
 
 	void TerminalWindow::renameTab(const std::string& name) {

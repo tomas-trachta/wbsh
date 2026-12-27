@@ -9,6 +9,7 @@
 #include "utf8.h"
 
 #include <algorithm>
+#include <cstring>
 
 namespace wbshterm {
 
@@ -29,6 +30,14 @@ namespace wbshterm {
 				? directory
 				: directory.substr(cut + 1);
 			return name.empty() ? directory : name;
+		}
+
+		// The console starts every program with its path for a title.
+		static bool isProgramPath(const std::string& title) {
+			static const std::string kEnding = ".exe";
+			if (title.size() < kEnding.size()) return false;
+
+			return ::_stricmp(title.c_str() + title.size() - kEnding.size(), kEnding.c_str()) == 0;
 		}
 
 		static std::string runningName(const TabFacts& facts, const std::string& folder) {
@@ -55,6 +64,9 @@ namespace wbshterm {
 		if (!folder.empty()) return folder;
 
 		const std::string title = oneLine(facts.title);
+		if (!title.empty() && !tab_name_detail::isProgramPath(title)) return title;
+		if (!facts.profile.empty()) return facts.profile;
+
 		return title.empty() ? "wbsh" : title;
 	}
 
