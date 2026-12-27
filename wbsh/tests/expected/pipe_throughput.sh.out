@@ -1,0 +1,9 @@
+=== a writer does not wait for its reader
+written before the first read
+60000
+=== all bytes arrive
+3000000
+3581800518 1288895
+3581800518 1288895
+=== coproc
+1000
