@@ -63,7 +63,7 @@ namespace wbsh {
 			return keyStep(record.Event.KeyEvent);
 		}
 
-		static bool peekRecord(HANDLE input, INPUT_RECORD& record) {
+		static bool peekQueue(HANDLE input, INPUT_RECORD& record) {
 			DWORD count = 0;
 			if (::PeekConsoleInputW(input, &record, 1, &count) && count == 1) return true;
 			if (::WaitForSingleObject(input, kPairWaitMs) != WAIT_OBJECT_0) return false;
@@ -71,19 +71,33 @@ namespace wbsh {
 			return ::PeekConsoleInputW(input, &record, 1, &count) && count == 1;
 		}
 
-		static void dropRecord(HANDLE input) {
+		static bool peekRecord(HANDLE input, const std::deque<INPUT_RECORD>& taken,
+		                       INPUT_RECORD& record) {
+			if (taken.empty()) return peekQueue(input, record);
+
+			record = taken.front();
+			return true;
+		}
+
+		static void dropRecord(HANDLE input, std::deque<INPUT_RECORD>& taken) {
+			if (!taken.empty()) {
+				taken.pop_front();
+				return;
+			}
+
 			INPUT_RECORD record;
 			DWORD read = 0;
 			::ReadConsoleInputW(input, &record, 1, &read);
 		}
 
-		static bool readLowSurrogate(HANDLE input, WCHAR& out_low) {
+		static bool readLowSurrogate(HANDLE input, std::deque<INPUT_RECORD>& taken,
+		                             WCHAR& out_low) {
 			INPUT_RECORD record;
-			while (peekRecord(input, record)) {
+			while (peekRecord(input, taken, record)) {
 				const PairStep step = stepFor(record);
 				if (step == PairStep::kStop) return false;
 
-				dropRecord(input);
+				dropRecord(input, taken);
 				if (step == PairStep::kTake) {
 					out_low = record.Event.KeyEvent.uChar.UnicodeChar;
 					return true;
@@ -104,11 +118,17 @@ namespace wbsh {
 	} /* namespace consolekeys_detail */
 
 	std::string readConsoleCharacter(void* input, wchar_t first) {
+		std::deque<INPUT_RECORD> nothing_taken;
+		return readConsoleCharacter(input, nothing_taken, first);
+	}
+
+	std::string readConsoleCharacter(void* input, std::deque<INPUT_RECORD>& taken,
+	                                 wchar_t first) {
 		WCHAR units[2] = { first, 0 };
 		int count = 1;
 
 		const bool pair = consolekeys_detail::isHighSurrogate(first)
-			&& consolekeys_detail::readLowSurrogate(static_cast<HANDLE>(input), units[1]);
+			&& consolekeys_detail::readLowSurrogate(static_cast<HANDLE>(input), taken, units[1]);
 		if (pair) count = 2;
 
 		return consolekeys_detail::utf8Of(units, count);
