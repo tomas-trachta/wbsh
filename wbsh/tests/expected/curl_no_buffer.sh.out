@@ -1,0 +1,9 @@
+== to a pipe
+first
+second
+== -N to a file
+first
+second
+== compressed and cut off
+this body was gzip encoded
+0123456789status 18

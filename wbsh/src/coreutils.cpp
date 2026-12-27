@@ -1369,10 +1369,7 @@ namespace wbsh {
 		std::fwrite(out.data(), 1, out.size(), stdout);
 	}
 
-	// Like read(2), whatever has arrived is returned at once, and it is
-	// passed on before cat waits again: a coprocess or a slow pipe gets
-	// each line through instead of waiting for a full chunk or EOF.
-	static std::size_t readAvailable(std::FILE* stream, char* buffer, std::size_t size) {
+	std::size_t readAvailable(std::FILE* stream, char* buffer, std::size_t size) {
 		const int buffered = stream == stdin ? stdinBufferedBytes() : 0;
 		if (buffered > 0) {
 			const std::size_t take = std::min(size, static_cast<std::size_t>(buffered));

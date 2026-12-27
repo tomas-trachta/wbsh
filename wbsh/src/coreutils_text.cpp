@@ -737,45 +737,127 @@ namespace wbsh {
 		return status;
 	}
 
-	static std::vector<FILE*> teeOpenOutputs(Executor& exec, const std::vector<std::string>& files,
-			bool append) {
-		std::vector<FILE*> outs;
-		for (const auto& file : files) {
-			FILE* stream = fopenNative(exec, file, append ? "ab" : "wb");
-			if (stream == nullptr) {
-				perr("tee", file + ": " + std::strerror(errno));
+	namespace tee_detail {
+
+		enum OptionId { kAppend, kIgnored, kOutputError };
+
+		struct Options {
+			bool append = false;
+			bool outlives_stdout = false;
+			bool stops_on_error = false;
+			std::vector<std::string> files;
+		};
+
+		struct Output {
+			std::string name;
+			std::FILE* stream;
+		};
+
+	}  // namespace tee_detail
+
+	static const std::vector<OptDef> kTeeOptions = {
+		{ tee_detail::kAppend,      'a', "append",            OptArg::None },
+		{ tee_detail::kIgnored,     'i', "ignore-interrupts", OptArg::None },
+		{ tee_detail::kOutputError, 'p', nullptr,             OptArg::None },
+		{ tee_detail::kOutputError, 0,   "output-error",      OptArg::Optional },
+	};
+
+	static bool applyTeeErrorMode(const std::string& mode, tee_detail::Options& options) {
+		const bool warns = mode.empty() || mode == "warn" || mode == "warn-nopipe";
+		const bool exits = mode == "exit" || mode == "exit-nopipe";
+		if (!warns && !exits) {
+			perr("tee", "invalid argument '" + mode + "' for '--output-error'");
+			return false;
+		}
+
+		options.outlives_stdout = mode != "exit";
+		options.stops_on_error = exits;
+		return true;
+	}
+
+	static bool parseTeeArgs(const std::vector<std::string>& args, tee_detail::Options& options) {
+		OptScanResult scan;
+		if (!scanOptions("tee", args, kTeeOptions, scan)) return false;
+
+		for (const OptHit& hit : scan.hits) {
+			if (hit.id == tee_detail::kAppend) options.append = true;
+
+			const bool error_mode = hit.id == tee_detail::kOutputError;
+			if (error_mode && !applyTeeErrorMode(hit.value, options)) return false;
+		}
+
+		options.files = scan.operands;
+		return true;
+	}
+
+	static bool teeOpenOutputs(Executor& exec, const tee_detail::Options& options,
+			std::vector<tee_detail::Output>& outputs) {
+		bool opened = true;
+		for (const std::string& file : options.files) {
+			std::FILE* stream = fopenNative(exec, file, options.append ? "ab" : "wb");
+			if (stream != nullptr) {
+				outputs.push_back({ file, stream });
 				continue;
 			}
 
-			outs.push_back(stream);
+			perr("tee", file + ": " + std::strerror(errno));
+			opened = false;
 		}
 
-		return outs;
+		return opened;
+	}
+
+	// Flushed at once, so the log can be followed and the next command in the
+	// pipeline sees each line as it comes.
+	static bool teeWrite(std::FILE* stream, const char* data, std::size_t size) {
+		return std::fwrite(data, 1, size, stream) == size && std::fflush(stream) == 0;
+	}
+
+	static bool teeWriteFiles(std::vector<tee_detail::Output>& outputs, const char* data,
+			std::size_t size) {
+		bool written = true;
+		for (tee_detail::Output& output : outputs) {
+			if (output.stream == nullptr || teeWrite(output.stream, data, size)) continue;
+
+			perr("tee", output.name + ": " + std::strerror(errno));
+			std::fclose(output.stream);
+			output.stream = nullptr;
+			written = false;
+		}
+
+		return written;
+	}
+
+	static bool teeCopy(const tee_detail::Options& options,
+			std::vector<tee_detail::Output>& outputs) {
+		char chunk[kReadChunk];
+		bool written = true;
+		while (options.outlives_stdout || !stdoutFailed()) {
+			const std::size_t got = readAvailable(stdin, chunk, sizeof(chunk));
+			if (got == 0) break;
+
+			if (!stdoutFailed()) teeWrite(stdout, chunk, got);
+			if (!teeWriteFiles(outputs, chunk, got)) written = false;
+			if (!written && options.stops_on_error) break;
+		}
+
+		return written;
 	}
 
 	static int builtin_tee(Executor& exec, const std::vector<std::string>& args) {
-		bool append = false;
-		std::vector<std::string> files;
-		for (const auto& arg : args) {
-			if (arg == "-a" || arg == "--append") append = true;
-			else if (arg.size() > 1 && isOptionArg(arg)) continue;
-			else files.push_back(arg);
+		tee_detail::Options options;
+		if (!parseTeeArgs(args, options)) return 1;
+
+		std::vector<tee_detail::Output> outputs;
+		const bool opened = teeOpenOutputs(exec, options, outputs);
+		const bool stopped = !opened && options.stops_on_error;
+		const bool written = !stopped && teeCopy(options, outputs);
+		for (const tee_detail::Output& output : outputs) {
+			if (output.stream != nullptr) std::fclose(output.stream);
 		}
 
-		const std::vector<FILE*> outs = teeOpenOutputs(exec, files, append);
-
-		char chunk[kReadChunk];
-		while (!stdoutFailed()) {
-			const std::size_t got = std::fread(chunk, 1, sizeof(chunk), stdin);
-			if (got == 0) break;
-
-			std::fwrite(chunk, 1, got, stdout);
-			for (FILE* stream : outs) std::fwrite(chunk, 1, got, stream);
-		}
-
-		for (FILE* stream : outs) std::fclose(stream);
-		std::fflush(stdout);
-		return stdoutFailed() ? stdoutFailureStatus() : 0;
+		if (stdoutFailed() && !options.outlives_stdout) return stdoutFailureStatus();
+		return opened && written ? 0 : 1;
 	}
 
 	static bool readRecord(FILE* stream, char terminator, std::string& record, bool& terminated) {

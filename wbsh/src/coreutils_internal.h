@@ -169,6 +169,11 @@ namespace wbsh {
 	/// A regular file, where a read never waits for a writer.
 	bool isDiskStream(std::FILE* stream);
 
+	/// Like read(2): at least one byte, or whatever has arrived, instead of
+	/// waiting for a full buffer; 0 at the end. A filter that flushes what it
+	/// got before the next call passes a slow producer's lines on as they come.
+	std::size_t readAvailable(std::FILE* stream, char* buffer, std::size_t size);
+
 	/// A write to stdout failed, typically because the pipe's reader exited.
 	/// Producer loops stop then, as SIGPIPE would stop them on POSIX.
 	bool stdoutFailed();

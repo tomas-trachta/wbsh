@@ -6,6 +6,7 @@
 #   /ok              200 with a short text body
 #   /short           Content-Length 100, sends 10 bytes, then closes
 #   /chunked-short   chunked body that stops before the final chunk
+#   /drip            chunked; the second line only once the file "$PortFile.seen" exists
 #   /echo            200, body is the request head plus the request body
 #   /status/<n>      status <n> with a short body
 #   /cookie          sets the cookie session=abc123
@@ -107,6 +108,23 @@ function Send-Range($stream, $request) {
     Send $stream 200 'OK' @() $data
 }
 
+function Send-Chunk($stream, [string]$text) {
+    $bytes = $latin1.GetBytes(("{0:x}`r`n{1}`r`n" -f $text.Length, $text))
+    $stream.Write($bytes, 0, $bytes.Length)
+    $stream.Flush()
+}
+
+function Send-Drip($stream) {
+    $head = $latin1.GetBytes("HTTP/1.1 200 OK`r`nTransfer-Encoding: chunked`r`nConnection: close`r`n`r`n")
+    $stream.Write($head, 0, $head.Length)
+    Send-Chunk $stream "first`n"
+
+    for ($i = 0; $i -lt 100 -and -not (Test-Path "$PortFile.seen"); $i++) { Start-Sleep -Milliseconds 50 }
+    $second = if (Test-Path "$PortFile.seen") { "second`n" } else { "late`n" }
+    Send-Chunk $stream $second
+    Send-Chunk $stream ''
+}
+
 function Handle($stream, $request) {
     $path = $request.Path -replace '^https?://[^/]+', ''
     switch -regex ($path) {
@@ -118,6 +136,7 @@ function Handle($stream, $request) {
             $stream.Flush()
             break
         }
+        '^/drip$' { Send-Drip $stream; break }
         '^/echo' {
             $echo = $request.Head + $latin1.GetString($request.Body)
             Send-Text $stream 200 'OK' $echo

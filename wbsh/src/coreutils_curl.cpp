@@ -62,6 +62,14 @@ namespace wbsh {
 			return out != nullptr && std::fwrite(data, 1, size, out) == size;
 		}
 
+		bool OutputSink::hasWaitingReader() const {
+			return path.empty() && !isDiskStream(stdout);
+		}
+
+		bool OutputSink::flush() {
+			return file == nullptr || std::fflush(file) == 0;
+		}
+
 		bool OutputSink::finish() {
 			if (file == nullptr) return open_error.empty();
 
