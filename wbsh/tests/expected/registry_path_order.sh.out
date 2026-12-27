@@ -1,0 +1,14 @@
+=== the caller's directories stay first
+my certutil
+my git
+still in front
+=== the missing ones are still added
+whoami found
+=== case and a trailing slash do not make a directory missing
+1
+=== a longer directory does not hide its parent
+1
+=== System32's bash, find and sort stay behind Git's
+bash ok
+find ok
+sort ok

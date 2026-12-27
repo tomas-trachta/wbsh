@@ -18,6 +18,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "coreutils_internal.h"
@@ -82,28 +83,12 @@ namespace wbsh {
 		return wideToUtf8(text);
 	}
 
-	static void appendSemicolonList(const std::string& list, std::vector<std::string>& dirs) {
-		std::string current;
-		for (char c : list) {
-			if (c != ';') {
-				current.push_back(c);
-				continue;
-			}
+	static std::vector<std::string> registryPathDirs(const PathConv& path_conv) {
+		const std::string user = readRegistryString(HKEY_CURRENT_USER, L"Environment", L"Path");
+		const std::string machine = readRegistryString(HKEY_LOCAL_MACHINE,
+			L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment", L"Path");
 
-			if (!current.empty()) dirs.push_back(current);
-			current.clear();
-		}
-
-		if (!current.empty()) dirs.push_back(current);
-	}
-
-	static std::vector<std::string> registryPathDirs() {
-		std::vector<std::string> dirs;
-		appendSemicolonList(readRegistryString(HKEY_CURRENT_USER, L"Environment", L"Path"), dirs);
-		appendSemicolonList(readRegistryString(HKEY_LOCAL_MACHINE,
-			L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment",
-			L"Path"), dirs);
-		return dirs;
+		return splitPathList(path_conv.pathListWin32ToPosix(user + ";" + machine));
 	}
 #endif /* _WIN32 */
 
@@ -112,11 +97,62 @@ namespace wbsh {
 		const char* suffix;
 	};
 
-	// A candidate already on PATH would not be added, so it is not probed.
-	struct ToolDirFilter {
-		const PathConv& path_conv;
-		std::string     path;
+	struct SearchPath {
+		const PathConv&                  path_conv;
+		std::vector<std::string>         dirs;
+		std::unordered_set<std::wstring> keys;
 	};
+
+	static std::wstring searchPathKey(const PathConv& path_conv, const std::string& dir) {
+		std::string posix = path_conv.toPosix(dir);
+		while (!posix.empty() && posix.back() == '/') posix.pop_back();
+
+		std::wstring key = utf8ToWide(posix);
+#ifdef _WIN32
+		::CharUpperBuffW(key.data(), static_cast<DWORD>(key.size()));
+#endif /* _WIN32 */
+		return key;
+	}
+
+	static SearchPath readSearchPath(const Environment& env, const PathConv& path_conv) {
+		SearchPath path{ path_conv, {}, {} };
+		const std::string value = env.get("PATH");
+		if (value.empty()) return path;
+
+		path.dirs = splitPathList(value);
+		for (const std::string& dir : path.dirs) path.keys.insert(searchPathKey(path_conv, dir));
+		return path;
+	}
+
+	static bool onSearchPath(const SearchPath& path, const std::string& dir) {
+		return path.keys.count(searchPathKey(path.path_conv, dir)) != 0;
+	}
+
+	static void insertMissingDirs(SearchPath& path, std::size_t position,
+	                              const std::vector<std::string>& dirs) {
+		for (const std::string& dir : dirs) {
+			if (dir.empty()) continue;
+			if (!path.keys.insert(searchPathKey(path.path_conv, dir)).second) continue;
+
+			const auto offset = static_cast<std::ptrdiff_t>(position);
+			path.dirs.insert(path.dirs.begin() + offset, path.path_conv.toPosix(dir));
+			++position;
+		}
+	}
+
+	static void appendMissingDirs(SearchPath& path, const std::vector<std::string>& dirs) {
+		insertMissingDirs(path, path.dirs.size(), dirs);
+	}
+
+	static std::string joinedSearchPath(const SearchPath& path) {
+		std::string joined;
+		for (std::size_t i = 0; i < path.dirs.size(); ++i) {
+			if (i > 0) joined.push_back(':');
+			joined += path.dirs[i];
+		}
+
+		return joined;
+	}
 
 	static bool fileExists(const std::filesystem::path& path) {
 		std::error_code ec;
@@ -129,29 +165,23 @@ namespace wbsh {
 		return value == nullptr ? std::string() : wideToUtf8(value);
 	}
 
-	static bool alreadyOnPath(const ToolDirFilter& filter, const std::string& dir) {
-		if (filter.path.empty()) return false;
-
-		return filter.path.find(filter.path_conv.toPosix(dir)) != std::string::npos;
-	}
-
 	static std::vector<std::string> probeToolDirs(const ToolDirProbe* probes,
 	                                              const char* marker_exe,
-	                                              const ToolDirFilter& filter) {
+	                                              const SearchPath& path) {
 		std::vector<std::string> hits;
 		for (int i = 0; probes[i].env_var != nullptr; ++i) {
 			const std::string base = environmentUtf8(probes[i].env_var);
 			if (base.empty()) continue;
 
 			std::string dir = base + probes[i].suffix;
-			if (alreadyOnPath(filter, dir)) continue;
+			if (onSearchPath(path, dir)) continue;
 			if (fileExists(utf8ToPath(dir) / marker_exe)) hits.push_back(std::move(dir));
 		}
 
 		return hits;
 	}
 
-	static std::vector<std::string> findGitDirs(const ToolDirFilter& filter) {
+	static std::vector<std::string> findGitDirs(const SearchPath& path) {
 		static const ToolDirProbe kProbes[] = {
 			{ "ProgramFiles",      "\\Git\\cmd" },
 			{ "ProgramFiles(x86)", "\\Git\\cmd" },
@@ -162,13 +192,13 @@ namespace wbsh {
 			{ "ProgramData",       "\\chocolatey\\bin" },
 			{ nullptr, nullptr },
 		};
-		return probeToolDirs(kProbes, "git.exe", filter);
+		return probeToolDirs(kProbes, "git.exe", path);
 	}
 
 	// Not redundant with findGitDirs: git hooks and editor wrappers use
 	// `#!/usr/bin/env sh` shebangs that resolve sh through PATH, and
 	// sh.exe lives in `\Git\usr\bin`, not `\Git\cmd`.
-	static std::vector<std::string> findGitUnixDirs(const ToolDirFilter& filter) {
+	static std::vector<std::string> findGitUnixDirs(const SearchPath& path) {
 		static const ToolDirProbe kProbes[] = {
 			{ "ProgramFiles",      "\\Git\\usr\\bin" },
 			{ "ProgramFiles(x86)", "\\Git\\usr\\bin" },
@@ -177,10 +207,10 @@ namespace wbsh {
 			{ "USERPROFILE",       "\\scoop\\apps\\git\\current\\usr\\bin" },
 			{ nullptr, nullptr },
 		};
-		return probeToolDirs(kProbes, "sh.exe", filter);
+		return probeToolDirs(kProbes, "sh.exe", path);
 	}
 
-	static std::vector<std::string> findDockerDirs(const ToolDirFilter& filter) {
+	static std::vector<std::string> findDockerDirs(const SearchPath& path) {
 		static const ToolDirProbe kProbes[] = {
 			{ "ProgramFiles",      "\\Docker\\Docker\\resources\\bin" },
 			{ "ProgramFiles(x86)", "\\Docker\\Docker\\resources\\bin" },
@@ -190,32 +220,7 @@ namespace wbsh {
 			{ "ProgramData",       "\\chocolatey\\bin" },
 			{ nullptr, nullptr },
 		};
-		return probeToolDirs(kProbes, "docker.exe", filter);
-	}
-
-	static std::string missingPosixDirs(const PathConv& path_conv, const std::string& path,
-	                                    const std::vector<std::string>& dirs) {
-		std::string prepend;
-		for (const auto& dir : dirs) {
-			const std::string posix = path_conv.toPosix(dir);
-			if (!path.empty() && path.find(posix) != std::string::npos) continue;
-			if (prepend.find(posix) != std::string::npos) continue;
-			if (!prepend.empty()) prepend.push_back(':');
-			prepend += posix;
-		}
-
-		return prepend;
-	}
-
-	static void prependDirsToPath(Environment& env, const PathConv& path_conv,
-	                              const std::vector<std::string>& dirs) {
-		if (dirs.empty()) return;
-
-		const std::string path = env.get("PATH");
-		const std::string prepend = missingPosixDirs(path_conv, path, dirs);
-		if (prepend.empty()) return;
-
-		env.set("PATH", path.empty() ? prepend : (prepend + ":" + path));
+		return probeToolDirs(kProbes, "docker.exe", path);
 	}
 
 	static void seedHome(Environment& env, const PathConv& path_conv) {
@@ -236,17 +241,42 @@ namespace wbsh {
 		env.exportVar("PWD");
 	}
 
-	static ToolDirFilter currentPathFilter(const Environment& env, const PathConv& path_conv) {
-		return ToolDirFilter{ path_conv, env.get("PATH") };
+#ifdef _WIN32
+	static std::string windowsDir() {
+		wchar_t dir[MAX_PATH] = {};
+		const UINT length = ::GetSystemWindowsDirectoryW(dir, MAX_PATH);
+		return length < MAX_PATH ? wideToUtf8(std::wstring(dir, length)) : std::string();
 	}
 
-	static void addDiscoveredToolDirs(Environment& env, const PathConv& path_conv) {
-#ifdef _WIN32
-		prependDirsToPath(env, path_conv, registryPathDirs());
+	static std::size_t firstWindowsDir(const SearchPath& path) {
+		const std::wstring root = searchPathKey(path.path_conv, windowsDir()) + L"/";
+		const auto inside_windows = [&](const std::string& dir) {
+			const std::wstring key = searchPathKey(path.path_conv, dir) + L"/";
+			return key.compare(0, root.size(), root) == 0;
+		};
+
+		const auto found = std::find_if(path.dirs.begin(), path.dirs.end(), inside_windows);
+		return static_cast<std::size_t>(found - path.dirs.begin());
+	}
 #endif /* _WIN32 */
-		prependDirsToPath(env, path_conv, findGitDirs(currentPathFilter(env, path_conv)));
-		prependDirsToPath(env, path_conv, findGitUnixDirs(currentPathFilter(env, path_conv)));
-		prependDirsToPath(env, path_conv, findDockerDirs(currentPathFilter(env, path_conv)));
+
+	// The caller's order wins, so found directories go behind it. Git's Unix
+	// tools only have to stay ahead of System32, whose bash.exe starts WSL
+	// and whose find.exe and sort.exe are other programs.
+	static void addDiscoveredToolDirs(Environment& env, const PathConv& path_conv) {
+		SearchPath path = readSearchPath(env, path_conv);
+		const std::size_t inherited = path.dirs.size();
+
+		std::size_t unix_position = inherited;
+#ifdef _WIN32
+		appendMissingDirs(path, registryPathDirs(path_conv));
+		unix_position = firstWindowsDir(path);
+#endif /* _WIN32 */
+		insertMissingDirs(path, unix_position, findGitUnixDirs(path));
+		appendMissingDirs(path, findGitDirs(path));
+		appendMissingDirs(path, findDockerDirs(path));
+
+		if (path.dirs.size() != inherited) env.set("PATH", joinedSearchPath(path));
 	}
 
 	bool isChildShell(const Environment& env) {
