@@ -1,0 +1,32 @@
+=== arguments and the exit status
+count 5
+[111 110 101]
+[116 119 111 32 32 119 111 114 100 115]
+[100 118 283]
+[98 97 99 107 92 115 108 97 115 104]
+[36 72 79 77 69]
+status 5
+count 0
+status 0
+=== spaces and non-ASCII letters in the path
+count 1
+[120]
+status 1
+status 2
+=== stdin and pipes
+got a
+got b
+GOT C
+captured: count 0
+=== on PATH, in the background, after exec
+count 1
+[102 111 117 110 100]
+status 1
+status 3
+status 2
+=== assignments before the command reach the script
+FOO is bar
+=== a #! line wins
+sh ran with this
+=== pwsh is preferred, called without the profile
+pwsh -NoProfile -File args.ps1 [a b]

@@ -1285,6 +1285,16 @@ namespace wbsh {
 		/// interpreter its first line names. Not for CreateProcess.
 		bool startsWithShebang(const std::string& path) const;
 
+		/// A shell, `#!` or PowerShell script, which CreateProcess cannot start.
+		bool runsAsScript(const std::string& path) const;
+
+		// pwsh, else Windows PowerShell; the user's execution policy applies.
+		std::string powerShellProgram(
+			const std::vector<std::pair<std::string, std::string>>& temp_env);
+		int runPowerShellScript(const std::string& path,
+		                        const std::vector<std::string>& argv,
+		                        const std::vector<std::pair<std::string, std::string>>& temp_env);
+
 		// `#!INTERP ARGS` naming a program that is not a shell: run INTERP
 		// with ARGS, the script and argv's arguments, as the kernel does.
 		int runShebangInterpreter(const std::string& path,
