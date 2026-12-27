@@ -1,0 +1,270 @@
+# printing
+== jq . in.json
+{
+  "a": 7,
+  "b": [
+    1,
+    {
+      "c": null
+    }
+  ]
+}
+status 0
+== jq -c . in.json
+{"a":7,"b":[1,{"c":null}]}
+status 0
+== jq --tab . in.json
+{
+	"a": 7,
+	"b": [
+		1,
+		{
+			"c": null
+		}
+	]
+}
+status 0
+== jq --indent 1 .b in.json
+[
+ 1,
+ {
+  "c": null
+ }
+]
+status 0
+== jq --indent 0 .b in.json
+[1,{"c":null}]
+status 0
+== jq --indent 9 . in.json
+jq: --indent takes a number between 0 and 7
+Try 'jq --help' for more information.
+status 2
+== jq -nr "a\tb","c",[1]
+a	b
+c
+[
+  1
+]
+status 0
+== jq -nj 1,"b"
+1bstatus 0
+== jq -n --raw-output0 "a","b"
+a^@b^@status 0
+== jq -na "\u00e9\ud83d\ude00"
+"\u00e9\ud83d\ude00"
+status 0
+== jq -S -nc {b:1,a:{d:1,c:2}}
+{"a":{"c":2,"d":1},"b":1}
+status 0
+== jq -nC {"a":[1,"x",null,true,{}]}
+^[[1;39m{
+  ^[[0m^[[1;34m"a"^[[0m^[[1;39m: ^[[0m^[[1;39m[
+    ^[[0;39m1^[[0m^[[1;39m,
+    ^[[0;32m"x"^[[0m^[[1;39m,
+    ^[[0;90mnull^[[0m^[[1;39m,
+    ^[[0;39mtrue^[[0m^[[1;39m,
+    ^[[1;39m{}^[[0m^[[1;39m
+  ^[[1;39m]^[[0m^[[1;39m
+^[[1;39m}^[[0m
+status 0
+== jq -ncC [null,false,{"a":1}]
+^[[1;39m[^[[0;31mnull^[[0m^[[1;39m,^[[0;32mfalse^[[0m^[[1;39m,^[[1;39m{^[[0m^[[1;34m"a"^[[0m^[[1;39m:^[[0m^[[0;39m1^[[0m^[[1;39m^[[1;39m}^[[0m^[[1;39m^[[1;39m]^[[0m
+status 0
+== jq -ncC 1
+Failed to set $JQ_COLORS
+^[[0;39m1^[[0m
+status 0
+== jq -nCM [1]
+[
+  1
+]
+status 0
+# reading
+== 1 2\n[3] | jq -c .
+1
+2
+[3]
+status 0
+== 1 2 3 | jq -s -c .
+[1,2,3]
+status 0
+==  | jq -s -c .
+[]
+status 0
+== a\r\nb | jq -R .
+"a\r"
+"b"
+status 0
+== a\nb | jq -Rs .
+"a\nb"
+status 0
+== 1\n2\n3\n | jq -nc [inputs]
+[1,2,3]
+status 0
+== 1\n2\n3\n | jq -c [., input]
+[1,2]
+jq: error (at <stdin>:3): break
+status 5
+== [1,[2,3]] 4 | jq --stream -c .
+[[0],1]
+[[1,0],2]
+[[1,1],3]
+[[1,1]]
+[[1]]
+[[],4]
+status 0
+== [1,[2 | jq --stream-errors -c .
+[[0],1]
+["Unfinished JSON term at EOF at line 1, column 5",[1,0]]
+status 0
+== 1 2 3 | jq -s --stream -c .
+[[[],1],[[],2],[[],3]]
+status 0
+== \0361\n\0362\n | jq --seq -c .
+^^1
+^^2
+status 0
+== \036[1}\n\0363\n | jq --seq -c .
+jq: ignoring parse error: Objects must consist of key:value pairs at line 1, column 4 (need RS to resync)
+^^3
+status 0
+== {"a":\r\n1}\r\n | jq -c .
+{"a":1}
+status 0
+== \357\273\277[1] | jq -c .
+[1]
+status 0
+== 1\n2\n | jq -c [., input_line_number]
+[1,1]
+[2,2]
+status 0
+== [1,} | jq -c .
+jq: parse error: Unmatched '}' at line 1, column 4
+status 5
+== {"a":1 | jq -c .
+jq: parse error: Unfinished JSON term at EOF at line 1, column 6
+status 5
+== "\\ud83d" | jq -a .
+jq: parse error: Invalid \uXXXX\uXXXX surrogate pair escape at line 1, column 8
+status 5
+== jq -c [.a, input_filename] in.json in.json
+[7,"in.json"]
+[7,"in.json"]
+status 0
+# arguments
+== jq -nc --arg a 1 --argjson b {"x":2} [$a, $b, $ARGS.named]
+["1",{"x":2},{"a":"1","b":{"x":2}}]
+status 0
+== jq -nc $ARGS --args a b
+{"positional":["a","b"],"named":{}}
+status 0
+== jq -nc $ARGS.positional --jsonargs 1 "x" null
+[1,"x",null]
+status 0
+== jq -nc --slurpfile s mods/data.json --rawfile r mods/a.jq $s, $r
+[{"k":[1,2]},3]
+"def f: \"from a\";\ndef g(x): x+1;\n"
+status 0
+== jq -n --argjson b { 1
+jq: invalid JSON text passed to --argjson
+Try 'jq --help' for more information.
+status 2
+== jq -n --arg a
+jq: --arg takes two parameters (e.g. --arg varname value)
+Try 'jq --help' for more information.
+status 2
+== jq -nr $ENV.FROM_ENV, env.FROM_ENV
+yes
+yes
+status 0
+== jq -f program.jq in.json
+7
+status 0
+== jq -f missing.jq in.json
+jq: Could not open missing.jq: No such file or directory
+status 2
+== jq -crn "clustered", [1]
+clustered
+[1]
+status 0
+== jq --bogus .
+jq: Unknown option --bogus
+Try 'jq --help' for more information.
+status 2
+== jq 
+status 0
+# modules
+== jq -n -L mods import "a" as a; a::f, a::g(2)
+"from a"
+3
+status 0
+== jq -nc -L mods import "data" as $d; $d, $d::d
+[{"k":[1,2]},3]
+[{"k":[1,2]},3]
+status 0
+== jq -n -L mods include "a"; f
+"from a"
+status 0
+== jq -n -L mods import "deep" as d; d::h
+"from a!"
+status 0
+== jq -n cfg
+"from the home file"
+status 0
+== jq -n -L mods import "nope" as a; 1
+jq: error: module not found: nope
+jq: 1 compile error
+status 3
+== jq -nc -L mods "a" | modulemeta
+{"deps":[],"defs":["f/0","g/1"]}
+status 0
+# exit statuses
+== null | jq -e .
+null
+status 1
+== 1 | jq -e .
+1
+status 0
+== jq -en empty
+status 4
+== { | jq .
+jq: parse error: Unfinished JSON term at EOF at line 1, column 1
+status 5
+== jq . missing.json
+jq: error: Could not open file missing.json: No such file or directory
+status 2
+== jq .a missing.json in.json
+jq: error: Could not open file missing.json: No such file or directory
+7
+status 2
+== jq -n "bye\n" | halt_error
+bye
+status 5
+== jq -nc {"a":1} | halt_error(3)
+{"a":1}
+status 3
+== jq -n halt
+status 0
+== jq -n 1, error("x"), 2
+1
+jq: error (at <unknown>): x
+status 5
+# deep and large
+== jq -n reduce range(9000) as $x (null; [.]) | [..] | length
+9001
+status 0
+== jq -n [limit(100000; repeat(1))] | length
+100000
+status 0
+== jq -n def f: if . < 300000 then .+1 | f else . end; 0 | f
+300000
+status 0
+== jq -n [range(100000)] | map(. * 2) | add
+9999900000
+status 0
+== jq -n def f: 1 + f; f
+jq: error (at <unknown>): The program recurses too deeply
+status 5
+== jq -n ("a" * 40 + "b") | test("^(a|a)*$")
+jq: error (at <unknown>): Regex failure: retry-limit-in-match over
+status 5

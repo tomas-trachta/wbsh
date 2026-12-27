@@ -302,6 +302,7 @@ namespace wbsh {
 	void registerScriptBuiltins(Executor& exec);
 	void registerFifoBuiltins(Executor& exec);
 	void registerTreeBuiltin(Executor& exec);
+	void registerJqBuiltin(Executor& exec);
 	/// coreutils_gitbash.cpp: cygpath, start, winpty.
 	void registerGitBashBuiltins(Executor& exec);
 

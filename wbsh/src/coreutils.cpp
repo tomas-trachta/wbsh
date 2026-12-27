@@ -3799,6 +3799,7 @@ namespace wbsh {
 		registerScriptBuiltins(exec);
 		registerFifoBuiltins(exec);
 		registerTreeBuiltin(exec);
+		registerJqBuiltin(exec);
 		registerGitBashBuiltins(exec);
 	}
 

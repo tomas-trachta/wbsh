@@ -319,6 +319,23 @@ HTML or XML output and no `-u`, `-g`, `--info` or `--fromfile`. Directories
 have size 0 on Windows. The Windows program of the same name is still there as
 `tree.com`.
 
+**`jq`** filters JSON with the language of jq 1.7.1: all of its operators,
+paths, `reduce`, `foreach`, `limit`, `try`, `label`, destructuring, `def`,
+modules (`-L`, `import`, `include`, `~/.jq`), regular expressions, dates,
+`@csv` and the other formats, `--stream`, and numbers kept as they were
+written. The options are `-n -R -s -c -r -j -a -S -C -M -e -f -L`,
+`--raw-output0 --tab --indent --seq --stream --stream-errors --unbuffered`
+and `--arg --argjson --slurpfile --rawfile --args --jsonargs`, in clusters
+too. Results end with a plain newline. `JQ_COLORS` and `NO_COLOR` are read.
+
+- From later versions it also has `trim ltrim rtrim`, `abs`, `toarray`,
+  `have_literal_numbers`, `have_decnum` and `@base32d`.
+- `indices` and `index` count characters, not bytes, so that their answers
+  fit slices.
+- A regular expression that would take very long is given up with an error.
+- The built-in comes before a `jq.exe` on PATH. `enable -n jq` turns it off
+  for the session, and its full path always runs the program.
+
 ---
 
 ## Text and editors

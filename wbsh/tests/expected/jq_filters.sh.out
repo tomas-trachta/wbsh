@@ -1,0 +1,379 @@
+{"a":1}|with_entries(.key|=ascii_upcase)
+    {"A":1}
+{"a":1}|[splits("a")]?
+[3,1,2]|sort,min,max,unique,(.[]|abs)
+    [1,2,3]
+    1
+    3
+    [1,2,3]
+    3
+    1
+    2
+[1,null,2]|add,(map(tostring)|join("-")),join(",")
+    3
+    "1-null-2"
+    "1,,2"
+{"a":3,"b":4}|add,flatten
+    7
+    [3,4]
+"abc"|reverse
+    jq: error (at <unknown>): Cannot index string with number
+null|reverse
+    []
+""|reverse
+    []
+[1,[2]]|join(",")
+    jq: error (at <unknown>): string ("1,") and array ([2]) cannot be added
+[[1],[2]]|add
+    [1,2]
+[limit(0;error)]
+    []
+[limit(1;1,error)]
+    [1]
+nth(0;empty)
+nth(-1;1)
+    jq: error (at <unknown>): nth doesn't support negative indices
+[1,2]|IN([1,2])
+    true
+[[1,2,3],[4]]|transpose
+    [[1,4],[2,null],[3,null]]
+[1,2,2,3]|bsearch(2),bsearch(0),bsearch(4),bsearch(2.5)
+    1
+    -1
+    -5
+    -4
+{"a":[1,2]}|walk(if type=="number" then .+1 else . end)
+    {"a":[2,3]}
+"a1b2"|[scan("[a-z][0-9]")],[scan("([a-z])([0-9])")]
+    ["a1","b2"]
+    [["a","1"],["b","2"]]
+"aXbX"|sub("X";"-";"g"),gsub("x";"-";"i"),gsub("(?<l>[a-z])";"<\(.l)>")
+    "a-b-"
+    "a-b-"
+    "<a>X<b>X"
+"abc"|sub("(?<x>b)";.x,"z")
+    "abc"
+    "azc"
+"abc"|capture("(?<x>b)(?<y>z)?")
+    {"x":"b","y":null}
+"abc"|[splits("b")],split("b";"g")
+    ["a","c"]
+    ["a","c"]
+[1,2,3]|.[1:]=[9],.[:1]|=[7,8]
+    [1,9]
+    [7,8,2,3]
+[1,[2]]|tostream
+    [[0],1]
+    [[1,0],2]
+    [[1,0]]
+    [[1]]
+fromstream(1|truncate_stream([[0],1],[[1,0],2],[[1,0]],[[1]]))
+    [2]
+[.[]?]|all,any
+    true
+    false
+[true,false]|all,any
+    false
+    true
+INDEX([1,2][];.)
+    {"1":1,"2":2}
+[INDEX([{"id":1}][];.id)|JOIN(.;[[1]][];.[0]|tostring)]
+    [[[1],{"id":1}]]
+"x"|ascii_downcase,ltrimstr("x"),rtrimstr("x")
+    "x"
+    ""
+    ""
+[1,2,3]|indices(2),index(2),rindex(2),indices([2,3])
+    [1]
+    1
+    1
+    [1]
+"a,b, cd, efg"|indices(", "),index(","),rindex(",")
+    [3,7]
+    1
+    7
+[1,2]|getpath([5]),has(1),has(2)
+    null
+    true
+    false
+infinite,-infinite,nan|tostring
+    "1.7976931348623157e+308"
+    "-1.7976931348623157e+308"
+    "null"
+[1,2]|min_by(-.),max_by(-.)
+    2
+    1
+1|[while(.<10;.*2)],[until(.>10;.*2)],[recurse(if .<3 then .+1 else empty end)],[recurse(.+1;.<3)]
+    [1,2,4,8]
+    [16]
+    [1,2,3]
+    [1,2]
+[1,2]|to_entries,tojson
+    [{"key":0,"value":1},{"key":1,"value":2}]
+    "[1,2]"
+"YWJj"|@base64d
+    "abc"
+"YWJ"|@base64d
+    "ab"
+"YWI="|@base64d
+    "ab"
+"/+=="|@base64d
+    "�"
+"test"|ltrimstr("te","x")
+    "st"
+    "test"
+[splits("a","b";null)]
+    jq: error (at <unknown>): null (null) cannot be matched, as it is not a string
+"a" | limit(3;repeat(.))
+    "a"
+    "a"
+    "a"
+getpath(["a"];1)
+    jq: error: getpath/2 is not defined at <top-level>, line 1:
+    getpath(["a"];1)
+    jq: 1 compile error
+[range(3)]|.[1]|=empty
+    [0,2]
+[range(6)]|(.[]|select(.%2==0))|=empty
+    [1,3,5]
+{"a":1,"b":2}|map_values(empty),map_values(.+1),map(.+1)
+    {}
+    {"a":2,"b":3}
+    [2,3]
+[.[]?,1]|first(.[]),last(.[])
+    1
+    1
+error(null)?
+"\(null) \([1,"a"])"
+    "null [1,\"a\"]"
+1 as $x|[1,2]|map(.+$x)|debug|length
+    ["DEBUG:",[2,3]]
+    2
+halt_error("a")
+    jq: error (at <unknown>): null (null) halt_error/1: number required
+"bye\n"|halt_error(1)
+    bye
+tojson|tojson|tojson
+    "\"\\\"null\\\"\""
+[1,2]|.[1.7],.[-1.2],.[nan]
+    2
+    2
+    null
+[1]|.[1e10]=1
+    jq: error (at <unknown>): Array index too large
+{} | .a[2]=1 | .a[-1]=5
+    {"a":[null,null,5]}
+"\ud83d\ude00"|length,utf8bytelength,explode,@uri
+    1
+    4
+    [128512]
+    "%F0%9F%98%80"
+1,null,"a",[1],{"a":1}|[tostring,type,length?]
+    ["1","number",1]
+    ["null","null",0]
+    ["a","string",1]
+    ["[1]","array",1]
+    ["{\"a\":1}","object",1]
+ltrimstr(1)
+    null
+gsub("a";"b")
+    jq: error (at <unknown>): null (null) cannot be matched, as it is not a string
+[3.0,3,"3"]|unique,group_by(.),index(3)
+    [3.0,"3"]
+    [[3.0,3],["3"]]
+    0
+1.0|tostring,tojson,.+0,-(.),[.]
+    "1.0"
+    "1.0"
+    1
+    -1
+    [1.0]
+100000000000000000001|.,.+0,-.,tostring,[.],(.==100000000000000000000)
+    100000000000000000001
+    1e+20
+    -1e+20
+    "100000000000000000001"
+    [100000000000000000001]
+    false
+[1,2,3]|(.[0],.[1])=9,del(.[1:]),delpaths([[0],[1]]),to_entries[1]
+    [9,9,3]
+    [1]
+    [3]
+    {"key":1,"value":2}
+1|getpath([])
+    1
+null|not,(1|not)
+    true
+    false
+[{"a":1},{"a":1,"b":2}]|unique_by(.a),group_by(.a),(map(has("b")))
+    [{"a":1}]
+    [[{"a":1},{"a":1,"b":2}]]
+    [false,true]
+{"b":[3,1],"a":2}|tojson,keys,(.b|sort),([.[]]|flatten),([paths])
+    "{\"b\":[3,1],\"a\":2}"
+    ["a","b"]
+    [1,3]
+    [3,1,2]
+    [["b"],["b",0],["b",1],["a"]]
+def f: def g: 3; g; f, ([1,2]|map(f))
+    3
+    [3,3]
+def fac: if .<2 then 1 else .*(.-1|fac) end; 20|fac
+    2432902008176640000
+[1,2,3] as [$a] | $a
+    1
+{"a":[{"b":5}]} as {a:[{$b}]} | $b
+    5
+reduce range(100000) as $i (0;.+$i)
+    4999950000
+[range(100000)]|length
+    100000
+last(range(100000))
+    99999
+[recurse(if . < 5 then .+1 else empty end)]?
+    [null,1,2,3,4,5]
+"\u00c9"|ascii_downcase
+    "É"
+"a b"|@uri,@html,@sh
+    "a%20b"
+    "a b"
+    "'a b'"
+1 | try .a catch .
+    "Cannot index number with string \"a\""
+.. = 1
+    1
+[[1,2],3]|flatten(0),flatten
+    [[1,2],3]
+    [1,2,3]
+flatten(-1)
+    jq: error (at <unknown>): flatten depth must not be negative
+[1]|flatten(-1)
+    jq: error (at <unknown>): flatten depth must not be negative
+tojson as $x | $x
+    "null"
+label $f | 1, break $f, 2
+    1
+[label $f | range(10) | ., (select(. == 3) | break $f)]
+    [0,1,2,3]
+ascii_downcase
+    jq: error (at <unknown>): explode input must be a string
+1 as [$a,$b] | 2
+    jq: error (at <unknown>): Cannot index number with number
+{"a":1} | .a as $x | {$x, y: $x, "z\($x)": 1, @base64 "x": 2, (1|tostring): 3}
+    {"x":2,"y":1,"z1":1,"1":3}
+{"if":1,and:2}|.if,.and
+    1
+    2
+{a:1}|{a,b:2}|{a}
+    {"a":1}
+{"a b":1}|{"a b"}
+    {"a b":1}
+{(1,2|tostring):3}
+    {"1":3}
+    {"2":3}
+. as $dot|{$dot,$__loc__}
+    {"dot":null,"__loc__":{"file":"<top-level>","line":1}}
+getpath(["a"])|=3
+    {"a":3}
+[1,2]|.[]+=1,.[0]-=1,.[0]*=5,.[0]/=2,.[0]%=2,.[0]//=3
+    [2,3]
+    [0,2]
+    [5,2]
+    [0.5,2]
+    [1,2]
+    [1,2]
+{"a":null}|.a//=3,.b//=(1,2)
+    {"a":3}
+    {"a":null,"b":1}
+    {"a":null,"b":2}
+1|if . then 2 end, if . == 2 then 3 elif . == 1 then 4 else 5 end
+    2
+    4
+if (true,false) then 1 else 2 end
+    1
+    2
+[.[]?]==[] and true or false
+    true
+1 - 1 - 1, 2 * 3 + 4, 2 + 3 * 4, 10 / 5 / 2, -1 + 2, -(1) , (1 | -.)
+    -1
+    10
+    14
+    1
+    1
+    -1
+    -1
+"a" * 3, 3 * "a", "a,b" / ","
+    "aaa"
+    "aaa"
+    ["a","b"]
+"x" as $a | "y" as $b | "\($a)\($b)" | ., length
+    "xy"
+    2
+{} | .["a"].b = 1 | .a["c"] = 2
+    {"a":{"b":1,"c":2}}
+def f(g): [g, g]; f(1,2)
+    [1,2,1,2]
+def f($x; $y): $x + $y; [f(1,2; 10,20)]
+    [11,21,12,22]
+[1,2,3] | IN(.[]; 2, 3)
+    true
+[1,[]] | getpath([1]) , (.[1] | length)
+    []
+    0
+splits(1)
+    jq: error (at <unknown>): null (null) cannot be matched, as it is not a string
+ltrimstr("a","b")
+    null
+    null
+# comment
+    jq: error: Top-level program not given (try ".")
+    jq: 1 compile error
+1 # comment
+    1
+"a\tb\u0000c"
+    "a\tb\u0000c"
+{a:1,}
+    {"a":1}
+{(1,2):3}
+    jq: error (at <unknown>): Cannot use number (1) as object key
+.[]?.a?
+.a?//1
+    jq: error: syntax error, unexpected ?//, expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    .a?//1
+    jq: 1 compile error
+[1]|.[0]?//2
+    jq: error: syntax error, unexpected ?//, expecting end of file (Unix shell quoting issues?) at <top-level>, line 1:
+    [1]|.[0]?//2
+    jq: 1 compile error
+.e0, .E1, .a1
+    null
+    null
+    null
+1e1000, -1e1000, 1e-400
+    1E+1000
+    -1.7976931348623157e+308
+    1E-400
+.5, 5., 1.e2
+    0.5
+    5
+    1E+2
+{"a":1}.a
+    1
+[1,2][0]
+    1
+[1,2].[0]
+    1
+"abc".[0:1]
+    "a"
+. .a
+    null
+.a .b
+    null
+."a"."b"
+    null
+."a"["b"]
+    null
+."a\("b")"
+    null
+."a" as $x | $x
+    null
