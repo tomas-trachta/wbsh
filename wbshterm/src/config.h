@@ -18,10 +18,24 @@ namespace wbshterm {
 		Underline,
 	};
 
+	/** How glyph edges are smoothed; Auto does what Windows is set to. */
+	enum class TextAntialias {
+		Auto,
+		ClearType,
+		Grayscale,
+	};
+
+	/** The name a config file and init.lua know @p mode by. */
+	const char* antialiasName(TextAntialias mode);
+
+	/** The mode called @p name, or @p fallback when none is. */
+	TextAntialias antialiasFrom(const std::string& name, TextAntialias fallback);
+
 	struct FontSettings {
 		std::wstring family = L"Cascadia Mono";
 		float        size   = 11.0f;
 		float        line_height = 1.0f;
+		TextAntialias antialias  = TextAntialias::Auto;
 
 		/** Families tried for glyphs the main font lacks: emoji, CJK, icons. */
 		std::vector<std::wstring> fallback = {

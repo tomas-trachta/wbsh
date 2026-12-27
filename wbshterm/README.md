@@ -302,6 +302,7 @@ points at a different one.
 family = Cascadia Mono
 size = 11
 line_height = 1.15
+antialias = auto   # or cleartype, grayscale
 fallback = Segoe UI Emoji, Microsoft YaHei UI, Segoe UI Symbol
 
 [window]
@@ -318,6 +319,12 @@ blink = true
 name = tokyo-night
 foreground = #C0CAF5    # anything set here overrides the named theme
 ```
+
+`antialias = auto` smooths text the way Windows is set to: with ClearType
+where that is on, in grayscale otherwise, and it follows the setting when it
+changes. ClearType is right at any `opacity` too, since the window is
+painted opaque and faded as a whole. A `--snapshot` picture is grayscale
+unless the config names `cleartype`.
 
 Nine schemes ship: `catppuccin-mocha` (the default), `tokyo-night`,
 `dracula`, `nord`, `gruvbox-dark`, `one-dark`, `solarized-dark`,

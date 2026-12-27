@@ -377,6 +377,7 @@
     <ClCompile Include="src\render_tabs.cpp" />
     <ClCompile Include="src\selftest_tabs.cpp" />
     <ClCompile Include="src\selftest_close.cpp" />
+    <ClCompile Include="src\selftest_render.cpp" />
     <ClCompile Include="src\uia.cpp" />
     <ClCompile Include="src\uia_range.cpp" />
     <ClCompile Include="src\uia_text.cpp" />

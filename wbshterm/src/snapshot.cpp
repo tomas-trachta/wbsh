@@ -164,9 +164,15 @@ namespace wbshterm {
 		return renderer.create(config, out_error);
 	}
 
+	// ClearType fits the subpixels of one monitor, and a picture is looked
+	// at on others, scaled more often than not.
 	static Config snapshotConfig(const Config& wanted) {
 		Config config = wanted;
 		config.window.padding = 0;
+		if (config.font.antialias == TextAntialias::Auto) {
+			config.font.antialias = TextAntialias::Grayscale;
+		}
+
 		return config;
 	}
 

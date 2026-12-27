@@ -1121,6 +1121,10 @@ namespace wbshterm {
 		::SetLayeredWindowAttributes(window_, 0, static_cast<BYTE>(clamped * 255.0f), LWA_ALPHA);
 	}
 
+	void TerminalWindow::followFontSmoothing() {
+		if (renderer_.followSystemSmoothing()) ::InvalidateRect(window_, nullptr, FALSE);
+	}
+
 	void TerminalWindow::reloadConfigIfChanged() {
 		if (config_path_.empty()) return;
 
@@ -1502,6 +1506,7 @@ namespace wbshterm {
 		case WM_CONTEXTMENU: onContextMenu(lparam); return 0;
 		case WM_DROPFILES:   onDropFiles(wparam); return 0;
 		case WM_ERASEBKGND:  return 1;
+		case WM_SETTINGCHANGE: followFontSmoothing(); break;
 		case WM_TIMER:       onTimer(wparam); return 0;
 		case WM_HOTKEY:      openAnotherWindow(); return 0;
 		case kMessagePtyData: onPtyData(); return 0;

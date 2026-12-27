@@ -1,0 +1,200 @@
+/**
+ * @file selftest_render.cpp
+ * @brief The drawing checks: grids painted into a bitmap in memory and read
+ *        back pixel by pixel.
+ */
+
+#include "selftest_internal.h"
+
+#include "render.h"
+#include "view.h"
+
+#include <wincodec.h>
+#include <wrl/client.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace wbshterm {
+
+	namespace test {
+
+		using Microsoft::WRL::ComPtr;
+
+		static const UINT kPictureWidth  = 320;
+		static const UINT kPictureHeight = 120;
+
+		/** A grey palette, so any colour in the picture came from smoothing. */
+		static Config greyConfig(TextAntialias antialias) {
+			Config config;
+			config.font.family        = L"Consolas";
+			config.font.antialias     = antialias;
+			config.window.padding     = 0;
+			config.palette.background = 0x202020;
+			config.palette.foreground = 0xE0E0E0;
+			config.palette.cursor     = 0xC0C0C0;
+			config.palette.selection  = 0x505050;
+			return config;
+		}
+
+		/** A renderer and the bitmap it keeps painting, as a window keeps its own. */
+		class Picture {
+		public:
+			bool create(const Config& config) {
+				::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+
+				std::string error;
+				ComPtr<IWICImagingFactory> factory;
+				if (!renderer.create(config, error)) return false;
+				if (FAILED(::CoCreateInstance(CLSID_WICImagingFactory, nullptr,
+						CLSCTX_INPROC_SERVER, IID_PPV_ARGS(factory.GetAddressOf())))) {
+					return false;
+				}
+
+				if (FAILED(factory->CreateBitmap(kPictureWidth, kPictureHeight,
+						GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad,
+						bitmap_.GetAddressOf()))) {
+					return false;
+				}
+
+				const D2D1_RENDER_TARGET_PROPERTIES properties = D2D1::RenderTargetProperties(
+					D2D1_RENDER_TARGET_TYPE_DEFAULT,
+					D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
+					96.0f, 96.0f);
+				return SUCCEEDED(renderer.factory()->CreateWicBitmapRenderTarget(bitmap_.Get(),
+					properties, target_.GetAddressOf()));
+			}
+
+			std::vector<std::uint32_t> paint(Screen& screen, const TerminalView& view) {
+				PaneCanvas canvas;
+				canvas.target = target_.Get();
+				canvas.bounds = D2D1::RectF(0.0f, 0.0f, static_cast<float>(kPictureWidth),
+					static_cast<float>(kPictureHeight));
+				canvas.screen = &screen;
+				canvas.view   = &view;
+
+				target_->BeginDraw();
+				renderer.draw(canvas);
+				if (FAILED(target_->EndDraw())) return {};
+
+				screen.clearDirty();
+				return pixels();
+			}
+
+			Renderer renderer;
+
+		private:
+			std::vector<std::uint32_t> pixels() const {
+				std::vector<std::uint32_t> copy(kPictureWidth * kPictureHeight);
+				const UINT stride = kPictureWidth * 4;
+				bitmap_->CopyPixels(nullptr, stride, stride * kPictureHeight,
+					reinterpret_cast<BYTE*>(copy.data()));
+				return copy;
+			}
+
+			ComPtr<IWICBitmap>        bitmap_;
+			ComPtr<ID2D1RenderTarget> target_;
+		};
+
+		static bool isGrey(std::uint32_t pixel) {
+			const std::uint32_t blue = pixel & 0xFF;
+			return ((pixel >> 8) & 0xFF) == blue && ((pixel >> 16) & 0xFF) == blue;
+		}
+
+		static std::size_t colouredPixels(const std::vector<std::uint32_t>& pixels) {
+			return static_cast<std::size_t>(std::count_if(pixels.begin(), pixels.end(),
+				[](std::uint32_t pixel) { return !isGrey(pixel); }));
+		}
+
+		static bool everyPixelOpaque(const std::vector<std::uint32_t>& pixels) {
+			return !pixels.empty() && std::all_of(pixels.begin(), pixels.end(),
+				[](std::uint32_t pixel) { return (pixel >> 24) == 0xFF; });
+		}
+
+		static const char* const kMixedRows =
+			"plain Wavy text\r\n"
+			"\x1b[48;2;64;64;64mon a background\x1b[0m\r\n"
+			"\x1b[7mreversed\x1b[0m and \x1b[2mdim\x1b[0m\r\n"
+			"\x1b[1mbold\x1b[0m \x1b[3mitalic\x1b[0m \x1b[4munder\x1b[0m\r\n";
+
+		static void checkTextModeFollowsTheSetting(Report& report) {
+			const D2D1_TEXT_ANTIALIAS_MODE cleartype = D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE;
+			const D2D1_TEXT_ANTIALIAS_MODE grayscale = D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE;
+
+			report.check("text is smoothed the way Windows is set to",
+				textModeFor(TextAntialias::Auto, true) == cleartype
+					&& textModeFor(TextAntialias::Auto, false) == grayscale, "");
+			report.check("a named smoothing wins over Windows",
+				textModeFor(TextAntialias::ClearType, false) == cleartype
+					&& textModeFor(TextAntialias::Grayscale, true) == grayscale, "");
+		}
+
+		static std::vector<std::uint32_t> paintedOnce(TextAntialias antialias) {
+			Picture picture;
+			if (!picture.create(greyConfig(antialias))) return {};
+
+			Screen screen(30, 6);
+			feedToScreen(screen, kMixedRows);
+			TerminalView view;
+			view.followOutput(screen);
+			return picture.paint(screen, view);
+		}
+
+		static void checkGridIsDrawnWithClearType(Report& report) {
+			const std::vector<std::uint32_t> sharp = paintedOnce(TextAntialias::ClearType);
+			const std::vector<std::uint32_t> soft  = paintedOnce(TextAntialias::Grayscale);
+
+			report.check("the grid's text is smoothed per subpixel with ClearType",
+				colouredPixels(sharp) > 100, std::to_string(colouredPixels(sharp)));
+			report.check("and without colour in grayscale",
+				!soft.empty() && colouredPixels(soft) == 0,
+				std::to_string(colouredPixels(soft)));
+			report.check("ClearType leaves every pixel of the picture opaque",
+				everyPixelOpaque(sharp), "");
+		}
+
+		static std::vector<std::uint32_t> paintedFresh(Screen& screen, const TerminalView& view) {
+			Picture picture;
+			if (!picture.create(greyConfig(TextAntialias::ClearType))) return {};
+			return picture.paint(screen, view);
+		}
+
+		static void checkDamagedRowsMatchAFullRedraw(Report& report) {
+			Picture picture;
+			if (!picture.create(greyConfig(TextAntialias::ClearType))) {
+				report.check("a picture can be painted in memory", false, "");
+				return;
+			}
+
+			Screen screen(30, 6);
+			TerminalView view;
+			feedToScreen(screen, kMixedRows);
+			view.followOutput(screen);
+			picture.paint(screen, view);
+
+			feedToScreen(screen, "\x1b[2;4HWWWW\x1b[3;1H\x1b[45mmagenta\x1b[0m");
+			const std::vector<std::uint32_t> patched = picture.paint(screen, view);
+			report.check("a row drawn again alone looks as it does in a full redraw",
+				!patched.empty() && patched == paintedFresh(screen, view), "");
+
+			view.beginSelection({ 0, 2 });
+			view.extendSelection({ 1, 6 });
+			const std::vector<std::uint32_t> selected = picture.paint(screen, view);
+			report.check("so does a selection", selected == paintedFresh(screen, view), "");
+
+			view.clearSelection();
+			report.check("and the rows it leaves behind",
+				picture.paint(screen, view) == patched, "");
+		}
+
+	} /* namespace test */
+
+	void runRenderChecks(test::Report& report) {
+		test::checkTextModeFollowsTheSetting(report);
+		test::checkGridIsDrawnWithClearType(report);
+		test::checkDamagedRowsMatchAFullRedraw(report);
+	}
+
+} /* namespace wbshterm */

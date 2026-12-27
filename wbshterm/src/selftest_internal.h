@@ -49,4 +49,7 @@ namespace wbshterm {
 	/** Closing: the keys, what goes, when a command runs, the question. */
 	void runCloseChecks(test::Report& report);
 
+	/** Drawing: what a grid painted into a bitmap in memory looks like. */
+	void runRenderChecks(test::Report& report);
+
 } /* namespace wbshterm */
