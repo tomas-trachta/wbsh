@@ -1,0 +1,668 @@
+=== the last line has no newline
+$ diff cut whole
+2c2
+< b
+\ No newline at end of file
+---
+> b
+status 1
+$ diff whole cut
+2c2
+< b
+---
+> b
+\ No newline at end of file
+status 1
+$ diff -u cut whole
+--- cut
++++ whole
+@@ -1,2 +1,2 @@
+ a
+-b
+\ No newline at end of file
++b
+status 1
+$ diff -u whole cut
+--- whole
++++ cut
+@@ -1,2 +1,2 @@
+ a
+-b
++b
+\ No newline at end of file
+status 1
+$ diff -c cut whole
+*** cut
+--- whole
+***************
+*** 1,2 ****
+  a
+! b
+\ No newline at end of file
+--- 1,2 ----
+  a
+! b
+status 1
+$ diff -y -W 40 cut whole
+a			a
+b		   \	b
+status 1
+$ diff cut cut
+status 0
+$ diff -u empty cut
+--- empty
++++ cut
+@@ -0,0 +1,2 @@
++a
++b
+\ No newline at end of file
+status 1
+$ diff -u cut empty
+--- cut
++++ empty
+@@ -1,2 +0,0 @@
+-a
+-b
+\ No newline at end of file
+status 1
+$ diff -c empty whole
+*** empty
+--- whole
+***************
+*** 0 ****
+--- 1,2 ----
++ a
++ b
+status 1
+=== whitespace, case, blank lines
+$ diff w1 w2
+1,3c1,3
+<  a
+< b 
+< c	d
+---
+>   a
+> b
+> c       d
+status 1
+$ diff -b w1 w2
+status 0
+$ diff -w w1 w2
+status 0
+$ diff -Z w1 w2
+1c1
+<  a
+---
+>   a
+3c3
+< c	d
+---
+> c       d
+status 1
+$ diff -E w1 w2
+1,2c1,2
+<  a
+< b 
+---
+>   a
+> b
+status 1
+$ diff -i x y
+3c3
+< d  e
+---
+> d e
+\ No newline at end of file
+status 1
+$ diff -iw x y
+status 0
+$ diff -iwB x y
+status 0
+$ diff -b cut whole
+status 0
+$ diff -B cut whole
+2c2
+< b
+\ No newline at end of file
+---
+> b
+status 1
+$ diff blanks whole
+2,3d1
+< 
+< 
+status 1
+$ diff -B blanks whole
+status 0
+$ diff -q -B blanks whole
+status 0
+$ diff -u -B blanks x
+--- blanks
++++ x
+@@ -1,4 +1,3 @@
+ a
+-
+-
+-b
++c
++d  e
+status 1
+$ diff crlf whole
+1,2c1,2
+< a~
+< b~
+---
+> a
+> b
+status 1
+$ diff --strip-trailing-cr crlf whole
+status 0
+$ diff -b crlf whole
+status 0
+$ diff -I ^b x whole
+2,3c2
+< c
+< d  e
+---
+> b
+status 1
+$ diff -I ^[bcd] whole x
+status 0
+$ diff --ignore-matching-lines=^[bcd] whole x
+status 0
+=== output styles
+$ diff p q
+10c10
+< old
+---
+> new
+24a25
+> more
+status 1
+$ diff -u p q
+--- p
++++ q
+@@ -7,7 +7,7 @@
+ line 7
+ line 8
+ line 9
+-old
++new
+ line 11
+ line 12
+ line 13
+@@ -22,6 +22,7 @@
+ line 22
+ line 23
+ line 24
++more
+ line 25
+ line 26
+ line 27
+status 1
+$ diff -U 1 p q
+--- p
++++ q
+@@ -9,3 +9,3 @@
+ line 9
+-old
++new
+ line 11
+@@ -24,2 +24,3 @@
+ line 24
++more
+ line 25
+status 1
+$ diff -U0 p q
+--- p
++++ q
+@@ -10 +10 @@
+-old
++new
+@@ -24,0 +25 @@
++more
+status 1
+$ diff --unified=0 p q
+--- p
++++ q
+@@ -10 +10 @@
+-old
++new
+@@ -24,0 +25 @@
++more
+status 1
+$ diff -c p q
+*** p
+--- q
+***************
+*** 7,13 ****
+  line 7
+  line 8
+  line 9
+! old
+  line 11
+  line 12
+  line 13
+--- 7,13 ----
+  line 7
+  line 8
+  line 9
+! new
+  line 11
+  line 12
+  line 13
+***************
+*** 22,27 ****
+--- 22,28 ----
+  line 22
+  line 23
+  line 24
++ more
+  line 25
+  line 26
+  line 27
+status 1
+$ diff -C 0 p q
+*** p
+--- q
+***************
+*** 10 ****
+! old
+--- 10 ----
+! new
+***************
+*** 24 ****
+--- 25 ----
++ more
+status 1
+$ diff -1u p q
+--- p
++++ q
+@@ -9,3 +9,3 @@
+ line 9
+-old
++new
+ line 11
+@@ -24,2 +24,3 @@
+ line 24
++more
+ line 25
+status 1
+$ diff -u -U1 -2 p q
+--- p
++++ q
+@@ -7,7 +7,7 @@
+ line 7
+ line 8
+ line 9
+-old
++new
+ line 11
+ line 12
+ line 13
+@@ -22,6 +22,7 @@
+ line 22
+ line 23
+ line 24
++more
+ line 25
+ line 26
+ line 27
+status 1
+$ diff -2 cut whole
+2c2
+< b
+\ No newline at end of file
+---
+> b
+status 1
+$ diff -y -W 40 --suppress-common-lines p q
+old		   |	new
+		   >	more
+status 1
+$ diff -y -W 30 x y
+a	      |	A
+c		c
+d  e	      /	d e
+status 1
+$ diff --side-by-side --left-column -W 30 x y
+a	      |	A
+c	      (
+d  e	      /	d e
+status 1
+$ diff -u -L before -L after p q
+--- before
++++ after
+@@ -7,7 +7,7 @@
+ line 7
+ line 8
+ line 9
+-old
++new
+ line 11
+ line 12
+ line 13
+@@ -22,6 +22,7 @@
+ line 22
+ line 23
+ line 24
++more
+ line 25
+ line 26
+ line 27
+status 1
+$ diff -u --label be fore p q
+--- be fore
++++ q
+@@ -7,7 +7,7 @@
+ line 7
+ line 8
+ line 9
+-old
++new
+ line 11
+ line 12
+ line 13
+@@ -22,6 +22,7 @@
+ line 22
+ line 23
+ line 24
++more
+ line 25
+ line 26
+ line 27
+status 1
+$ diff -q p q
+Files p and q differ
+status 1
+$ diff -s p p
+Files p and p are identical
+status 0
+$ diff --brief --report-identical-files p p
+Files p and p are identical
+status 0
+=== colour
+$ diff --color=always x y
+[36m1c1[0m
+[31m< a[0m
+---
+[32m> A[0m
+[36m3c3[0m
+[31m< d  e[0m
+---
+[32m> d e[0m
+\ No newline at end of file
+status 1
+$ diff -u --color=always x y
+[1m--- x[0m
+[1m+++ y[0m
+[36m@@ -1,3 +1,3 @@[0m
+[31m-a[0m
+[32m+A[0m
+ c
+[31m-d  e[0m
+[32m+d e[0m
+\ No newline at end of file
+status 1
+$ diff --color=auto x y
+1c1
+< a
+---
+> A
+3c3
+< d  e
+---
+> d e
+\ No newline at end of file
+status 1
+$ diff --color x x
+status 0
+=== function lines
+$ diff -up f1.c f2.c
+--- f1.c
++++ f2.c
+@@ -5,5 +5,5 @@ int f()
+   3
+   4
+   5
+-  6
++  six
+ }
+status 1
+$ diff -u -F ^  [23] f1.c f2.c
+--- f1.c
++++ f2.c
+@@ -5,5 +5,5 @@ 2
+   3
+   4
+   5
+-  6
++  six
+ }
+status 1
+=== binary files
+$ diff b1 b2
+Binary files b1 and b2 differ
+status 1
+$ diff -q b1 b2
+Files b1 and b2 differ
+status 1
+$ diff -a b1 b2
+1c1
+< a@b
+\ No newline at end of file
+---
+> a@c
+\ No newline at end of file
+status 1
+$ diff b1 b1
+status 0
+=== directories
+$ diff d1 d2
+diff d1/f d2/f
+1c1
+< a
+---
+> A
+3c3
+< d  e
+---
+> d e
+\ No newline at end of file
+Only in d1: only
+Only in d2: second
+Only in d1: skip.o
+Only in d1: sub
+Only in d1: with space
+status 1
+$ diff -r d1 d2
+diff -r d1/f d2/f
+1c1
+< a
+---
+> A
+3c3
+< d  e
+---
+> d e
+\ No newline at end of file
+Only in d1: only
+Only in d2: second
+Only in d1: skip.o
+Only in d1: sub
+Only in d1: with space
+status 1
+$ diff -rq d1 d2
+Files d1/f and d2/f differ
+Only in d1: only
+Only in d2: second
+Only in d1: skip.o
+Only in d1: sub
+Only in d1: with space
+status 1
+$ diff -rN -x *.o -x sub d1 d2
+diff -rN -x '*.o' -x sub d1/f d2/f
+1c1
+< a
+---
+> A
+3c3
+< d  e
+---
+> d e
+\ No newline at end of file
+diff -rN -x '*.o' -x sub d1/only d2/only
+1,3d0
+< a
+< c
+< d  e
+diff -rN -x '*.o' -x sub d1/second d2/second
+0a1,2
+> a
+> b
+status 1
+$ diff -ru -x on* --exclude skip.o d1 d2
+diff -ru -x 'on*' --exclude skip.o d1/f d2/f
+--- d1/f
++++ d2/f
+@@ -1,3 +1,3 @@
+-a
++A
+ c
+-d  e
++d e
+\ No newline at end of file
+Only in d2: second
+Only in d1: sub
+Only in d1: with space
+status 1
+$ diff -rs d1 d3
+Files d1/f and d3/f are identical
+Files d1/only and d3/only are identical
+Files d1/skip.o and d3/skip.o are identical
+Files d1/sub/q and d3/sub/q are identical
+status 0
+$ diff -rs d1 d1
+status 0
+$ diff -rq -X skip d1 d2
+Files d1/f and d2/f differ
+status 1
+$ diff d1 y
+wbsh: diff: d1/y: No such file or directory
+status 2
+$ diff whole d2/f
+1,2c1,3
+< a
+< b
+---
+> A
+> c
+> d e
+\ No newline at end of file
+status 1
+=== standard input
+2c2
+< b
+\ No newline at end of file
+---
+> b
+status 1
+2c2
+< b
+\ No newline at end of file
+---
+> b
+status 1
+status 0
+status 0
+1c1
+< a
+---
+> b
+status 1
+status 0
+=== errors
+$ diff cut
+wbsh: diff: missing operand after 'cut'
+Try 'diff --help' for more information.
+status 2
+$ diff 
+wbsh: diff: missing operand after 'diff'
+Try 'diff --help' for more information.
+status 2
+$ diff cut whole x
+wbsh: diff: extra operand 'x'
+Try 'diff --help' for more information.
+status 2
+$ diff --bogus cut whole
+wbsh: diff: unrecognized option '--bogus'
+status 2
+$ diff -k cut whole
+wbsh: diff: invalid option -- 'k'
+status 2
+$ diff missing cut
+wbsh: diff: missing: No such file or directory
+status 2
+$ diff -N missing cut
+0a1,2
+> a
+> b
+\ No newline at end of file
+status 1
+$ diff -U x cut whole
+wbsh: diff: invalid context length 'x'
+Try 'diff --help' for more information.
+status 2
+$ diff -u -c cut whole
+wbsh: diff: conflicting output style options
+Try 'diff --help' for more information.
+status 2
+$ diff --color=sometimes cut whole
+wbsh: diff: invalid color 'sometimes'
+Try 'diff --help' for more information.
+status 2
+$ diff -W 0 cut whole
+wbsh: diff: invalid width '0'
+Try 'diff --help' for more information.
+status 2
+=== patch round trips
+cut -> whole -u ok
+whole -> cut -u ok
+cut -> whole -U0 ok
+whole -> cut -U0 ok
+whole -> cut -u ok
+cut -> whole -u ok
+whole -> cut -U0 ok
+cut -> whole -U0 ok
+x -> y -u ok
+y -> x -u ok
+x -> y -U0 ok
+y -> x -U0 ok
+y -> x -u ok
+x -> y -u ok
+y -> x -U0 ok
+x -> y -U0 ok
+p -> q -u ok
+q -> p -u ok
+p -> q -U0 ok
+q -> p -U0 ok
+cut -> y -u ok
+y -> cut -u ok
+cut -> y -U0 ok
+y -> cut -U0 ok
+=== many lines
+$ diff many many2
+100c100
+< 100
+---
+> 100 x
+30000d29999
+< 30000
+59000a59000
+> added
+status 1
+$ diff -u0 many many2
+--- many
++++ many2
+65002
+status 1

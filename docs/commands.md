@@ -323,7 +323,16 @@ have size 0 on Windows. The Windows program of the same name is still there as
 
 ## Text and editors
 
-`tail` has `-f`, and `diff` has `-r`.
+`tail` has `-f`.
+
+**`diff`** writes GNU diff's normal, unified (`-u`, `-U N`), context (`-c`,
+`-C N`) and side-by-side (`-y`, `-W`, `--left-column`,
+`--suppress-common-lines`) output, with `--color`, `--label`, `-p` / `-F` and
+the `\ No newline at end of file` marker. It ignores differences in case
+(`-i`), white space (`-b`, `-w`, `-Z`, `-E`), blank lines (`-B`), lines that
+match an expression (`-I`) and CR before a newline (`--strip-trailing-cr`).
+Directories take `-r`, `-N`, `-x`, `-X` and `-S`. The `-e`, `-n`, `-D`, `-l` and
+`--line-format` families are not supported and are reported as unknown options.
 
 ### less
 

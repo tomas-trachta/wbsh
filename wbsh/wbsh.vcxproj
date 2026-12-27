@@ -286,6 +286,7 @@
     <ClInclude Include="src\timefmt.h" />
     <ClInclude Include="src\civiltime.h" />
     <ClInclude Include="src\dateparse_lexer.h" />
+    <ClInclude Include="src\diff_internal.h" />
     <ClInclude Include="src\timereport.h" />
     <ClInclude Include="src\diagnostics.h" />
     <ClInclude Include="src\funcprint.h" />
@@ -378,6 +379,10 @@
     <ClCompile Include="src\dateparse.cpp" />
     <ClCompile Include="src\coreutils_stat.cpp" />
     <ClCompile Include="src\coreutils_date.cpp" />
+    <ClCompile Include="src\coreutils_diff.cpp" />
+    <ClCompile Include="src\diff_engine.cpp" />
+    <ClCompile Include="src\diff_lines.cpp" />
+    <ClCompile Include="src\diff_output.cpp" />
     <ClCompile Include="src\builtins_enable.cpp" />
     <ClCompile Include="src\builtins_ulimit.cpp" />
     <ClCompile Include="src\timefmt.cpp" />
