@@ -641,6 +641,7 @@ namespace wbshterm {
 		clearTitleHover();
 		clearScrollbarHover();
 		clearTabHover();
+		refreshLinkHover();
 	}
 
 	void TerminalWindow::setWindowActive(bool active) {
@@ -831,6 +832,10 @@ namespace wbshterm {
 			const PaneCanvas canvas = canvasFor(*leaf);
 			renderer_.draw(canvas);
 			renderer_.drawCommandMarks(canvas);
+			if (leaf->pane() == hovered_link_.pane) {
+				renderer_.drawLinkUnderline(canvas, hovered_link_.first, hovered_link_.last);
+			}
+
 			renderer_.drawPicker(canvas, leaf->pane()->picker());
 			if (canvas.focused) renderer_.drawSearchBox(canvas, search_);
 			renderer_.drawScrollbar(canvas, scrollbarOf(*leaf), scrollbarLit(*leaf));
@@ -905,7 +910,11 @@ namespace wbshterm {
 	}
 
 	GridPoint TerminalWindow::pointInLeaf(const PaneNode& leaf, LPARAM lparam) const {
-		GridPoint point = cellAtDips(leaf, mouseDips(lparam));
+		return textPointAt(leaf, mouseDips(lparam));
+	}
+
+	GridPoint TerminalWindow::textPointAt(const PaneNode& leaf, D2D1_POINT_2F mouse) const {
+		GridPoint point = cellAtDips(leaf, mouse);
 		point.row += leaf.pane()->view().topRow(leaf.pane()->screen());
 		return point;
 	}
@@ -984,11 +993,15 @@ namespace wbshterm {
 		return leaf != nullptr && scrollbarHolds(scrollbarOf(*leaf), x, y);
 	}
 
-	PaneNode* TerminalWindow::reportingLeafAt(D2D1_POINT_2F point) const {
+	PaneNode* TerminalWindow::textLeafAt(D2D1_POINT_2F point) const {
 		if (pointerOverScrollbar(point.x, point.y)) return nullptr;
 		if (panes().dividerAt(point.x, point.y, kDividerSlop) != nullptr) return nullptr;
 
-		PaneNode* leaf = panes().leafAt(point.x, point.y);
+		return panes().leafAt(point.x, point.y);
+	}
+
+	PaneNode* TerminalWindow::reportingLeafAt(D2D1_POINT_2F point) const {
+		PaneNode* leaf = textLeafAt(point);
 		if (leaf == nullptr || !mouseReportsTo(*leaf->pane())) return nullptr;
 		return leaf;
 	}
@@ -1004,6 +1017,11 @@ namespace wbshterm {
 			|| point.y >= status_bounds_.top
 			|| pointerOverScrollbar(point.x, point.y) || reportingLeafAt(point) != nullptr) {
 			::SetCursor(::LoadCursorW(nullptr, IDC_ARROW));
+			return true;
+		}
+
+		if (hovered_link_.pane != nullptr) {
+			::SetCursor(::LoadCursorW(nullptr, IDC_HAND));
 			return true;
 		}
 
@@ -1433,10 +1451,21 @@ namespace wbshterm {
 
 	// Whatever a message did to the focus, the programs that asked to hear
 	// about it are told once it has been handled.
+	static bool modifierMessage(UINT message, WPARAM wparam) {
+		if (message == WM_SETFOCUS || message == WM_KILLFOCUS) return true;
+
+		const bool key = message == WM_KEYDOWN || message == WM_KEYUP
+			|| message == WM_SYSKEYDOWN || message == WM_SYSKEYUP;
+		return key && isModifierKey(static_cast<unsigned int>(wparam));
+	}
+
 	LRESULT TerminalWindow::handleMessage(UINT message, WPARAM wparam, LPARAM lparam) {
 		noteFocusMessage(message);
 		const LRESULT result = routeMessage(message, wparam, lparam);
-		if (message != WM_DESTROY && message != WM_NCDESTROY) syncFocusReports();
+		if (message == WM_DESTROY || message == WM_NCDESTROY) return result;
+
+		syncFocusReports();
+		if (modifierMessage(message, wparam)) refreshLinkHover();
 		return result;
 	}
 
@@ -1516,18 +1545,6 @@ namespace wbshterm {
 		return click_count_;
 	}
 
-	// Ctrl+click follows an OSC 8 hyperlink; a plain click still selects.
-	static bool openLinkAt(const Screen& screen, const GridPoint& point) {
-		if ((::GetKeyState(VK_CONTROL) & 0x8000) == 0) return false;
-
-		const std::string* target = screen.linkAt(point.row, point.column);
-		if (target == nullptr || !linkIsSafeToOpen(*target)) return false;
-
-		::ShellExecuteW(nullptr, L"open", widenUtf8(*target).c_str(), nullptr, nullptr,
-			SW_SHOWNORMAL);
-		return true;
-	}
-
 	void TerminalWindow::onMouseDown(LPARAM lparam) {
 		if (titleBarTakesPress(lparam)) return;
 		if (tabStripTakesPress(lparam)) return;
@@ -1540,8 +1557,7 @@ namespace wbshterm {
 		panes().focusOn(leaf);
 
 		const GridPoint point = pointInLeaf(*leaf, lparam);
-		if (openLinkAt(leaf->pane()->screen(), point)) return;
-		if (openPathAt(*leaf, point)) return;
+		if (openLinkAt(*leaf, point)) return;
 
 		const int clicks = clickCountAt(point);
 		TerminalView& view = leaf->pane()->view();
@@ -1559,6 +1575,7 @@ namespace wbshterm {
 		trackTitleHover(lparam);
 		trackScrollbarHover(lparam);
 		trackTabHover(lparam);
+		refreshLinkHover();
 
 		if (tabStripTakesMotion(wparam, lparam)) return;
 		if (reportMouseMotion(wparam, lparam)) return;
@@ -1638,6 +1655,7 @@ namespace wbshterm {
 
 		pane.view().scrollBy(lines, pane.screen());
 		settleHistory(pane);
+		refreshLinkHover();
 		::InvalidateRect(window_, nullptr, FALSE);
 	}
 
@@ -1968,6 +1986,7 @@ namespace wbshterm {
 	void TerminalWindow::onPtyData() {
 		if (drainEveryPane()) {
 			syncTitle();
+			refreshLinkHover();
 			repaintAfterOutput();
 			accessibility_.textChanged();
 		} else if (tabNamesChanged()) {

@@ -286,6 +286,7 @@
     <ClInclude Include="src\search.h" />
     <ClInclude Include="src\picker.h" />
     <ClInclude Include="src\box_input.h" />
+    <ClInclude Include="src\screen_links.h" />
     <ClInclude Include="src\keyboard_hook.h" />
     <ClInclude Include="src\pane.h" />
     <ClInclude Include="src\pane_tree.h" />
@@ -372,8 +373,11 @@
     <ClCompile Include="src\window_blocks.cpp" />
     <ClCompile Include="src\render_marks.cpp" />
     <ClCompile Include="src\file_links.cpp" />
+    <ClCompile Include="src\screen_links.cpp" />
+    <ClCompile Include="src\window_links.cpp" />
     <ClCompile Include="src\layout_store.cpp" />
     <ClCompile Include="src\selftest_marks.cpp" />
+    <ClCompile Include="src\selftest_links.cpp" />
     <ClCompile Include="src\window_uia.cpp" />
     <ClCompile Include="src\window_tabs.cpp" />
     <ClCompile Include="src\render_tabs.cpp" />

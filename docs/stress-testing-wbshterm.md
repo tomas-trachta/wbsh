@@ -120,7 +120,7 @@ Do this in the real window, on a 100 % and a high-DPI monitor.
 
 - [ ] **Ctrl+C** stops `sleep 30`, `ping -t localhost` and `seq 1 100000000 | cat`; the prompt comes back. (Headless sessions do not deliver Ctrl+C; see section 6.)
 - [ ] **Paste injection:** copy the text `echo safe` + ESC `[201~` + `echo INJECTED` + Enter (make it with `printf 'echo safe\033[201~echo INJECTED\n' | clip`), paste it at the prompt: nothing may run before you press Enter, and `INJECTED` must not run on its own.
-- [ ] **Links:** `printf '\e]8;;file:///C:/Windows/System32/calc.exe\e\\calc\e]8;;\e\\\n'`, then Ctrl+click: nothing opens. An `https://` link opens the browser.
+- [ ] **Links:** `printf '\e]8;;file:///C:/Windows/System32/calc.exe\e\\calc\e]8;;\e\\\n'`, then Ctrl+click: nothing opens. An `https://` link opens the browser. Holding Ctrl over it, over `http://localhost:3000` in plain text and over the name of a file that exists underlines all of it and shows a hand; letting go ends both, and AltGr shows neither.
 - [ ] **OSC 52:** `printf '\e]52;c;%s\a' "$(printf hijacked | base64)"`: decide if the clipboard may change without a prompt.
 - [ ] Resize quickly during `seq 1 1000000`, in `vi`, `less` and `top`; drag between monitors with different DPI.
 - [ ] Panes: split ten times, close in random order, resize the dividers, run output in all of them.

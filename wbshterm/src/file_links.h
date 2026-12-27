@@ -20,6 +20,9 @@ namespace wbshterm {
 		std::string path;   ///< as printed, without its line and column
 		int line   = 0;     ///< 0 when none was given
 		int column = 0;
+
+		int first_cell = 0;   ///< where it was printed, line and column included
+		int last_cell  = 0;
 	};
 
 	/**
