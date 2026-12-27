@@ -25,6 +25,7 @@
 
 #include "executor.h"
 #include "filemode.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "pathconv.h"
 
@@ -272,6 +273,8 @@ namespace wbsh {
 
 	static bool changeTree(const ChmodOptions& options, const std::string& shown,
 	                       const fs::path& native) {
+		if (commandInterrupted()) return false;
+
 		std::error_code ec;
 		const fs::file_status status = fs::status(native, ec);
 		if (ec || !fs::exists(status)) {

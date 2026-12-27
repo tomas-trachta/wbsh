@@ -1,4 +1,5 @@
 #include "bc_internal.h"
+#include "interrupt.h"
 
 #include <cstdio>
 #include <utility>
@@ -610,6 +611,8 @@ namespace wbsh {
 		}
 
 		static Flow exec(BcState& state, Stmt& stmt) {
+			if (commandInterrupted()) return Flow::Abort;
+
 			switch (stmt.kind) {
 				case StmtKind::Expression:
 					return execExpression(state, stmt);

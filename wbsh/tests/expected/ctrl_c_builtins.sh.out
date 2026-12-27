@@ -1,0 +1,67 @@
+=== endless output
+yes > /dev/null: 130
+seq 1000000000 > /dev/null: 130
+=== endless input, no half result
+wc < /dev/zero: 130
+grep -c x < /dev/zero: 130
+sort < /dev/zero: 130
+uniq < /dev/zero: 130
+awk "{ n++ } END { print n }" < /dev/zero: 130
+tail -n 1 < /dev/zero: 130
+md5sum < /dev/zero: 130
+xargs echo < /dev/zero: 130
+nl < /dev/zero: 130
+sed -n \$= < /dev/zero: 130
+cat < /dev/zero > /dev/null: 130
+tr a b < /dev/zero > /dev/null: 130
+head -n 1000000000 < /dev/zero > /dev/null: 130
+cut -c 1 < /dev/zero > /dev/null: 130
+od -An < /dev/zero > /dev/null: 130
+base64 < /dev/zero > /dev/null: 130
+gzip < /dev/zero > /dev/null: 130
+=== only computing
+awk "BEGIN { while (1) n++ }": 130
+awk "BEGIN { for (;;) ; } END { print 1 }": 130
+sed ":a; ba" loop.bc: 130
+bc loop.bc: 130
+=== waiting for a job
+sleep 20 & wait: 130
+sleep 20 & wait $!: 130
+sleep 20 & wait -n: 130
+tail -f /dev/null: 130
+=== in a condition
+while yes > /dev/null; do :; done: 130
+until yes > /dev/null; do :; done: 130
+if yes > /dev/null; then echo bad; fi: 130
+if yes > /dev/null; then :; else echo bad; fi: 130
+=== directory trees
+while grep -r text tree > /dev/null; do :; done: 130
+while find tree > /dev/null; do :; done: 130
+while du -s tree > /dev/null; do :; done: 130
+while ls -R tree > /dev/null; do :; done: 130
+while cp -r tree copy > /dev/null; do :; done: 130
+while chmod -R u+w tree > /dev/null; do :; done: 130
+while tar cf tree.tar tree > /dev/null; do :; done: 130
+while echo tree/**/* > /dev/null; do :; done: 130
+=== nothing is changed on half a result
+grep x /dev/zero || rm file: 130
+kept
+! grep x /dev/zero && rm file: 130
+kept
+rm file $(yes nothing): 130
+kept
+sort -o file file /dev/zero: 130
+kept
+sed -i ":a; s/kept/kept/; ba" file: 130
+kept
+yes | xargs -n 1 true; rm file: 130
+kept
+find file ! -exec sleep 9 \; -delete: 130
+kept
+xz big: 130
+big
+=== the key pressed on a pseudoconsole
+130
+130
+130
+130

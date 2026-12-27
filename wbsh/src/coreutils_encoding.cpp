@@ -25,7 +25,7 @@ namespace wbsh {
 	static std::vector<unsigned char> readAllBytes(FILE* stream) {
 		std::vector<unsigned char> bytes;
 		int c;
-		while ((c = std::fgetc(stream)) != EOF) bytes.push_back(static_cast<unsigned char>(c));
+		while ((c = readByte(stream)) != EOF) bytes.push_back(static_cast<unsigned char>(c));
 		return bytes;
 	}
 

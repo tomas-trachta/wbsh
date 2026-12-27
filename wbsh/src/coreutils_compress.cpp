@@ -430,7 +430,7 @@ namespace wbsh {
 			return false;
 		}
 
-		if (runDecoder(run, codec, in, out, error)) return true;
+		if (runDecoder(run, codec, in, out, error)) return !in.sourceFailed();
 		if (!error.empty()) perr(run.tool.name, run.name + ": " + error);
 		return false;
 	}

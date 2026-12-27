@@ -1,4 +1,5 @@
 #include "bytestream.h"
+#include "interrupt.h"
 
 #include <algorithm>
 #include <array>
@@ -32,6 +33,9 @@ namespace wbsh {
 	// _read hands back whatever a pipe holds instead of waiting for a full
 	// buffer the way fread does, so a slow writer's data is decoded at once.
 	std::size_t FileSource::read(std::uint8_t* data, std::size_t size) {
+		if (commandInterrupted()) failed_ = true;
+		if (failed_) return 0;
+
 		const unsigned want = static_cast<unsigned>((std::min)(size, static_cast<std::size_t>(kInputChunk)));
 		const int got = _read(_fileno(file_), data, want);
 		if (got < 0) failed_ = true;
@@ -44,7 +48,9 @@ namespace wbsh {
 	}
 
 	bool FileSink::write(const std::uint8_t* data, std::size_t size) {
+		if (commandInterrupted()) failed_ = true;
 		if (failed_) return false;
+
 		failed_ = std::fwrite(data, 1, size, file_) != size || std::fflush(file_) != 0;
 		return !failed_;
 	}
@@ -199,6 +205,8 @@ namespace wbsh {
 	}
 
 	std::size_t ProducerSource::read(std::uint8_t* data, std::size_t size) {
+		if (commandInterrupted()) return 0;
+
 		Shared& shared = *shared_;
 		std::unique_lock<std::mutex> lock(shared.mutex);
 		while (shared.current_pos == shared.current.size()) {

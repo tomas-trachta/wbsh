@@ -4,6 +4,7 @@
  */
 
 #include "awk_interp.h"
+#include "interrupt.h"
 
 #include <algorithm>
 #include <cmath>
@@ -569,6 +570,7 @@ namespace wbsh {
 		}
 
 		void Interpreter::run(Stmt& stmt) {
+			if (commandInterrupted()) exiting = true;
 			if (exiting) return;
 			switch (stmt.kind) {
 				case StmtKind::Empty:    return;

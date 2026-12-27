@@ -29,6 +29,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "pathconv.h"
 
@@ -555,14 +556,14 @@ namespace wbsh {
 			}
 
 			char chunk[65536];
-			for (std::size_t got = 0; (got = std::fread(chunk, 1, sizeof(chunk), in)) != 0;) {
+			for (std::size_t got = 0; (got = readBlock(chunk, sizeof(chunk), in)) != 0;) {
 				bytes.append(chunk, got);
 			}
 
 			if (in != stdin) std::fclose(in);
 		}
 
-		return true;
+		return !commandInterrupted();
 	}
 
 	static bool writeIconvOutput(Executor& exec, const std::string& output,

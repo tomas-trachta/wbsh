@@ -29,6 +29,7 @@
 #include "diagnostics.h"
 #include "fnmatch.h"
 #include "globsort.h"
+#include "interrupt.h"
 #include "lexer.h"
 #include "numparse.h"
 #include "procfs.h"
@@ -4879,7 +4880,7 @@ namespace wbsh {
 		if (ec) return;
 
 		for (; walker != fs::recursive_directory_iterator(); walker.increment(ec)) {
-			if (ec) break;
+			if (ec || ctrlCPending()) break;
 
 			const std::wstring name = walker->path().filename().native();
 			if (!dotglob && !name.empty() && name[0] == L'.') {
@@ -5036,6 +5037,8 @@ namespace wbsh {
 
 		const std::string pat = comp.asPattern();
 		for (const std::string& dir : current) {
+			if (ctrlCPending()) break;
+
 			for (const std::string& name : matchingEntries(dir, pat, pc, options, dirs_only)) {
 				next.push_back(glob_detail::joinDir(dir, name));
 			}

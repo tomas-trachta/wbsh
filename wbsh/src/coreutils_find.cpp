@@ -34,6 +34,7 @@
 
 #include "executor.h"
 #include "fnmatch.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "fifo.h"
 #include "filemode.h"
@@ -929,7 +930,7 @@ namespace wbsh {
 		}
 
 		static void flushBatch(Run& run, Node& node) {
-			if (node.pending.empty()) return;
+			if (node.pending.empty() || commandInterrupted()) return;
 
 			std::vector<std::string> argv = node.command;
 			argv.insert(argv.end(), node.pending.begin(), node.pending.end());
@@ -1714,6 +1715,7 @@ namespace wbsh {
 		}
 
 		static bool evaluate(Run& run, int index, Entry& entry) {
+			if (commandInterrupted()) run.quit = true;
 			if (run.quit) return false;
 
 			Node& node = run.nodes[static_cast<std::size_t>(index)];

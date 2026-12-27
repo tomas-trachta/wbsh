@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "interrupt.h"
 #include "optscan.h"
 
 namespace wbsh {
@@ -822,19 +823,11 @@ namespace wbsh {
 
 	static void readSortRecords(FILE* stream, char terminator, std::vector<std::string>& lines) {
 		std::string record;
-		int c = EOF;
-		_lock_file(stream);
-		while ((c = _fgetc_nolock(stream)) != EOF) {
-			if (c != static_cast<unsigned char>(terminator)) {
-				record.push_back(static_cast<char>(c));
-				continue;
-			}
-
+		while (appendRecord(stream, terminator, record)) {
 			lines.push_back(std::move(record));
 			record.clear();
 		}
 
-		_unlock_file(stream);
 		if (!record.empty()) lines.push_back(std::move(record));
 	}
 
@@ -881,7 +874,7 @@ namespace wbsh {
 		}
 
 		auto before = [&](const SortRecord& a, const SortRecord& b) {
-			return compareRecords(a, b, options) < 0;
+			return !commandInterrupted() && compareRecords(a, b, options) < 0;
 		};
 		std::stable_sort(records.begin(), records.end(), before);
 		if (options.unique) {
@@ -951,6 +944,7 @@ namespace wbsh {
 
 		seedRandomSort(options);
 		sortAndUnique(lines, options);
+		if (commandInterrupted()) return 2;
 		return writeSortOutput(exec, lines, options) ? 0 : 2;
 	}
 

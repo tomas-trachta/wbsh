@@ -377,6 +377,7 @@ namespace wbsh {
 		/// Ctrl+C at an interactive prompt's command: stops the loop or
 		/// list running it with status 130, as SIGINT does in bash.
 		bool stopForCtrlC(int& status) const;
+		bool chainStoppedByCtrlC(int& status) const;
 		/// `wait PID` for a `<(...)` / `>(...)` process; false if @p pid is not one.
 		bool waitForProcSubstChild(long long pid, int& status);
 		void waitForProcSubstChildren();
@@ -430,6 +431,9 @@ namespace wbsh {
 		/// Drops the pending signals that would be ignored, so that they wake
 		/// no wait, and returns the lowest one left (0 for none).
 		int interruptingSignal();
+		/// What cuts a `wait` short: SIGINT for a pending Ctrl+C, else
+		/// interruptingSignal().
+		int waitInterruption();
 
 		/// Tells the mailbox which signals this shell traps or ignores, so
 		/// that one it does neither ends the process even while a long
@@ -529,6 +533,7 @@ namespace wbsh {
 			for (const auto& kv : functions_) v.push_back(kv.first);
 			return v;
 		}
+		/// Status 130 whatever the builtin made of it when Ctrl+C is pending.
 		int  callBuiltin(const std::string& name, const std::vector<std::string>& args);
 		int  callFunction(const std::string& name, const std::vector<std::string>& args);
 
@@ -1186,6 +1191,7 @@ namespace wbsh {
 		/// A restricted shell hashes only commands that a PATH search finds.
 		bool restrictedHashTargetAllowed(const std::string& target, const char* label);
 	private:
+		int dispatchBuiltin(const std::string& name, const std::vector<std::string>& args);
 
 		// State snapshotted at the start of a shell-script invocation
 		// (`./script.sh` and similar). Restored after the script returns,
@@ -1539,6 +1545,7 @@ namespace wbsh {
 		std::string this_command_name_;
 		int  errexit_suppress_ = 0;
 		bool status_judged_ = false;
+		bool program_saw_ctrl_c_ = false;   ///< it was pressed before the last program ended
 		bool in_err_trap_ = false;
 		int  trap_depth_ = 0;
 		bool running_debug_trap_ = false;

@@ -478,7 +478,8 @@ namespace wbsh {
 	// never stall, so it is read in whole blocks.
 	static std::size_t readTrChunk(FILE* in, bool whole_blocks, char* buffer,
 			std::size_t capacity) {
-		if (whole_blocks) return std::fread(buffer, 1, capacity, in);
+		if (whole_blocks) return readBlock(buffer, capacity, in);
+		if (commandInterrupted()) return 0;
 
 		std::size_t got = 0;
 		int c = EOF;

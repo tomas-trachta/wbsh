@@ -40,6 +40,7 @@
 #include "executor.h"
 #include "filemode.h"
 #include "fnmatch.h"
+#include "interrupt.h"
 #include "numparse.h"
 #include "pathconv.h"
 
@@ -462,7 +463,8 @@ namespace wbsh {
 		while (left > 0) {
 			const std::size_t want = left < chunk.size() ? static_cast<std::size_t>(left)
 				: chunk.size();
-			const std::size_t got = std::fread(chunk.data(), 1, want, in);
+			const std::size_t got = readBlock(chunk.data(), want, in);
+			if (commandInterrupted()) break;
 			if (got == 0) {
 				std::vector<std::uint8_t> zeros(static_cast<std::size_t>((std::min)(left,
 					static_cast<std::uint64_t>(chunk.size()))), 0);
@@ -518,7 +520,7 @@ namespace wbsh {
 
 	static void addTree(Executor& exec, TarWriter& writer, const fs::path& path,
 	                    const std::string& name, const TarOptions& options) {
-		if (isExcluded(options, name)) return;
+		if (commandInterrupted() || isExcluded(options, name)) return;
 
 		std::error_code ec;
 		const fs::file_status status = options.dereference ? fs::status(path, ec)

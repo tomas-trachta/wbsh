@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "exitstatus.h"
 #include "interrupt.h"
 #include "numparse.h"
 
@@ -62,12 +63,14 @@ namespace wbsh {
 
 			bool refill() {
 				position = 0;
-				length = line_at_a_time ? readUpToNewline() : std::fread(buffer.data(), 1,
-					buffer.size(), stream);
+				length = line_at_a_time ? readUpToNewline()
+					: readBlock(buffer.data(), buffer.size(), stream);
 				return length != 0;
 			}
 
 			std::size_t readUpToNewline() {
+				if (commandInterrupted()) return 0;
+
 				std::size_t got = 0;
 				int c = EOF;
 				_lock_file(stream);
@@ -267,7 +270,7 @@ namespace wbsh {
 	static void copyRest(std::FILE* stream) {
 		std::vector<char> chunk(kCopyChunk);
 		while (!stdoutFailed()) {
-			const std::size_t got = std::fread(chunk.data(), 1, chunk.size(), stream);
+			const std::size_t got = readBlock(chunk.data(), chunk.size(), stream);
 			if (got == 0) return;
 			writeBytes(chunk.data(), got);
 		}
@@ -281,7 +284,7 @@ namespace wbsh {
 		std::vector<char> chunk(kCopyChunk);
 		while (count > 0 && !stdoutFailed()) {
 			const std::size_t want = chunkFor(count, chunk.size());
-			const std::size_t got = std::fread(chunk.data(), 1, want, stream);
+			const std::size_t got = readBlock(chunk.data(), want, stream);
 			if (got == 0) return;
 			writeBytes(chunk.data(), got);
 			count -= got;
@@ -292,7 +295,7 @@ namespace wbsh {
 		std::vector<char> chunk(kCopyChunk);
 		while (count > 0) {
 			const std::size_t want = chunkFor(count, chunk.size());
-			const std::size_t got = std::fread(chunk.data(), 1, want, stream);
+			const std::size_t got = readBlock(chunk.data(), want, stream);
 			if (got == 0) return;
 			count -= got;
 		}
@@ -337,7 +340,7 @@ namespace wbsh {
 		std::string held;
 		std::vector<char> chunk(kCopyChunk);
 		while (!stdoutFailed()) {
-			const std::size_t got = std::fread(chunk.data(), 1, chunk.size(), stream);
+			const std::size_t got = readBlock(chunk.data(), chunk.size(), stream);
 			if (got == 0) return;
 			held.append(chunk.data(), got);
 			if (held.size() <= count) continue;
@@ -383,7 +386,7 @@ namespace wbsh {
 		std::string held;
 		std::vector<char> chunk(kCopyChunk);
 		for (;;) {
-			const std::size_t got = std::fread(chunk.data(), 1, chunk.size(), stream);
+			const std::size_t got = readBlock(chunk.data(), chunk.size(), stream);
 			if (got == 0) break;
 			held.append(chunk.data(), got);
 			if (held.size() > count && held.size() - count > kTrimSlack) {
@@ -482,8 +485,8 @@ namespace wbsh {
 	}
 
 	// Follow ends on Ctrl+C, like the real thing; there is no --pid.
-	static void followFiles(const std::vector<std::FILE*>& streams,
-	                        const HeadTailOptions& options) {
+	static int followFiles(const std::vector<std::FILE*>& streams,
+	                       const HeadTailOptions& options) {
 		ScopedCtrlCCapture capture;
 		std::string last_shown = options.files.back();
 		const auto interval = std::chrono::milliseconds(
@@ -502,7 +505,7 @@ namespace wbsh {
 			}
 		}
 
-		takeCtrlC();
+		return ctrlCPending() ? kStatusInterrupted : 0;
 	}
 
 	static int builtin_tail(Executor& exec, const std::vector<std::string>& args) {
@@ -526,7 +529,7 @@ namespace wbsh {
 		}
 
 		std::fflush(stdout);
-		if (options.follow) followFiles(streams, options);
+		if (options.follow) status = (std::max)(status, followFiles(streams, options));
 
 		for (std::FILE* stream : streams) {
 			if (stream != nullptr && stream != stdin) std::fclose(stream);

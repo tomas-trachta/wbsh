@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "interrupt.h"
 #include "numparse.h"
 
 namespace wbsh {
@@ -243,7 +244,7 @@ namespace wbsh {
 
 		std::string content;
 		char chunk[16384];
-		for (std::size_t got = 0; (got = std::fread(chunk, 1, sizeof(chunk), in)) != 0;) {
+		for (std::size_t got = 0; (got = readBlock(chunk, sizeof(chunk), in)) != 0;) {
 			content.append(chunk, got);
 		}
 
@@ -486,6 +487,8 @@ namespace wbsh {
 
 		TextFile file;
 		const bool exists = readTextFile(exec, target, file);
+		if (commandInterrupted()) return 2;
+
 		if (!exists) file.final_newline = true;
 
 		long offset = 0;

@@ -21,6 +21,7 @@
 
 #include "executor.h"
 #include "fileowner.h"
+#include "interrupt.h"
 #include "optscan.h"
 #include "pathconv.h"
 
@@ -409,6 +410,8 @@ namespace wbsh {
 	}
 
 	static bool applyTree(const OwnerJob& job, const Visit& visit) {
+		if (commandInterrupted()) return false;
+
 		bool ok = applyTo(job, visit);
 		if (!job.options.recursive || !descends(visit.native, visit.follow)) return ok;
 

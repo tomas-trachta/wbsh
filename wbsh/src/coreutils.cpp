@@ -356,7 +356,11 @@ namespace wbsh {
 	}
 
 	bool stdoutFailed() {
-		return std::ferror(stdout) != 0;
+		return std::ferror(stdout) != 0 || commandInterrupted();
+	}
+
+	std::size_t readBlock(void* data, std::size_t size, std::FILE* stream) {
+		return commandInterrupted() ? 0 : std::fread(data, 1, size, stream);
 	}
 
 	int stdoutFailureStatus() {
@@ -1070,7 +1074,9 @@ namespace wbsh {
 	                              const std::vector<LsEntry>& items) {
 		int status = 0;
 		for (const LsEntry& entry : items) {
+			if (stdoutFailed()) break;
 			if (!entry.is_dir || entry.is_symlink) continue;
+
 			const std::string child = (!path.empty() && path.back() == '/') ? path + entry.name
 				: path + "/" + entry.name;
 			if (listOnePath(exec, opts, child, LsHeader::Subsequent) != 0) status = 1;
@@ -1342,10 +1348,12 @@ namespace wbsh {
 	}
 
 	std::size_t readAvailable(std::FILE* stream, char* buffer, std::size_t size) {
+		if (commandInterrupted()) return 0;
+
 		const int buffered = stream == stdin ? stdinBufferedBytes() : 0;
 		if (buffered > 0) {
 			const std::size_t take = std::min(size, static_cast<std::size_t>(buffered));
-			return std::fread(buffer, 1, take, stream);
+			return readBlock(buffer, take, stream);
 		}
 
 		const int got = _read(_fileno(stream), buffer, static_cast<unsigned int>(size));
@@ -1686,7 +1694,7 @@ namespace wbsh {
 		WcScan scan;
 		std::vector<unsigned char> block(kWcBlockSize);
 		for (;;) {
-			const std::size_t got = std::fread(block.data(), 1, block.size(), stream);
+			const std::size_t got = readBlock(block.data(), block.size(), stream);
 			if (got == 0) break;
 
 			counts.bytes += got;
@@ -2207,21 +2215,37 @@ namespace wbsh {
 		return 0;
 	}
 
-	static void appendLinesFromStream(std::FILE* stream, std::vector<std::string>& out) {
-		std::string current;
+	bool appendRecord(std::FILE* stream, char terminator, std::string& record) {
+		const int wanted = static_cast<unsigned char>(terminator);
+		char chunk[512];
 		int c = EOF;
 		_lock_file(stream);
-		while ((c = _fgetc_nolock(stream)) != EOF) {
-			if (c != '\n') {
-				current.push_back(static_cast<char>(c));
-				continue;
+		do {
+			c = EOF;
+			if (commandInterrupted()) break;
+
+			std::size_t got = 0;
+			while (got < sizeof(chunk)) {
+				c = _fgetc_nolock(stream);
+				if (c == EOF || c == wanted) break;
+
+				chunk[got++] = static_cast<char>(c);
 			}
 
+			record.append(chunk, got);
+		} while (c != EOF && c != wanted);
+
+		_unlock_file(stream);
+		return c != EOF;
+	}
+
+	static void appendLinesFromStream(std::FILE* stream, std::vector<std::string>& out) {
+		std::string current;
+		while (appendRecord(stream, '\n', current)) {
 			out.push_back(std::move(current));
 			current.clear();
 		}
 
-		_unlock_file(stream);
 		if (!current.empty()) out.push_back(std::move(current));
 	}
 
@@ -2232,7 +2256,7 @@ namespace wbsh {
 
 		appendLinesFromStream(stream, out);
 		closeUnlessStdin(stream);
-		return true;
+		return !commandInterrupted();
 	}
 
 	struct SeqRange {
@@ -2619,8 +2643,8 @@ namespace wbsh {
 		long long byte = 0;
 		long long line = 1;
 		for (;;) {
-			const int a = std::fgetc(first);
-			const int b = std::fgetc(second);
+			const int a = readByte(first);
+			const int b = readByte(second);
 			if (a == EOF && b == EOF) return 0;
 
 			++byte;
@@ -2679,7 +2703,7 @@ namespace wbsh {
 
 		std::uintmax_t total = 0;
 		for (auto cur = it; cur != fs::recursive_directory_iterator(); cur.increment(ec)) {
-			if (ec) break;
+			if (ec || commandInterrupted()) break;
 
 			std::error_code file_ec;
 			if (!cur->is_regular_file(file_ec)) continue;
@@ -2719,7 +2743,7 @@ namespace wbsh {
 
 		std::uintmax_t grand = 0;
 		for (auto cur = it; cur != fs::recursive_directory_iterator(); cur.increment(ec)) {
-			if (ec) break;
+			if (ec || commandInterrupted()) break;
 
 			std::error_code file_ec;
 			if (!cur->is_regular_file(file_ec)) continue;
@@ -3253,6 +3277,8 @@ namespace wbsh {
 			if (std::fwrite(line.data(), 1, line.size(), stdout) != line.size()) {
 				return 1;   // pipe closed (downstream done) — exit cleanly
 			}
+
+			if (commandInterrupted()) return 1;
 		}
 	}
 

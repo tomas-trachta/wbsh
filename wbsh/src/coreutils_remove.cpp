@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "executor.h"
+#include "interrupt.h"
 #include "optscan.h"
 #include "pathconv.h"
 
@@ -316,6 +317,7 @@ namespace wbsh {
 
 	static Outcome removeEntry(const fs::path& native, const std::string& shown,
 	                           const fs::file_status& status, const RmOptions& opts) {
+		if (commandInterrupted()) return Outcome::Failed;
 		if (!confirmRemoval(native, shown, status, opts)) return Outcome::Kept;
 
 		std::error_code ec;
@@ -395,6 +397,8 @@ namespace wbsh {
 
 	static Outcome removeTree(const fs::path& native, const std::string& shown,
 	                          const RmOptions& opts) {
+		if (commandInterrupted()) return Outcome::Failed;
+
 		std::error_code ec;
 		fs::file_status status;
 		if (!queryLinkStatus(native, status, ec)) return failUnlessForcedAway(shown, ec, opts);

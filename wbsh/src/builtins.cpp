@@ -3403,7 +3403,7 @@ namespace wbsh {
 
 			const int job_status = exec.waitForJob(id, true);
 			if (job_status >= 0) status = job_status;
-			if (exec.interruptingSignal() != 0) return status;
+			if (exec.waitInterruption() != 0) return status;
 		}
 
 		return status;
