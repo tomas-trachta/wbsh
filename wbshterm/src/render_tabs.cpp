@@ -7,7 +7,9 @@
 
 #include "render.h"
 
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace wbshterm {
 
@@ -26,6 +28,9 @@ namespace wbshterm {
 		static const float kCrossReach     = 3.5f;
 		static const float kPlusReach      = 5.0f;
 		static const float kGlyphStroke    = 1.2f;
+		static const float kColorBar       = 3.0f;
+		static const float kRenameInset    = 5.0f;
+		static const float kLetterWidth    = 7.0f;
 
 		static D2D1_POINT_2F centreOf(const D2D1_RECT_F& rect) {
 			return D2D1::Point2F((rect.left + rect.right) * 0.5f, (rect.top + rect.bottom) * 0.5f);
@@ -54,8 +59,12 @@ namespace wbshterm {
 
 		canvas.target->PushAxisAlignedClip(bounds, D2D1_ANTIALIAS_MODE_ALIASED);
 		drawTabSeparators(canvas);
-		for (int index = 0; index < canvas.strip->count(); ++index) drawTab(canvas, index);
+		for (int index = 0; index < canvas.strip->count(); ++index) {
+			if (canvas.strip->tabShown(index)) drawTab(canvas, index);
+		}
+
 		drawNewTabButton(canvas);
+		if (canvas.strip->overflows()) drawTabListButton(canvas);
 		canvas.target->PopAxisAlignedClip();
 	}
 
@@ -83,6 +92,7 @@ namespace wbshterm {
 			1.0f);
 
 		for (int index = 0; index + 1 < strip.count(); ++index) {
+			if (!strip.tabShown(index) || !strip.tabShown(index + 1)) continue;
 			if (tabs_detail::tabIsLit(strip, index) || tabs_detail::tabIsLit(strip, index + 1)) {
 				continue;
 			}
@@ -115,8 +125,48 @@ namespace wbshterm {
 				brush_.Get());
 		}
 
+		drawTabColor(canvas, index);
+		if (index == canvas.renamed && canvas.rename != nullptr) {
+			drawTabRename(canvas, index);
+			return;
+		}
+
 		drawTabTitle(canvas, index);
 		if (strip.closeShown(index)) drawTabClose(canvas, index);
+	}
+
+	void Renderer::drawTabColor(const TabStripCanvas& canvas, int index) {
+		const auto slot = static_cast<std::size_t>(index);
+		const int color = slot < canvas.colors.size() ? canvas.colors[slot] : 0;
+		if (color <= 0 || color >= static_cast<int>(std::size(config_.palette.ansi))) return;
+
+		const D2D1_RECT_F tab = canvas.strip->tabRect(index);
+		const float inset = tabs_detail::kCornerRadius;
+		setBrushColor(config_.palette.ansi[color], 1.0f);
+		canvas.target->FillRectangle(D2D1::RectF(tab.left + inset, tab.top, tab.right - inset,
+			tab.top + tabs_detail::kColorBar), brush_.Get());
+	}
+
+	// A narrow tab has little room, so the text runs over the place of the
+	// close mark while it is being typed.
+	void Renderer::drawTabRename(const TabStripCanvas& canvas, int index) {
+		IDWriteTextFormat* format = font_.tabFormat();
+		if (format == nullptr) return;
+
+		const D2D1_RECT_F tab = canvas.strip->tabRect(index);
+		const D2D1_RECT_F box = D2D1::RectF(tab.left + tabs_detail::kRenameInset,
+			tab.top + tabs_detail::kRenameInset, tab.right - tabs_detail::kRenameInset,
+			tab.bottom - tabs_detail::kRenameInset);
+		setBrushColor(config_.palette.selection, 1.0f);
+		canvas.target->FillRectangle(box, brush_.Get());
+
+		const float letters = (box.right - box.left) / tabs_detail::kLetterWidth;
+		const std::wstring text = canvas.rename->shown(static_cast<std::size_t>(
+			std::max(1.0f, letters - 2.0f)));
+		setBrushColor(config_.palette.foreground, 1.0f);
+		canvas.target->DrawText(text.c_str(), static_cast<UINT32>(text.size()), format,
+			D2D1::RectF(box.left + 2.0f, box.top, box.right, box.bottom), brush_.Get(),
+			D2D1_DRAW_TEXT_OPTIONS_CLIP);
 	}
 
 	void Renderer::drawTabTitle(const TabStripCanvas& canvas, int index) {
@@ -179,6 +229,22 @@ namespace wbshterm {
 			D2D1::Point2F(centre.x + reach, centre.y), brush_.Get(), tabs_detail::kGlyphStroke);
 		canvas.target->DrawLine(D2D1::Point2F(centre.x, centre.y - reach),
 			D2D1::Point2F(centre.x, centre.y + reach), brush_.Get(), tabs_detail::kGlyphStroke);
+	}
+
+	void Renderer::drawTabListButton(const TabStripCanvas& canvas) {
+		const D2D1_RECT_F box = canvas.strip->listRect();
+		drawTabGlyphBackdrop(canvas, box, TabHit{ TabPart::List, -1 });
+
+		const D2D1_POINT_2F centre = tabs_detail::centreOf(box);
+		const float reach = tabs_detail::kCrossReach;
+		const D2D1_POINT_2F point = D2D1::Point2F(centre.x, centre.y + reach * 0.5f);
+		setBrushColor(blend(config_.palette.background, config_.palette.foreground,
+			tabs_detail::titleInk(false, canvas.window_active)), 1.0f);
+
+		canvas.target->DrawLine(D2D1::Point2F(centre.x - reach, centre.y - reach * 0.5f), point,
+			brush_.Get(), tabs_detail::kGlyphStroke);
+		canvas.target->DrawLine(point, D2D1::Point2F(centre.x + reach, centre.y - reach * 0.5f),
+			brush_.Get(), tabs_detail::kGlyphStroke);
 	}
 
 } /* namespace wbshterm */

@@ -12,6 +12,7 @@
 #include "search.h"
 #include "screen.h"
 #include "scrollbar.h"
+#include "tab_name.h"
 #include "tab_strip.h"
 #include "titlebar.h"
 #include "view.h"
@@ -98,6 +99,9 @@ namespace wbshterm {
 		ID2D1RenderTarget*        target = nullptr;
 		const TabStrip*           strip  = nullptr;
 		std::vector<std::wstring> titles;
+		std::vector<int>          colors;        ///< ANSI colour per tab, 0 for none
+		const TabRename*          rename  = nullptr;
+		int                       renamed = -1;  ///< the tab being renamed
 		D2D1_RECT_F               backdrop{};
 		bool                      window_active = true;
 	};
@@ -259,6 +263,9 @@ namespace wbshterm {
 		void drawTabTitle(const TabStripCanvas& canvas, int index);
 		void drawTabClose(const TabStripCanvas& canvas, int index);
 		void drawNewTabButton(const TabStripCanvas& canvas);
+		void drawTabListButton(const TabStripCanvas& canvas);
+		void drawTabColor(const TabStripCanvas& canvas, int index);
+		void drawTabRename(const TabStripCanvas& canvas, int index);
 		void drawTabGlyphBackdrop(const TabStripCanvas& canvas, const D2D1_RECT_F& box,
 			const TabHit& which);
 

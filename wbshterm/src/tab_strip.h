@@ -19,9 +19,10 @@ namespace wbshterm {
 		Tab,
 		Close,
 		New,
+		List,
 	};
 
-	/** A part of the strip, and the tab it belongs to (-1 for none or New). */
+	/** A part of the strip, and the tab it belongs to (-1 for none, New or List). */
 	struct TabHit {
 		TabPart part  = TabPart::None;
 		int     index = -1;
@@ -37,15 +38,18 @@ namespace wbshterm {
 	 * room above them and drag_room after the new-tab button stay empty,
 	 * so a caption full of tabs can still be dragged. A tab narrower
 	 * than close_width shows its close mark only while it is the active one.
+	 * Tabs that do not fit at min_width are scrolled out of sight, and a
+	 * button that lists them all follows the new-tab button.
 	 */
 	struct TabStripMetrics {
 		float top_inset   = 7.0f;
 		float lead        = 8.0f;
-		float min_width   = 28.0f;
+		float min_width   = 48.0f;
 		float max_width   = 220.0f;
 		float close_width = 72.0f;
 		float close_size  = 18.0f;
 		float new_width   = 32.0f;
+		float list_width  = 28.0f;
 		float drag_room   = 46.0f;
 	};
 
@@ -53,18 +57,32 @@ namespace wbshterm {
 	public:
 		void applyMetrics(const TabStripMetrics& metrics) { metrics_ = metrics; }
 
-		void setBounds(const D2D1_RECT_F& bounds) { bounds_ = bounds; }
+		void setBounds(const D2D1_RECT_F& bounds);
 		const D2D1_RECT_F& bounds() const { return bounds_; }
 
+		/** A tab that becomes the active one is scrolled into sight. */
 		void setTabs(int count, int active);
 		int count() const { return count_; }
 		int active() const { return active_; }
+
+		bool overflows() const;
+
+		/** How many tabs fit, and the first of them. */
+		int shownCount() const;
+		int first() const { return first_; }
+		bool tabShown(int index) const;
+
+		void reveal(int index);
+
+		/** Returns true when the tabs in sight changed. */
+		bool scrollBy(int tabs);
 
 		float tabWidth() const;
 		D2D1_RECT_F tabRect(int index) const;
 		D2D1_RECT_F titleRect(int index) const;
 		D2D1_RECT_F closeRect(int index) const;
 		D2D1_RECT_F newRect() const;
+		D2D1_RECT_F listRect() const;
 
 		/** Whether a tab is wide enough for its close mark, or is the active one. */
 		bool closeFits(int index) const;
@@ -75,7 +93,10 @@ namespace wbshterm {
 		bool holdsPoint(float x, float y) const;
 		TabHit hitAt(float x, float y) const;
 
-		/** The tab whose place @p x is over, held to the first and last; for dragging. */
+		/**
+		 * The tab whose place @p x is over, for dragging: held to the first and
+		 * last, and past an edge of the strip the next one out of sight there.
+		 */
 		int slotAt(float x) const;
 
 		/** Returns true when the hover moved, which is when to repaint. */
@@ -88,11 +109,14 @@ namespace wbshterm {
 	private:
 		float firstLeft() const;
 		float tabTop() const;
+		float roomForTabs(bool with_list) const;
+		void holdFirst();
 
 		TabStripMetrics metrics_;
 		D2D1_RECT_F     bounds_{};
 		int             count_  = 0;
 		int             active_ = 0;
+		int             first_  = 0;
 		TabHit          hovered_;
 		TabHit          pressed_;
 	};

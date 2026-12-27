@@ -486,7 +486,8 @@ namespace wbshterm {
 		"-- close_pane(), zoom(), focus(\"left\"|\"right\"|\"up\"|\"down\"|\"next\"),\n"
 		"-- full_screen(), reload(),\n"
 		"-- new_tab(), duplicate_tab(), close_tab(), next_tab(), previous_tab(),\n"
-		"-- tab(n) (counting from 1) and move_tab(delta).\n"
+		"-- tab(n) (counting from 1), move_tab(delta), rename_tab(name) and\n"
+		"-- tab_color(\"red\"|\"green\"|\"yellow\"|\"blue\"|\"magenta\"|\"cyan\"|\"none\").\n"
 		"-- wbshterm.log(...) appends a line to init.log.\n";
 
 	bool writeExampleScript(const std::wstring& path) {

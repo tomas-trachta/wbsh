@@ -83,6 +83,8 @@ namespace wbshterm {
 		virtual void cycleTab(int delta) { (void)delta; }
 		virtual void selectTab(int index) { (void)index; }
 		virtual void moveTab(int delta) { (void)delta; }
+		virtual void renameTab(const std::string& name) { (void)name; }
+		virtual bool setTabColor(const std::string& name) { (void)name; return false; }
 	};
 
 	/**

@@ -1139,12 +1139,21 @@ namespace wbshterm {
 	}
 
 	void Screen::noteOutputStart() {
-		if (!command_running_) running_command_ = atPrompt() ? blocks_.back().command : "";
+		if (!command_running_) {
+			running_command_   = atPrompt() ? blocks_.back().command : "";
+			running_since_ms_  = steadyMs();
+			titled_by_command_ = false;
+		}
+
 		command_running_ = true;
 		if (blocks_.empty()) return;
 
 		blocks_.back().output_row = currentAbsoluteRow();
 		blocks_.back().started_ms = steadyMs();
+	}
+
+	std::uint64_t Screen::runningForMs() const {
+		return command_running_ ? steadyMs() - running_since_ms_ : 0;
 	}
 
 	// The command an erase forgot still reports how it ended; that is no
@@ -1298,6 +1307,11 @@ namespace wbshterm {
 		}
 	}
 
+	void Screen::noteTitle(const std::string& title) {
+		title_             = title;
+		titled_by_command_ = command_running_;
+	}
+
 	void Screen::vtOsc(const std::string& text) {
 		closeCluster();
 
@@ -1307,7 +1321,7 @@ namespace wbshterm {
 		const std::string code = text.substr(0, separator);
 		const std::string body = text.substr(separator + 1);
 
-		if (code == "0" || code == "2") title_ = body;
+		if (code == "0" || code == "2") noteTitle(body);
 		if (code == "4")    answerPaletteQuery(body);
 		if (code == "7")    noteWorkingDirectory(body);
 		if (code == "8")    noteHyperlink(body);

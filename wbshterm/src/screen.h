@@ -233,6 +233,12 @@ namespace wbshterm {
 		/** The running command's line, or empty when the shell did not send it. */
 		const std::string& runningCommand() const { return running_command_; }
 
+		/** For how long the running command has, or 0 with none. */
+		std::uint64_t runningForMs() const;
+
+		/** Whether title() was set while the running command ran. */
+		bool titledByCommand() const { return command_running_ && titled_by_command_; }
+
 		/** Working directory as last reported by OSC 7, or empty. */
 		const std::string& workingDirectory() const { return working_directory_; }
 
@@ -394,6 +400,7 @@ namespace wbshterm {
 		void notePromptStart();
 		void noteCommandStart();
 		void noteOutputStart();
+		void noteTitle(const std::string& title);
 		void noteCommandEnd(const std::string& body);
 		void noteCommandLine(const std::string& body);
 		bool promptAlreadyMarked() const;
@@ -496,6 +503,8 @@ namespace wbshterm {
 		std::string   working_directory_;
 		std::vector<CommandBlock> blocks_;
 		bool          command_running_ = false;
+		bool          titled_by_command_ = false;
+		std::uint64_t running_since_ms_ = 0;
 		std::string   running_command_;
 		bool          application_cursor_ = false;
 		bool          bracketed_paste_    = false;

@@ -80,6 +80,9 @@
     <ClInclude Include="src\copy_mode.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\tab_name.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\listener.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -299,6 +302,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\selftest_select.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\tab_name.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\window_tab_look.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\window_links.cpp">

@@ -138,6 +138,7 @@ apart from a parsing bug by replaying the same bytes.
 | `window.h/.cpp` | The Win32 window and its frame, message handlers, key encoding, pane commands, and the status bar. |
 | `window_mouse.cpp`, `window_keys.cpp`, `window_uia.cpp` | The window's mouse reports, win32-input-mode keys, focus reports and IME placement, and its answers to the accessibility provider. |
 | `window_tabs.cpp` | The window's tabs: opening and switching them, and the keys, clicks and menu that do it. |
+| `window_tab_look.cpp`, `tab_name.h/.cpp` | What a tab is called and its colour, renaming it, and the tabs that do not fit. |
 | `window_links.cpp` | Ctrl and the mouse on a link: the underline, the hand, and what a click opens. |
 | `window_select.cpp`, `copy_mode.h/.cpp` | Selecting with the mouse, scrolling past an edge, and with the keyboard. |
 | `window_placement.cpp`, `placement.h/.cpp` | Full screen, and opening a window where the last one was closed. |
@@ -493,6 +494,7 @@ wbshterm.bind("f12", function() wbshterm.actions.theme("dracula") end)
 | `search()`, `previous_command()`, `next_command()` | The Ctrl+Shift+F / Ctrl+PageUp / Ctrl+PageDown shortcuts |
 | `split("columns"` or `"rows")`, `close_pane()`, `zoom()`, `focus("left"` … `"next")` | The pane commands, without the prefix |
 | `new_tab()`, `duplicate_tab()`, `close_tab()`, `next_tab()`, `previous_tab()` | The tab keys |
+| `rename_tab(name)`, `tab_color(name)` | Names the shown tab, `""` for its own name again; colours it `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` or `none` |
 | `tab(n)`, `move_tab(delta)` | Shows the nth tab, counting from 1; moves the shown tab along the strip |
 | `full_screen()` | The F11 key |
 | `reload()` | Re-reads the config and this script |
@@ -577,7 +579,7 @@ editor =
 restore_session = false
 ```
 
-With `restore_session` on, a closing window writes its tabs, their panes
+With `restore_session` on, a closing window writes its tabs, their names, panes
 and each one's directory to `session.txt` beside the config file, and the
 next start lays them out again — splits in pane mode — with the tab that
 was shown shown again. Signing out or restarting Windows saves them too.
@@ -742,8 +744,21 @@ it reads as the top of the terminal beneath it.
 | Close a tab | Its `×`, or a middle click on it |
 | More | Right-click a tab: new, duplicate, close the tabs to its right, close the others |
 
-A tab is named for the folder its shell is in, the way the caption was,
-and the window's title — what the taskbar shows — follows the tab that is
+A tab is named for the folder its shell is in. While a command runs, from
+the second it has run for one second, the tab shows the title the program
+set, or else the command line with the folder after it. A double click on a
+tab renames it, and so do the tab's right-click menu, the prefix and `,` in
+pane mode and `wbshterm.actions.rename_tab("api")`: type, then Enter to keep
+the name or Esc not to; an empty name goes back to the one above. The menu
+also gives a tab one of the theme's six colours, drawn along its top edge
+(`tab_color("green")` in `init.lua`). With `restore_session` on, names and
+colours come back too.
+
+Tabs shrink as more are opened, down to 48 pixels. Those that do not fit
+then are out of sight: the wheel over the strip scrolls it, the arrow after
+the `+` lists every tab, and the tab that is shown is always in sight.
+
+The window's title — what the taskbar shows — follows the tab that is
 shown. A new tab starts where a new window would; duplicating one is how
 to start where you are. The startup panel is not repeated in either.
 
@@ -820,6 +835,7 @@ there — this does not replace it and does not pretend to.
 | `n` or `p` | Show the next or the previous tab |
 | `0` … `9` | Show a tab, counting from zero as tmux does |
 | `&` | Close the shown tab |
+| `,` | Rename the shown tab |
 | `Ctrl-B` | Send the prefix on to the shell |
 
 Press the prefix, let go, then press the command key — the tmux habit.

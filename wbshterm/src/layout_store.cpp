@@ -5,6 +5,7 @@
 
 #include "layout_store.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <sstream>
@@ -20,6 +21,8 @@ namespace wbshterm {
 		static const char* const kActiveTabWord = "tab active";
 		static const char* const kSplitWord = "split ";
 		static const char* const kPaneWord = "pane";
+		static const std::string kNameWord = "name ";
+		static const std::string kColorWord = "color ";
 		static const std::size_t kMaxDepth = 64;
 
 		static const PaneNode& rootOf(const PaneNode& leaf) {
@@ -98,6 +101,29 @@ namespace wbshterm {
 			return false;
 		}
 
+		static void writeLook(const TabLook& look, std::string& out) {
+			if (!look.name.empty()) out += kNameWord + look.name + "\n";
+
+			const std::vector<std::string>& colors = tabColorNames();
+			const auto color = static_cast<std::size_t>(std::max(look.color, 0));
+			if (color != 0 && color < colors.size()) out += kColorWord + colors[color] + "\n";
+		}
+
+		static TabLook readLook(Reader& reader) {
+			TabLook look;
+			for (; reader.next < reader.lines.size(); ++reader.next) {
+				const std::string& line = reader.lines[reader.next];
+				if (line.rfind(kNameWord, 0) == 0) look.name = line.substr(kNameWord.size());
+				else if (line.rfind(kColorWord, 0) == 0) {
+					look.color = std::max(0, tabColorNamed(line.substr(kColorWord.size())));
+				} else {
+					break;
+				}
+			}
+
+			return look;
+		}
+
 		static bool readTabs(Reader& reader, SavedSession& out_session) {
 			while (reader.next < reader.lines.size()) {
 				const std::string& line = reader.lines[reader.next++];
@@ -105,6 +131,7 @@ namespace wbshterm {
 				if (line != kTabWord && line != kActiveTabWord) return false;
 
 				if (line == kActiveTabWord) out_session.active = out_session.tabs.size();
+				out_session.looks.push_back(readLook(reader));
 				out_session.tabs.emplace_back();
 				if (!readNode(reader, out_session.tabs.back(), 0)) return false;
 			}
@@ -122,13 +149,14 @@ namespace wbshterm {
 		return layout_detail::readNode(reader, out_root, 0);
 	}
 
-	std::string sessionText(const std::vector<const PaneNode*>& tab_leaves, std::size_t active) {
+	std::string sessionText(const std::vector<TabToSave>& tabs, std::size_t active) {
 		std::string text = std::string(layout_detail::kSessionHeader) + "\n";
 
-		for (std::size_t index = 0; index < tab_leaves.size(); ++index) {
+		for (std::size_t index = 0; index < tabs.size(); ++index) {
 			text += index == active ? layout_detail::kActiveTabWord : layout_detail::kTabWord;
 			text += "\n";
-			layout_detail::writeNode(layout_detail::rootOf(*tab_leaves[index]), text);
+			layout_detail::writeLook(tabs[index].look, text);
+			layout_detail::writeNode(layout_detail::rootOf(*tabs[index].leaf), text);
 		}
 
 		return text;
@@ -142,6 +170,7 @@ namespace wbshterm {
 
 		if (lines.front() == layout_detail::kHeader) {
 			out_session.tabs.emplace_back();
+			out_session.looks.emplace_back();
 			return parseLayout(text, out_session.tabs.back());
 		}
 
