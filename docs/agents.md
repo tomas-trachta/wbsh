@@ -1,8 +1,7 @@
 # wbsh and coding agents on Windows
 
 How to point each coding agent at wbsh, what has been verified about each one
-and how. Verified on **2026-11-12** with wbsh 1.1.1 (branch
-`feat/drop-in-roadmap`) on Windows 10 22H2, by
+and how. Verified on **2026-12-26** with wbsh 1.2.3 on Windows 10 22H2, by
 `tools/agents/check_agent_shapes.py`.
 
 No agent was run for this page. The harness rebuilds the command line,
@@ -68,14 +67,14 @@ Checks, run for every shape where they apply:
   after a `cd`, and that its `/c/...` form maps back to the Windows path;
 - the environment, including Node's `Path` / `SystemRoot` spelling (Node keeps
   Windows' casing, Python upper-cases it);
-- quoting round-trips of 18 hostile strings (quotes, `$`, backticks,
+- quoting round-trips of 19 hostile strings (quotes, `$`, backticks,
   backslashes, newlines, tabs, `!`, `%VAR%`, `^`, globs, operators, Czech,
-  CJK and emoji, empty strings, `-n`, `--`, a trailing backslash), both inside
-  the command and as `$1`, and as arguments to a native program (wbsh's own
-  Windows command-line quoting);
+  CJK and emoji, empty strings, `-n`, `--`, a trailing backslash, runs of
+  backslashes), both inside the command and as `$1`, and as arguments to a
+  native program (wbsh's own Windows command-line quoting);
 - `"$BASH" -c` from inside a run (the shell's own path has spaces);
-- commands of 9 KB and 40 KB: they must run where the command line can hold
-  them, and are reported as `limit` where Windows cannot (32767 characters
+- commands of 9 KB, 30 KB and 40 KB: they must run where the command line can
+  hold them, and are reported as `limit` where Windows cannot (32767 characters
   for CreateProcess, 8191 for cmd.exe);
 - killing a run with `taskkill /T /F` ends the external grandchild too;
   killing only the shell is reported as information (see below);
@@ -84,7 +83,7 @@ Checks, run for every shape where they apply:
 - Claude Code's shell snapshot (below) carries aliases, functions, `shopt` and
   `set -o` state from `~/.bashrc` into the commands, and sourcing it is silent.
 
-### Results on 2026-11-12
+### Results on 2026-12-26
 
 ```
                                   claude-code  codex  bash-c  ec     script  stdin  cmd-ec  json
@@ -103,6 +102,7 @@ quoting round-trip                ok           ok     ok      ok     ok      ok 
 argv operands round-trip          -            ok     ok      ok     ok      ok     -       ok
 argv to native exe                ok           ok     ok      ok     ok      ok     ok      ok
 9 KB command                      ok           ok     ok      ok     ok      ok     limit   ok
+30 KB command                     ok           ok     ok      limit  ok      ok     limit   ok
 40 KB command                     limit        limit  limit   limit  ok      ok     limit   limit
 kill tree (taskkill /T)           ok           ok     ok      ok     ok      ok     ok      ok
 kill shell only                   ok           -      ok      -      -       -      -       -
@@ -123,6 +123,9 @@ kept out of it and survive. Git Bash leaves the native program running.
 console-less wbsh starts console programs without a window.
 
 ## Claude Code
+
+[claude-code.md](claude-code.md) is the short version of this section, with
+what wbsh changes for its users.
 
 **Setup.** Claude Code on Windows runs its Bash tool through Git Bash and
 takes the path from `CLAUDE_CODE_GIT_BASH_PATH` (documented by Anthropic). Set

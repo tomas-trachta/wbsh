@@ -23,6 +23,7 @@ site is built from its `docs/` directory.
 - [Differences from POSIX environments](posix-differences.md): no fork,
   signals, permissions, file system, terminals
 - [Command reference](commands.md)
+- [Using wbsh with Claude Code](claude-code.md): setup, and what changes against Git Bash
 - [Running wbsh under coding agents](agents.md)
 - [wbsh in editors and terminals](editors.md): VS Code, Cursor, JetBrains, Windows Terminal, shims, `SHELL`
 - [Code signing](signing.md)
