@@ -96,6 +96,15 @@ namespace wbshterm {
 		scroll_offset_ = last_rest_;
 	}
 
+	bool TerminalView::returnToTyping(const Screen& screen) {
+		const int  top_before   = topRow(screen);
+		const bool was_selected = hasSelection();
+
+		scrollToBottom(screen);
+		clearSelection();
+		return was_selected || topRow(screen) != top_before;
+	}
+
 	void TerminalView::scrollToRow(int absolute_row, const Screen& screen) {
 		const int bottom_top = screen.totalRows() - screen.rows();
 		scroll_offset_ = std::min(std::max(bottom_top - absolute_row, 0), maxScrollOffset(screen));

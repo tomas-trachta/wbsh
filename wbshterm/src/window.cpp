@@ -1225,11 +1225,15 @@ namespace wbshterm {
 	// Typing shows a solid cursor for a whole period before it blinks
 	// again, rather than one that may vanish on the very next tick. It
 	// puts that tick off, so text that blinks must not wait hidden for it.
-	void TerminalWindow::showCursorSolid() {
+	// Returns whether something hidden came back, and so needs painting.
+	bool TerminalWindow::showCursorSolid() {
+		const bool was_hidden = !cursor_phase_ || !renderer_.blinkingTextShown();
+
 		cursor_phase_ = true;
 		renderer_.setCursorVisible(true);
 		renderer_.setBlinkingTextShown(true);
 		::SetTimer(window_, kTimerBlink, kBlinkMs, nullptr);
+		return was_hidden;
 	}
 
 	// Every pane is asked, with no early exit, so each one notices when
@@ -2521,15 +2525,17 @@ namespace wbshterm {
 		sendBytes(bytes.data(), bytes.size());
 	}
 
+	// Painting when nothing here changed would cost the shell's answer a
+	// whole refresh of the screen: its frame waits for the one before it.
 	void TerminalWindow::sendBytes(const char* data, std::size_t length) {
 		if (length == 0) return;
 
 		endCopyMode();
-		focused().view().scrollToBottom(focused().screen());
-		focused().view().clearSelection();
+		const bool view_changed = focused().view().returnToTyping(focused().screen());
 		focused().screen().releaseColdHistory();
-		showCursorSolid();
-		::InvalidateRect(window_, nullptr, FALSE);
+		const bool cursor_changed = showCursorSolid();
+		if (view_changed || cursor_changed) ::InvalidateRect(window_, nullptr, FALSE);
+
 		focused().session().writeInput(data, length);
 	}
 
