@@ -1741,7 +1741,6 @@ namespace wbsh {
 		if (!createPipelinePipes(count, pipe_r, pipe_w)) return 1;
 
 		flushStdStreams();
-		const StdioHandles outer = currentStdio();
 
 		// As in bash, an element that cannot start (not found, a failed
 		// expansion) gets its own status and the others still run, so
@@ -1758,8 +1757,10 @@ namespace wbsh {
 			if (stage.kind == Node::Kind::SimpleCommand && !announces_itself) announceNode(stage);
 			if (i == here) continue;
 
+			// Read anew: starting a redirected stage gave the shell's
+			// descriptors other handles.
 			startStage(running, i, stage, plan.stages[i],
-				pipelineStageStdio(pipeline, i, pipe_r, pipe_w, outer));
+				pipelineStageStdio(pipeline, i, pipe_r, pipe_w, currentStdio()));
 		}
 
 		const HANDLE local_end = takeLocalStageEnd(plan.local, pipe_r, pipe_w);

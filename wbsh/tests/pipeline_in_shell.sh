@@ -97,6 +97,13 @@ for command in 'yes | cat > /dev/null' 'cat /dev/zero | sort | wc -l' 'seq 10000
     echo "$command: $?"
 done
 
+echo "=== a redirected stage before others"
+printf 'x\ny\n' > small
+for i in {1..30}; do
+    r=$(tr x z < small | head -1 | cat 2> /dev/null; cat < small 2> err | tail -1 2>&1 | cat)
+    [ "$r" = $'z\ny' ] || echo "lost $i: $r"
+done
+
 echo "=== a signal beside a program"
 "$W" -c 'trap "echo bye" EXIT; ping -n 9 127.0.0.1 | cat > /dev/null; echo not reached' > killed &
 sleep 1

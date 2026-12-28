@@ -72,5 +72,6 @@ yes | cat > /dev/null: 130
 cat /dev/zero | sort | wc -l: 130
 seq 1000000000 | grep x: 130
 while :; do echo a; done | cat > /dev/null: 130
+=== a redirected stage before others
 === a signal beside a program
 status 143, bye

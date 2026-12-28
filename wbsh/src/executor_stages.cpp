@@ -219,6 +219,7 @@ namespace wbsh {
 			  builtin_(shell.builtins_.at(stage_.argv[0])),
 			  streams_(std::make_unique<stages_detail::StageStreams>(stdio)) {
 			if (streams_->ready()) thread_ = std::thread([this] { run(); });
+			else streams_.reset();
 		}
 
 		~StageThread() {
