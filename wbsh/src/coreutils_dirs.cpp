@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
 #include "pathconv.h"
@@ -101,7 +102,7 @@ namespace wbsh::dirs_detail {
 
 		created.push_back(path);
 		for (const std::string& name : created) {
-			std::printf("mkdir: created directory '%s'\n", name.c_str());
+			std::fprintf(cmdOut(), "mkdir: created directory '%s'\n", name.c_str());
 		}
 
 		return true;
@@ -149,7 +150,8 @@ namespace wbsh::dirs_detail {
 
 	static bool removeOne(Executor& exec, const std::string& path, const RmdirOptions& options,
 			std::error_code& ec) {
-		if (options.verbose) std::printf("rmdir: removing directory, '%s'\n", path.c_str());
+		if (options.verbose) std::fprintf(cmdOut(), "rmdir: removing directory, '%s'\n",
+			path.c_str());
 
 		const fs::path native = longPathSafe(toNative(exec, path));
 		const fs::file_status status = fs::symlink_status(native, ec);
@@ -180,7 +182,7 @@ namespace wbsh::dirs_detail {
 			if (removeOne(exec, doomed[left - 1], options, ec)) continue;
 			if (options.keep_non_empty && isNonEmpty(ec)) return true;
 
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			perr("rmdir", "failed to remove '" + doomed[left - 1] + "': " + posixErrorText(ec));
 			return false;
 		}

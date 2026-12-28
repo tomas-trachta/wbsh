@@ -29,6 +29,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
 #include "pathconv.h"
@@ -384,15 +385,17 @@ namespace wbsh {
 		const std::string all = environmentValue(exec, "LC_ALL");
 		const std::string lang = environmentValue(exec, "LANG");
 		const std::string implied = !all.empty() ? all : !lang.empty() ? lang : userDefaultLocale();
-		std::printf("LANG=%s\n", lang.c_str());
-		std::printf("LANGUAGE=%s\n", environmentValue(exec, "LANGUAGE").c_str());
+		std::fprintf(cmdOut(), "LANG=%s\n", lang.c_str());
+		std::fprintf(cmdOut(), "LANGUAGE=%s\n", environmentValue(exec, "LANGUAGE").c_str());
 		for (const char* category : kCategories) {
 			const bool set = inEnvironment(exec, category);
-			if (!all.empty() || !set) std::printf("%s=\"%s\"\n", category, implied.c_str());
-			else std::printf("%s=%s\n", category, environmentValue(exec, category).c_str());
+			if (!all.empty() || !set) std::fprintf(cmdOut(), "%s=\"%s\"\n", category,
+				implied.c_str());
+			else std::fprintf(cmdOut(), "%s=%s\n", category, environmentValue(exec,
+				category).c_str());
 		}
 
-		std::printf("LC_ALL=%s\n", all.c_str());
+		std::fprintf(cmdOut(), "LC_ALL=%s\n", all.c_str());
 	}
 
 	static void warnUnusableLocales(Executor& exec) {
@@ -652,14 +655,15 @@ namespace wbsh {
 	static void printKeyword(Executor& exec, const Keyword& keyword, const LocaleOptions& options) {
 		const LocaleName locale = describeLocale(effectiveLocaleText(exec, keyword.category));
 		const std::string value = keywordValue(locale, keyword);
-		if (options.category_names) std::printf("%s\n", kCategories[keyword.category]);
+		if (options.category_names) std::fprintf(cmdOut(), "%s\n", kCategories[keyword.category]);
 		if (!options.keyword_names) {
-			std::printf("%s\n", value.c_str());
+			std::fprintf(cmdOut(), "%s\n", value.c_str());
 			return;
 		}
 
-		if (keyword.kind == Kind::Text) std::printf("%s=\"%s\"\n", keyword.name, value.c_str());
-		else std::printf("%s=%s\n", keyword.name, value.c_str());
+		if (keyword.kind == Kind::Text) std::fprintf(cmdOut(), "%s=\"%s\"\n", keyword.name,
+			value.c_str());
+		else std::fprintf(cmdOut(), "%s=%s\n", keyword.name, value.c_str());
 	}
 
 	static bool printCategory(Executor& exec, const std::string& name,
@@ -673,7 +677,7 @@ namespace wbsh {
 
 		LocaleOptions inner = options;
 		inner.category_names = false;
-		if (options.category_names) std::printf("%s\n", name.c_str());
+		if (options.category_names) std::fprintf(cmdOut(), "%s\n", name.c_str());
 		for (const Keyword& keyword : kKeywords) {
 			if (keyword.category == category) printKeyword(exec, keyword, inner);
 		}
@@ -718,12 +722,12 @@ namespace wbsh {
 
 		addLegacyLocales(names);
 
-		std::printf("C\nC.UTF-8\nPOSIX\n");
-		for (const std::string& name : names) std::printf("%s\n", name.c_str());
+		std::fprintf(cmdOut(), "C\nC.UTF-8\nPOSIX\n");
+		for (const std::string& name : names) std::fprintf(cmdOut(), "%s\n", name.c_str());
 	}
 
 	static void printCharmaps() {
-		for (const char* charmap : kCharmaps) std::printf("%s\n", charmap);
+		for (const char* charmap : kCharmaps) std::fprintf(cmdOut(), "%s\n", charmap);
 	}
 
 	static const std::vector<OptDef>& localeOptionDefs() {

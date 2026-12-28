@@ -23,6 +23,7 @@
 
 #include "archivepath.h"
 #include "bytestream.h"
+#include "commandio.h"
 #include "executor.h"
 #include "fnmatch.h"
 #include "interrupt.h"
@@ -376,7 +377,7 @@ namespace wbsh {
 	static bool checksumHolds(const CpioEntry& entry, std::uint32_t sum) {
 		if (!entry.has_checksum || sum == entry.checksum) return true;
 
-		std::fprintf(stderr, "cpio: %s: checksum error (0x%x, should be 0x%x)\n",
+		std::fprintf(cmdErr(), "cpio: %s: checksum error (0x%x, should be 0x%x)\n",
 			entry.name.c_str(), sum, entry.checksum);
 		return false;
 	}
@@ -386,7 +387,7 @@ namespace wbsh {
 		const fs::path path = toNative(exec, entry.name);
 		std::error_code ec;
 		if (!options.unconditional && fs::exists(path, ec)) {
-			std::fprintf(stderr, "cpio: %s not created: newer or same age file exists\n",
+			std::fprintf(cmdErr(), "cpio: %s not created: newer or same age file exists\n",
 				entry.name.c_str());
 			return false;
 		}
@@ -394,7 +395,7 @@ namespace wbsh {
 		if (options.make_directories) fs::create_directories(path.parent_path(), ec);
 		std::FILE* out = fopenNative(exec, entry.name, "wb");
 		if (out == nullptr) {
-			std::fprintf(stderr, "cpio: %s: %s\n", entry.name.c_str(), std::strerror(errno));
+			std::fprintf(cmdErr(), "cpio: %s: %s\n", entry.name.c_str(), std::strerror(errno));
 			return false;
 		}
 
@@ -452,7 +453,7 @@ namespace wbsh {
 	                             InputBuffer& in, std::uint64_t& left,
 	                             std::vector<DeferredLink>& deferred) {
 		if (!safeCpioName(entry.name)) {
-			std::fprintf(stderr, "cpio: %s: refusing to write outside the current directory\n",
+			std::fprintf(cmdErr(), "cpio: %s: refusing to write outside the current directory\n",
 				entry.name.c_str());
 			return false;
 		}
@@ -475,7 +476,7 @@ namespace wbsh {
 		std::uint64_t left = entry.size;
 		if (cpioSelected(options, entry.name)) {
 			const bool list = options.mode == CpioMode::List;
-			std::FILE* report = list ? stdout : stderr;
+			std::FILE* report = list ? cmdOut() : cmdErr();
 			if (list || options.verbose) std::fprintf(report, "%s\n", entry.name.c_str());
 			if (!list && !extractCpioEntry(exec, entry, options, in, left, deferred)) ok = false;
 		}
@@ -507,13 +508,14 @@ namespace wbsh {
 		}
 
 		if (!createDeferredLinks(deferred)) status = 1;
-		std::fprintf(stderr, "%llu blocks\n", static_cast<unsigned long long>((in.consumed() + 511) / 512));
+		std::fprintf(cmdErr(), "%llu blocks\n",
+			static_cast<unsigned long long>((in.consumed() + 511) / 512));
 		return status;
 	}
 
 	static int readCpio(Executor& exec, const CpioOptions& options) {
 		const bool from_stdin = options.archive.empty() || options.archive == "-";
-		std::FILE* file = from_stdin ? stdin : fopenNative(exec, options.archive, "rb");
+		std::FILE* file = from_stdin ? cmdIn() : fopenNative(exec, options.archive, "rb");
 		if (file == nullptr) {
 			perr("cpio", options.archive + ": " + std::strerror(errno));
 			return 1;
@@ -522,8 +524,8 @@ namespace wbsh {
 		FileSource source(file);
 		InputBuffer in(source);
 		const int status = walkCpio(exec, options, in);
-		if (file != stdin) std::fclose(file);
-		std::fflush(stdout);
+		if (file != cmdIn()) std::fclose(file);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -670,13 +672,13 @@ namespace wbsh {
 	static bool tarFieldsFit(const CpioEntry& entry, bool ustar, std::string& prefix,
 	                         std::string& rest) {
 		if (!splitTarName(entry.name, ustar, prefix, rest)) {
-			std::fprintf(stderr, "cpio: %s: file name too long\n", entry.name.c_str());
+			std::fprintf(cmdErr(), "cpio: %s: file name too long\n", entry.name.c_str());
 			return false;
 		}
 
 		if (entry.link.size() <= kTarNameWidth) return true;
 
-		std::fprintf(stderr, "cpio: %s: symbolic link too long\n", entry.name.c_str());
+		std::fprintf(cmdErr(), "cpio: %s: symbolic link too long\n", entry.name.c_str());
 		return false;
 	}
 
@@ -787,7 +789,7 @@ namespace wbsh {
 		entry.size = static_cast<std::uint64_t>(fs::file_size(path, ec));
 		std::FILE* in = ec ? nullptr : fopenNative(exec, entry.name, "rb");
 		if (in == nullptr) {
-			std::fprintf(stderr, "cpio: %s: %s\n", entry.name.c_str(), std::strerror(errno));
+			std::fprintf(cmdErr(), "cpio: %s: %s\n", entry.name.c_str(), std::strerror(errno));
 			return false;
 		}
 
@@ -805,7 +807,7 @@ namespace wbsh {
 		std::error_code ec;
 		const fs::file_status status = fs::symlink_status(path, ec);
 		if (ec || !fs::exists(status)) {
-			std::fprintf(stderr, "cpio: %s: No such file or directory\n", name.c_str());
+			std::fprintf(cmdErr(), "cpio: %s: No such file or directory\n", name.c_str());
 			return false;
 		}
 
@@ -834,7 +836,8 @@ namespace wbsh {
 		std::vector<std::string> names;
 		readAllLines(exec, "-", names);
 
-		std::FILE* file = options.archive.empty() ? stdout : fopenNative(exec, options.archive, "wb");
+		std::FILE* file = options.archive.empty() ? cmdOut() : fopenNative(exec, options.archive,
+			"wb");
 		if (file == nullptr) {
 			perr("cpio", options.archive + ": " + std::strerror(errno));
 			return 1;
@@ -848,14 +851,15 @@ namespace wbsh {
 		for (const std::string& name : names) {
 			if (commandInterrupted()) break;
 			if (name.empty()) continue;
-			if (options.verbose) std::fprintf(stderr, "%s\n", name.c_str());
+			if (options.verbose) std::fprintf(cmdErr(), "%s\n", name.c_str());
 			if (!addCpioMember(exec, name, writer)) status = 1;
 		}
 
 		writeTrailer(writer);
-		if (file != stdout) std::fclose(file);
-		std::fflush(stdout);
-		std::fprintf(stderr, "%llu blocks\n", static_cast<unsigned long long>(writer.written / 512));
+		if (file != cmdOut()) std::fclose(file);
+		std::fflush(cmdOut());
+		std::fprintf(cmdErr(), "%llu blocks\n",
+			static_cast<unsigned long long>(writer.written / 512));
 		return writer.failed ? 1 : status;
 	}
 

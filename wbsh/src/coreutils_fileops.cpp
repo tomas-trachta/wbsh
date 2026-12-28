@@ -26,6 +26,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
@@ -260,7 +261,7 @@ namespace wbsh {
 		if (count == 0) return;
 
 		const long long offset = static_cast<long long>(count);
-		if (stream != stdin && _fseeki64(stream, offset, SEEK_CUR) == 0) return;
+		if (stream != cmdIn() && _fseeki64(stream, offset, SEEK_CUR) == 0) return;
 
 		std::vector<char> chunk(kCopyChunk);
 		while (count > 0) {
@@ -273,7 +274,7 @@ namespace wbsh {
 
 	static std::FILE* openDdOutput(Executor& exec, const DdOptions& options,
 	                               unsigned long long offset) {
-		if (options.output == "-") return stdout;
+		if (options.output == "-") return cmdOut();
 		if (options.append) return fopenNative(exec, options.output, "ab");
 
 		const bool keep_existing = options.no_truncate || offset > 0;
@@ -313,15 +314,15 @@ namespace wbsh {
 
 	static void reportDdTransfer(const DdTally& tally, double seconds, const char* end) {
 		const double rate = seconds > 0.0 ? static_cast<double>(tally.bytes) / seconds : 0.0;
-		std::fprintf(stderr, "%llu bytes copied, %.6f s, %s/s%s", tally.bytes, seconds,
+		std::fprintf(cmdErr(), "%llu bytes copied, %.6f s, %s/s%s", tally.bytes, seconds,
 			humanRate(rate).c_str(), end);
 	}
 
 	static void reportDdTally(const DdTally& tally, const DdOptions& options, double seconds) {
 		if (options.status == DdStatus::None) return;
-		if (options.status == DdStatus::Progress) std::fputc('\n', stderr);
+		if (options.status == DdStatus::Progress) std::fputc('\n', cmdErr());
 
-		std::fprintf(stderr, "%llu+%llu records in\n%llu+%llu records out\n",
+		std::fprintf(cmdErr(), "%llu+%llu records in\n%llu+%llu records out\n",
 			tally.full_in, tally.partial_in, tally.full_out, tally.partial_out);
 		if (options.status != DdStatus::NoTransfer) reportDdTransfer(tally, seconds, "\n");
 	}
@@ -389,7 +390,7 @@ namespace wbsh {
 	}
 
 	static int runDd(Executor& exec, const DdOptions& options) {
-		std::FILE* in = options.input == "-" ? stdin : fopenNative(exec, options.input, "rb");
+		std::FILE* in = options.input == "-" ? cmdIn() : fopenNative(exec, options.input, "rb");
 		if (in == nullptr) {
 			perr("dd", "failed to open '" + options.input + "': " + errnoText());
 			return 1;
@@ -401,7 +402,7 @@ namespace wbsh {
 		std::FILE* out = openDdOutput(exec, options, offset);
 		if (out == nullptr) {
 			perr("dd", "failed to open '" + options.output + "': " + errnoText());
-			if (in != stdin) std::fclose(in);
+			if (in != cmdIn()) std::fclose(in);
 			return 1;
 		}
 
@@ -409,12 +410,12 @@ namespace wbsh {
 		const auto started = std::chrono::steady_clock::now();
 		const bool ok = copyDdBlocks(in, out, options, tally);
 		std::fflush(out);
-		if (options.sync_at_end && out != stdout) flushToDisk(out);
+		if (options.sync_at_end && out != cmdOut()) flushToDisk(out);
 
 		const double seconds = std::chrono::duration<double>(
 			std::chrono::steady_clock::now() - started).count();
-		if (in != stdin) std::fclose(in);
-		if (out != stdout) std::fclose(out);
+		if (in != cmdIn()) std::fclose(in);
+		if (out != cmdOut()) std::fclose(out);
 
 		reportDdTally(tally, options, seconds);
 		if (!ok) perr("dd", "error writing '" + options.output + "'");
@@ -544,7 +545,7 @@ namespace wbsh {
 		}
 
 		const std::string name = options.prefix + suffix + options.extra_suffix;
-		if (options.verbose) std::printf("creating file '%s'\n", name.c_str());
+		if (options.verbose) std::fprintf(cmdOut(), "creating file '%s'\n", name.c_str());
 		writer.file = fopenNative(exec, name, "wb");
 		if (writer.file != nullptr) return true;
 
@@ -644,7 +645,7 @@ namespace wbsh {
 		SplitOptions options;
 		if (!parseSplitArgs(args, options)) return 1;
 
-		std::FILE* in = options.input == "-" ? stdin : fopenNative(exec, options.input, "rb");
+		std::FILE* in = options.input == "-" ? cmdIn() : fopenNative(exec, options.input, "rb");
 		if (in == nullptr) {
 			perr("split", options.input + ": " + errnoText());
 			return 1;
@@ -660,8 +661,8 @@ namespace wbsh {
 		}
 
 		closePiece(writer);
-		if (in != stdin) std::fclose(in);
-		std::fflush(stdout);
+		if (in != cmdIn()) std::fclose(in);
+		std::fflush(cmdOut());
 		return writer.failed ? 1 : 0;
 	}
 
@@ -860,7 +861,7 @@ namespace wbsh {
 		for (int pass = 1; pass <= total && ok; ++pass) {
 			const bool zeros = options.zero_pass && pass == total;
 			if (options.verbose) {
-				std::fprintf(stderr, "shred: %s: pass %d/%d (%s)...\n", name.c_str(), pass, total,
+				std::fprintf(cmdErr(), "shred: %s: pass %d/%d (%s)...\n", name.c_str(), pass, total,
 					zeros ? "000000" : "random");
 			}
 
@@ -1007,10 +1008,10 @@ namespace wbsh {
 
 		if (files.empty()) {
 			std::string text;
-			readWholeStream(stdin, text);
+			readWholeStream(cmdIn(), text);
 			const std::string converted = to_dos ? toDosLineEnds(text) : toUnixLineEnds(text);
-			std::fwrite(converted.data(), 1, converted.size(), stdout);
-			std::fflush(stdout);
+			std::fwrite(converted.data(), 1, converted.size(), cmdOut());
+			std::fflush(cmdOut());
 			return 0;
 		}
 

@@ -231,6 +231,10 @@ PRAGMA_ONCE_RE = re.compile(r"^\s*#\s*pragma\s+once\b", re.MULTILINE)
 # match too — wbsh has none, and new code must use noexcept anyway.
 EXCEPTION_RE = re.compile(r"\btry\s*\{|\bcatch\s*\(|\bthrow\b")
 EXCEPTION_BOUNDARY_FILES = {"regexutil.h"}
+# A pipeline stage may run on a thread of the shell with streams of its own.
+PROCESS_STREAM_RE = re.compile(
+    r"\bstd(?:in|out|err)\b|\bstd::(?:printf|vprintf|puts|putchar|getchar)\b")
+PROCESS_STREAM_FILES = {"main.cpp", "commandio.cpp"}
 
 
 def _visual_columns(line: str) -> int:
@@ -306,6 +310,14 @@ def check_file(path: Path) -> list[Issue]:
             issues.append(Issue(path, line_no, "no-exceptions",
                                 "try/catch/throw is forbidden (errors are "
                                 "values; see CONTRIBUTING.md \"Errors\")",
+                                "error"))
+
+    if path.parent.parent.name == "wbsh" and path.name not in PROCESS_STREAM_FILES:
+        for m in PROCESS_STREAM_RE.finditer(stripped_text):
+            line_no = stripped_text[: m.start()].count("\n") + 1
+            issues.append(Issue(path, line_no, "process-stream",
+                                f"{m.group(0)} is the process's, not the running "
+                                "command's (use cmdIn/cmdOut/cmdErr of commandio.h)",
                                 "error"))
 
     if path.suffix in (".h", ".hpp"):

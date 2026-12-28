@@ -1,4 +1,5 @@
 #include "bc_internal.h"
+#include "commandio.h"
 #include "interrupt.h"
 
 #include <cstdio>
@@ -33,8 +34,8 @@ namespace wbsh {
 		void reportError(BcState& state, const std::string& message) {
 			state.out.flush();
 			state.had_error = true;
-			std::fprintf(stderr, "%s\n", message.c_str());
-			std::fflush(stderr);
+			std::fprintf(cmdErr(), "%s\n", message.c_str());
+			std::fflush(cmdErr());
 		}
 
 		static std::string currentFunctionName(const BcState& state) {
@@ -308,7 +309,7 @@ namespace wbsh {
 		static bool readInputLine(std::string& line) {
 			line.clear();
 			int c = 0;
-			while ((c = std::fgetc(stdin)) != EOF && c != '\n') line.push_back(static_cast<char>(c));
+			while ((c = std::fgetc(cmdIn())) != EOF && c != '\n') line.push_back(static_cast<char>(c));
 			return c != EOF || !line.empty();
 		}
 

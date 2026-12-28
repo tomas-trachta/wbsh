@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 #include "posixregex.h"
@@ -330,7 +331,7 @@ namespace wbsh {
 		static int reportError(const Parse& parse) {
 			perr("expr", parse.error);
 			if (parse.error == "missing operand") {
-				std::fputs("Try 'expr --help' for more information.\n", stderr);
+				std::fputs("Try 'expr --help' for more information.\n", cmdErr());
 			}
 
 			return kStatusInvalid;
@@ -346,7 +347,7 @@ namespace wbsh {
 
 			if (failed(parse)) return reportError(parse);
 
-			std::printf("%s\n", result.text.c_str());
+			std::fprintf(cmdOut(), "%s\n", result.text.c_str());
 			return isNull(result) ? kStatusNull : kStatusTrue;
 		}
 

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "ast.h"
+#include "commandio.h"
 #include "diagnostics.h"
 #include "funcprint.h"
 
@@ -105,7 +106,7 @@ namespace wbsh {
 
 		ParsedText parsed = parseText(name + " " + value, name);
 		if (!parsed.diagnostics.empty()) {
-			std::fputs(parsed.diagnostics.c_str(), stderr);
+			std::fputs(parsed.diagnostics.c_str(), cmdErr());
 			return false;
 		}
 

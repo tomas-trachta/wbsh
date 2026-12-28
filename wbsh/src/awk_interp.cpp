@@ -4,6 +4,7 @@
  */
 
 #include "awk_interp.h"
+#include "commandio.h"
 #include "interrupt.h"
 
 #include <algorithm>
@@ -75,8 +76,8 @@ namespace wbsh {
 		}
 
 		void Interpreter::runtimeError(const std::string& message) {
-			std::fflush(stdout);
-			std::fprintf(stderr, "awk: %s\n", message.c_str());
+			std::fflush(cmdOut());
+			std::fprintf(cmdErr(), "awk: %s\n", message.c_str());
 			exiting = true;
 			fatal = true;
 			exit_status = kUsageError;

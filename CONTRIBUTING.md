@@ -57,6 +57,7 @@ get the shape of the codebase:
 | Parse | `wbsh/src/parser.cpp/h`, `wbsh/src/ast.h`, `wbsh/src/arena.h` | Recursive-descent parser. Produces a `Node` AST with `Kind`-tagged variants (pipeline, if, for, function, simple command, …). Nodes are bump-allocated from the parser's `Arena` and linked with raw borrow pointers; whoever needs the AST to outlive the parser takes the arena (`Parser::takeArena`, `Executor::adoptArena`). |
 | Expand | `wbsh/src/expander.cpp/h` | Parameter / arithmetic / command / glob / brace / tilde expansion. Calls back into the executor via `CommandSubstitutor` for `$(...)`. |
 | Execute | `wbsh/src/executor.cpp/h` | Walks the AST. Owns the runtime registries (builtins, functions, aliases, jobs, traps, dirstack, completion specs). Spawns external processes via Win32 `CreateProcess`. Control flow (`break`, `continue`, `return`, `exit`) propagates as a value: a pending `FlowSignal` on the Executor that every frame checks after running a child and the owning frame consumes. |
+| Pipelines | `wbsh/src/executor_stages.cpp`, `pipefilter.cpp/h`, `commandio.cpp/h` | Stages that run inside the shell: `pipefilter` lists the carried filters that need nothing of a process and says how a command line would use this one, `executor_stages` runs them on threads with a copied Environment. Because of them a command never touches `stdin`, `stdout` or `stderr`: it uses `cmdIn()`, `cmdOut()` and `cmdErr()`, which are its own on any thread, and keeps no unguarded `static` state. |
 | Env | `wbsh/src/environment.cpp/h` | Variables, exports, scopes, array and assoc-array storage. |
 | Paths | `wbsh/src/pathconv.cpp/h`, `pathconv_args.cpp` | `/c/Users/...` ↔ `C:\Users\...` translation; applied at the spawn boundary when invoking native Windows `.exe`, by MSYS2's argument rules. |
 | Builtins | `wbsh/src/builtins.cpp` | Shell builtins (`cd`, `export`, `declare`, `read`, `trap`, `getopts`, `complete`, …). |
@@ -319,7 +320,8 @@ similar and copy its shape.
 `tools/check_style.py` enforces the mechanically-checkable rules: tab
 indentation, trailing whitespace, LF line endings, line length (≤120 hard,
 warning at >100), `#pragma once` in headers, no anonymous namespaces,
-function bodies ≤60 lines.
+function bodies ≤60 lines, no use of the process's own `stdout`, `stdin`
+or `stderr` in `wbsh/src` (see `commandio.h`).
 
 ```sh
 python tools/check_style.py                    # check every project's src/

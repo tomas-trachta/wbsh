@@ -19,6 +19,7 @@
 #include <iostream>
 #include <string>
 
+#include "commandio.h"
 #include "utf8.h"
 
 namespace wbsh {
@@ -112,8 +113,8 @@ namespace wbsh {
 		if (!duplicateRealStdout(capture.real_stdout)) return false;
 
 		std::cout.flush();
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 		pointFdAtCapture(1, capture.out);
 		pointFdAtCapture(2, capture.err);
 		return true;
@@ -133,8 +134,8 @@ namespace wbsh {
 	static void endCapture(const StreamCapture& capture, RunResult& result) {
 		std::cout.flush();
 		std::cerr.flush();
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 
 		result.out = readCapture(capture.out.reader);
 		result.err = readCapture(capture.err.reader);

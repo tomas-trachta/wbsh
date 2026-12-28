@@ -15,6 +15,8 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
+
 namespace wbsh {
 
 	enum class OptArg { None, Required, Optional };
@@ -71,7 +73,7 @@ namespace wbsh {
 		}
 
 		inline bool fail(const Scan& scan, const std::string& message) {
-			std::fprintf(stderr, "wbsh: %s: %s\n", scan.tool, message.c_str());
+			std::fprintf(cmdErr(), "wbsh: %s: %s\n", scan.tool, message.c_str());
 			return false;
 		}
 
@@ -230,7 +232,7 @@ namespace wbsh {
 		if (!scanOptions(tool, args, {}, scan)) return true;
 		if (scan.operands.empty()) return false;
 
-		std::fprintf(stderr, "wbsh: %s: extra operand '%s'\n", tool, scan.operands[0].c_str());
+		std::fprintf(cmdErr(), "wbsh: %s: extra operand '%s'\n", tool, scan.operands[0].c_str());
 		return true;
 	}
 

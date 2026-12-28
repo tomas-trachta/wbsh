@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
+
 namespace wbsh {
 
 	namespace ed_detail {
@@ -325,7 +327,7 @@ namespace wbsh {
 			if (!given.empty()) st.filename = given;
 			if (st.filename.empty()) return fail(st, "No current filename");
 
-			std::printf("%s\n", st.filename.c_str());
+			std::fprintf(cmdOut(), "%s\n", st.filename.c_str());
 			return true;
 		}
 
@@ -334,7 +336,7 @@ namespace wbsh {
 
 			if (toggle) st.verbose = !st.verbose;
 			const bool show = !toggle || st.verbose;
-			if (show && !st.error.empty()) std::printf("%s\n", st.error.c_str());
+			if (show && !st.error.empty()) std::fprintf(cmdOut(), "%s\n", st.error.c_str());
 			return true;
 		}
 
@@ -393,7 +395,7 @@ namespace wbsh {
 			defaultTo(range, lastLine(st), lastLine(st));
 			if (!validAddress(st, range.second, true) || !endCommand(st, cmd, print)) return false;
 
-			std::printf("%zu\n", range.second);
+			std::fprintf(cmdOut(), "%zu\n", range.second);
 			return true;
 		}
 
@@ -405,7 +407,7 @@ namespace wbsh {
 
 			cmd.pos = cmd.text.size();
 			runShellCommand(st, command);
-			if (!st.silent) std::printf("!\n");
+			if (!st.silent) std::fprintf(cmdOut(), "!\n");
 			return true;
 		}
 

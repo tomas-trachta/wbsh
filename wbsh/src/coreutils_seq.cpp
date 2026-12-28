@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 #include "optscan.h"
@@ -235,8 +236,8 @@ namespace wbsh::seq_detail {
 
 	private:
 		bool flush() {
-			std::fwrite(buffer_.data(), 1, buffer_.size(), stdout);
-			std::fflush(stdout);
+			std::fwrite(buffer_.data(), 1, buffer_.size(), cmdOut());
+			std::fflush(cmdOut());
 			buffer_.clear();
 			return !stdoutFailed();
 		}

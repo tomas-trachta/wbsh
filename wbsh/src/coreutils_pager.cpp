@@ -26,6 +26,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "consolekeys.h"
 #include "executor.h"
 #include "numparse.h"
@@ -698,8 +699,8 @@ namespace wbsh {
 	}
 
 	static void writeThrough(const std::string& content) {
-		std::fwrite(content.data(), 1, content.size(), stdout);
-		std::fflush(stdout);
+		std::fwrite(content.data(), 1, content.size(), cmdOut());
+		std::fflush(cmdOut());
 	}
 
 	// Writes what was read so far, then the rest as it arrives.
@@ -737,7 +738,7 @@ namespace wbsh {
 
 		bool ok = true;
 		for (const std::string& file : files) {
-			std::FILE* stream = file == "-" ? stdin : fopenNative(exec, file, "rb");
+			std::FILE* stream = file == "-" ? cmdIn() : fopenNative(exec, file, "rb");
 			if (stream == nullptr) {
 				perr("less", file + ": " + std::strerror(errno));
 				ok = false;
@@ -755,7 +756,7 @@ namespace wbsh {
 
 	static void closeInputs(const std::vector<PagerInput>& inputs) {
 		for (const PagerInput& input : inputs) {
-			if (input.file != stdin) std::fclose(input.file);
+			if (input.file != cmdIn()) std::fclose(input.file);
 		}
 	}
 
@@ -788,14 +789,14 @@ namespace wbsh {
 			return 1;
 		}
 
-		if (options.files.empty() && isConsoleStream(stdin)) {
+		if (options.files.empty() && isConsoleStream(cmdIn())) {
 			perr("less", "missing filename (\"less --help\" for help)");
 			return 1;
 		}
 
 		std::vector<PagerInput> inputs;
 		const bool opened = openInputs(exec, options, inputs);
-		if (isConsoleStream(stdout)) showInputs(inputs, options);
+		if (isConsoleStream(cmdOut())) showInputs(inputs, options);
 		else streamInputs(inputs);
 
 		closeInputs(inputs);
@@ -803,7 +804,7 @@ namespace wbsh {
 	}
 
 	static bool preferExternalLess(Executor& exec) {
-		if (exec.env().get("WBSH_PAGER") == "builtin" || !isConsoleStream(stdout)) return false;
+		if (exec.env().get("WBSH_PAGER") == "builtin" || !isConsoleStream(cmdOut())) return false;
 		return !exec.findExecutable("less").empty();
 	}
 

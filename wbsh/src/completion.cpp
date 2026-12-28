@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "assocmap.h"
+#include "commandio.h"
 #include "diagnostics.h"
 #include "environment.h"
 #include "executor.h"
@@ -728,7 +729,7 @@ namespace wbsh {
 		}
 
 		static int usageError(Builtin builtin) {
-			std::fprintf(stderr, "%s: usage: %s\n", builtinName(builtin), usageOf(builtin));
+			std::fprintf(cmdErr(), "%s: usage: %s\n", builtinName(builtin), usageOf(builtin));
 			return 2;
 		}
 
@@ -880,7 +881,7 @@ namespace wbsh {
 
 		static int printSpecs(Executor& exec, const std::vector<std::string>& names) {
 			if (names.empty()) {
-				std::fputs(serializeCompletionSpecs(exec).c_str(), stdout);
+				std::fputs(serializeCompletionSpecs(exec).c_str(), cmdOut());
 				return 0;
 			}
 
@@ -892,7 +893,7 @@ namespace wbsh {
 					continue;
 				}
 
-				std::printf("%s\n", completionSpecText(name, *spec).c_str());
+				std::fprintf(cmdOut(), "%s\n", completionSpecText(name, *spec).c_str());
 			}
 
 			return status;
@@ -965,7 +966,8 @@ namespace wbsh {
 			if (!parsed.variable.empty()) {
 				exec.env().setIndexedArrayFromList(parsed.variable, result.matches);
 			} else {
-				for (const std::string& match : result.matches) std::printf("%s\n", match.c_str());
+				for (const std::string& match : result.matches) std::fprintf(cmdOut(), "%s\n",
+					match.c_str());
 			}
 
 			return result.matches.empty() ? 1 : 0;
@@ -986,7 +988,7 @@ namespace wbsh {
 			}
 
 			if (!name.empty()) text += " " + name;
-			std::printf("%s\n", text.c_str());
+			std::fprintf(cmdOut(), "%s\n", text.c_str());
 		}
 
 		static bool changesOptions(const ParsedArgs& parsed) {
@@ -995,7 +997,8 @@ namespace wbsh {
 
 		static int compoptRunning(const ParsedArgs& parsed) {
 			if (g_running_options == nullptr) {
-				std::fputs("wbsh: compopt: not currently executing completion function\n", stderr);
+				std::fputs("wbsh: compopt: not currently executing completion function\n",
+					cmdErr());
 				return 1;
 			}
 

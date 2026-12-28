@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 #include "optscan.h"
@@ -264,7 +265,7 @@ namespace wbsh {
 			OptScanResult scanned;
 			if (!scanOptions("fzf", args, optionDefs(), scanned)) {
 				std::fputs("The built-in fzf has the options in `fzf --help`; with an fzf.exe on PATH "
-					"that one runs instead.\n", stderr);
+					"that one runs instead.\n", cmdErr());
 				return false;
 			}
 

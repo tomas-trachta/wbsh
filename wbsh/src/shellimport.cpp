@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "history.h"
 #include "lexer.h"
@@ -188,14 +189,15 @@ namespace wbsh {
 			const std::vector<Setting> settings = newSettings(exec);
 			const std::string text = joinedText(settings);
 			if (settings.empty()) {
-				std::printf("settings: nothing new in ~/.bashrc and ~/.bash_aliases\n");
+				std::fprintf(cmdOut(), "settings: nothing new in ~/.bashrc and ~/.bash_aliases\n");
 				return 0;
 			}
 
-			std::printf("settings: %zu from ~/.bashrc and ~/.bash_aliases to ~/.wbshrc\n",
+			std::fprintf(cmdOut(),
+				"settings: %zu from ~/.bashrc and ~/.bash_aliases to ~/.wbshrc\n",
 				settings.size());
 			if (dry_run) {
-				std::fputs(text.c_str(), stdout);
+				std::fputs(text.c_str(), cmdOut());
 				return 0;
 			}
 
@@ -204,7 +206,7 @@ namespace wbsh {
 				return 1;
 			}
 
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			exec.executeText(text, "wbsh-import");
 			return 0;
 		}
@@ -265,7 +267,7 @@ namespace wbsh {
 		}
 
 		static std::size_t reportFound(const char* where, const HistoryList& list) {
-			std::printf("history: %zu %s from %s\n", list.commands.size(),
+			std::fprintf(cmdOut(), "history: %zu %s from %s\n", list.commands.size(),
 				list.commands.size() == 1 ? "command" : "commands", where);
 			return list.commands.size();
 		}
@@ -322,13 +324,13 @@ namespace wbsh {
 
 	static int builtin_wbsh_import(Executor& exec, const std::vector<std::string>& args) {
 		if (args.size() == 1 && args[0] == "--help") {
-			import_detail::printUsage(stdout);
+			import_detail::printUsage(cmdOut());
 			return 0;
 		}
 
 		import_detail::Request request;
 		if (!import_detail::parseArguments(args, request)) {
-			import_detail::printUsage(stderr);
+			import_detail::printUsage(cmdErr());
 			return import_detail::kUsageStatus;
 		}
 
@@ -376,7 +378,7 @@ namespace wbsh {
 	}
 
 	static int builtin_import_hint(Executor& exec, const std::vector<std::string>&) {
-		std::printf("[%s]\n", importHint(exec).c_str());
+		std::fprintf(cmdOut(), "[%s]\n", importHint(exec).c_str());
 		return 0;
 	}
 

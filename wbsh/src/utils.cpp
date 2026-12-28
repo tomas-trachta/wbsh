@@ -10,6 +10,7 @@
 #include "utils.h"
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "pathconv.h"
@@ -60,13 +61,13 @@ namespace wbsh {
 		}
 
 		static void writeOut(void*, const char* bytes, size_t length) {
-			std::fwrite(bytes, 1, length, stdout);
-			std::fflush(stdout);
+			std::fwrite(bytes, 1, length, cmdOut());
+			std::fflush(cmdOut());
 		}
 
 		static void writeErr(void*, const char* bytes, size_t length) {
-			std::fwrite(bytes, 1, length, stderr);
-			std::fflush(stderr);
+			std::fwrite(bytes, 1, length, cmdErr());
+			std::fflush(cmdErr());
 		}
 
 		// The string has to outlive the call and no further, so one buffer
@@ -113,7 +114,7 @@ namespace wbsh {
 		// A refusal is said once as it happens and kept, so `utils` can
 		// show it again after it has scrolled off the screen.
 		static void complain(void*, const char* message) {
-			std::fprintf(stderr, "wbsh: util: %s\n", message);
+			std::fprintf(cmdErr(), "wbsh: util: %s\n", message);
 			g_failures.emplace_back(message);
 		}
 
@@ -319,11 +320,11 @@ namespace wbsh {
 
 		static void printLoaded() {
 			if (g_loaded.empty()) {
-				std::fputs("no utils loaded\n", stdout);
+				std::fputs("no utils loaded\n", cmdOut());
 			}
 
 			for (const UtilInfo& util : g_loaded) {
-				std::fprintf(stdout, "%-16s %-10s %s\n", util.name.c_str(), util.version.c_str(),
+				std::fprintf(cmdOut(), "%-16s %-10s %s\n", util.name.c_str(), util.version.c_str(),
 					util.summary.c_str());
 			}
 		}
@@ -331,9 +332,9 @@ namespace wbsh {
 		static void printFailures() {
 			if (g_failures.empty()) return;
 
-			std::fputs("\nnot loaded:\n", stdout);
+			std::fputs("\nnot loaded:\n", cmdOut());
 			for (const std::string& why : g_failures) {
-				std::fprintf(stdout, "  %s\n", why.c_str());
+				std::fprintf(cmdOut(), "  %s\n", why.c_str());
 			}
 		}
 

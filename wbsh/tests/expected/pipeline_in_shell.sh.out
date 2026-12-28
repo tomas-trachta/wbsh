@@ -1,0 +1,77 @@
+=== chains
+apple 1
+apple 9
+two,three,one
+40951
+     3	c
+[B]
+2=fig
+3=pear
+9=apple
+=== status
+0 0 1 0
+0
+1 1 0
+pipefail 1
+yes 141 141 0
+2
+141 0 0
+negated 1
+still here
+errexit 1
+=== redirections of a stage
+apple 1
+4
+1
+1
+1
+apple 1
+a
+nosuchdir/x: No such file or directory
+1 0
+first
+second
+=== beside shell code
+1 2 3 
+inside out
+1
+F X
+4
+PE AP FI AP
+2
+a=1
+=== words
+fig
+nested
+4
+[]
+x
+i=1
+0
+1 0
+undefined: gone
+A,B,a,b
+[1;2]
+=== shadowed
+my cut
+a
++ cat
++ echo t
+t
+debug: echo d
+debug: cat
+d
+debug: trap - DEBUG
+=== lastpipe
+[in here]
+=== a long run
+451500
+=== descriptors and directories of a stage beside them
+=== Ctrl+C
+yes | cat > /dev/null: 130
+cat /dev/zero | sort | wc -l: 130
+seq 1000000000 | grep x: 130
+while :; do echo a; done | cat > /dev/null: 130
+=== a redirected stage before others
+=== a signal beside a program
+status 143, bye

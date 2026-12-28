@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "cron_internal.h"
+#include "commandio.h"
 #include "cron_schedule.h"
 #include "executor.h"
 #include "numparse.h"
@@ -94,7 +95,7 @@ namespace wbsh {
 
 	static bool usageError(const std::string& message) {
 		perr("crontab", "usage error: " + message);
-		printCrontabUsage(stderr);
+		printCrontabUsage(cmdErr());
 		return false;
 	}
 
@@ -170,7 +171,7 @@ namespace wbsh {
 	static bool parseCrontabArgs(const std::vector<std::string>& args, CrontabOptions& options) {
 		OptScanResult scanned;
 		if (!scanOptions("crontab", args, crontabOptionDefs(), scanned)) {
-			printCrontabUsage(stderr);
+			printCrontabUsage(cmdErr());
 			return false;
 		}
 
@@ -217,7 +218,7 @@ namespace wbsh {
 
 	static bool readInput(Executor& exec, const std::string& operand, std::string& text) {
 		if (operand == "-") {
-			text = readStream(stdin);
+			text = readStream(cmdIn());
 			return true;
 		}
 
@@ -230,11 +231,11 @@ namespace wbsh {
 
 	static void reportSyntaxErrors(const std::string& name, const CronTable& table) {
 		for (const CronSyntaxError& error : table.errors) {
-			std::fprintf(stderr, "\"%s\":%zu: %s\n", name.c_str(), error.line,
+			std::fprintf(cmdErr(), "\"%s\":%zu: %s\n", name.c_str(), error.line,
 				error.message.c_str());
 		}
 
-		std::fflush(stderr);
+		std::fflush(cmdErr());
 	}
 
 	static std::string withFinalNewline(std::string text) {
@@ -258,7 +259,7 @@ namespace wbsh {
 		const CronTable table = parseCrontab(text);
 		if (!table.errors.empty()) {
 			reportSyntaxErrors(operand, table);
-			std::fputs("errors in crontab file, can't install.\n", stderr);
+			std::fputs("errors in crontab file, can't install.\n", cmdErr());
 			return 1;
 		}
 
@@ -279,28 +280,28 @@ namespace wbsh {
 			return 1;
 		}
 
-		std::fwrite(text.data(), 1, text.size(), stdout);
-		std::fflush(stdout);
+		std::fwrite(text.data(), 1, text.size(), cmdOut());
+		std::fflush(cmdOut());
 		return 0;
 	}
 
 	static bool readAnswer(char& answer) {
 		char line[256] = {};
-		if (std::fgets(line, sizeof(line), stdin) == nullptr) return false;
+		if (std::fgets(line, sizeof(line), cmdIn()) == nullptr) return false;
 
 		answer = static_cast<char>(std::tolower(static_cast<unsigned char>(line[0])));
 		return true;
 	}
 
 	static bool askYesNo(const std::string& question, const char* again) {
-		std::fflush(stdout);
-		std::fputs(question.c_str(), stderr);
+		std::fflush(cmdOut());
+		std::fputs(question.c_str(), cmdErr());
 		for (;;) {
-			std::fflush(stderr);
+			std::fflush(cmdErr());
 			char answer = 0;
 			if (!readAnswer(answer)) return false;
 			if (answer == 'y' || answer == 'n') return answer == 'y';
-			std::fputs(again, stderr);
+			std::fputs(again, cmdErr());
 		}
 	}
 
@@ -366,7 +367,7 @@ namespace wbsh {
 		const int status = exec.executeText(editor + " " + quoteShellArgv({ posix_path }),
 			"crontab");
 		exec.clearFlow();
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (status == 0) return 0;
 
 		perr("crontab", "\"" + editor + "\" exited with status " + std::to_string(status));
@@ -402,7 +403,7 @@ namespace wbsh {
 		}
 
 		reportSyntaxErrors(shownPath(exec, temp), table);
-		std::fputs("errors in crontab file, can't install.\n", stderr);
+		std::fputs("errors in crontab file, can't install.\n", cmdErr());
 		return EditResult::Invalid;
 	}
 
@@ -441,11 +442,11 @@ namespace wbsh {
 		const CronTable table = parseCrontab(text);
 		reportSyntaxErrors(file, table);
 		if (!table.errors.empty()) {
-			std::fputs("Invalid crontab file. Syntax issues were found.\n", stderr);
+			std::fputs("Invalid crontab file. Syntax issues were found.\n", cmdErr());
 			return 1;
 		}
 
-		std::fputs("No syntax issues were found in the crontab file.\n", stderr);
+		std::fputs("No syntax issues were found in the crontab file.\n", cmdErr());
 		return 0;
 	}
 
@@ -454,7 +455,8 @@ namespace wbsh {
 		const std::int64_t offset_minutes = (secondsFromCivil(civil) - run)
 			/ cron_detail::kSecondsPerMinute;
 		const std::int64_t magnitude = offset_minutes < 0 ? -offset_minutes : offset_minutes;
-		std::printf("%04d-%02d-%02d %02d:%02d %s %c%02lld%02lld\n", civil.year, civil.month,
+		std::fprintf(cmdOut(), "%04d-%02d-%02d %02d:%02d %s %c%02lld%02lld\n", civil.year,
+			civil.month,
 			civil.day, civil.hour, civil.minute,
 			cron_detail::kWeekdayAbbreviations[weekdayOf(civil)], offset_minutes < 0 ? '-' : '+',
 			static_cast<long long>(magnitude / cron_detail::kMinutesPerHour),
@@ -517,14 +519,14 @@ namespace wbsh {
 		std::int64_t instant = instantOfCivil(*zone, start);
 		for (int i = 0; i < count; ++i) {
 			if (!nextCronRun(schedule, instant, *zone, instant)) {
-				std::puts("never");
+				std::fputs("never\n", cmdOut());
 				break;
 			}
 
 			printRun(*zone, instant);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -546,7 +548,7 @@ namespace wbsh {
 
 		switch (options.action) {
 			case CrontabAction::Help:
-				printCrontabUsage(stdout);
+				printCrontabUsage(cmdOut());
 				return 0;
 			case CrontabAction::NextRuns:
 				return printNextRuns(options.operands);

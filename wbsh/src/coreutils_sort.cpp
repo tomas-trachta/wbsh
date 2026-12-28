@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "optscan.h"
@@ -75,7 +76,7 @@ namespace wbsh {
 
 		static const char kHumanUnits[] = "KMGTPEZYRQ";
 
-		static std::uint64_t random_salt = 0;
+		static thread_local std::uint64_t random_salt = 0;
 
 	}  // namespace sort_detail
 
@@ -833,13 +834,13 @@ namespace wbsh {
 
 	static bool readSortInput(Executor& exec, const std::string& path, char terminator,
 			std::vector<std::string>& lines) {
-		FILE* stream = path == "-" ? stdin : fopenNative(exec, path, "rb");
+		FILE* stream = path == "-" ? cmdIn() : fopenNative(exec, path, "rb");
 		if (stream == nullptr) {
 			return sortFail("cannot read: " + path + ": " + std::strerror(errno));
 		}
 
 		readSortRecords(stream, terminator, lines);
-		if (stream != stdin) std::fclose(stream);
+		if (stream != cmdIn()) std::fclose(stream);
 		return true;
 	}
 
@@ -849,10 +850,10 @@ namespace wbsh {
 			if (diff < 0 || (diff == 0 && !options.unique)) continue;
 
 			if (!options.check_quiet) {
-				std::fprintf(stderr, "wbsh: sort: %s:%zu: disorder: ",
+				std::fprintf(cmdErr(), "wbsh: sort: %s:%zu: disorder: ",
 					options.files[0].c_str(), k + 1);
-				std::fwrite(lines[k].data(), 1, lines[k].size(), stderr);
-				std::fputc('\n', stderr);
+				std::fwrite(lines[k].data(), 1, lines[k].size(), cmdErr());
+				std::fputc('\n', cmdErr());
 			}
 
 			return 1;
@@ -892,7 +893,7 @@ namespace wbsh {
 
 	static bool writeSortOutput(Executor& exec, const std::vector<std::string>& lines,
 			const SortOptions& options) {
-		FILE* out = options.have_output ? fopenNative(exec, options.output, "wb") : stdout;
+		FILE* out = options.have_output ? fopenNative(exec, options.output, "wb") : cmdOut();
 		if (out == nullptr) {
 			return sortFail("open failed: " + options.output + ": " + std::strerror(errno));
 		}
@@ -916,8 +917,8 @@ namespace wbsh {
 			std::fwrite(block.data(), 1, block.size(), out);
 		}
 
-		if (out != stdout) std::fclose(out);
-		std::fflush(stdout);
+		if (out != cmdOut()) std::fclose(out);
+		std::fflush(cmdOut());
 		return true;
 	}
 

@@ -10,6 +10,7 @@
  */
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "termreq.h"
 
@@ -40,7 +41,7 @@ namespace wbsh {
 			"  prefix z       zoom the focused pane, or put it back\n"
 			"  prefix x       close the focused pane\n"
 			"  prefix C-b     send Ctrl-B on to the shell\n",
-			stdout);
+			cmdOut());
 	}
 
 	static int builtin_tmux(Executor&, const std::vector<std::string>& args) {

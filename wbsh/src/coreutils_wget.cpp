@@ -27,6 +27,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 #include "pathconv.h"
@@ -473,10 +474,10 @@ namespace wbsh {
 			bar.replace(0, static_cast<std::size_t>(filled), static_cast<std::size_t>(filled), '*');
 		}
 
-		std::fprintf(stderr, "\r%-20.20s %3d%% |%s| %7s %8s/s", progress.name.c_str(), percent,
+		std::fprintf(cmdErr(), "\r%-20.20s %3d%% |%s| %7s %8s/s", progress.name.c_str(), percent,
 			bar.c_str(), sizeText(have).c_str(),
 			sizeText(static_cast<unsigned long long>(rate)).c_str());
-		if (final_draw) std::fputc('\n', stderr);
+		if (final_draw) std::fputc('\n', cmdErr());
 	}
 
 	// WinHTTP reports a connection closed before Content-Length bytes as a
@@ -511,7 +512,7 @@ namespace wbsh {
 	}
 
 	static std::FILE* openTarget(Executor& exec, const std::string& path, bool append) {
-		if (path == "-") return stdout;
+		if (path == "-") return cmdOut();
 		return fopenNative(exec, path, append ? "ab" : "wb");
 	}
 
@@ -535,7 +536,7 @@ namespace wbsh {
 			return kExitFileIo;
 		}
 
-		const bool to_stdout = out == stdout;
+		const bool to_stdout = out == cmdOut();
 		int status = streamBody(request, out, progress, options.quiet || to_stdout);
 		const bool flushed = std::fflush(out) == 0 && std::ferror(out) == 0;
 		const bool closed = to_stdout || std::fclose(out) == 0;
@@ -548,12 +549,12 @@ namespace wbsh {
 		bool present = false;
 		const DWORD status = numberHeader(handles.request, WINHTTP_QUERY_STATUS_CODE, present);
 		if (options.server_response) {
-			std::fprintf(stderr, "%s", rawHeaders(handles.request).c_str());
+			std::fprintf(cmdErr(), "%s", rawHeaders(handles.request).c_str());
 		}
 
 		if (resume_from > 0 && status == 416) {
 			if (!options.quiet) {
-				std::fprintf(stderr, "wget: '%s' is already complete\n", path.c_str());
+				std::fprintf(cmdErr(), "wget: '%s' is already complete\n", path.c_str());
 			}
 
 			return 0;
@@ -561,7 +562,7 @@ namespace wbsh {
 
 		if (status >= 400) return reportServerError(options, handles.request);
 		if (options.spider) {
-			if (!options.quiet) std::fprintf(stderr, "Remote file exists.\n");
+			if (!options.quiet) std::fprintf(cmdErr(), "Remote file exists.\n");
 			return 0;
 		}
 
@@ -586,14 +587,14 @@ namespace wbsh {
 		const bool can_resume = options.resume && path != "-";
 		const unsigned long long resume_from = can_resume ? existingSize(exec, path) : 0;
 		if (!options.quiet) {
-			std::fprintf(stderr, "Connecting to %s\n", wideToUtf8(url.host).c_str());
+			std::fprintf(cmdErr(), "Connecting to %s\n", wideToUtf8(url.host).c_str());
 		}
 
 
 		HttpHandles handles;
 		if (!openRequest(handles, options, url, resume_from) || !sendRequest(handles, options)) {
 			if (!options.quiet) {
-				std::fprintf(stderr, "wget: can't connect to remote host (error %lu)\n",
+				std::fprintf(cmdErr(), "wget: can't connect to remote host (error %lu)\n",
 					::GetLastError());
 			}
 

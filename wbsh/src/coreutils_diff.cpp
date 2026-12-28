@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "diff_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "filetimes.h"
 #include "fnmatch.h"
@@ -192,7 +193,7 @@ namespace wbsh::diff_detail {
 			return usageError("invalid color '" + when + "'");
 		}
 
-		options.color = when == "always" || (when == "auto" && isConsoleStream(stdout));
+		options.color = when == "always" || (when == "auto" && isConsoleStream(cmdOut()));
 		return true;
 	}
 
@@ -428,12 +429,12 @@ namespace wbsh::diff_detail {
 	}
 
 	static bool readContent(Executor& exec, const Options& options, LineFile& file) {
-		std::FILE* const stream = file.name == "-" ? stdin : fopenNative(exec, file.name, "rb");
+		std::FILE* const stream = file.name == "-" ? cmdIn() : fopenNative(exec, file.name, "rb");
 		if (stream == nullptr) return false;
 
 		const bool ok = readWhole(stream, file.content);
 		const int error = errno;
-		if (stream != stdin) std::fclose(stream);
+		if (stream != cmdIn()) std::fclose(stream);
 		errno = error;
 
 		if (options.strip_trailing_cr) dropCarriageReturns(file.content);
@@ -477,14 +478,16 @@ namespace wbsh::diff_detail {
 
 	static int reportSame(const Options& options, const LineFile& left, const LineFile& right) {
 		if (options.report_identical) {
-			std::printf("Files %s and %s are identical\n", left.name.c_str(), right.name.c_str());
+			std::fprintf(cmdOut(), "Files %s and %s are identical\n", left.name.c_str(),
+				right.name.c_str());
 		}
 
 		return kSame;
 	}
 
 	static int reportDifferent(const char* kind, const LineFile& left, const LineFile& right) {
-		std::printf("%s %s and %s differ\n", kind, left.name.c_str(), right.name.c_str());
+		std::fprintf(cmdOut(), "%s %s and %s differ\n", kind, left.name.c_str(),
+			right.name.c_str());
 		return kDifferent;
 	}
 
@@ -504,7 +507,7 @@ namespace wbsh::diff_detail {
 
 		const bool shows_rows = options.style == OutputStyle::SideBySide && !options.brief;
 		if (differs && announce) {
-			std::printf("diff%s %s %s\n", options.switches.c_str(),
+			std::fprintf(cmdOut(), "diff%s %s %s\n", options.switches.c_str(),
 				shellQuoteForReuse(left.name).c_str(), shellQuoteForReuse(right.name).c_str());
 		}
 
@@ -583,7 +586,7 @@ namespace wbsh::diff_detail {
 	}
 
 	static int reportOnlyIn(const std::string& directory, const std::string& name) {
-		std::printf("Only in %s: %s\n", directory.c_str(), name.c_str());
+		std::fprintf(cmdOut(), "Only in %s: %s\n", directory.c_str(), name.c_str());
 		return kDifferent;
 	}
 
@@ -591,7 +594,7 @@ namespace wbsh::diff_detail {
 			const std::string& right, bool right_is_directory) {
 		static const char* const kDirectory = "directory";
 		static const char* const kFile = "regular file";
-		std::printf("File %s is a %s while file %s is a %s\n", left.c_str(),
+		std::fprintf(cmdOut(), "File %s is a %s while file %s is a %s\n", left.c_str(),
 			left_is_directory ? kDirectory : kFile, right.c_str(),
 			right_is_directory ? kDirectory : kFile);
 		return kDifferent;
@@ -622,7 +625,7 @@ namespace wbsh::diff_detail {
 
 		if (options.recursive) return compareDirectories(exec, options, left, right, false);
 
-		std::printf("Common subdirectories: %s and %s\n", left.c_str(), right.c_str());
+		std::fprintf(cmdOut(), "Common subdirectories: %s and %s\n", left.c_str(), right.c_str());
 		return kSame;
 	}
 
@@ -692,7 +695,7 @@ namespace wbsh::diff_detail {
 
 		const int status = compareOperands(exec, request.options, request.operands[0],
 			request.operands[1]);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return stdoutFailed() ? stdoutFailureStatus() : status;
 	}
 

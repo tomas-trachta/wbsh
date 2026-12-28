@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "numparse.h"
 #include "optscan.h"
 
@@ -107,7 +108,7 @@ namespace wbsh::make_detail {
 	static bool applyJobs(const OptHit& hit, MakeOptions& options) {
 		int jobs = 0;
 		if (hit.has_value && (!parseInt(hit.value, jobs) || jobs <= 0)) {
-			std::fputs("make: the '-j' option requires a positive integer argument\n", stderr);
+			std::fputs("make: the '-j' option requires a positive integer argument\n", cmdErr());
 			return false;
 		}
 
@@ -137,7 +138,7 @@ namespace wbsh::make_detail {
 			return true;
 		}
 
-		std::fprintf(stderr, "make: *** unknown output-sync type '%s'.  Stop.\n", wanted.c_str());
+		std::fprintf(cmdErr(), "make: *** unknown output-sync type '%s'.  Stop.\n", wanted.c_str());
 		return false;
 	}
 

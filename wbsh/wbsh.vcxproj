@@ -285,6 +285,9 @@
     <ClInclude Include="src\dateparse.h" />
     <ClInclude Include="src\timefmt.h" />
     <ClInclude Include="src\civiltime.h" />
+    <ClInclude Include="src\commandio.h" />
+    <ClInclude Include="src\pipefilter.h" />
+    <ClInclude Include="src\executor_internal.h" />
     <ClInclude Include="src\dateparse_lexer.h" />
     <ClInclude Include="src\diff_internal.h" />
     <ClInclude Include="src\timereport.h" />
@@ -418,6 +421,9 @@
     <ClCompile Include="src\builtins_ulimit.cpp" />
     <ClCompile Include="src\timefmt.cpp" />
     <ClCompile Include="src\civiltime.cpp" />
+    <ClCompile Include="src\commandio.cpp" />
+    <ClCompile Include="src\pipefilter.cpp" />
+    <ClCompile Include="src\executor_stages.cpp" />
     <ClCompile Include="src\dateparse_lexer.cpp" />
     <ClCompile Include="src\coreutils_gitbash.cpp" />
     <ClCompile Include="src\timereport.cpp" />

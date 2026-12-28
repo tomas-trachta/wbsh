@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 
@@ -150,8 +151,9 @@ namespace wbsh {
 			"Features: IPv6 Largefile libz SSL\n";
 
 		static int usageFailure(const std::string& message) {
-			std::fprintf(stderr, "curl: %s\n", message.c_str());
-			std::fprintf(stderr, "curl: try 'curl --help' or 'curl --manual' for more information\n");
+			std::fprintf(cmdErr(), "curl: %s\n", message.c_str());
+			std::fprintf(cmdErr(),
+				"curl: try 'curl --help' or 'curl --manual' for more information\n");
 			return kExitUsage;
 		}
 
@@ -408,12 +410,12 @@ namespace wbsh {
 		static int applyOption(ParseState& state, const OptionSpec& spec, bool on, const std::string& name,
 				const std::string& value) {
 			if (spec.id == Opt::Help) {
-				std::fputs(kHelp, stdout);
+				std::fputs(kHelp, cmdOut());
 				return 0;
 			}
 
 			if (spec.id == Opt::Version) {
-				std::fputs(kVersion, stdout);
+				std::fputs(kVersion, cmdOut());
 				return 0;
 			}
 

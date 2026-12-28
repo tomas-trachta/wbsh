@@ -20,6 +20,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "optscan.h"
@@ -162,11 +163,11 @@ namespace wbsh {
 	}
 
 	static bool askUser(const std::string& question) {
-		std::fprintf(stderr, "rm: %s? ", question.c_str());
-		std::fflush(stderr);
+		std::fprintf(cmdErr(), "rm: %s? ", question.c_str());
+		std::fflush(cmdErr());
 
 		char answer[256] = {};
-		if (std::fgets(answer, sizeof(answer), stdin) == nullptr) return false;
+		if (std::fgets(answer, sizeof(answer), cmdIn()) == nullptr) return false;
 
 		std::size_t i = 0;
 		while (answer[i] == ' ' || answer[i] == '\t') ++i;
@@ -174,7 +175,7 @@ namespace wbsh {
 	}
 
 	static void reportCannotRemove(const std::string& shown, const std::string& reason) {
-		std::fprintf(stderr, "wbsh: rm: cannot remove '%s': %s\n", shown.c_str(), reason.c_str());
+		std::fprintf(cmdErr(), "wbsh: rm: cannot remove '%s': %s\n", shown.c_str(), reason.c_str());
 	}
 
 	static bool isNotFound(const std::error_code& ec) {
@@ -233,16 +234,16 @@ namespace wbsh {
 	static bool refuseDotOrRoot(const std::string& operand, const fs::path& native,
 	                            const RmOptions& opts) {
 		if (namesDotOrDotDot(operand)) {
-			std::fprintf(stderr, "wbsh: rm: refusing to remove '.' or '..' directory: "
+			std::fprintf(cmdErr(), "wbsh: rm: refusing to remove '.' or '..' directory: "
 				"skipping '%s'\n", operand.c_str());
 			return true;
 		}
 
 		if (!opts.recursive || !opts.preserve_root || !isFilesystemRoot(native)) return false;
 
-		std::fprintf(stderr, "wbsh: rm: it is dangerous to operate recursively on '%s'\n",
+		std::fprintf(cmdErr(), "wbsh: rm: it is dangerous to operate recursively on '%s'\n",
 			operand.c_str());
-		std::fprintf(stderr, "wbsh: rm: use --no-preserve-root to override this failsafe\n");
+		std::fprintf(cmdErr(), "wbsh: rm: use --no-preserve-root to override this failsafe\n");
 		return true;
 	}
 
@@ -286,7 +287,7 @@ namespace wbsh {
 		write_protected = !isLinkStatus(status) && hasReadOnlyAttribute(native);
 		if (opts.prompt == Prompt::Always) return true;
 		if (opts.prompt == Prompt::Never || !write_protected) return false;
-		return isConsoleStream(stdin);
+		return isConsoleStream(cmdIn());
 	}
 
 	static bool confirmRemoval(const fs::path& native, const std::string& shown,
@@ -311,8 +312,8 @@ namespace wbsh {
 		if (!opts.verbose) return;
 
 		const char* what = isRealDirectory(status) ? "removed directory" : "removed";
-		std::printf("%s '%s'\n", what, shown.c_str());
-		std::fflush(stdout);
+		std::fprintf(cmdOut(), "%s '%s'\n", what, shown.c_str());
+		std::fflush(cmdOut());
 	}
 
 	static Outcome removeEntry(const fs::path& native, const std::string& shown,

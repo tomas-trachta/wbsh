@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 
 namespace wbsh::make_detail {
@@ -532,7 +533,7 @@ namespace wbsh::make_detail {
 	bool readMakefile(Make& make, const std::string& name) {
 		std::string text;
 		if (name == "-") {
-			readStream(stdin, text);
+			readStream(cmdIn(), text);
 			return readMakefileText(make, name, text);
 		}
 

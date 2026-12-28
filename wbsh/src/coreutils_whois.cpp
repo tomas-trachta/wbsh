@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
@@ -170,16 +171,16 @@ namespace wbsh {
 		}
 
 		static void emit(const std::string& host, const std::string& response, bool verbose) {
-			if (verbose) std::fprintf(stderr, "[Querying %s]\n", host.c_str());
-			std::fputs(response.c_str(), stdout);
-			if (!response.empty() && response.back() != '\n') std::fputc('\n', stdout);
+			if (verbose) std::fprintf(cmdErr(), "[Querying %s]\n", host.c_str());
+			std::fputs(response.c_str(), cmdOut());
+			if (!response.empty() && response.back() != '\n') std::fputc('\n', cmdOut());
 		}
 
 		static int queryDirect(const WhoisOptions& options) {
 			std::string response;
 			if (!query(options.host, options.port, options.query, response)) return 1;
 			emit(options.host, response, false);
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			return 0;
 		}
 
@@ -228,7 +229,7 @@ namespace wbsh {
 
 			emit(server, response, false);
 			followRegistrar(resolved, response);
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			return 0;
 		}
 

@@ -19,6 +19,7 @@
 
 #include "awk_interp.h"
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "pathconv.h"
 
@@ -37,7 +38,7 @@ namespace wbsh {
 		static std::unique_ptr<InputStream> newInputStream(std::FILE* file) {
 			auto stream = std::make_unique<InputStream>();
 			stream->file = file;
-			stream->owned = file != stdin;
+			stream->owned = file != cmdIn();
 			stream->block_reads = isDiskFile(file);
 			return stream;
 		}
@@ -238,10 +239,10 @@ namespace wbsh {
 		}
 
 		bool Interpreter::openMainOperand(const std::string& operand) {
-			std::FILE* file = isStdinName(operand) ? stdin : fopenNative(exec, operand, "rb");
+			std::FILE* file = isStdinName(operand) ? cmdIn() : fopenNative(exec, operand, "rb");
 			if (file == nullptr) {
-				std::fflush(stdout);
-				std::fprintf(stderr, "awk: cannot open: %s\n", operand.c_str());
+				std::fflush(cmdOut());
+				std::fprintf(cmdErr(), "awk: cannot open: %s\n", operand.c_str());
 				input_error = true;
 				return false;
 			}
@@ -274,7 +275,7 @@ namespace wbsh {
 			if (opened_operand) return false;
 
 			opened_operand = true;
-			main_input = newInputStream(stdin);
+			main_input = newInputStream(cmdIn());
 			FNR = 0;
 			return true;
 		}
@@ -292,7 +293,7 @@ namespace wbsh {
 			const auto it = input_files.find(path);
 			if (it != input_files.end()) return it->second.get();
 
-			std::FILE* file = isStdinName(path) ? stdin : fopenNative(exec, path, "rb");
+			std::FILE* file = isStdinName(path) ? cmdIn() : fopenNative(exec, path, "rb");
 			if (file == nullptr) return nullptr;
 
 			std::unique_ptr<InputStream> stream = newInputStream(file);
@@ -367,9 +368,9 @@ namespace wbsh {
 
 			auto stream = std::make_unique<OutputStream>();
 			if (path == "/dev/stdout") {
-				stream->file = stdout;
+				stream->file = cmdOut();
 			} else if (path == "/dev/stderr") {
-				stream->file = stderr;
+				stream->file = cmdErr();
 			} else {
 				stream->file = fopenNative(exec, path, truncate ? "wb" : "ab");
 				stream->owned = true;
@@ -406,7 +407,7 @@ namespace wbsh {
 		// Output that can no longer reach stdout ends the program the way
 		// SIGPIPE ends a POSIX awk, END rules included.
 		void Interpreter::emitToStdout(const std::string& out) {
-			std::fwrite(out.data(), 1, out.size(), stdout);
+			std::fwrite(out.data(), 1, out.size(), cmdOut());
 			if (!stdoutFailed()) return;
 
 			exiting = true;
@@ -429,19 +430,19 @@ namespace wbsh {
 				return;
 			}
 
-			if (stream->file == stderr) std::fflush(stdout);
+			if (stream->file == cmdErr()) std::fflush(cmdOut());
 			std::fwrite(out.data(), 1, out.size(), stream->file);
 		}
 
 		void Interpreter::flushAllOutput() {
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			for (auto& entry : outputs) {
 				if (entry.second->file != nullptr) std::fflush(entry.second->file);
 			}
 		}
 
 		int Interpreter::runShellCommand(const std::string& command) {
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			return exec.executeText("(" + command + "\n)", "awk");
 		}
 
@@ -523,7 +524,7 @@ namespace wbsh {
 			const std::vector<std::string> order = output_order;
 			for (const auto& name : order) closeStream(name);
 
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			input_files.clear();
 			input_commands.clear();
 			main_input.reset();

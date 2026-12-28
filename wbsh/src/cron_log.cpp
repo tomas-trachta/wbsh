@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <string>
 
+#include "commandio.h"
 #include "pathconv.h"
 
 namespace wbsh {
@@ -51,8 +52,8 @@ namespace wbsh {
 			return;
 		}
 
-		std::fputs(text.c_str(), stderr);
-		std::fflush(stderr);
+		std::fputs(text.c_str(), cmdErr());
+		std::fflush(cmdErr());
 	}
 
 	void crondLog(const CrondLog& log, int level, const std::string& message) {

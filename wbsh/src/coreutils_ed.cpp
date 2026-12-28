@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "ed_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
 #include "stdinsync.h"
@@ -42,10 +43,10 @@ namespace wbsh {
 		// time: a shell command that redirects fd 0 drops that buffer, and
 		// with it the rest of the script.
 		static int nextStdinByte() {
-			if (stdinBufferedBytes() > 0) return std::fgetc(stdin);
+			if (stdinBufferedBytes() > 0) return std::fgetc(cmdIn());
 
 			unsigned char byte = 0;
-			return _read(_fileno(stdin), &byte, 1) == 1 ? byte : EOF;
+			return _read(_fileno(cmdIn()), &byte, 1) == 1 ? byte : EOF;
 		}
 
 		bool readUserLine(EdState& st, std::string& line) {
@@ -77,10 +78,10 @@ namespace wbsh {
 		}
 
 		static void reportError(EdState& st) {
-			std::printf("?\n");
-			if (st.verbose) std::printf("%s\n", st.error.c_str());
+			std::fprintf(cmdOut(), "?\n");
+			if (st.verbose) std::fprintf(cmdOut(), "%s\n", st.error.c_str());
 			if (!st.loose) st.status = 1;
-			if (isDiskStream(stdin)) st.quit = true;
+			if (isDiskStream(cmdIn())) st.quit = true;
 		}
 
 		static void runLine(EdState& st, const std::string& line) {
@@ -93,8 +94,8 @@ namespace wbsh {
 		}
 
 		static void showPrompt(const EdState& st) {
-			if (st.prompt_on) std::printf("%s", st.prompt.c_str());
-			std::fflush(stdout);
+			if (st.prompt_on) std::fprintf(cmdOut(), "%s", st.prompt.c_str());
+			std::fflush(cmdOut());
 		}
 
 		// End of input is a q: refused once when the buffer has unsaved changes.
@@ -106,7 +107,7 @@ namespace wbsh {
 				runLine(st, line);
 			}
 
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 		}
 
 		static void loadInitialFile(EdState& st, const std::string& name) {

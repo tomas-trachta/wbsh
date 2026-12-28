@@ -37,6 +37,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -140,6 +141,13 @@ namespace wbsh {
 	std::string returnDirectory(Executor& exec);
 
 #ifdef _WIN32
+	/// The files a command's three standard streams are.
+	struct StdioHandles {
+		HANDLE in = INVALID_HANDLE_VALUE;
+		HANDLE out = INVALID_HANDLE_VALUE;
+		HANDLE err = INVALID_HANDLE_VALUE;
+	};
+
 	/// Where spawnCommand starts a child: inside @c job, assigned while the
 	/// child is still suspended so nothing it starts can escape the job, and
 	/// optionally in a console process group of its own (so a Ctrl+Break
@@ -210,6 +218,27 @@ namespace wbsh {
 		None,
 		LastHere,
 		FirstInSubshell,
+		LastFilter,       ///< A carried filter, which leaves the shell as it was.
+	};
+
+	/// What planning a pipeline found out about one of its elements.
+	struct PipelineStage {
+		enum class Kind {
+			Other,     ///< Any shell code.
+			Program,   ///< An external program, started directly.
+			Filter,    ///< A carried filter that can run inside this process.
+			Failed,    ///< Its words failed to expand; the error is reported.
+		};
+		Kind kind = Kind::Other;
+		bool opens_files = false;
+		bool on_thread = false;
+		std::vector<std::string> argv;
+		std::vector<std::pair<std::string, std::string>> assigns;
+	};
+
+	struct PipelinePlan {
+		PipelineLocalStage local = PipelineLocalStage::None;
+		std::vector<PipelineStage> stages;
 	};
 
 	/**
@@ -1351,7 +1380,47 @@ namespace wbsh {
 		PipelineLocalStage chooseLocalStage() const;
 		void noteStagesExited(std::size_t count, PipelineLocalStage local);
 		int runFirstStageInSubshell(const Node& stage, HANDLE output, bool merge_stderr);
-		int runLocalStage(const Pipeline& pipeline, PipelineLocalStage local, HANDLE pipe_end);
+		int runLocalStage(const Pipeline& pipeline, const PipelinePlan& plan, HANDLE pipe_end);
+
+		// executor_stages.cpp: carried filters run on threads of this process.
+		class StageThread;
+		class StageThreads {
+		public:
+			StageThreads();
+			~StageThreads();
+			void start(std::size_t index, std::unique_ptr<StageThread> thread);
+			void finish(std::vector<int>& stage_status);
+
+		private:
+			std::vector<std::pair<std::size_t, std::unique_ptr<StageThread>>> threads_;
+		};
+		/// The shell of a StageThread: no commands but the one it registers.
+		Executor(Environment& env, const PathConv& paths);
+		void attachToEnvironment();
+		bool filtersMayRunHere() const;
+		bool runsWithoutJobControl() const;
+		bool mayBeFilterStage(const Node& node, std::size_t index) const;
+		bool isProgramStage(const Node& node);
+		bool namesCommandFile(const std::string& name);
+		PipelineStage planFilterStage(const Node& node);
+		PipelinePlan planPipeline(const Pipeline& pipeline);
+		static void placeFilters(PipelinePlan& plan, bool mixes);
+		bool startStageThread(StageThreads& threads, std::size_t index, PipelineStage stage,
+		                      const Node& node, const StdioHandles& stdio);
+		bool startRedirectedStage(StageThreads& threads, std::size_t index, PipelineStage stage,
+		                          const std::vector<Redirection>& redirections,
+		                          const StdioHandles& stdio);
+		int runLastFilterHere(const PipelineStage& stage, const Node& node, HANDLE input);
+
+		// The elements of one pipeline that are running, by what runs them.
+		struct RunningStages {
+			std::vector<HANDLE> processes;
+			std::vector<std::size_t> process_stage;
+			StageThreads threads;
+			std::vector<int> status;
+		};
+		void startStage(RunningStages& running, std::size_t index, const Node& node,
+		                const PipelineStage& stage, const StdioHandles& stdio);
 
 		// `cmd &` — spawn a detached child sharing our std{in,out,err} fds,
 		// register it as a job, announce `[id] pid` to stderr when interactive.

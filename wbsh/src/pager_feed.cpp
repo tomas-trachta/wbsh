@@ -11,6 +11,8 @@
 #include <condition_variable>
 #include <mutex>
 
+#include "commandio.h"
+
 namespace wbsh {
 
 #ifdef _WIN32
@@ -126,18 +128,19 @@ namespace wbsh {
 	bool streamInputs(const std::vector<PagerInput>& inputs) {
 		std::vector<char> buffer(kReadChunk);
 		for (const PagerInput& input : inputs) {
-			if (std::fwrite(input.header.data(), 1, input.header.size(), stdout) != input.header.size()) return false;
+			if (std::fwrite(input.header.data(), 1, input.header.size(),
+				cmdOut()) != input.header.size()) return false;
 
 			const int fd = _fileno(input.file);
 			for (int got = 0; (got = _read(fd, buffer.data(), kReadChunk)) > 0;) {
 				const auto size = static_cast<std::size_t>(got);
-				if (std::fwrite(buffer.data(), 1, size, stdout) != size) return false;
+				if (std::fwrite(buffer.data(), 1, size, cmdOut()) != size) return false;
 
-				std::fflush(stdout);
+				std::fflush(cmdOut());
 			}
 		}
 
-		return std::fflush(stdout) == 0;
+		return std::fflush(cmdOut()) == 0;
 	}
 
 #endif /* _WIN32 */

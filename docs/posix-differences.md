@@ -14,7 +14,13 @@ Checked against wbsh on Windows 10 22H2 on 2026-11-15.
 - Subshells, `( ... )` and command substitutions run **inside the shell
   process**, on a copy of its state. They are cheap, but `$BASHPID` in one
   is a synthetic number that no real process has.
-- Pipeline stages that are shell code (functions, compound commands,
+- Common filters (`cat`, `grep`, `sed`, `awk`, `sort`, `cut`, `tr`, `head`,
+  `jq`, ...) and `echo` or `printf` in front of them run **inside the shell**,
+  each on a thread with its own streams and its own copy of the variables.
+  They have no process ID of their own. `tail -f`, `grep -r` and an awk
+  program that starts commands still get a process, and so does every stage
+  at a prompt when one of them is anything else, so that Ctrl+Z can stop it.
+- Other pipeline stages that are shell code (functions, compound commands,
   builtins) run in a **child wbsh** that receives the shell's functions,
   aliases, arrays and options serialized in its environment. Its `$BASHPID`
   and `/proc/self` are its own, as in bash.

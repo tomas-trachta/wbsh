@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "jq_json.h"
 #include "pathconv.h"
@@ -100,7 +101,7 @@ namespace wbsh::jq_detail {
 	}
 
 	static int reportError(const std::string& message) {
-		std::fprintf(stderr, "jq: error: %s\n", message.c_str());
+		std::fprintf(cmdErr(), "jq: error: %s\n", message.c_str());
 		return 1;
 	}
 
@@ -335,7 +336,7 @@ namespace wbsh::jq_detail {
 
 	int reportErrors(const Compiled& compiled) {
 		for (const std::string& error : compiled.errors) {
-			if (!error.empty()) std::fprintf(stderr, "%s\n", error.c_str());
+			if (!error.empty()) std::fprintf(cmdErr(), "%s\n", error.c_str());
 		}
 
 		return static_cast<int>(compiled.errors.size());

@@ -34,6 +34,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 #include "optscan.h"
@@ -588,7 +589,7 @@ namespace wbsh {
 		}
 
 		static bool psFail(const std::string& message) {
-			std::fprintf(stderr, "wbsh: ps: %s\n", message.c_str());
+			std::fprintf(cmdErr(), "wbsh: ps: %s\n", message.c_str());
 			return false;
 		}
 
@@ -989,7 +990,7 @@ namespace wbsh {
 				if (!right && !last) out += padding;
 			}
 
-			std::printf("%s\n", out.c_str());
+			std::fprintf(cmdOut(), "%s\n", out.c_str());
 		}
 
 		static void printTable(Context& context, const PsOptions& options, std::vector<Row>& rows) {
@@ -1004,7 +1005,7 @@ namespace wbsh {
 			}
 
 			for (const std::vector<std::string>& line : cells) printLine(options, line, widths);
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 		}
 
 		static int builtin_ps(Executor& exec, const std::vector<std::string>& args) {

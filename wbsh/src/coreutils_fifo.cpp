@@ -14,6 +14,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "fifo.h"
 #include "optscan.h"
@@ -64,8 +65,8 @@ namespace wbsh {
 		"b, c and u are refused.\n";
 
 	static int showText(const char* text) {
-		std::fputs(text, stdout);
-		std::fflush(stdout);
+		std::fputs(text, cmdOut());
+		std::fflush(cmdOut());
 		return 0;
 	}
 

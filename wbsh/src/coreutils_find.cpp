@@ -32,6 +32,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "fnmatch.h"
 #include "interrupt.h"
@@ -119,7 +120,7 @@ namespace wbsh {
 			unsigned mode = 0;
 			PermMatch perm = PermMatch::Exact;
 			PosixRegex regex;
-			std::FILE* out = stdout;
+			std::FILE* out = cmdOut();
 			char terminator = '\n';
 			std::vector<std::string> command;
 			bool batch = false;
@@ -171,8 +172,8 @@ namespace wbsh {
 		};
 
 		static void reportFindError(Run& run, const std::string& path, const std::string& reason) {
-			std::fflush(stdout);
-			std::fprintf(stderr, "find: '%s': %s\n", path.c_str(), reason.c_str());
+			std::fflush(cmdOut());
+			std::fprintf(cmdErr(), "find: '%s': %s\n", path.c_str(), reason.c_str());
 			run.status = 1;
 		}
 
@@ -394,7 +395,7 @@ namespace wbsh {
 		}
 
 		static bool parserFail(Parser& p, const std::string& message) {
-			if (p.ok) std::fprintf(stderr, "find: %s\n", message.c_str());
+			if (p.ok) std::fprintf(cmdErr(), "find: %s\n", message.c_str());
 			p.ok = false;
 			return false;
 		}
@@ -602,8 +603,8 @@ namespace wbsh {
 			std::error_code ec;
 			if (removeFileOrEmptyDirectory(entry.native, ec)) return true;
 
-			std::fflush(stdout);
-			std::fprintf(stderr, "find: cannot delete '%s': %s\n", entry.path.c_str(),
+			std::fflush(cmdOut());
+			std::fprintf(cmdErr(), "find: cannot delete '%s': %s\n", entry.path.c_str(),
 				posixErrorText(ec).c_str());
 			run.status = 1;
 			return false;
@@ -903,9 +904,9 @@ namespace wbsh {
 
 		static int runCommand(Run& run, const std::vector<std::string>& argv,
 		                      const std::string& directory) {
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			if (!commandExists(*run.exec, argv[0], !directory.empty())) {
-				std::fprintf(stderr, "find: '%s': No such file or directory\n", argv[0].c_str());
+				std::fprintf(cmdErr(), "find: '%s': No such file or directory\n", argv[0].c_str());
 				return kCommandNotFound;
 			}
 
@@ -915,17 +916,17 @@ namespace wbsh {
 			}
 
 			const int status = run.exec->executeText(text, "<find>");
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			return status;
 		}
 
 		static bool confirmCommand(const std::string& command, const std::string& target) {
-			std::fflush(stdout);
-			std::fprintf(stderr, "< %s ... %s > ? ", command.c_str(), target.c_str());
-			std::fflush(stderr);
+			std::fflush(cmdOut());
+			std::fprintf(cmdErr(), "< %s ... %s > ? ", command.c_str(), target.c_str());
+			std::fflush(cmdErr());
 
 			char answer[256] = {};
-			if (std::fgets(answer, sizeof(answer), stdin) == nullptr) return false;
+			if (std::fgets(answer, sizeof(answer), cmdIn()) == nullptr) return false;
 			return answer[0] == 'y' || answer[0] == 'Y';
 		}
 
@@ -1190,7 +1191,7 @@ namespace wbsh {
 		static bool referenceStat(Parser& p, const std::string& file, FileStat& stat) {
 			if (statByHandle(toNative(*p.run->exec, file), true, stat)) return true;
 
-			std::fprintf(stderr, "find: '%s': No such file or directory\n", file.c_str());
+			std::fprintf(cmdErr(), "find: '%s': No such file or directory\n", file.c_str());
 			p.ok = false;
 			return false;
 		}
@@ -1398,8 +1399,8 @@ namespace wbsh {
 				return true;
 			}
 
-			std::fprintf(stderr, "find: '%s': %s\n", file.c_str(), std::strerror(errno));
-			node.out = stdout;
+			std::fprintf(cmdErr(), "find: '%s': %s\n", file.c_str(), std::strerror(errno));
+			node.out = cmdOut();
 			p.ok = false;
 			return false;
 		}
@@ -1824,8 +1825,8 @@ namespace wbsh {
 			for (const Ancestor& ancestor : run.ancestors) {
 				if (!(ancestor.identity == stat.identity)) continue;
 
-				std::fflush(stdout);
-				std::fprintf(stderr, "find: File system loop detected; '%s' is part of the same "
+				std::fflush(cmdOut());
+				std::fprintf(cmdErr(), "find: File system loop detected; '%s' is part of the same "
 					"file system loop as '%s'.\n", entry.path.c_str(), ancestor.path.c_str());
 				run.status = 1;
 				return true;
@@ -1911,7 +1912,7 @@ namespace wbsh {
 
 			flushAllBatches(run);
 			closeOutputs(run);
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			return run.status;
 		}
 

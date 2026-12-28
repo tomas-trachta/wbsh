@@ -22,6 +22,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "grep_feed.h"
 #include "numparse.h"
@@ -305,7 +306,7 @@ namespace wbsh {
 		else if (key == "--exclude-dir") options.exclude_dirs.push_back(value);
 		else if (key == "--label")    options.label = value;
 		else if (key == "--color" || key == "--colour") {
-			options.color = value == "always" || (value == "auto" && isConsoleStream(stdout));
+			options.color = value == "always" || (value == "auto" && isConsoleStream(cmdOut()));
 		} else if (key == "--binary-files") {
 			options.binary = binaryModeNamed(value);
 		} else {
@@ -336,7 +337,7 @@ namespace wbsh {
 		}
 
 		if (arg == "--color" || arg == "--colour") {
-			options.color = isConsoleStream(stdout);
+			options.color = isConsoleStream(cmdOut());
 			return true;
 		}
 
@@ -385,13 +386,13 @@ namespace wbsh {
 			}
 
 			if (applyGrepArg(exec, args, i, options)) continue;
-			std::fprintf(stderr, "grep: invalid option -- '%s'\n", arg.c_str());
+			std::fprintf(cmdErr(), "grep: invalid option -- '%s'\n", arg.c_str());
 			return false;
 		}
 
 		if (!options.have_pattern) {
 			if (operands.empty()) {
-				std::fprintf(stderr, "Usage: grep [OPTION]... PATTERNS [FILE]...\n");
+				std::fprintf(cmdErr(), "Usage: grep [OPTION]... PATTERNS [FILE]...\n");
 				return false;
 			}
 
@@ -874,16 +875,17 @@ namespace wbsh {
 		const char* sep_on = options.color ? kColorSep : "";
 		const char* sep_off = options.color ? kColorEnd : "";
 		if (run.show_names) {
-			std::printf("%s%s%s%s%c%s", options.color ? kColorName : "", file.name.c_str(),
+			std::fprintf(cmdOut(), "%s%s%s%s%c%s", options.color ? kColorName : "",
+				file.name.c_str(),
 				options.color ? kColorEnd : "", sep_on, separator, sep_off);
 		}
 
 		if (options.line_numbers) {
-			std::printf("%s%ld%s%s%c%s", options.color ? kColorLine : "", line_number,
+			std::fprintf(cmdOut(), "%s%ld%s%s%c%s", options.color ? kColorLine : "", line_number,
 				options.color ? kColorEnd : "", sep_on, separator, sep_off);
 		}
 
-		if (options.byte_offset) std::printf("%llu%c", offset, separator);
+		if (options.byte_offset) std::fprintf(cmdOut(), "%llu%c", offset, separator);
 	}
 
 	static std::string colored(const GrepRun& run, const std::string& line) {
@@ -912,7 +914,8 @@ namespace wbsh {
 		const bool gap = file.last_printed == 0 ? run.printed_group
 			: line_number > file.last_printed + 1;
 		if (gap) {
-			std::printf("%s--%s\n", options.color ? kColorSep : "", options.color ? kColorEnd : "");
+			std::fprintf(cmdOut(), "%s--%s\n", options.color ? kColorSep : "",
+				options.color ? kColorEnd : "");
 		}
 
 		run.printed_group = true;
@@ -923,8 +926,8 @@ namespace wbsh {
 		printSeparatorIfNeeded(run, file, line.number);
 		printPrefix(run, file, line.number, line.offset, selected ? ':' : '-');
 		const std::string text = selected ? colored(run, *line.text) : *line.text;
-		std::fwrite(text.data(), 1, text.size(), stdout);
-		std::fputc(terminator, stdout);
+		std::fwrite(text.data(), 1, text.size(), cmdOut());
+		std::fputc(terminator, cmdOut());
 		file.last_printed = line.number;
 	}
 
@@ -947,7 +950,7 @@ namespace wbsh {
 				const std::string piece = line.substr(start, length);
 				const char* on = run.options->color ? kColorMatch : "";
 				const char* off = run.options->color ? kColorEnd : "";
-				std::printf("%s%s%s\n", on, piece.c_str(), off);
+				std::fprintf(cmdOut(), "%s%s%s\n", on, piece.c_str(), off);
 			}
 
 			from = start + (length == 0 ? 1 : length);
@@ -1026,7 +1029,7 @@ namespace wbsh {
 
 	static bool readNextLine(const GrepOptions& options, LineReader& reader, std::string& line,
 	                         bool& terminated) {
-		if (options.line_buffered) std::fflush(stdout);
+		if (options.line_buffered) std::fflush(cmdOut());
 
 		return readLine(reader, line, terminated);
 	}
@@ -1059,7 +1062,7 @@ namespace wbsh {
 				++file.matches;
 				run.any_selected = true;
 				if (!printsLines(options)) return;
-				std::printf("Binary file %s matches\n", file.name.c_str());
+				std::fprintf(cmdOut(), "Binary file %s matches\n", file.name.c_str());
 				return;
 			}
 
@@ -1080,18 +1083,20 @@ namespace wbsh {
 	static void reportFile(const GrepRun& run, const FileState& file) {
 		const GrepOptions& options = *run.options;
 		if (options.quiet) return;
-		if (options.list_matching && file.matches > 0) std::printf("%s\n", file.name.c_str());
-		if (options.list_missing && file.matches == 0) std::printf("%s\n", file.name.c_str());
+		if (options.list_matching && file.matches > 0) std::fprintf(cmdOut(), "%s\n",
+			file.name.c_str());
+		if (options.list_missing && file.matches == 0) std::fprintf(cmdOut(), "%s\n",
+			file.name.c_str());
 		if (!options.count || options.list_matching || options.list_missing) return;
 
-		if (run.show_names) std::printf("%s:", file.name.c_str());
-		std::printf("%ld\n", file.matches);
+		if (run.show_names) std::fprintf(cmdOut(), "%s:", file.name.c_str());
+		std::fprintf(cmdOut(), "%ld\n", file.matches);
 	}
 
 	static void grepStream(GrepRun& run, std::FILE* stream, const std::string& name) {
 		FileState file;
 		file.name = name;
-		const bool binary = run.options->binary != BinaryMode::Text && stream != stdin
+		const bool binary = run.options->binary != BinaryMode::Text && stream != cmdIn()
 			&& looksBinary(stream);
 		if (binary && run.options->binary == BinaryMode::Skip) return;
 
@@ -1102,7 +1107,7 @@ namespace wbsh {
 	static void grepOpened(GrepRun& run, std::FILE* stream, int error,
 	                       const std::string& shown) {
 		if (stream == nullptr) {
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			if (!run.options->no_messages) perr("grep", shown + ": " + std::strerror(error));
 			run.any_error = true;
 			return;
@@ -1114,7 +1119,7 @@ namespace wbsh {
 
 	static void grepFile(Executor& exec, GrepRun& run, const FeedItem& item) {
 		if (item.path == "-") {
-			grepStream(run, stdin, run.options->label);
+			grepStream(run, cmdIn(), run.options->label);
 			return;
 		}
 
@@ -1135,14 +1140,14 @@ namespace wbsh {
 
 		if (run.options->no_messages) return;
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (item.kind == FeedKind::DirectoryLoop) {
-			std::fprintf(stderr, "grep: warning: %s: recursive directory loop\n",
+			std::fprintf(cmdErr(), "grep: warning: %s: recursive directory loop\n",
 				item.shown.c_str());
 			return;
 		}
 
-		std::fprintf(stderr, "grep: %s: Is a directory\n", item.shown.c_str());
+		std::fprintf(cmdErr(), "grep: %s: Is a directory\n", item.shown.c_str());
 	}
 
 	static FeedItem operandItem(Executor& exec, const std::string& path, const std::string& shown) {
@@ -1199,7 +1204,7 @@ namespace wbsh {
 		run.show_names = options.with_filename == 1 || (options.with_filename == -1 && many);
 
 		grepOperands(exec, run);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (run.matcher.perl_failed) {
 			perr("grep", "-P: pattern exceeded the matcher's stack or complexity limit");
 			return kGrepError;

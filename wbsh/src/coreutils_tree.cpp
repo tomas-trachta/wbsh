@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "filemode.h"
 #include "filetimes.h"
@@ -154,7 +155,7 @@ namespace wbsh::tree_detail {
 	struct Walk {
 		Executor& exec;
 		const Options& options;
-		std::FILE* out = stdout;
+		std::FILE* out = cmdOut();
 		long directories = 0;
 		long files = 0;
 		std::uintmax_t bytes = 0;
@@ -370,7 +371,7 @@ namespace wbsh::tree_detail {
 	static bool wantsColor(const Options& options) {
 		if (options.color) return true;
 		if (options.no_color || options.json || !options.output.empty()) return false;
-		return isConsoleStream(stdout);
+		return isConsoleStream(cmdOut());
 	}
 
 	static bool matchesPattern(const Options& options, std::string pattern, std::string name,
@@ -996,8 +997,8 @@ namespace wbsh::tree_detail {
 		if (options.json) writeJsonTrees(walk);
 		else writeTrees(walk);
 
-		if (walk.out != stdout) std::fclose(walk.out);
-		else std::fflush(stdout);
+		if (walk.out != cmdOut()) std::fclose(walk.out);
+		else std::fflush(cmdOut());
 
 		if (stdoutFailed()) return stdoutFailureStatus();
 		return walk.failed ? kReadError : 0;

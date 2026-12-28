@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "textcells.h"
 
 namespace wbsh {
@@ -352,7 +353,7 @@ namespace wbsh {
 			while (!st.quit && nextMarkedLine(st, hint, line)) {
 				st.current = line;
 				printLine(st, line, kPrintPlain);
-				std::fflush(stdout);
+				std::fflush(cmdOut());
 
 				std::string command;
 				if (!readInteractiveCommand(st, previous, command)) return st.input_ended;

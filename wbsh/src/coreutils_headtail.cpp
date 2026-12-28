@@ -15,6 +15,7 @@
 #include <thread>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
 #include "interrupt.h"
@@ -260,7 +261,7 @@ namespace wbsh {
 	}
 
 	static void writeBytes(const char* data, std::size_t size) {
-		std::fwrite(data, 1, size, stdout);
+		std::fwrite(data, 1, size, cmdOut());
 	}
 
 	static void writeText(const std::string& text) {
@@ -422,11 +423,11 @@ namespace wbsh {
 	}
 
 	static void printHeader(const std::string& file, bool first) {
-		std::printf("%s==> %s <==\n", first ? "" : "\n", displayName(file).c_str());
+		std::fprintf(cmdOut(), "%s==> %s <==\n", first ? "" : "\n", displayName(file).c_str());
 	}
 
 	static std::FILE* openForHeadTail(Executor& exec, const std::string& file, const char* cmd) {
-		std::FILE* stream = file == "-" ? stdin : fopenNative(exec, file, "rb");
+		std::FILE* stream = file == "-" ? cmdIn() : fopenNative(exec, file, "rb");
 		if (stream == nullptr) {
 			perr(cmd, "cannot open '" + file + "' for reading: " + std::strerror(errno));
 		}
@@ -450,10 +451,10 @@ namespace wbsh {
 			if (showHeaders(options)) printHeader(file, first);
 			first = false;
 			runHead(stream, options);
-			if (stream != stdin) std::fclose(stream);
+			if (stream != cmdIn()) std::fclose(stream);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -470,7 +471,7 @@ namespace wbsh {
 		const long long position = _ftelli64(stream);
 		const long long size = streamSize(stream);
 		if (size < position) {
-			std::fprintf(stderr, "tail: %s: file truncated\n", file.c_str());
+			std::fprintf(cmdErr(), "tail: %s: file truncated\n", file.c_str());
 			_fseeki64(stream, 0, SEEK_SET);
 		}
 
@@ -480,7 +481,7 @@ namespace wbsh {
 		if (headers && last_shown != file) printHeader(file, false);
 		copyRest(stream);
 		std::clearerr(stream);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return true;
 	}
 
@@ -493,7 +494,7 @@ namespace wbsh {
 			static_cast<long long>(options.sleep_seconds * 1000.0));
 		while (!ctrlCPending() && !stdoutFailed()) {
 			for (std::size_t k = 0; k < streams.size(); ++k) {
-				if (streams[k] == nullptr || streams[k] == stdin) continue;
+				if (streams[k] == nullptr || streams[k] == cmdIn()) continue;
 				if (followOnce(streams[k], options.files[k], last_shown, showHeaders(options))) {
 					last_shown = options.files[k];
 				}
@@ -528,11 +529,11 @@ namespace wbsh {
 			runTail(stream, options);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (options.follow) status = (std::max)(status, followFiles(streams, options));
 
 		for (std::FILE* stream : streams) {
-			if (stream != nullptr && stream != stdin) std::fclose(stream);
+			if (stream != nullptr && stream != cmdIn()) std::fclose(stream);
 		}
 
 		return status;

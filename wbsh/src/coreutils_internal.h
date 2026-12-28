@@ -185,12 +185,14 @@ namespace wbsh {
 	bool stdoutFailed();
 
 	/// fread and fgetc that report the end of the file once Ctrl+C was
-	/// pressed. A caller that goes on to replace or remove a file has to ask
+	/// pressed, also when the key is what ended the input: a pipeline's
+	/// neighbour gave up. A caller that goes on to replace or remove a file has to ask
 	/// commandInterrupted() first.
 	std::size_t readBlock(void* data, std::size_t size, std::FILE* stream);
 
 	inline int readByte(std::FILE* stream) {
-		return commandInterrupted() ? EOF : std::fgetc(stream);
+		const int byte = commandInterrupted() ? EOF : std::fgetc(stream);
+		return byte == EOF && commandInterrupted() ? EOF : byte;
 	}
 
 	/// Appends the input up to @p terminator, which is taken but not stored.

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
 
@@ -512,14 +513,15 @@ namespace wbsh {
 		std::vector<char> buffer(tr_detail::kChunk);
 		std::string out;
 		int last = -1;
-		const bool whole_blocks = isDiskStream(stdin);
+		const bool whole_blocks = isDiskStream(cmdIn());
 		for (;;) {
-			const std::size_t got = readTrChunk(stdin, whole_blocks, buffer.data(), buffer.size());
+			const std::size_t got = readTrChunk(cmdIn(), whole_blocks, buffer.data(),
+				buffer.size());
 			if (got == 0) return;
 
 			translateTrChunk(tables, buffer.data(), got, last, out);
-			std::fwrite(out.data(), 1, out.size(), stdout);
-			if (std::ferror(stdout) != 0) return;
+			std::fwrite(out.data(), 1, out.size(), cmdOut());
+			if (std::ferror(cmdOut()) != 0) return;
 		}
 	}
 
@@ -531,7 +533,7 @@ namespace wbsh {
 		if (!buildTrTables(options, tables)) return 1;
 
 		trStream(tables);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 

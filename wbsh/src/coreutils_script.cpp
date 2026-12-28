@@ -18,6 +18,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
 #include "pathconv.h"
@@ -86,8 +87,8 @@ namespace wbsh {
 		" -p  pass stdin on to program, for use inside a pipeline\n";
 
 	static int showUsage(const char* usage) {
-		std::fputs(usage, stdout);
-		std::fflush(stdout);
+		std::fputs(usage, cmdOut());
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -223,15 +224,15 @@ namespace wbsh {
 	static void announceStart(const ScriptOptions& options) {
 		if (options.quiet) return;
 
-		std::printf("Script started, %s.\n", logDescription(options).c_str());
-		std::fflush(stdout);
+		std::fprintf(cmdOut(), "Script started, %s.\n", logDescription(options).c_str());
+		std::fflush(cmdOut());
 	}
 
 	static void announceDone(const ScriptOptions& options) {
 		if (options.quiet) return;
 
-		std::printf("Script done.\n");
-		std::fflush(stdout);
+		std::fprintf(cmdOut(), "Script done.\n");
+		std::fflush(cmdOut());
 	}
 
 	// util-linux runs $SHELL, but on Windows that is usually some other
@@ -297,7 +298,7 @@ namespace wbsh {
 		if (pipeline) ++first;
 		if (first < args.size() && args[first] == "--") ++first;
 		if (first >= args.size()) {
-			std::fputs(kUnbufferUsage, stderr);
+			std::fputs(kUnbufferUsage, cmdErr());
 			return 1;
 		}
 

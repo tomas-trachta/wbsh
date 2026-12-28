@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "pathconv.h"
 
@@ -91,7 +92,7 @@ namespace wbsh {
 				return false;
 			}
 
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			ed.exec->executeText("(" + command + "\n) > " + singleQuoted(temp), "vi");
 			const bool read = readTempFile(temp, text);
 			removeTempFile(temp);

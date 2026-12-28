@@ -45,8 +45,10 @@
 #include "capturefile.h"
 #include "capturepipe.h"
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "devices.h"
 #include "diagnostics.h"
+#include "executor_internal.h"
 #include "exitstatus.h"
 #include "fdinherit.h"
 #include "fifo.h"
@@ -72,7 +74,15 @@
 
 namespace wbsh {
 
-	using NameValueList = std::vector<std::pair<std::string, std::string>>;
+	using executor_detail::NameValueList;
+	using executor_detail::assignmentsExpandHere;
+	using executor_detail::callBuiltinWithAssigns;
+	using executor_detail::expandPrefixAssignments;
+	using executor_detail::expandStageWords;
+#ifdef _WIN32
+	using executor_detail::moveFdTo;
+#endif  // _WIN32
+	using executor_detail::wordsExpandHere;
 
 	static const int kStatusCommandNotFound = 127;
 	static const int kStatusBadUsage = 2;
@@ -105,12 +115,6 @@ namespace wbsh {
 
 	namespace executor_detail {
 #ifdef _WIN32
-		struct StdioHandles {
-			HANDLE in  = INVALID_HANDLE_VALUE;
-			HANDLE out = INVALID_HANDLE_VALUE;
-			HANDLE err = INVALID_HANDLE_VALUE;
-		};
-
 		struct SpawnCommand {
 			std::wstring exe;
 			std::wstring cmdline;
@@ -145,7 +149,6 @@ namespace wbsh {
 	using executor_detail::EnvEntry;
 	using executor_detail::SelfSpawnLine;
 	using executor_detail::SpawnCommand;
-	using executor_detail::StdioHandles;
 #endif
 
 	// As in bash, an expansion error drops the rest of the input line (see
@@ -154,7 +157,7 @@ namespace wbsh {
 	static void reportExpanderError(Expander& expander, bool drops_line = true) {
 		const bool located = expander.errorIsLocated();
 		const std::string message = expander.takeError();
-		if (located) std::fprintf(stderr, "%s\n", message.c_str());
+		if (located) std::fprintf(cmdErr(), "%s\n", message.c_str());
 		else shellErrorf("%s\n", message.c_str());
 
 		if (drops_line) expander.dropRestOfLine();
@@ -638,6 +641,10 @@ namespace wbsh {
 		return reinterpret_cast<HANDLE>(raw);
 	}
 
+	void* executor_detail::standardHandle(int fd) {
+		return stdioHandle(fd);
+	}
+
 	static StdioHandles currentStdio() {
 		StdioHandles stdio;
 		stdio.in  = stdioHandle(0);
@@ -939,8 +946,6 @@ namespace wbsh {
 	}
 
 	static bool fdIsPipe(int fd);
-	static void moveFdTo(int fd, int target);
-
 	// Room for every bundled command, so registering them never rehashes.
 	static const std::size_t kBuiltinTableSize = 512;
 
@@ -1001,15 +1006,24 @@ namespace wbsh {
 	Executor::Executor(Environment& env)
 		: env_(env), expander_(env, this) {
 		stdout_started_as_pipe_ = fdIsPipe(1);
-		env_.setArithEvaluator(evalIntegerAttribute, &expander_);
-		env_.setSubscriptEvaluator(evalElementSubscript);
-		env_.setCycleAssigner(assignThroughCycle, this);
-		env_.setLocalQueries(isFunctionLocal, readThroughCycle);
+		attachToEnvironment();
 		builtins_.reserve(kBuiltinTableSize);
 		registerCoreBuiltins(*this);
 		registerCoreutils(*this);
 		loadUtils(*this);
 		publishSignalDispositions();
+	}
+
+	Executor::Executor(Environment& env, const PathConv& paths)
+		: env_(env), expander_(env, this), path_conv_(paths) {
+		attachToEnvironment();
+	}
+
+	void Executor::attachToEnvironment() {
+		env_.setArithEvaluator(evalIntegerAttribute, &expander_);
+		env_.setSubscriptEvaluator(evalElementSubscript);
+		env_.setCycleAssigner(assignThroughCycle, this);
+		env_.setLocalQueries(isFunctionLocal, readThroughCycle);
 	}
 
 	int Executor::execute(const Node& root) {
@@ -1274,7 +1288,7 @@ namespace wbsh {
 		env_.setLastBgPid(pid);
 
 		const int job_id = registerJob(process, pid, "coproc " + name);
-		if (env_.interactive()) std::fprintf(stderr, "[%d] %lld\n", job_id, pid);
+		if (env_.interactive()) std::fprintf(cmdErr(), "[%d] %lld\n", job_id, pid);
 	}
 
 	// The coprocess reads what the shell writes to NAME[1] and writes what
@@ -1293,8 +1307,8 @@ namespace wbsh {
 			return 1;
 		}
 
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 		const HANDLE process = launchPipelineElement(*coproc.command, pipes.child_in,
 			pipes.child_out, currentStdio().err);
 		::CloseHandle(pipes.child_in);
@@ -1333,7 +1347,7 @@ namespace wbsh {
 		const int job_id = registerJob(process, pid, backgroundJobText(cmd));
 		jobs_.back().group = group;
 		env_.setLastBgPid(pid);
-		if (env_.interactive()) std::fprintf(stderr, "[%d] %lld\n", job_id, pid);
+		if (env_.interactive()) std::fprintf(cmdErr(), "[%d] %lld\n", job_id, pid);
 		return 0;
 	}
 #endif
@@ -1591,8 +1605,8 @@ namespace wbsh {
 				if (format.empty()) return;
 
 				const std::string report = formatTimeReport(format, start, sampleCpuTimes());
-				std::fputs(report.c_str(), stderr);
-				std::fflush(stderr);
+				std::fputs(report.c_str(), cmdErr());
+				std::fflush(cmdErr());
 			}
 		};
 	}
@@ -1668,23 +1682,27 @@ namespace wbsh {
 		return stdio;
 	}
 
+	static bool isLastStage(PipelineLocalStage local) {
+		return local == PipelineLocalStage::LastHere || local == PipelineLocalStage::LastFilter;
+	}
+
 	// The pipe end the element run here uses, taken out of the vectors so
 	// that closing the rest leaves it open.
 	static HANDLE takeLocalStageEnd(PipelineLocalStage local, std::vector<HANDLE>& pipe_r,
 	                                std::vector<HANDLE>& pipe_w) {
 		HANDLE end = INVALID_HANDLE_VALUE;
-		if (local == PipelineLocalStage::LastHere) std::swap(end, pipe_r.back());
+		if (isLastStage(local)) std::swap(end, pipe_r.back());
 		if (local == PipelineLocalStage::FirstInSubshell) std::swap(end, pipe_w.front());
 		return end;
 	}
 
 	static std::size_t localStageIndex(PipelineLocalStage local, std::size_t count) {
-		return local == PipelineLocalStage::LastHere ? count - 1 : 0;
+		return isLastStage(local) ? count - 1 : 0;
 	}
 
 	static void flushStdStreams() {
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 	}
 
 	static void placeChildStatuses(const std::vector<int>& statuses,
@@ -1695,6 +1713,26 @@ namespace wbsh {
 		}
 	}
 
+	void Executor::startStage(RunningStages& running, std::size_t index, const Node& node,
+	                          const PipelineStage& stage, const StdioHandles& stdio) {
+		if (stage.kind == PipelineStage::Kind::Failed) return;
+
+		if (stage.on_thread) {
+			startStageThread(running.threads, index, stage, node, stdio);
+			return;
+		}
+
+		launch_status_ = 1;
+		const HANDLE process = launchPipelineElement(node, stdio.in, stdio.out, stdio.err);
+		if (process == INVALID_HANDLE_VALUE) {
+			running.status[index] = launch_status_;
+			return;
+		}
+
+		running.processes.push_back(process);
+		running.process_stage.push_back(index);
+	}
+
 	int Executor::execPipelineMultiCmd(const Pipeline& pipeline) {
 		const std::size_t count = pipeline.commands.size();
 
@@ -1703,55 +1741,44 @@ namespace wbsh {
 		if (!createPipelinePipes(count, pipe_r, pipe_w)) return 1;
 
 		flushStdStreams();
-		const StdioHandles outer = currentStdio();
 
 		// As in bash, an element that cannot start (not found, a failed
 		// expansion) gets its own status and the others still run, so
 		// `nosuchcmd | cat` gives PIPESTATUS 127 0.
 		const HANDLE group = startForegroundGroup();
-		const PipelineLocalStage local = chooseLocalStage();
-		std::vector<HANDLE> processes;
-		std::vector<std::size_t> process_stage;
-		std::vector<int> stage_status(count, 1);
-		const auto launch = [&](std::size_t i) {
-			const StdioHandles stdio = pipelineStageStdio(pipeline, i, pipe_r, pipe_w, outer);
-			launch_status_ = 1;
-			const HANDLE process = launchPipelineElement(*pipeline.commands[i],
-				stdio.in, stdio.out, stdio.err);
-			if (process == INVALID_HANDLE_VALUE) {
-				stage_status[i] = launch_status_;
-				return;
-			}
-
-			processes.push_back(process);
-			process_stage.push_back(i);
-		};
-
-		const std::size_t spawned = local == PipelineLocalStage::LastHere ? count - 1 : count;
-		for (std::size_t i = 0; i < spawned; ++i) {
+		const PipelinePlan plan = planPipeline(pipeline);
+		RunningStages running;
+		running.status.assign(count, 1);
+		const bool runs_one = plan.local != PipelineLocalStage::None;
+		const std::size_t here = runs_one ? localStageIndex(plan.local, count) : count;
+		for (std::size_t i = 0; i < count && !flowPending(); ++i) {
 			const Node& stage = *pipeline.commands[i];
-			if (stage.kind == Node::Kind::SimpleCommand) announceNode(stage);
-			if (i != 0 || local != PipelineLocalStage::FirstInSubshell) launch(i);
-			if (flowPending()) break;
+			const bool announces_itself = plan.local == PipelineLocalStage::LastHere && i == here;
+			if (stage.kind == Node::Kind::SimpleCommand && !announces_itself) announceNode(stage);
+			if (i == here) continue;
+
+			// Read anew: starting a redirected stage gave the shell's
+			// descriptors other handles.
+			startStage(running, i, stage, plan.stages[i],
+				pipelineStageStdio(pipeline, i, pipe_r, pipe_w, currentStdio()));
 		}
 
-		const HANDLE local_end = takeLocalStageEnd(local, pipe_r, pipe_w);
+		const HANDLE local_end = takeLocalStageEnd(plan.local, pipe_r, pipe_w);
 		closeValidHandles(pipe_r);
 		closeValidHandles(pipe_w);
-		if (local != PipelineLocalStage::None) {
-			stage_status[localStageIndex(local, count)] = runLocalStage(pipeline, local, local_end);
-		}
+		if (runs_one) running.status[here] = runLocalStage(pipeline, plan, local_end);
 
 		std::vector<int> statuses;
-		const int foreground = waitForegroundProcesses(processes, group,
+		const int foreground = waitForegroundProcesses(running.processes, group,
 			nodeSourceSlice(pipeline, source_text_), statuses);
 		if (foreground == kStatusStopped) return foreground;
 
-		noteStagesExited(count, local);
-		placeChildStatuses(statuses, process_stage, stage_status);
-		setPipeStatus(stage_status);
+		running.threads.finish(running.status);
+		noteStagesExited(count, plan.local);
+		placeChildStatuses(statuses, running.process_stage, running.status);
+		setPipeStatus(running.status);
 		status_judged_ = false;
-		return pipelineStatus(stage_status, env_.pipefail());
+		return pipelineStatus(running.status, env_.pipefail());
 	}
 
 	// bash forks every element but one it runs here under lastpipe.
@@ -1763,7 +1790,7 @@ namespace wbsh {
 	// With lastpipe and no job control, bash runs the last element in this
 	// shell, so `... | read v` sets v here.
 	bool Executor::runsLastStageHere() const {
-		return env_.lastpipe() && !env_.options().monitor && !jobControlActive();
+		return env_.lastpipe() && runsWithoutJobControl();
 	}
 
 	static int openPipeReadFd(HANDLE input) {
@@ -1797,7 +1824,7 @@ namespace wbsh {
 	// broken pipe. Not while jobs exist: the job table is not part of the
 	// subshell's snapshot, so a `wait` in it would reap this shell's jobs.
 	bool Executor::runsFirstStageInSubshell() const {
-		return !env_.options().monitor && !jobControlActive() && jobs_.empty();
+		return runsWithoutJobControl() && jobs_.empty();
 	}
 
 	PipelineLocalStage Executor::chooseLocalStage() const {
@@ -1852,9 +1879,13 @@ namespace wbsh {
 		return status;
 	}
 
-	int Executor::runLocalStage(const Pipeline& pipeline, PipelineLocalStage local,
+	int Executor::runLocalStage(const Pipeline& pipeline, const PipelinePlan& plan,
 	                            HANDLE pipe_end) {
-		if (local == PipelineLocalStage::LastHere) {
+		if (plan.local == PipelineLocalStage::LastFilter) {
+			return runLastFilterHere(plan.stages.back(), *pipeline.commands.back(), pipe_end);
+		}
+
+		if (plan.local == PipelineLocalStage::LastHere) {
 			return runLastStageHere(*pipeline.commands.back(), pipe_end);
 		}
 
@@ -1887,7 +1918,7 @@ namespace wbsh {
 #ifdef _WIN32
 	// Unlike expandSimpleCmdArgv this does not stop on a pending flow
 	// signal; the element is launched as a separate process regardless.
-	static bool expandWordsForDirectLaunch(Expander& expander, const std::vector<Word>& words,
+	bool executor_detail::expandStageWords(Expander& expander, const std::vector<Word>& words,
 	                                       std::vector<std::string>& argv) {
 		for (const auto& word : words) {
 			std::vector<std::string> fields = expander.expandWord(word);
@@ -1939,7 +1970,7 @@ namespace wbsh {
 	// the pipe, `${x:=v}` and `$((i++))` must not touch this shell. Only
 	// words without such effects may be expanded here to launch an
 	// external directly.
-	static bool wordsExpandHere(const std::vector<Word>& words) {
+	bool executor_detail::wordsExpandHere(const std::vector<Word>& words) {
 		for (const Word& word : words) {
 			if (segmentsMayHaveSideEffects(word.segments)) return false;
 		}
@@ -1947,7 +1978,7 @@ namespace wbsh {
 		return true;
 	}
 
-	static bool assignmentsExpandHere(const std::vector<Assignment>& assignments) {
+	bool executor_detail::assignmentsExpandHere(const std::vector<Assignment>& assignments) {
 		for (const Assignment& assignment : assignments) {
 			if (segmentsMayHaveSideEffects(assignment.value.segments)) return false;
 		}
@@ -2019,7 +2050,7 @@ namespace wbsh {
 		}
 
 		std::vector<std::string> argv;
-		if (!expandWordsForDirectLaunch(expander_, command.words, argv)) {
+		if (!expandStageWords(expander_, command.words, argv)) {
 			*tried = true;
 			launch_status_ = 1;
 			return INVALID_HANDLE_VALUE;
@@ -2362,8 +2393,8 @@ namespace wbsh {
 			return {};
 		}
 
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 		StdioHandles stdio = currentStdio();
 		if (direction == '<') stdio.out = relay.child_end;
 		else                  stdio.in  = relay.child_end;
@@ -2465,8 +2496,8 @@ namespace wbsh {
 	                              const SpawnPlacement& placement) {
 		if (argv.empty()) return INVALID_HANDLE_VALUE;
 
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 		if (runsInsideShell(argv[0])) return spawnShellCommand(argv, placement);
 
 		const std::string name = systemBinCommand(argv[0]);
@@ -2532,8 +2563,8 @@ namespace wbsh {
 		std::vector<EnvEntry> wide_entries;
 		for (const auto& entry : entries) overrideEnvEntry(wide_entries, entry);
 
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 		SpawnCommand command;
 		command.exe      = utf8ToWide(exe_path);
 		command.cmdline  = utf8ToWide(command_line);
@@ -2543,8 +2574,8 @@ namespace wbsh {
 
 	// A prefix assignment whose value fails to expand is dropped rather
 	// than aborting the launch.
-	static NameValueList expandPrefixAssignments(Expander& expander,
-	                                             const std::vector<Assignment>& assignments) {
+	NameValueList executor_detail::expandPrefixAssignments(Expander& expander,
+	                                                       const std::vector<Assignment>& assignments) {
 		NameValueList temp_env;
 		for (const auto& assignment : assignments) {
 			std::string value = expander.expandAssignmentValue(assignment.value);
@@ -2611,7 +2642,7 @@ namespace wbsh {
 	// A write error belongs to the file fd 1 pointed at when it happened.
 	static void beforeRepointing(int target) {
 		if (target == 0) resetStdinBuffer();
-		if (target == 1) std::clearerr(stdout);
+		if (target == 1) std::clearerr(cmdOut());
 	}
 
 	static void afterRepointing(int target) {
@@ -2619,7 +2650,7 @@ namespace wbsh {
 	}
 
 	// The opened fd can already be `target` when target was closed.
-	static void moveFdTo(int fd, int target) {
+	void executor_detail::moveFdTo(int fd, int target) {
 		if (fd == target) return;
 
 		beforeRepointing(target);
@@ -2640,9 +2671,9 @@ namespace wbsh {
 	// builtins feeding a reader that has exited cannot run forever.
 	void Executor::exitIfStdoutReaderGone() {
 		if (!stdout_started_as_pipe_ || stdout_redirects_ != sigpipe_redirects_) return;
-		if (std::ferror(stdout) == 0 || !fdIsPipe(1)) return;
+		if (std::ferror(cmdOut()) == 0 || !fdIsPipe(1)) return;
 
-		std::clearerr(stdout);
+		std::clearerr(cmdOut());
 		raiseExit(kSigPipeStatus);
 	}
 
@@ -3191,8 +3222,8 @@ namespace wbsh {
 
 	bool Executor::applyRedirections(const std::vector<Redirection>& redirs, RedirState& state) {
 		for (const auto& redir : redirs) {
-			std::fflush(stdout);
-			std::fflush(stderr);
+			std::fflush(cmdOut());
+			std::fflush(cmdErr());
 
 			const bool ok = redir.fd_variable.empty()
 				? applyRedirection(redir, redirTargetFd(redir), state)
@@ -3330,8 +3361,8 @@ namespace wbsh {
 	}
 
 	void Executor::undoRedirections(RedirState& state) {
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 		std::vector<int> vacated;
 		for (auto it = state.saved.rbegin(); it != state.saved.rend(); ++it) {
 			const int copy = it->second < 0 ? it->second : takeSavedCopy(it->second, &vacated);
@@ -4250,10 +4281,10 @@ namespace wbsh {
 		return status;
 	}
 
-	static int callBuiltinWithAssigns(Executor& exec,
-	                                  const std::string& cmd,
-	                                  const std::vector<std::string>& args,
-	                                  const NameValueList& assigns) {
+	int executor_detail::callBuiltinWithAssigns(Executor& exec,
+	                                            const std::string& cmd,
+	                                            const std::vector<std::string>& args,
+	                                            const NameValueList& assigns) {
 		executor_detail::EnvAssignsGuard guard(exec.env(), assigns);
 		const std::size_t outer = exec.pushTempEnvNames(assigns);
 		const int status = exec.callBuiltin(cmd, args);
@@ -4371,7 +4402,7 @@ namespace wbsh {
 
 		std::string shown = "cd";
 		for (const std::string& arg : args) shown += " " + arg;
-		std::fprintf(stderr, "%s\n", shown.c_str());
+		std::fprintf(cmdErr(), "%s\n", shown.c_str());
 
 		return callBuiltinWithAssigns(*this, "cd", args, assigns);
 	}
@@ -4905,8 +4936,8 @@ namespace wbsh {
 			buildEnvBlock(env_, child_env));
 		if (reportSpawnCommandError(command, argv[0])) return kStatusCannotExecute;
 
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 
 		int spawn_status = 0;
 		const bool spawned = spawnExternalAndWait(command.exe, command.cmdline,
@@ -5094,13 +5125,13 @@ namespace wbsh {
 		touchJob(job);
 		jobs_.push_back(job);
 
-		std::fputc('\n', stderr);
+		std::fputc('\n', cmdErr());
 		printJobState(jobs_.back());
 		return kStatusStopped;
 	}
 
 	void Executor::printJobState(const Job& job) const {
-		std::fprintf(stderr, "%s\n", jobLine(job).c_str());
+		std::fprintf(cmdErr(), "%s\n", jobLine(job).c_str());
 	}
 
 	static HANDLE firstStillRunning(const std::vector<HANDLE>& processes) {
@@ -5196,7 +5227,7 @@ namespace wbsh {
 			job.stopped = true;
 			job.exit_code = kStatusStopped;
 			touchJob(job);
-			std::fputc('\n', stderr);
+			std::fputc('\n', cmdErr());
 			printJobState(job);
 			return kStatusStopped;
 		}
@@ -5221,7 +5252,7 @@ namespace wbsh {
 
 			resumeJob(job);
 			touchJob(job);
-			std::fprintf(stderr, "[%d]%s %s &\n", job.id, &job == currentJob() ? "+" : " ",
+			std::fprintf(cmdErr(), "[%d]%s %s &\n", job.id, &job == currentJob() ? "+" : " ",
 				job.cmd_text.c_str());
 			return true;
 		}
@@ -5925,7 +5956,7 @@ namespace wbsh {
 	// with nothing read, matching `select`'s "stop the loop" signal.
 	static bool readSelectReplyLine(std::string& line) {
 		int c = 0;
-		while ((c = std::fgetc(stdin)) != EOF) {
+		while ((c = std::fgetc(cmdIn())) != EOF) {
 			if (c == '\n') return true;
 			line.push_back(static_cast<char>(c));
 		}
@@ -5935,7 +5966,7 @@ namespace wbsh {
 
 	static void printSelectMenu(const std::vector<std::string>& values) {
 		for (std::size_t i = 0; i < values.size(); ++i) {
-			std::fprintf(stderr, "%zu) %s\n", i + 1, values[i].c_str());
+			std::fprintf(cmdErr(), "%zu) %s\n", i + 1, values[i].c_str());
 		}
 	}
 
@@ -5961,8 +5992,8 @@ namespace wbsh {
 
 			traceLoopHeader("select", clause);
 			printSelectMenu(values);
-			std::fputs(ps3.c_str(), stderr);
-			std::fflush(stderr);
+			std::fputs(ps3.c_str(), cmdErr());
+			std::fflush(cmdErr());
 
 			std::string reply;
 			if (!readSelectReplyLine(reply)) return 1;
@@ -6441,7 +6472,7 @@ namespace wbsh {
 			const std::string text = synopsis.substr(start, end - start);
 			const bool continues = !text.empty() && text[0] == ' ';
 			const char* prefix = line == 0 ? first : continues ? padding.c_str() : rest;
-			std::printf("%s%s\n", prefix, text.c_str());
+			std::fprintf(cmdOut(), "%s%s\n", prefix, text.c_str());
 			start = end + 1;
 		}
 	}
@@ -6460,14 +6491,14 @@ namespace wbsh {
 		if (page->kind == ManKind::Shell) {
 			const std::string first = name + ": ";
 			printSynopsisLines(page->synopsis, first.c_str(), first.c_str());
-			std::printf("    %s\n", page->summary);
+			std::fprintf(cmdOut(), "    %s\n", page->summary);
 			printHelpText(name);
 			status = 2;
 			return true;
 		}
 
 		printSynopsisLines(page->synopsis, "Usage: ", "  or:  ");
-		std::printf("%s\n\nSee `man %s` for more.\n", page->summary, name.c_str());
+		std::fprintf(cmdOut(), "%s\n\nSee `man %s` for more.\n", page->summary, name.c_str());
 		status = 0;
 		return true;
 	}
@@ -6513,7 +6544,7 @@ namespace wbsh {
 
 	int Executor::dispatchBuiltin(const std::string& name, const std::vector<std::string>& args) {
 		const auto builtin = builtins_.find(name);
-		std::clearerr(stdout);
+		std::clearerr(cmdOut());
 		if (builtin != builtins_.end()) {
 			int help_status = 0;
 			if (answeredHelpFromManPage(name, args, help_status)) return help_status;
@@ -7553,7 +7584,7 @@ namespace wbsh {
 		if (consumeFlow(FlowSignal::Kind::Discard) && status == 0) status = 1;
 		if (parsed.diagnostics.empty() || flowPending()) return status;
 
-		std::fputs(parsed.diagnostics.c_str(), stderr);
+		std::fputs(parsed.diagnostics.c_str(), cmdErr());
 		special_builtin_failed_ = true;
 		if (parsed.substitution_error && nested_input_depth_ > 0) return abandonAllInput();
 		return kSyntaxErrorStatus;
@@ -7613,7 +7644,7 @@ namespace wbsh {
 	// bash reports the error, fails the command it discarded and reads on.
 	int Executor::resumeAfterDiscardedCommand(const ParsedText& parsed,
 			const std::string& source_text, const std::string& origin, std::size_t first_line) {
-		std::fputs(parsed.diagnostics.c_str(), stderr);
+		std::fputs(parsed.diagnostics.c_str(), cmdErr());
 		setLastStatus(1);
 
 		const std::size_t resume = parsed.resume_offset;
@@ -7754,10 +7785,10 @@ namespace wbsh {
 	}
 
 	static void writeInputEcho(const std::string& chunk) {
-		std::fflush(stdout);
-		std::fputs(chunk.c_str(), stderr);
-		if (chunk.back() != '\n') std::fputc('\n', stderr);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fputs(chunk.c_str(), cmdErr());
+		if (chunk.back() != '\n') std::fputc('\n', cmdErr());
+		std::fflush(cmdErr());
 	}
 
 	void Executor::echoInputUpTo(std::size_t end) {
@@ -7855,7 +7886,7 @@ namespace wbsh {
 			return 1;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		copyFdToStdout(fd);
 		_close(fd);
 		return 0;
@@ -7976,14 +8007,14 @@ namespace wbsh {
 			return {};
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		const int saved_stdout = dupAboveUserFds(1);
 		const std::size_t hidden = hidden_fds_.size();
 		if (!in_current_shell) hidden_fds_.push_back(saved_stdout);
 		_dup2(capture.writer_fd, 1);
 		_close(capture.writer_fd);
 		status = runSubstitutionBody(body, in_current_shell);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		showHiddenFds(hidden);
 		_dup2(saved_stdout, 1);
 		_close(saved_stdout);

@@ -26,6 +26,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "consolekeys.h"
 #include "fuzzymatch.h"
 #include "interrupt.h"
@@ -49,7 +50,7 @@ namespace wbsh {
 
 #ifdef _WIN32
 	static bool stdinIsTty() {
-		return _isatty(_fileno(stdin)) != 0;
+		return _isatty(_fileno(cmdIn())) != 0;
 	}
 
 #endif /* _WIN32 */
@@ -297,15 +298,15 @@ namespace wbsh {
 
 		return readLinePiped(prompt, out);
 #else
-		std::fputs(prompt_detail::withoutMarks(prompt).c_str(), stdout);
-		std::fflush(stdout);
+		std::fputs(prompt_detail::withoutMarks(prompt).c_str(), cmdOut());
+		std::fflush(cmdOut());
 		return readLineCooked(out);
 #endif /* _WIN32 */
 	}
 
 	LineStatus LineEditor::readPlainLine(const std::string& prompt, std::string& out) {
-		std::fputs(prompt_detail::withoutMarks(prompt).c_str(), stderr);
-		std::fflush(stderr);
+		std::fputs(prompt_detail::withoutMarks(prompt).c_str(), cmdErr());
+		std::fflush(cmdErr());
 
 		return readLineCooked(out);
 	}
@@ -356,7 +357,7 @@ namespace wbsh {
 		out.clear();
 
 		int byte;
-		while ((byte = std::fgetc(stdin)) != EOF) {
+		while ((byte = std::fgetc(cmdIn())) != EOF) {
 			if (byte == '\n') break;
 			out.push_back(static_cast<char>(byte));
 		}
@@ -1444,7 +1445,7 @@ namespace wbsh {
 			std::string bytes(1, static_cast<char>(lead));
 			const std::size_t length = sequenceLength(static_cast<unsigned char>(lead));
 			while (bytes.size() < length) {
-				const int next = std::fgetc(stdin);
+				const int next = std::fgetc(cmdIn());
 				if (next == EOF) break;
 
 				bytes.push_back(static_cast<char>(next));
@@ -1469,7 +1470,7 @@ namespace wbsh {
 		// The next byte of a pipe as the key that types it, as readline reads
 		// its input a byte at a time: a newline is Enter.
 		static void queueStdinKey(std::deque<INPUT_RECORD>& queue) {
-			const int byte = std::fgetc(stdin);
+			const int byte = std::fgetc(cmdIn());
 			if (byte == EOF) return;
 
 			if (byte == '\n' || byte == '\r') {
@@ -1609,8 +1610,8 @@ namespace wbsh {
 		const LineStatus status = lineStatus();
 		std::string echo = prompt_detail::withoutMarks(prompt);
 		if (status == LineStatus::kLine) echo += out + "\n";
-		std::fputs(echo.c_str(), stderr);
-		std::fflush(stderr);
+		std::fputs(echo.c_str(), cmdErr());
+		std::fflush(cmdErr());
 		return status;
 	}
 
@@ -1836,8 +1837,8 @@ namespace wbsh {
 #else  /* !_WIN32 */
 
 	LineStatus LineEditor::readLineRaw(const std::string& prompt, std::string& out) {
-		std::fputs(prompt.c_str(), stdout);
-		std::fflush(stdout);
+		std::fputs(prompt.c_str(), cmdOut());
+		std::fflush(cmdOut());
 		return readLineCooked(out);
 	}
 
@@ -1906,7 +1907,7 @@ namespace wbsh {
 		                                    args.end());
 
 		LineEditor editor(exec.env(), exec);
-		std::printf("%s\n", editor.replayKeys(keys, options).c_str());
+		std::fprintf(cmdOut(), "%s\n", editor.replayKeys(keys, options).c_str());
 		return 0;
 	}
 

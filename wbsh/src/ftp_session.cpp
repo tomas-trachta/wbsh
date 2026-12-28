@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "interrupt.h"
 #include "numparse.h"
 
@@ -144,14 +145,14 @@ namespace wbsh {
 	}
 
 	bool ftpCommand(FtpSession& session, const std::string& line, FtpReply& reply) {
-		if (session.verbose) std::fprintf(stderr, "---> %s\n", line.c_str());
+		if (session.verbose) std::fprintf(cmdErr(), "---> %s\n", line.c_str());
 		if (!netSendText(session.control, line + "\r\n")) {
 			session.error = "write failed";
 			return false;
 		}
 
 		if (!ftp_detail::readReply(session, reply)) return false;
-		if (session.verbose) std::fputs(reply.text.c_str(), stderr);
+		if (session.verbose) std::fputs(reply.text.c_str(), cmdErr());
 		return true;
 	}
 

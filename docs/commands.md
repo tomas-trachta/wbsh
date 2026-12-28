@@ -220,7 +220,7 @@ it.
 
 - Files read as size 0, as on Linux, and their text is made when they are
   opened.
-- A pipeline stage or `$(...)` runs in a child wbsh, so `/proc/self` there is
+- Where a pipeline stage or `$(...)` runs in a child wbsh, `/proc/self` is
   that child, and it sees only the three standard descriptors.
 
 ### FIFOs

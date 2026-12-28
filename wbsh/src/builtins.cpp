@@ -42,6 +42,7 @@
 #ifdef _WIN32
 #  include "jobcontrol.h"
 #endif /* _WIN32 */
+#include "commandio.h"
 #include "keymap.h"
 #include "lexer.h"
 #include "lineedit.h"
@@ -81,11 +82,11 @@ namespace wbsh {
 
 	// bash prints a builtin's usage line without the script and line.
 	static void printUsage(const std::string& usage) {
-		std::fprintf(stderr, "%s\n", usage.c_str());
+		std::fprintf(cmdErr(), "%s\n", usage.c_str());
 	}
 
 	static void writeStdout(const std::string& text) {
-		std::fwrite(text.data(), 1, text.size(), stdout);
+		std::fwrite(text.data(), 1, text.size(), cmdOut());
 	}
 
 	static long long toIntOrZero(const std::string& text) {
@@ -333,7 +334,7 @@ namespace wbsh {
 		style.utf8_locale = exec.env().utf8Locale();
 		style.code_page = codePageOfLocale(exec.env().ctypeLocale());
 		writeStdout(echoText(args, first, newline, interpret, style));
-		if (std::fflush(stdout) == 0 && !std::ferror(stdout)) return 0;
+		if (std::fflush(cmdOut()) == 0 && !std::ferror(cmdOut())) return 0;
 
 		// A reader that went away is SIGPIPE, which bash reports with no
 		// message; any other failure (a closed stdout) is bash's write error.
@@ -381,7 +382,7 @@ namespace wbsh {
 		if (!run.to_stdout || end == std::string::npos || end < run.flushed) return;
 
 		writeStdout(run.out.substr(run.flushed, end + 1 - run.flushed));
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		run.flushed = end + 1;
 	}
 
@@ -1005,7 +1006,7 @@ namespace wbsh {
 			const std::string& text) {
 		if (target.empty()) {
 			writeStdout(text);
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			return 0;
 		}
 
@@ -1108,8 +1109,8 @@ namespace wbsh {
 		}
 
 		writeStdout(shown);
-		std::fputc('\n', stdout);
-		std::fflush(stdout);
+		std::fputc('\n', cmdOut());
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -1192,8 +1193,8 @@ namespace wbsh {
 			std::string ignored;
 			const std::string dir = entry.empty() ? "." : entry;
 			if (changeDirectory(exec, dir + "/" + target, ignored, physical)) {
-				if (!entry.empty()) std::printf("%s\n", exec.env().get("PWD").c_str());
-				std::fflush(stdout);
+				if (!entry.empty()) std::fprintf(cmdOut(), "%s\n", exec.env().get("PWD").c_str());
+				std::fflush(cmdOut());
 				return true;
 			}
 
@@ -1224,7 +1225,7 @@ namespace wbsh {
 				else if (arg[k] == 'L') physical = false;
 				else if (arg[k] != 'e' && arg[k] != '@') {
 					shellErrorf("cd: -%c: invalid option\n", arg[k]);
-					std::fprintf(stderr, "cd: usage: cd [-L|[-P [-e]] [-@]] [dir]\n");
+					std::fprintf(cmdErr(), "cd: usage: cd [-L|[-P [-e]] [-@]] [dir]\n");
 					return false;
 				}
 			}
@@ -1242,8 +1243,8 @@ namespace wbsh {
 		std::string ignored;
 		if (corrected.empty() || !changeDirectory(exec, corrected, ignored, physical)) return false;
 
-		std::printf("%s\n", corrected.c_str());
-		std::fflush(stdout);
+		std::fprintf(cmdOut(), "%s\n", corrected.c_str());
+		std::fflush(cmdOut());
 		return true;
 	}
 
@@ -1273,8 +1274,8 @@ namespace wbsh {
 		}
 
 		if (args.size() > first && args[first] == "-") {
-			std::printf("%s\n", exec.env().get("PWD").c_str());
-			std::fflush(stdout);
+			std::fprintf(cmdOut(), "%s\n", exec.env().get("PWD").c_str());
+			std::fflush(cmdOut());
 		}
 
 		return cdStatusAfterChange(exec.env());
@@ -1335,7 +1336,7 @@ namespace wbsh {
 	static int builtin_suspend(Executor&, const std::vector<std::string>& args) {
 		if (!args.empty() && isInvalidSuspendOption(args[0])) {
 			printerr("suspend: " + args[0].substr(0, 2) + ": invalid option");
-			std::fprintf(stderr, "suspend: usage: suspend [-f]\n");
+			std::fprintf(cmdErr(), "suspend: usage: suspend [-f]\n");
 			return 2;
 		}
 
@@ -1503,8 +1504,8 @@ namespace wbsh {
 	static void listSetOptions(const Environment& env, bool as_commands) {
 		for (const SetOptionSpec& spec : setOptionTable()) {
 			const bool on = env.options().*(spec.flag);
-			if (as_commands) std::printf("set %co %s\n", on ? '-' : '+', spec.name);
-			else             std::printf("%-15s\t%s\n", spec.name, on ? "on" : "off");
+			if (as_commands) std::fprintf(cmdOut(), "set %co %s\n", on ? '-' : '+', spec.name);
+			else             std::fprintf(cmdOut(), "%-15s\t%s\n", spec.name, on ? "on" : "off");
 		}
 	}
 
@@ -1541,7 +1542,7 @@ namespace wbsh {
 
 	static int reportInvalidSetFlag(char sign, char letter) {
 		shellErrorf("set: %c%c: invalid option\n", sign, letter);
-		std::fprintf(stderr,
+		std::fprintf(cmdErr(),
 			"set: usage: set [-abefhkmnptuvxBCEHPT] [-o option-name] [--] [-] [arg ...]\n");
 		return 2;
 	}
@@ -1750,8 +1751,8 @@ namespace wbsh {
 	// program's own exit code. Its PID is not the shell's.
 	static int execProgram(Executor& exec, const std::vector<std::string>& argv,
 			const std::string& argv0) {
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 		const HANDLE job = createExecJob();
 		SpawnPlacement placement;
 		placement.job = job;
@@ -1935,7 +1936,7 @@ namespace wbsh {
 		}
 
 		shellErrorf("%s: %s: invalid option\n", name, args[0].substr(0, 2).c_str());
-		std::fprintf(stderr, "%s: usage: %s\n", name, usage);
+		std::fprintf(cmdErr(), "%s: usage: %s\n", name, usage);
 		return false;
 	}
 
@@ -2321,24 +2322,26 @@ namespace wbsh {
 	}
 
 	static void printFunctionDescription(Executor& exec, const std::string& name) {
-		std::printf("%s is a function\n", name.c_str());
+		std::fprintf(cmdOut(), "%s is a function\n", name.c_str());
 		const FunctionDef* def = exec.findFunction(name);
-		if (def != nullptr) std::printf("%s\n", functionDefinitionText(*def).c_str());
+		if (def != nullptr) std::fprintf(cmdOut(), "%s\n", functionDefinitionText(*def).c_str());
 	}
 
 	static void describeBuiltin(Executor& exec, const std::string& name) {
 		const bool special = exec.env().options().posix && isPosixSpecialBuiltin(name);
-		std::printf("%s is a %sshell builtin\n", name.c_str(), special ? "special " : "");
+		std::fprintf(cmdOut(), "%s is a %sshell builtin\n", name.c_str(),
+			special ? "special " : "");
 	}
 
 	static void describeMatch(Executor& exec, const std::string& name,
 			const type_detail::Match& match) {
 		switch (match.kind) {
 			case type_detail::Kind::Alias:
-				std::printf("%s is aliased to `%s'\n", name.c_str(), exec.aliasValue(name).c_str());
+				std::fprintf(cmdOut(), "%s is aliased to `%s'\n", name.c_str(),
+					exec.aliasValue(name).c_str());
 				break;
 			case type_detail::Kind::Keyword:
-				std::printf("%s is a shell keyword\n", name.c_str());
+				std::fprintf(cmdOut(), "%s is a shell keyword\n", name.c_str());
 				break;
 			case type_detail::Kind::Function:
 				printFunctionDescription(exec, name);
@@ -2347,10 +2350,10 @@ namespace wbsh {
 				describeBuiltin(exec, name);
 				break;
 			case type_detail::Kind::Hashed:
-				std::printf("%s is hashed (%s)\n", name.c_str(), match.path.c_str());
+				std::fprintf(cmdOut(), "%s is hashed (%s)\n", name.c_str(), match.path.c_str());
 				break;
 			default:
-				std::printf("%s is %s\n", name.c_str(), match.path.c_str());
+				std::fprintf(cmdOut(), "%s is %s\n", name.c_str(), match.path.c_str());
 				break;
 		}
 	}
@@ -2358,12 +2361,12 @@ namespace wbsh {
 	static void printMatch(Executor& exec, const std::string& name,
 			const type_detail::Match& match, const type_detail::Options& opts) {
 		if (opts.type_only) {
-			std::printf("%s\n", kindWord(match.kind));
+			std::fprintf(cmdOut(), "%s\n", kindWord(match.kind));
 			return;
 		}
 
 		if (opts.path_only || opts.force_path) {
-			if (!match.path.empty()) std::printf("%s\n", match.path.c_str());
+			if (!match.path.empty()) std::fprintf(cmdOut(), "%s\n", match.path.c_str());
 			return;
 		}
 
@@ -2407,7 +2410,7 @@ namespace wbsh {
 				if (applyTypeFlag(arg[k], opts)) continue;
 
 				shellErrorf("type: -%c: invalid option\n", arg[k]);
-				std::fprintf(stderr, "type: usage: type [-afptP] name [name ...]\n");
+				std::fprintf(cmdErr(), "type: usage: type [-afptP] name [name ...]\n");
 				return false;
 			}
 		}
@@ -2422,7 +2425,7 @@ namespace wbsh {
 			if (printCommandType(exec, names[i], opts, builtin_name)) ++found;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return found;
 	}
 
@@ -2441,9 +2444,10 @@ namespace wbsh {
 
 		const type_detail::Match& match = matches.front();
 		if (match.kind == type_detail::Kind::Alias) {
-			std::printf("alias %s=%s\n", name.c_str(), quoteSingle(exec.aliasValue(name)).c_str());
+			std::fprintf(cmdOut(), "alias %s=%s\n", name.c_str(),
+				quoteSingle(exec.aliasValue(name)).c_str());
 		} else {
-			std::printf("%s\n", match.path.empty() ? name.c_str() : match.path.c_str());
+			std::fprintf(cmdOut(), "%s\n", match.path.empty() ? name.c_str() : match.path.c_str());
 		}
 
 		return true;
@@ -2456,7 +2460,7 @@ namespace wbsh {
 			if (printCommandName(exec, names[i])) ++found;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return found;
 	}
 
@@ -2472,7 +2476,7 @@ namespace wbsh {
 
 	static std::size_t rejectCommandOption(char letter, char& mode) {
 		shellErrorf("command: -%c: invalid option\n", letter);
-		std::fprintf(stderr, "command: usage: command [-pVv] command [arg ...]\n");
+		std::fprintf(cmdErr(), "command: usage: command [-pVv] command [arg ...]\n");
 		mode = kCommandBadOption;
 		return 0;
 	}
@@ -2531,7 +2535,7 @@ namespace wbsh {
 
 	static void reportBuiltinInvalidOption(const std::string& arg) {
 		shellErrorf("builtin: %s: invalid option\n", arg.substr(0, 2).c_str());
-		std::fprintf(stderr, "builtin: usage: builtin [shell-builtin [arg ...]]\n");
+		std::fprintf(cmdErr(), "builtin: usage: builtin [shell-builtin [arg ...]]\n");
 	}
 
 	static int builtin_builtin(Executor& exec, const std::vector<std::string>& args) {
@@ -2577,8 +2581,8 @@ namespace wbsh {
 
 	static void printShoptFlag(const Environment& env, const ShoptSpec& flag, bool reusable) {
 		const bool on = shoptFlagOn(env, flag);
-		if (reusable) std::printf("shopt %s %s\n", on ? "-s" : "-u", flag.name);
-		else          std::printf("%-20s\t%s\n", flag.name, on ? "on" : "off");
+		if (reusable) std::fprintf(cmdOut(), "shopt %s %s\n", on ? "-s" : "-u", flag.name);
+		else          std::fprintf(cmdOut(), "%-20s\t%s\n", flag.name, on ? "on" : "off");
 	}
 
 	static bool applyShoptOption(char letter, ShoptArgs& parsed) {
@@ -2607,7 +2611,7 @@ namespace wbsh {
 				if (applyShoptOption(arg[k], parsed)) continue;
 
 				shellErrorf("shopt: -%c: invalid option\n", arg[k]);
-				std::fprintf(stderr, "shopt: usage: shopt [-pqsu] [-o] [optname ...]\n");
+				std::fprintf(cmdErr(), "shopt: usage: shopt [-pqsu] [-o] [optname ...]\n");
 				return false;
 			}
 		}
@@ -2666,7 +2670,7 @@ namespace wbsh {
 		for (const std::string& name : names) {
 			const ShoptSpec* flag = findShopt(name);
 			if (flag == nullptr) {
-				std::fflush(stdout);
+				std::fflush(cmdOut());
 				shellErrorf("shopt: %s: invalid shell option name\n", name.c_str());
 				status = 1;
 				continue;
@@ -2705,8 +2709,8 @@ namespace wbsh {
 		static void printSetOption(const Environment& env, const SetOptionSpec& spec,
 				bool reusable, int width) {
 			const bool on = setOptionOn(env, spec);
-			if (reusable) std::printf("set %co %s\n", on ? '-' : '+', spec.name);
-			else          std::printf("%-*s\t%s\n", width, spec.name, on ? "on" : "off");
+			if (reusable) std::fprintf(cmdOut(), "set %co %s\n", on ? '-' : '+', spec.name);
+			else          std::fprintf(cmdOut(), "%-*s\t%s\n", width, spec.name, on ? "on" : "off");
 		}
 
 		static int changeSetOptions(Environment& env, const std::vector<std::string>& names,
@@ -2917,7 +2921,7 @@ namespace wbsh {
 
 	// -u reads another descriptor through a stream of its own.
 	static std::FILE* openMapfileInput(int fd) {
-		if (fd == 0) return stdin;
+		if (fd == 0) return cmdIn();
 
 		const int copy = _get_osfhandle(fd) == -1 ? -1 : _dup(fd);
 		std::FILE* in = copy < 0 ? nullptr : _fdopen(copy, "rb");
@@ -2932,7 +2936,7 @@ namespace wbsh {
 		if (!opened) return {};
 
 		std::vector<std::string> lines = readMapfileLines(options, in);
-		if (in != stdin) std::fclose(in);
+		if (in != cmdIn()) std::fclose(in);
 		return lines;
 	}
 
@@ -3037,7 +3041,8 @@ namespace wbsh {
 				ctx.exec.env().set("OPTARG", std::string(1, opt));
 			} else {
 				if (reportsErrors(ctx)) {
-					std::fprintf(stderr, "%sillegal option -- %c\n", scriptNamePrefix().c_str(), opt);
+					std::fprintf(cmdErr(), "%sillegal option -- %c\n", scriptNamePrefix().c_str(),
+						opt);
 				}
 
 				ctx.setName("?");
@@ -3055,7 +3060,7 @@ namespace wbsh {
 				ctx.exec.env().set("OPTARG", std::string(1, opt));
 			} else {
 				if (reportsErrors(ctx)) {
-					std::fprintf(stderr, "%soption requires an argument -- %c\n",
+					std::fprintf(cmdErr(), "%soption requires an argument -- %c\n",
 						scriptNamePrefix().c_str(), opt);
 				}
 
@@ -3177,7 +3182,7 @@ namespace wbsh {
 
 	static void printJob(const Executor& exec, const Executor::Job& job, char format) {
 		if (format == 'p') {
-			std::printf("%lld\n", job.pid);
+			std::fprintf(cmdOut(), "%lld\n", job.pid);
 			return;
 		}
 
@@ -3188,12 +3193,12 @@ namespace wbsh {
 			line.replace(line.find(']') + 3, 1, pid);
 		}
 
-		std::printf("%s\n", line.c_str());
+		std::fprintf(cmdOut(), "%s\n", line.c_str());
 	}
 
 	static bool reportInvalidOption(const char* builtin, char letter, const char* usage) {
 		shellErrorf("%s: -%c: invalid option\n", builtin, letter);
-		std::fprintf(stderr, "%s: usage: %s\n", builtin, usage);
+		std::fprintf(cmdErr(), "%s: usage: %s\n", builtin, usage);
 		return false;
 	}
 
@@ -3586,8 +3591,8 @@ namespace wbsh {
 		const Executor::Job* job = controllableJob(exec, "fg", operands);
 		if (job == nullptr) return 1;
 
-		std::printf("%s\n", job->cmd_text.c_str());
-		std::fflush(stdout);
+		std::fprintf(cmdOut(), "%s\n", job->cmd_text.c_str());
+		std::fflush(cmdOut());
 		const int status = exec.foregroundJob(job->id);
 		return status < 0 ? 1 : status;
 	}
@@ -3611,7 +3616,7 @@ namespace wbsh {
 	// The form bash prints, which reads back as the same alias.
 	static void printAliasDefinition(Executor& exec, const std::string& name) {
 		const char* end_of_options = (!name.empty() && name[0] == '-') ? "-- " : "";
-		std::printf("alias %s%s=%s\n", end_of_options, name.c_str(),
+		std::fprintf(cmdOut(), "alias %s%s=%s\n", end_of_options, name.c_str(),
 			quoteSingle(exec.aliasValue(name)).c_str());
 	}
 
@@ -3639,7 +3644,7 @@ namespace wbsh {
 			}
 
 			shellErrorf("alias: -%c: invalid option\n", arg[k]);
-			std::fprintf(stderr, "alias: usage: alias [-p] [name[=value] ... ]\n");
+			std::fprintf(cmdErr(), "alias: usage: alias [-p] [name[=value] ... ]\n");
 			return false;
 		}
 
@@ -3951,10 +3956,10 @@ namespace wbsh {
 				}
 
 				const bool same = expansion.kind == HistoryExpansion::Kind::kUnchanged;
-				std::printf("%s\n", same ? word.c_str() : expansion.text.c_str());
+				std::fprintf(cmdOut(), "%s\n", same ? word.c_str() : expansion.text.c_str());
 			}
 
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			return status;
 		}
 
@@ -4042,7 +4047,8 @@ namespace wbsh {
 		const std::size_t start = historyStartIndex(args, history.size());
 		for (std::size_t i = start; i < history.size(); ++i) {
 			const std::string stamp = historyTimeText(exec, i);
-			std::printf("%5zu  %s%s\n", i + exec.historyBase(), stamp.c_str(), history[i].c_str());
+			std::fprintf(cmdOut(), "%5zu  %s%s\n", i + exec.historyBase(), stamp.c_str(),
+				history[i].c_str());
 		}
 
 		return 0;
@@ -4129,11 +4135,11 @@ namespace wbsh {
 		const std::size_t found = findReverseSearchMatch(history, options.query, start,
 			options.forward);
 		if (found >= history.size()) {
-			std::printf("no match\n");
+			std::fprintf(cmdOut(), "no match\n");
 			return 1;
 		}
 
-		std::printf("%zu %s\n", found + 1, history[found].c_str());
+		std::fprintf(cmdOut(), "%zu %s\n", found + 1, history[found].c_str());
 		return 0;
 	}
 
@@ -4145,11 +4151,11 @@ namespace wbsh {
 		const std::string suffix = findInlinePrediction(exec.history(), exec.historyStatus(),
 			prefix);
 		if (suffix.empty()) {
-			std::printf("no prediction\n");
+			std::fprintf(cmdOut(), "no prediction\n");
 			return 1;
 		}
 
-		std::printf("%s\n", suffix.c_str());
+		std::fprintf(cmdOut(), "%s\n", suffix.c_str());
 		return 0;
 	}
 
@@ -4234,7 +4240,7 @@ namespace wbsh {
 
 	static bool reportInvalidUmaskOption(char letter) {
 		shellErrorf("umask: -%c: invalid option\n", letter);
-		std::fprintf(stderr, "umask: usage: umask [-p] [-S] [mode]\n");
+		std::fprintf(cmdErr(), "umask: usage: umask [-p] [-S] [mode]\n");
 		return false;
 	}
 
@@ -4257,10 +4263,10 @@ namespace wbsh {
 
 	static void printUmask(int mask, bool symbolic) {
 		if (symbolic) {
-			std::printf("u=%s,g=%s,o=%s\n", umaskTriplet(mask, 0).c_str(),
+			std::fprintf(cmdOut(), "u=%s,g=%s,o=%s\n", umaskTriplet(mask, 0).c_str(),
 				umaskTriplet(mask, 3).c_str(), umaskTriplet(mask, 6).c_str());
 		} else {
-			std::printf("%04o\n", static_cast<unsigned>(mask));
+			std::fprintf(cmdOut(), "%04o\n", static_cast<unsigned>(mask));
 		}
 	}
 
@@ -4406,7 +4412,7 @@ namespace wbsh {
 			return setUmask(exec, args[options.first], options.symbolic);
 		}
 
-		if (options.reusable) std::printf("umask%s ", options.symbolic ? " -S" : "");
+		if (options.reusable) std::fprintf(cmdOut(), "umask%s ", options.symbolic ? " -S" : "");
 		printUmask(currentUmask(exec), options.symbolic);
 		return 0;
 	}
@@ -4473,14 +4479,16 @@ namespace wbsh {
 			const Environment::AssocArray* table = exec.env().getAssocArray("BASH_CMDS");
 			const Environment::AssocArray hashed = table != nullptr ? *table : Environment::AssocArray();
 			if (hashed.empty()) {
-				std::printf("hash: hash table empty\n");
+				std::fprintf(cmdOut(), "hash: hash table empty\n");
 				return;
 			}
 
-			if (!reusable) std::printf("hits\tcommand\n");
+			if (!reusable) std::fprintf(cmdOut(), "hits\tcommand\n");
 			for (const auto& entry : hashed) {
-				if (reusable) std::printf("builtin hash -p %s %s\n", entry.second.c_str(), entry.first.c_str());
-				else std::printf("%4d\t%s\n", exec.hashHits(entry.first), entry.second.c_str());
+				if (reusable) std::fprintf(cmdOut(), "builtin hash -p %s %s\n",
+					entry.second.c_str(), entry.first.c_str());
+				else std::fprintf(cmdOut(), "%4d\t%s\n", exec.hashHits(entry.first),
+					entry.second.c_str());
 			}
 		}
 
@@ -4496,12 +4504,13 @@ namespace wbsh {
 				}
 
 				if (reusable) {
-					std::printf("builtin hash -p %s %s\n", found->second.c_str(), name.c_str());
+					std::fprintf(cmdOut(), "builtin hash -p %s %s\n", found->second.c_str(),
+						name.c_str());
 					continue;
 				}
 
-				if (names.size() > 1) std::printf("%s\t", name.c_str());
-				std::printf("%s\n", found->second.c_str());
+				if (names.size() > 1) std::fprintf(cmdOut(), "%s\t", name.c_str());
+				std::fprintf(cmdOut(), "%s\n", found->second.c_str());
 			}
 
 			return status;
@@ -4595,7 +4604,7 @@ namespace wbsh {
 	static void printTimesLine(double user, double kernel) {
 		const int user_minutes = static_cast<int>(user / 60);
 		const int kernel_minutes = static_cast<int>(kernel / 60);
-		std::printf("%dm%.3fs %dm%.3fs\n", user_minutes, user - user_minutes * 60,
+		std::fprintf(cmdOut(), "%dm%.3fs %dm%.3fs\n", user_minutes, user - user_minutes * 60,
 			kernel_minutes, kernel - kernel_minutes * 60);
 	}
 #endif /* _WIN32 */
@@ -4634,7 +4643,8 @@ namespace wbsh {
 		if (line == nullptr) return 1;
 
 		const std::string* source = callStackElement(env, "BASH_SOURCE", 1);
-		std::printf("%s %s\n", line->c_str(), source != nullptr ? source->c_str() : "NULL");
+		std::fprintf(cmdOut(), "%s %s\n", line->c_str(),
+			source != nullptr ? source->c_str() : "NULL");
 		return 0;
 	}
 
@@ -4644,7 +4654,7 @@ namespace wbsh {
 		const std::string* source = callStackElement(env, "BASH_SOURCE", level + 1);
 		if (line == nullptr || name == nullptr || source == nullptr) return 1;
 
-		std::printf("%s %s %s\n", line->c_str(), name->c_str(), source->c_str());
+		std::fprintf(cmdOut(), "%s %s %s\n", line->c_str(), name->c_str(), source->c_str());
 		return 0;
 	}
 
@@ -4661,7 +4671,7 @@ namespace wbsh {
 		const long long level = toIntSafe(operand, ok);
 		if (!ok || level < 0) {
 			printerr("caller: " + operand + ": invalid number");
-			std::fprintf(stderr, "caller: usage: %s\n", kUsage);
+			std::fprintf(cmdErr(), "caller: usage: %s\n", kUsage);
 			return 2;
 		}
 

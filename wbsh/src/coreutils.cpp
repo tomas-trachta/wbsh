@@ -33,6 +33,7 @@
 
 #include "awk.h"
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "diagnostics.h"
 #include "devices.h"
 #include "executor.h"
@@ -69,7 +70,7 @@ namespace wbsh {
 	static const int         kSignalTerm             = 15;
 
 	void perr(const std::string& cmd, const std::string& path, const std::error_code& ec) {
-		std::fprintf(stderr, "wbsh: %s: %s: %s\n",
+		std::fprintf(cmdErr(), "wbsh: %s: %s: %s\n",
 			cmd.c_str(), path.c_str(), ec.message().c_str());
 	}
 
@@ -80,13 +81,13 @@ namespace wbsh {
 	}
 
 	void perr(const std::string& cmd, const std::string& msg) {
-		std::fprintf(stderr, "wbsh: %s: %s\n", cmd.c_str(), msg.c_str());
+		std::fprintf(cmdErr(), "wbsh: %s: %s\n", cmd.c_str(), msg.c_str());
 	}
 
 	int showToolVersion(const char* cmd) {
-		std::printf("%s (wbsh) %d.%d.%d\n", cmd, WBSH_VERSION_MAJOR, WBSH_VERSION_MINOR,
+		std::fprintf(cmdOut(), "%s (wbsh) %d.%d.%d\n", cmd, WBSH_VERSION_MAJOR, WBSH_VERSION_MINOR,
 			WBSH_VERSION_PATCH);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -133,7 +134,7 @@ namespace wbsh {
 	// which may be a pipe or a file. The stream owns a duplicate, so
 	// closing it leaves fd 0 open.
 	static std::FILE* reopenStandardInput(const char* mode) {
-		const int fd = _dup(0);
+		const int fd = _dup(_fileno(cmdIn()));
 		if (fd < 0) return nullptr;
 		if (std::strchr(mode, 'b') != nullptr) _setmode(fd, _O_BINARY);
 
@@ -247,12 +248,12 @@ namespace wbsh {
 	}
 
 	static std::FILE* openInputOrStdin(Executor& exec, const std::string& name) {
-		if (name == "-") return stdin;
+		if (name == "-") return cmdIn();
 		return fopenNative(exec, name, "rb");
 	}
 
 	static void closeUnlessStdin(std::FILE* stream) {
-		if (stream != stdin) std::fclose(stream);
+		if (stream != cmdIn()) std::fclose(stream);
 	}
 
 	static void takeRemainingOperands(const std::vector<std::string>& args, std::size_t from,
@@ -279,7 +280,7 @@ namespace wbsh {
 
 	static bool stdoutIsTty() {
 #ifdef _WIN32
-		return _isatty(_fileno(stdout)) != 0;
+		return _isatty(_fileno(cmdOut())) != 0;
 #else
 		return false;
 #endif
@@ -334,11 +335,11 @@ namespace wbsh {
 
 	void bufferStdoutForNul() {
 #ifdef _WIN32
-		const HANDLE handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stdout)));
+		const HANDLE handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(cmdOut())));
 		if (handle == INVALID_HANDLE_VALUE || ::GetFileType(handle) != FILE_TYPE_CHAR) return;
-		if (isConsoleStream(stdout)) return;
+		if (isConsoleStream(cmdOut())) return;
 
-		std::setvbuf(stdout, nullptr, _IOFBF, 64 * 1024);
+		std::setvbuf(cmdOut(), nullptr, _IOFBF, 64 * 1024);
 #endif
 	}
 
@@ -353,20 +354,23 @@ namespace wbsh {
 	}
 
 	bool stdoutFailed() {
-		return std::ferror(stdout) != 0 || commandInterrupted();
+		return std::ferror(cmdOut()) != 0 || commandInterrupted();
 	}
 
 	std::size_t readBlock(void* data, std::size_t size, std::FILE* stream) {
-		return commandInterrupted() ? 0 : std::fread(data, 1, size, stream);
+		if (commandInterrupted()) return 0;
+
+		const std::size_t got = std::fread(data, 1, size, stream);
+		return commandInterrupted() ? 0 : got;
 	}
 
 	int stdoutFailureStatus() {
-		return isPipeStream(stdout) ? kSigPipeStatus : 1;
+		return isPipeStream(cmdOut()) ? kSigPipeStatus : 1;
 	}
 
 	bool queryConsoleSize(int& columns, int& rows) {
 #ifdef _WIN32
-		const HANDLE handle = ::GetStdHandle(STD_OUTPUT_HANDLE);
+		const HANDLE handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(cmdOut())));
 		if (handle == INVALID_HANDLE_VALUE) return false;
 
 		CONSOLE_SCREEN_BUFFER_INFO info{};
@@ -617,14 +621,14 @@ namespace wbsh {
 
 	static void printOnePerLine(const std::vector<LsEntry>& items, const LsOpts& opts) {
 		for (const auto& entry : items) {
-			std::fputs(colorize(entry, opts.use_color).c_str(), stdout);
-			std::fputs(classifySuffix(entry, opts).c_str(), stdout);
-			std::fputc('\n', stdout);
+			std::fputs(colorize(entry, opts.use_color).c_str(), cmdOut());
+			std::fputs(classifySuffix(entry, opts).c_str(), cmdOut());
+			std::fputc('\n', cmdOut());
 		}
 	}
 
 	static void printPadding(std::size_t from, std::size_t to) {
-		for (std::size_t k = from; k < to; ++k) std::fputc(' ', stdout);
+		for (std::size_t k = from; k < to; ++k) std::fputc(' ', cmdOut());
 	}
 
 	static void printGrid(const std::vector<LsEntry>& items, const std::vector<std::string>& labels,
@@ -640,13 +644,13 @@ namespace wbsh {
 
 				const std::string shown = colorize(items[index], opts.use_color)
 					+ classifySuffix(items[index], opts);
-				std::fputs(shown.c_str(), stdout);
+				std::fputs(shown.c_str(), cmdOut());
 
 				const bool more_in_row = col + 1 < cols && (col + 1) * rows + row < items.size();
 				if (more_in_row) printPadding(labels[index].size(), pad);
 			}
 
-			std::fputc('\n', stdout);
+			std::fputc('\n', cmdOut());
 		}
 	}
 
@@ -680,7 +684,7 @@ namespace wbsh {
 			const std::string padding(size_width - size.size(), ' ');
 			const std::string label = colorize(entry, opts.use_color)
 				+ classifySuffix(entry, opts);
-			std::fprintf(stdout, "%s 1 %s %s %s%s %s %s\n",
+			std::fprintf(cmdOut(), "%s 1 %s %s %s%s %s %s\n",
 				permString(entry).c_str(), user.c_str(), user.c_str(),
 				padding.c_str(), size.c_str(), formatMtime(entry.mtime, opts).c_str(),
 				label.c_str());
@@ -734,15 +738,15 @@ namespace wbsh {
 	}
 
 	static bool reportBadTimeStyle(const std::string& style) {
-		std::fprintf(stderr, "wbsh: ls: invalid argument '%s' for 'time style'\n", style.c_str());
-		std::fprintf(stderr, "Valid arguments are:\n  - [posix-]full-iso\n  - [posix-]long-iso\n"
+		std::fprintf(cmdErr(), "wbsh: ls: invalid argument '%s' for 'time style'\n", style.c_str());
+		std::fprintf(cmdErr(), "Valid arguments are:\n  - [posix-]full-iso\n  - [posix-]long-iso\n"
 			"  - [posix-]iso\n  - [posix-]locale\n"
 			"  - +FORMAT (e.g., +%%H:%%M) for a 'date'-style format\n");
 		return false;
 	}
 
 	static bool reportBadLsArgument(const std::string& value, const char* option) {
-		std::fprintf(stderr, "wbsh: ls: invalid argument '%s' for '--%s'\n",
+		std::fprintf(cmdErr(), "wbsh: ls: invalid argument '%s' for '--%s'\n",
 			value.c_str(), option);
 		return false;
 	}
@@ -977,8 +981,8 @@ namespace wbsh {
 
 	static void printLsHeader(const std::string& path, LsHeader header) {
 		if (header == LsHeader::None) return;
-		if (header == LsHeader::Subsequent) std::fputc('\n', stdout);
-		std::fprintf(stdout, "%s:\n", path.c_str());
+		if (header == LsHeader::Subsequent) std::fputc('\n', cmdOut());
+		std::fprintf(cmdOut(), "%s:\n", path.c_str());
 	}
 
 	static int listSubdirectories(Executor& exec, const LsOpts& opts, const std::string& path,
@@ -1152,7 +1156,7 @@ namespace wbsh {
 
 		const bool with_headers = paths.size() > 1 || opts.recursive;
 		const int dir_status = listLsDirectories(exec, opts, operands, with_headers);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return (operands.status != 0 || dir_status != 0) ? 1 : 0;
 	}
 
@@ -1321,7 +1325,7 @@ namespace wbsh {
 	static void catEmitChunk(const char* data, std::size_t length,
 	                         const CatOptions& opts, CatEmitState& state) {
 		if (catPassesThrough(opts)) {
-			std::fwrite(data, 1, length, stdout);
+			std::fwrite(data, 1, length, cmdOut());
 			return;
 		}
 
@@ -1341,13 +1345,13 @@ namespace wbsh {
 			appendCatByte(out, c, opts);
 		}
 
-		std::fwrite(out.data(), 1, out.size(), stdout);
+		std::fwrite(out.data(), 1, out.size(), cmdOut());
 	}
 
 	std::size_t readAvailable(std::FILE* stream, char* buffer, std::size_t size) {
 		if (commandInterrupted()) return 0;
 
-		const int buffered = stream == stdin ? stdinBufferedBytes() : 0;
+		const int buffered = stream == cmdIn() ? stdinBufferedBytes() : 0;
 		if (buffered > 0) {
 			const std::size_t take = std::min(size, static_cast<std::size_t>(buffered));
 			return readBlock(buffer, take, stream);
@@ -1364,7 +1368,7 @@ namespace wbsh {
 			if (got == 0) break;
 
 			catEmitChunk(chunk, got, opts, state);
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 		}
 	}
 
@@ -1390,7 +1394,7 @@ namespace wbsh {
 			if (catStreamFile(exec, file, opts, state) != 0) status = 1;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return stdoutFailed() ? stdoutFailureStatus() : status;
 	}
 
@@ -1402,13 +1406,13 @@ namespace wbsh {
 		OptScanResult scan;
 		if (!scanOptions("clear", args, kClearOptions, scan)) return 1;
 		if (scan.has('x')) {
-			std::fputs("\x1b[H\x1b[2J", stdout);
-			std::fflush(stdout);
+			std::fputs("\x1b[H\x1b[2J", cmdOut());
+			std::fflush(cmdOut());
 			return 0;
 		}
 
-		std::fputs("\x1b[H\x1b[2J\x1b[3J", stdout);
-		std::fflush(stdout);
+		std::fputs("\x1b[H\x1b[2J\x1b[3J", cmdOut());
+		std::fflush(cmdOut());
 		requestScrollbackClear();
 		return 0;
 	}
@@ -1467,23 +1471,23 @@ namespace wbsh {
 		int status = 0;
 		for (const auto& name : args) {
 			if (exec.isFunction(name)) {
-				std::printf("%s: shell function\n", name.c_str());
+				std::fprintf(cmdOut(), "%s: shell function\n", name.c_str());
 				continue;
 			}
 
 			const std::string command = exec.systemBinCommand(name);
 			if (exec.isBuiltin(command)) {
-				std::printf("%s: shell builtin\n", name.c_str());
+				std::fprintf(cmdOut(), "%s: shell builtin\n", name.c_str());
 				continue;
 			}
 
 			std::string found;
 			if (findOnSearchPath(exec, command, found)) {
-				std::printf("%s\n", found.c_str());
+				std::fprintf(cmdOut(), "%s\n", found.c_str());
 				continue;
 			}
 
-			std::fprintf(stderr, "wbsh: which: %s: not found\n", name.c_str());
+			std::fprintf(cmdErr(), "wbsh: which: %s: not found\n", name.c_str());
 			status = 1;
 		}
 
@@ -1671,15 +1675,15 @@ namespace wbsh {
 				&& !opts.want_chars && !opts.want_max_line;
 			const WcCounts counts = wcCountStream(stream, bytes_only);
 			closeUnlessStdin(stream);
-			std::fputs(formatWcLine(opts, counts, file == "-" ? "" : file).c_str(), stdout);
+			std::fputs(formatWcLine(opts, counts, file == "-" ? "" : file).c_str(), cmdOut());
 			addWcCounts(totals, counts);
 		}
 
 		if (opts.files.size() > 1) {
-			std::fputs(formatWcLine(opts, totals, "total").c_str(), stdout);
+			std::fputs(formatWcLine(opts, totals, "total").c_str(), cmdOut());
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -1889,11 +1893,11 @@ namespace wbsh {
 	static int printEnvironment(Executor& exec, const EnvOptions& options) {
 		const char terminator = options.null_terminated ? '\0' : '\n';
 		for (const auto& entry : visibleEnvironment(exec, options)) {
-			std::printf("%s=%s", entry.first.c_str(), entry.second.c_str());
-			std::fputc(terminator, stdout);
+			std::fprintf(cmdOut(), "%s=%s", entry.first.c_str(), entry.second.c_str());
+			std::fputc(terminator, cmdOut());
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -2159,8 +2163,8 @@ namespace wbsh {
 
 	static void printDirEntry(const Executor& exec, const DirsListing& listing, std::size_t index) {
 		const std::string dir = politeDirectory(exec, exec.dirStack()[index], listing.long_form);
-		if (listing.numbered) std::printf("%2zu  %s\n", index, dir.c_str());
-		else std::printf("%s\n", dir.c_str());
+		if (listing.numbered) std::fprintf(cmdOut(), "%2zu  %s\n", index, dir.c_str());
+		else std::fprintf(cmdOut(), "%s\n", dir.c_str());
 	}
 
 	static void printDirStack(Executor& exec, const DirsListing& listing) {
@@ -2177,7 +2181,7 @@ namespace wbsh {
 			line += politeDirectory(exec, dir, listing.long_form);
 		}
 
-		std::printf("%s\n", line.c_str());
+		std::fprintf(cmdOut(), "%s\n", line.c_str());
 	}
 
 	static bool isStackIndexWord(const std::string& word) {
@@ -2211,7 +2215,7 @@ namespace wbsh {
 	static int reportStackUsage(const char* builtin, const std::string& word, const char* problem,
 			const char* usage) {
 		shellErrorf("%s: %s: %s\n", builtin, word.c_str(), problem);
-		std::fprintf(stderr, "%s: usage: %s\n", builtin, usage);
+		std::fprintf(cmdErr(), "%s: usage: %s\n", builtin, usage);
 		return 2;
 	}
 
@@ -2436,7 +2440,7 @@ namespace wbsh {
 		std::string line = scan.operands.empty() ? "y" : joinWords(scan.operands);
 		line.push_back('\n');
 		for (;;) {
-			if (std::fwrite(line.data(), 1, line.size(), stdout) != line.size()) {
+			if (std::fwrite(line.data(), 1, line.size(), cmdOut()) != line.size()) {
 				return 1;   // pipe closed (downstream done) — exit cleanly
 			}
 
@@ -2476,15 +2480,15 @@ namespace wbsh {
 		int row = 0;
 		int column = 0;
 		if (!parseInt(args[1], row) || !parseInt(args[2], column)) return 1;
-		std::printf("\x1b[%d;%dH", row + 1, column + 1);
+		std::fprintf(cmdOut(), "\x1b[%d;%dH", row + 1, column + 1);
 		return 0;
 	}
 
 	static int tputColor(const std::string& value, int base, int reset) {
 		int color = 0;
 		if (!parseInt(value, color)) return 1;
-		if (color >= 0 && color < 8) std::printf("\x1b[%dm", base + color);
-		else                         std::printf("\x1b[%dm", reset);
+		if (color >= 0 && color < 8) std::fprintf(cmdOut(), "\x1b[%dm", base + color);
+		else                         std::fprintf(cmdOut(), "\x1b[%dm", reset);
 		return 0;
 	}
 
@@ -2505,20 +2509,20 @@ namespace wbsh {
 			int columns = 0;
 			int rows = 0;
 			tputConsoleSize(columns, rows);
-			std::printf("%d\n", cap == "lines" ? rows : columns);
+			std::fprintf(cmdOut(), "%d\n", cap == "lines" ? rows : columns);
 			return 0;
 		}
 
 		const char* escape = tputStaticEscape(cap);
 		if (escape != nullptr) {
-			std::fputs(escape, stdout);
+			std::fputs(escape, cmdOut());
 			return 0;
 		}
 
 		const int status = tputParameterizedCap(cap, args);
 		if (status >= 0) return status;
 
-		std::fprintf(stderr, "wbsh: tput: unknown capability: %s\n", cap.c_str());
+		std::fprintf(cmdErr(), "wbsh: tput: unknown capability: %s\n", cap.c_str());
 		return 1;
 	}
 
@@ -2545,7 +2549,7 @@ namespace wbsh {
 			} else if (arg.size() > 9 && arg.compare(0, 9, "--tmpdir=") == 0) {
 				opts.tmpdir_override = arg.substr(9);
 			} else if (isOptionNotStdin(arg)) {
-				std::fprintf(stderr, "wbsh: mktemp: unknown option: %s\n", arg.c_str());
+				std::fprintf(cmdErr(), "wbsh: mktemp: unknown option: %s\n", arg.c_str());
 				return 1;
 			} else if (opts.template_arg.empty()) {
 				opts.template_arg = arg;
@@ -2641,7 +2645,7 @@ namespace wbsh {
 			const std::string candidate = prefix + randomMktempSuffix(xcount, attempt);
 			if (!opts.dry_run && !tryClaimMktempCandidate(candidate, opts.make_dir)) continue;
 
-			std::printf("%s\n", exec.pathConv().toPosix(candidate).c_str());
+			std::fprintf(cmdOut(), "%s\n", exec.pathConv().toPosix(candidate).c_str());
 			return true;
 		}
 
@@ -2658,7 +2662,7 @@ namespace wbsh {
 		const std::size_t xcount = countTrailingPlaceholders(full);
 		if (xcount < kMktempMinPlaceholders) {
 			if (!opts.quiet) {
-				std::fprintf(stderr, "wbsh: mktemp: too few X's in template '%s'\n",
+				std::fprintf(cmdErr(), "wbsh: mktemp: too few X's in template '%s'\n",
 					opts.template_arg.c_str());
 			}
 
@@ -2668,7 +2672,7 @@ namespace wbsh {
 		if (claimMktempPath(exec, full.substr(0, full.size() - xcount), xcount, opts)) return 0;
 
 		if (!opts.quiet) {
-			std::fprintf(stderr, "wbsh: mktemp: failed to create unique file from '%s'\n",
+			std::fprintf(cmdErr(), "wbsh: mktemp: failed to create unique file from '%s'\n",
 				opts.template_arg.c_str());
 		}
 
@@ -2686,7 +2690,8 @@ namespace wbsh {
 	static void killPrintSignalList() {
 		for (int number = 1; number <= signalCount(); ++number) {
 			const bool line_end = number % kSignalsPerListLine == 0 || number == signalCount();
-			std::printf("%2d) SIG%s%c", number, signalName(number), line_end ? '\n' : '\t');
+			std::fprintf(cmdOut(), "%2d) SIG%s%c", number, signalName(number),
+				line_end ? '\n' : '\t');
 		}
 	}
 
@@ -2697,12 +2702,12 @@ namespace wbsh {
 		const bool numeric = parseInt(spec, number, 10, &used) && used == spec.size();
 		if (numeric && number > kSignalStatusBase) number -= kSignalStatusBase;
 		if (numeric && signalName(number) != nullptr) {
-			std::printf("%s\n", signalName(number));
+			std::fprintf(cmdOut(), "%s\n", signalName(number));
 			return true;
 		}
 
 		if (!numeric && parseSignalSpec(spec, number) && number != 0) {
-			std::printf("%d\n", number);
+			std::fprintf(cmdOut(), "%d\n", number);
 			return true;
 		}
 
@@ -2874,7 +2879,7 @@ namespace wbsh {
 		if (!parseKillArgs(args, request)) return request.failure;
 		if (request.list) return killListSignals(request.operands);
 		if (request.operands.empty()) {
-			std::fputs(kKillUsage, stderr);
+			std::fputs(kKillUsage, cmdErr());
 			return 2;
 		}
 

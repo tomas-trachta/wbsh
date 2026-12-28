@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "coreutils_internal.h"
+#include "commandio.h"
 #include "environment.h"
 #include "executor.h"
 #include "pathconv.h"
@@ -201,7 +202,7 @@ namespace wbsh {
 			const std::string temp = makeTempPath(*st.exec);
 			if (temp.empty()) return fail(st, "Cannot create temporary file");
 
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			st.exec->executeText("(" + command + "\n) > " + singleQuoted(temp), "ed");
 			const bool read = readTempFile(temp, text);
 			::DeleteFileW(utf8ToFileWide(temp).c_str());
@@ -230,7 +231,7 @@ namespace wbsh {
 		}
 
 		void printByteCount(const EdState& st, std::size_t bytes) {
-			if (!st.silent) std::printf("%zu\n", bytes);
+			if (!st.silent) std::fprintf(cmdOut(), "%zu\n", bytes);
 		}
 
 		bool writeLines(EdState& st, const std::string& name, const Range& range, bool append) {
@@ -259,18 +260,18 @@ namespace wbsh {
 			std::fwrite(text.data(), 1, text.size(), file);
 			std::fclose(file);
 
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			st.exec->executeText("(" + command + "\n) < " + singleQuoted(temp), "ed");
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			::DeleteFileW(utf8ToFileWide(temp).c_str());
 			printByteCount(st, text.size());
 			return true;
 		}
 
 		bool runShellCommand(EdState& st, const std::string& command) {
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			st.exec->executeText(command + "\n", "ed");
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			return true;
 		}
 
@@ -308,7 +309,7 @@ namespace wbsh {
 			}
 
 			st.shell_command = command;
-			if (expanded) std::printf("%s\n", command.c_str());
+			if (expanded) std::fprintf(cmdOut(), "%s\n", command.c_str());
 			return true;
 		}
 
@@ -354,14 +355,14 @@ namespace wbsh {
 
 		void printLine(const EdState& st, std::size_t line, int flags) {
 			const std::string& text = st.lines[line - 1].text;
-			if ((flags & kPrintNumber) != 0) std::printf("%zu\t", line);
+			if ((flags & kPrintNumber) != 0) std::fprintf(cmdOut(), "%zu\t", line);
 			if ((flags & kPrintList) != 0) {
-				std::printf("%s\n", listForm(text).c_str());
+				std::fprintf(cmdOut(), "%s\n", listForm(text).c_str());
 				return;
 			}
 
-			std::fwrite(text.data(), 1, text.size(), stdout);
-			std::fputc('\n', stdout);
+			std::fwrite(text.data(), 1, text.size(), cmdOut());
+			std::fputc('\n', cmdOut());
 		}
 
 	}  // namespace ed_detail

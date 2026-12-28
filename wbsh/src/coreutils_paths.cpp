@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
 #include "pathconv.h"
@@ -277,7 +278,8 @@ namespace wbsh::paths_detail {
 			ResolvedPath resolved;
 			std::error_code ec;
 			if (resolvePath(exec, path, options.rules, resolved, ec)) {
-				std::printf("%s%c", shownPath(resolved, bases).c_str(), options.terminator);
+				std::fprintf(cmdOut(), "%s%c", shownPath(resolved, bases).c_str(),
+					options.terminator);
 				continue;
 			}
 
@@ -407,8 +409,8 @@ namespace wbsh::paths_detail {
 			std::string target;
 			std::error_code ec;
 			if (readlinkOne(exec, path, options, target, ec)) {
-				std::fputs(target.c_str(), stdout);
-				if (!options.no_newline) std::fputc(options.terminator, stdout);
+				std::fputs(target.c_str(), cmdOut());
+				if (!options.no_newline) std::fputc(options.terminator, cmdOut());
 				continue;
 			}
 
@@ -488,7 +490,7 @@ namespace wbsh::paths_detail {
 		for (const std::string& path : options.names) {
 			std::string name = baseName(path);
 			stripSuffix(name, options.suffix);
-			std::printf("%s%c", name.c_str(), options.terminator);
+			std::fprintf(cmdOut(), "%s%c", name.c_str(), options.terminator);
 		}
 
 		return 0;
@@ -517,7 +519,7 @@ namespace wbsh::paths_detail {
 
 		const char terminator = scan.has('z') ? '\0' : '\n';
 		for (const std::string& path : scan.operands) {
-			std::printf("%s%c", dirName(path).c_str(), terminator);
+			std::fprintf(cmdOut(), "%s%c", dirName(path).c_str(), terminator);
 		}
 
 		return 0;

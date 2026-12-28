@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "diagnostics.h"
 #include "executor.h"
 
@@ -36,7 +37,7 @@ namespace wbsh::enable_detail {
 	}
 
 	static void printUsage() {
-		std::fprintf(stderr, "enable: usage: enable [-a] [-dnps] [-f filename] [name ...]\n");
+		std::fprintf(cmdErr(), "enable: usage: enable [-a] [-dnps] [-f filename] [name ...]\n");
 	}
 
 	static bool applyFlag(char flag, Options& options) {
@@ -95,10 +96,11 @@ namespace wbsh::enable_detail {
 		for (const std::string& name : names) {
 			if (!listed(exec, name, options)) continue;
 
-			std::printf("enable %s%s\n", exec.isBuiltin(name) ? "" : "-n ", name.c_str());
+			std::fprintf(cmdOut(), "enable %s%s\n", exec.isBuiltin(name) ? "" : "-n ",
+				name.c_str());
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 

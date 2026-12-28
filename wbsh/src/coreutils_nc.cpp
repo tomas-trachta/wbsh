@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
@@ -163,7 +164,7 @@ namespace wbsh {
 		}
 
 		static void reportVerbose(const NcOptions& options, const std::string& message) {
-			if (options.verbose) std::fprintf(stderr, "nc: %s\n", message.c_str());
+			if (options.verbose) std::fprintf(cmdErr(), "nc: %s\n", message.c_str());
 		}
 
 		static RelayPolicy relayPolicy(const NcOptions& options) {
@@ -279,14 +280,15 @@ namespace wbsh {
 				localEndpoint(options), timeout, error);
 			if (socket == kNoSocket) {
 				if (options.verbose) {
-					std::fprintf(stderr, "nc: connect to %s port %d (%s) failed: %s\n",
+					std::fprintf(cmdErr(), "nc: connect to %s port %d (%s) failed: %s\n",
 						options.host.c_str(), port, options.udp ? "udp" : "tcp",
 						netErrorText(error.code).c_str());
 				}
 				return 1;
 			}
 
-			std::fprintf(stderr, "Connection to %s %d port [%s] succeeded!\n", options.host.c_str(),
+			std::fprintf(cmdErr(), "Connection to %s %d port [%s] succeeded!\n",
+				options.host.c_str(),
 				port, options.udp ? "udp" : "tcp");
 			netClose(socket);
 			return 0;
@@ -349,8 +351,8 @@ namespace wbsh {
 			if (wait != NetWait::Ready) return 1;
 
 			reportVerbose(options, "connect from " + netPeerName(socket));
-			std::fwrite(first.data(), 1, first.size(), stdout);
-			std::fflush(stdout);
+			std::fwrite(first.data(), 1, first.size(), cmdOut());
+			std::fflush(cmdOut());
 
 			RelayEnds ends;
 			ends.input_fd = 0;

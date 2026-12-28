@@ -40,6 +40,7 @@
 #include <system_error>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
 #include "interrupt.h"
@@ -324,14 +325,14 @@ namespace wbsh {
 	}
 
 	static bool stdoutIsClosed() {
-		const intptr_t raw = _get_osfhandle(_fileno(stdout));
+		const intptr_t raw = _get_osfhandle(_fileno(cmdOut()));
 		return raw == -1 || raw == -2;
 	}
 
 	static void surveyStdio(NohupPlan& plan) {
-		plan.ignoring_input = isConsoleStream(stdin);
-		plan.redirecting_stdout = isConsoleStream(stdout);
-		plan.redirecting_stderr = isConsoleStream(stderr);
+		plan.ignoring_input = isConsoleStream(cmdIn());
+		plan.redirecting_stdout = isConsoleStream(cmdOut());
+		plan.redirecting_stderr = isConsoleStream(cmdErr());
 		plan.stdout_closed = !plan.redirecting_stdout && stdoutIsClosed();
 	}
 
@@ -376,13 +377,13 @@ namespace wbsh {
 
 	static HANDLE stderrTarget(const NohupPlan& plan) {
 		if (plan.output != INVALID_HANDLE_VALUE) return plan.output;
-		return reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stdout)));
+		return reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(cmdOut())));
 	}
 
 	static HANDLE spawnWithPlan(Executor& exec, const std::vector<std::string>& command,
 	                            const NohupPlan& plan) {
-		std::fflush(stdout);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 
 		StdioSwap swap;
 		if (plan.input != INVALID_HANDLE_VALUE) swapInHandle(swap, 0, plan.input);
@@ -441,8 +442,8 @@ namespace wbsh {
 		" -V, --version  display version\n";
 
 	static int showUsage(const char* usage) {
-		std::fputs(usage, stdout);
-		std::fflush(stdout);
+		std::fputs(usage, cmdOut());
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -512,7 +513,7 @@ namespace wbsh {
 
 	static bool keepsConsole(const SetsidOptions& options) {
 		if (options.keep_console) return true;
-		return isConsoleStream(stdin) || isConsoleStream(stdout) || isConsoleStream(stderr);
+		return isConsoleStream(cmdIn()) || isConsoleStream(cmdOut()) || isConsoleStream(cmdErr());
 	}
 
 	static int builtin_setsid(Executor& exec, const std::vector<std::string>& args) {
@@ -620,8 +621,8 @@ namespace wbsh {
 		if (!parseNiceArgs(args, options)) return kStatusCanceled;
 		if (!options.command.empty()) return runNiced(exec, options);
 
-		std::printf("%d\n", currentNiceness());
-		std::fflush(stdout);
+		std::fprintf(cmdOut(), "%d\n", currentNiceness());
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -744,9 +745,9 @@ namespace wbsh {
 		int new_niceness = 0;
 		if (!lowestNiceness(target, new_niceness, ec)) return reniceFailure("get", target, ec);
 
-		std::printf("%s (%s) old priority %d, new priority %d\n", target.who.c_str(),
+		std::fprintf(cmdOut(), "%s (%s) old priority %d, new priority %d\n", target.who.c_str(),
 			target.id_type, old_niceness, new_niceness);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return true;
 	}
 

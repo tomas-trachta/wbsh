@@ -21,6 +21,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "diagnostics.h"
 #include "executor.h"
 #include "numparse.h"
@@ -101,7 +102,7 @@ namespace wbsh::ulimit_detail {
 	}
 
 	static void printUsage() {
-		std::fprintf(stderr, "ulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPRT] [limit]\n");
+		std::fprintf(cmdErr(), "ulimit: usage: ulimit [-SHabcdefiklmnpqrstuvxPRT] [limit]\n");
 	}
 
 	static bool applyOptionLetter(char letter, Request& request) {
@@ -155,11 +156,12 @@ namespace wbsh::ulimit_detail {
 	static void printLimit(const Limit& limit, bool hard, bool labelled) {
 		const std::string value = valueText(hard ? hardValue(limit) : softValue(limit));
 		if (!labelled) {
-			std::printf("%s\n", value.c_str());
+			std::fprintf(cmdOut(), "%s\n", value.c_str());
 			return;
 		}
 
-		std::printf("%-20s %16s%s\n", limit.description, unitsLabel(limit).c_str(), value.c_str());
+		std::fprintf(cmdOut(), "%-20s %16s%s\n", limit.description, unitsLabel(limit).c_str(),
+			value.c_str());
 	}
 
 	static int printLimits(const Request& request) {

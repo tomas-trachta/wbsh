@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "diagnostics.h"
 #include "executor.h"
 #include "numparse.h"
@@ -73,11 +74,12 @@ namespace wbsh::trap_detail {
 		if (found == traps.end()) return;
 
 		if (action_only) {
-			std::printf("%s\n", found->second.c_str());
+			std::fprintf(cmdOut(), "%s\n", found->second.c_str());
 			return;
 		}
 
-		std::printf("trap -- %s %s\n", quoted(found->second).c_str(), displayName(name).c_str());
+		std::fprintf(cmdOut(), "trap -- %s %s\n", quoted(found->second).c_str(),
+			displayName(name).c_str());
 	}
 
 	static std::vector<std::string> listingOrder() {
@@ -117,7 +119,8 @@ namespace wbsh::trap_detail {
 		const int count = signalCount();
 		for (int number = 1; number <= count; ++number) {
 			const bool line_end = number % kSignalsPerListLine == 0 || number == count;
-			std::printf("%2d) SIG%s%s", number, signalName(number), line_end ? "\n" : "\t");
+			std::fprintf(cmdOut(), "%2d) SIG%s%s", number, signalName(number),
+				line_end ? "\n" : "\t");
 		}
 
 		return 0;
@@ -152,7 +155,7 @@ namespace wbsh::trap_detail {
 	}
 
 	static void printUsage() {
-		std::fprintf(stderr, "trap: usage: trap [-Plp] [[action] signal_spec ...]\n");
+		std::fprintf(cmdErr(), "trap: usage: trap [-Plp] [[action] signal_spec ...]\n");
 	}
 
 	// As bash decides it: a first word that is a signal number resets every

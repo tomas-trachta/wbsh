@@ -29,6 +29,7 @@
 #include <thread>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
 #include "interrupt.h"
@@ -303,17 +304,17 @@ namespace wbsh {
 
 	static void printMatches(const std::vector<ProcessInfo>& matches, const MatchOptions& options) {
 		for (std::size_t i = 0; i < matches.size(); ++i) {
-			if (i != 0) std::fputs(options.delimiter.c_str(), stdout);
-			std::printf("%lu", static_cast<unsigned long>(matches[i].pid));
+			if (i != 0) std::fputs(options.delimiter.c_str(), cmdOut());
+			std::fprintf(cmdOut(), "%lu", static_cast<unsigned long>(matches[i].pid));
 			if (options.list_full) {
-				std::printf(" %s", commandLineOrName(matches[i]).c_str());
+				std::fprintf(cmdOut(), " %s", commandLineOrName(matches[i]).c_str());
 			} else if (options.list_name) {
-				std::printf(" %s", processNameStem(matches[i].name).c_str());
+				std::fprintf(cmdOut(), " %s", processNameStem(matches[i].name).c_str());
 			}
 		}
 
-		if (!matches.empty()) std::fputc('\n', stdout);
-		std::fflush(stdout);
+		if (!matches.empty()) std::fputc('\n', cmdOut());
+		std::fflush(cmdOut());
 	}
 
 	static int builtin_pgrep(Executor&, const std::vector<std::string>& args) {
@@ -337,7 +338,7 @@ namespace wbsh {
 			}
 
 			if (!quiet) {
-				std::fprintf(stderr, "wbsh: %s: cannot kill %lu (%s)\n", cmd,
+				std::fprintf(cmdErr(), "wbsh: %s: cannot kill %lu (%s)\n", cmd,
 					static_cast<unsigned long>(process.pid), process.name.c_str());
 			}
 		}
@@ -398,14 +399,14 @@ namespace wbsh {
 		for (const std::string& arg : scan.operands) {
 			for (const ProcessInfo& process : processesNamed(arg)) {
 				const unsigned long pid = static_cast<unsigned long>(process.pid);
-				std::printf("%s%lu", any_printed ? " " : "", pid);
+				std::fprintf(cmdOut(), "%s%lu", any_printed ? " " : "", pid);
 				any_printed = true;
 				if (single) break;
 			}
 		}
 
-		if (any_printed) std::fputc('\n', stdout);
-		std::fflush(stdout);
+		if (any_printed) std::fputc('\n', cmdOut());
+		std::fflush(cmdOut());
 		return any_printed ? 0 : 1;
 	}
 
@@ -535,7 +536,7 @@ namespace wbsh {
 	static void announceSignal(const TimeoutOptions& options, int signum) {
 		if (!options.verbose) return;
 
-		std::fprintf(stderr, "timeout: sending signal %s to command '%s'\n",
+		std::fprintf(cmdErr(), "timeout: sending signal %s to command '%s'\n",
 			signalLabel(signum).c_str(), options.command[0].c_str());
 	}
 
@@ -713,7 +714,7 @@ namespace wbsh {
 		const std::string head = left + options.command;
 		const std::string clock = currentClockText();
 		const int gap = columns - static_cast<int>(head.size() + clock.size());
-		std::printf("%s%*s%s\n\n", head.c_str(), gap > 1 ? gap : 1, "", clock.c_str());
+		std::fprintf(cmdOut(), "%s%*s%s\n\n", head.c_str(), gap > 1 ? gap : 1, "", clock.c_str());
 	}
 
 	static bool sleepUnlessInterrupted(double seconds) {
@@ -733,12 +734,12 @@ namespace wbsh {
 
 		ScopedCtrlCCapture capture;
 		for (;;) {
-			std::fputs("\x1b[H\x1b[2J", stdout);
+			std::fputs("\x1b[H\x1b[2J", cmdOut());
 			if (options.show_header) printWatchHeader(options);
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 
 			exec.executeText(options.command, "watch");
-			std::fflush(stdout);
+			std::fflush(cmdOut());
 			if (exec.flowPending() || !sleepUnlessInterrupted(options.interval)) break;
 		}
 
@@ -773,7 +774,7 @@ namespace wbsh {
 		localtime_s(&local, &boot);
 		char text[32];
 		std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M:%S", &local);
-		std::printf("%s\n", text);
+		std::fprintf(cmdOut(), "%s\n", text);
 		return 0;
 	}
 
@@ -789,13 +790,13 @@ namespace wbsh {
 		const std::time_t now = std::time(nullptr);
 		if (scan.has('s')) return printBootTime(now - static_cast<std::time_t>(uptime_ms / 1000));
 		if (scan.has('p')) {
-			std::printf("up %s\n", uptimeText(uptime_ms).c_str());
+			std::fprintf(cmdOut(), "up %s\n", uptimeText(uptime_ms).c_str());
 			return 0;
 		}
 
 		std::tm local{};
 		localtime_s(&local, &now);
-		std::printf(" %02d:%02d:%02d up %s,  load average: 0.00, 0.00, 0.00\n",
+		std::fprintf(cmdOut(), " %02d:%02d:%02d up %s,  load average: 0.00, 0.00, 0.00\n",
 			local.tm_hour, local.tm_min, local.tm_sec, uptimeText(uptime_ms).c_str());
 		return 0;
 	}
@@ -870,7 +871,7 @@ namespace wbsh {
 
 	static void printFreeRow(const char* label, unsigned long long total, unsigned long long free,
 	                         double divisor, bool human) {
-		std::printf("%-6s %12s %12s %12s\n", label,
+		std::fprintf(cmdOut(), "%-6s %12s %12s %12s\n", label,
 			freeCell(total, divisor, human).c_str(),
 			freeCell(total - free, divisor, human).c_str(),
 			freeCell(free, divisor, human).c_str());
@@ -916,7 +917,7 @@ namespace wbsh {
 		unsigned long long swap_free = 0;
 		pageFileUsage(swap_total, swap_free);
 
-		std::printf("%-6s %12s %12s %12s\n", "", "total", "used", "free");
+		std::fprintf(cmdOut(), "%-6s %12s %12s %12s\n", "", "total", "used", "free");
 		printFreeRow("Mem:", status.ullTotalPhys, status.ullAvailPhys, divisor, human);
 		printFreeRow("Swap:", swap_total, swap_free, divisor, human);
 		if (scan.has('t')) {
@@ -924,7 +925,7 @@ namespace wbsh {
 				status.ullAvailPhys + swap_free, divisor, human);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 

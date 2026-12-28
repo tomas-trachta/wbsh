@@ -19,6 +19,7 @@
 #include <windows.h>
 #endif
 
+#include "commandio.h"
 #include "executor.h"
 #include "jq_eval.h"
 #include "jq_input.h"
@@ -103,7 +104,7 @@ namespace wbsh::jq_detail {
 		"$ARGS.named and $ARGS.positional hold the values given as arguments.\n";
 
 	static bool usageError(const std::string& message) {
-		std::fprintf(stderr, "%s\nTry 'jq --help' for more information.\n", message.c_str());
+		std::fprintf(cmdErr(), "%s\nTry 'jq --help' for more information.\n", message.c_str());
 		return false;
 	}
 
@@ -240,8 +241,8 @@ namespace wbsh::jq_detail {
 		}
 
 		static void finish(bool help, Finished& finished) {
-			if (help) showUsage(stdout);
-			else std::printf("%s\n", kVersion);
+			if (help) showUsage(cmdOut());
+			else std::fprintf(cmdOut(), "%s\n", kVersion);
 			finished.done = true;
 		}
 
@@ -258,7 +259,7 @@ namespace wbsh::jq_detail {
 			}
 
 			if (name == "build-configuration") {
-				std::printf("wbsh\n");
+				std::fprintf(cmdOut(), "wbsh\n");
 				finished.done = true;
 				return true;
 			}
@@ -333,7 +334,7 @@ namespace wbsh::jq_detail {
 			if (raw) value = Value::string(std::move(content));
 			if (ok) return true;
 
-			std::fprintf(stderr, "jq: Bad JSON in --%s %s %s: %s\n", option.c_str(), name.c_str(),
+			std::fprintf(cmdErr(), "jq: Bad JSON in --%s %s %s: %s\n", option.c_str(), name.c_str(),
 				text.c_str(), problem.c_str());
 			return false;
 		}
@@ -379,12 +380,12 @@ namespace wbsh::jq_detail {
 	static bool wantsColor(Executor& exec, const Options& options) {
 		if (options.no_color) return false;
 		if (options.color) return true;
-		return isConsoleStream(stdout) && exec.env().get("NO_COLOR").empty();
+		return isConsoleStream(cmdOut()) && exec.env().get("NO_COLOR").empty();
 	}
 
 	static void setUpColors(Executor& exec, Options& options, Colors& colors) {
 		const std::string chosen = exec.env().get("JQ_COLORS");
-		if (!parseColors(chosen, colors)) std::fprintf(stderr, "Failed to set $JQ_COLORS\n");
+		if (!parseColors(chosen, colors)) std::fprintf(cmdErr(), "Failed to set $JQ_COLORS\n");
 		if (wantsColor(exec, options)) options.style.colors = &colors;
 	}
 
@@ -453,7 +454,7 @@ namespace wbsh::jq_detail {
 		std::string text;
 		std::string problem;
 		if (!readProgramFile(exec_, options_.program, text, problem)) {
-			std::fprintf(stderr, "jq: %s\n", problem.c_str());
+			std::fprintf(cmdErr(), "jq: %s\n", problem.c_str());
 			return false;
 		}
 
@@ -488,13 +489,13 @@ namespace wbsh::jq_detail {
 		}
 
 		if (errors == 0 && compiled_.main == nullptr) {
-			std::fprintf(stderr, "jq: error: Top-level program not given (try \".\")\n");
+			std::fprintf(cmdErr(), "jq: error: Top-level program not given (try \".\")\n");
 			errors = 1;
 		}
 
 		if (errors == 0) return 0;
 
-		std::fprintf(stderr, "jq: %d compile error%s\n", errors, errors > 1 ? "s" : "");
+		std::fprintf(cmdErr(), "jq: %d compile error%s\n", errors, errors > 1 ? "s" : "");
 		return kCompileError;
 	}
 
@@ -583,9 +584,9 @@ namespace wbsh::jq_detail {
 	}
 
 	void Session::writeError(const std::string& text) {
-		std::fflush(stdout);
-		std::fwrite(text.data(), 1, text.size(), stderr);
-		std::fflush(stderr);
+		std::fflush(cmdOut());
+		std::fwrite(text.data(), 1, text.size(), cmdErr());
+		std::fflush(cmdErr());
 	}
 
 	Flow Session::write(const Value& value) {
@@ -604,16 +605,16 @@ namespace wbsh::jq_detail {
 
 		if (!options_.no_newline) text_.push_back('\n');
 		if (options_.nul_separated) text_.push_back('\0');
-		std::fwrite(text_.data(), 1, text_.size(), stdout);
-		if (options_.unbuffered) std::fflush(stdout);
+		std::fwrite(text_.data(), 1, text_.size(), cmdOut());
+		if (options_.unbuffered) std::fflush(cmdOut());
 		return stdoutFailed() ? Flow::Break : Flow::Next;
 	}
 
 	void Session::reportRuntimeError(const Value& message) const {
 		const bool is_text = message.is(Kind::String);
 		const std::string text = is_text ? message.text() : dumpCompact(message);
-		std::fflush(stdout);
-		std::fprintf(stderr, "jq: error (at %s)%s: %s\n", input_.position().c_str(),
+		std::fflush(cmdOut());
+		std::fprintf(cmdErr(), "jq: error (at %s)%s: %s\n", input_.position().c_str(),
 			is_text ? "" : " (not a string)", text.c_str());
 	}
 
@@ -669,8 +670,9 @@ namespace wbsh::jq_detail {
 
 			if (result == InputReader::Result::Error) {
 				const bool goes_on = options_.input.json.sequence;
-				std::fflush(stdout);
-				std::fprintf(stderr, "jq: %s: %s\n", goes_on ? "ignoring parse error" : "parse error",
+				std::fflush(cmdOut());
+				std::fprintf(cmdErr(), "jq: %s: %s\n",
+					goes_on ? "ignoring parse error" : "parse error",
 					value.text().c_str());
 				if (goes_on) continue;
 				return kRuntimeError;
@@ -697,7 +699,7 @@ namespace wbsh::jq_detail {
 			status = runOnInputs(evaluator, last);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (stdoutFailed()) return stdoutFailureStatus();
 		if (input_.failures() > 0) return kSystemError;
 		if (status != 0 || !options_.exit_status) return status;
@@ -711,6 +713,7 @@ namespace wbsh::jq_detail {
 		Session& session;
 		std::size_t stack_bytes = 0;
 		int status = 0;
+		StandardStreams streams = commandStreams();
 	};
 
 #ifdef _WIN32
@@ -722,6 +725,7 @@ namespace wbsh::jq_detail {
 
 	static DWORD WINAPI sessionThread(LPVOID param) {
 		Run& run = *static_cast<Run*>(param);
+		const CommandStreams streams(run.streams);
 		run.status = run.session.run(run.stack_bytes);
 		return 0;
 	}
@@ -755,8 +759,8 @@ namespace wbsh::jq_detail {
 		if (finished.done) return finished.status;
 
 		if (options.program == nullptr) {
-			if (isConsoleStream(stdin) && isConsoleStream(stdout)) {
-				showUsage(stderr);
+			if (isConsoleStream(cmdIn()) && isConsoleStream(cmdOut())) {
+				showUsage(cmdErr());
 				return kSystemError;
 			}
 

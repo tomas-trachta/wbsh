@@ -23,6 +23,7 @@
 
 #include "bytestream.h"
 #include "codecs.h"
+#include "commandio.h"
 #include "executor.h"
 #include "filemagic.h"
 #include "optscan.h"
@@ -234,14 +235,14 @@ namespace wbsh {
 	                        std::size_t width) {
 		if (options.brief) return;
 
-		std::fputs(shownName(name).c_str(), stdout);
+		std::fputs(shownName(name).c_str(), cmdOut());
 		if (options.print_nul) {
-			std::fputc('\0', stdout);
+			std::fputc('\0', cmdOut());
 			return;
 		}
 
 		const std::size_t pad = options.no_pad ? 0 : width - (std::min)(width, utf8Count(name));
-		std::printf("%s%s ", options.separator.c_str(), std::string(pad, ' ').c_str());
+		std::fprintf(cmdOut(), "%s%s ", options.separator.c_str(), std::string(pad, ' ').c_str());
 	}
 
 	static std::string resultText(const FileOptions& options, const MagicResult& result) {
@@ -356,7 +357,7 @@ namespace wbsh {
 	static bool describeName(Executor& exec, const FileOptions& options, const std::string& name,
 	                         MagicResult& result) {
 		if (name == "-") {
-			result = describeStream(options, stdin, false, 0);
+			result = describeStream(options, cmdIn(), false, 0);
 			return true;
 		}
 
@@ -382,8 +383,9 @@ namespace wbsh {
 		}
 
 		printPrefix(options, name, width);
-		if (!described) std::printf("cannot open `%s' (No such file or directory)\n", name.c_str());
-		else std::printf("%s\n", resultText(options, result).c_str());
+		if (!described) std::fprintf(cmdOut(), "cannot open `%s' (No such file or directory)\n",
+			name.c_str());
+		else std::fprintf(cmdOut(), "%s\n", resultText(options, result).c_str());
 		return described;
 	}
 
@@ -391,7 +393,7 @@ namespace wbsh {
 		FileOptions options;
 		if (!parseFileArgs(exec, args, options)) return 1;
 		if (options.version) {
-			std::printf("file-5.45 (wbsh)\nmagic file from (built in)\n");
+			std::fprintf(cmdOut(), "file-5.45 (wbsh)\nmagic file from (built in)\n");
 			return 0;
 		}
 
@@ -405,7 +407,7 @@ namespace wbsh {
 			if (!ok && options.error_exit) break;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return ok || !options.error_exit ? 0 : 1;
 	}
 

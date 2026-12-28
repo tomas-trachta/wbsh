@@ -31,6 +31,17 @@ namespace wbsh {
 		DiagnosticsBinding& operator=(const DiagnosticsBinding&) = delete;
 	};
 
+	/// Another Environment for the messages of this thread, which runs a
+	/// pipeline stage beside the shell.
+	class ThreadDiagnostics {
+	public:
+		explicit ThreadDiagnostics(const Environment& env);
+		~ThreadDiagnostics();
+
+		ThreadDiagnostics(const ThreadDiagnostics&) = delete;
+		ThreadDiagnostics& operator=(const ThreadDiagnostics&) = delete;
+	};
+
 	/// NAME is the file running (BASH_SOURCE[0], else `$0`); an interactive
 	/// shell, or one that has not started a line yet, leaves out `line N: `.
 	std::string errorPrefix();

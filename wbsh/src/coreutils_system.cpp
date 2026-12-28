@@ -25,6 +25,7 @@
 #include <thread>
 #include <vector>
 
+#include "commandio.h"
 #include "environment.h"
 #include "executor.h"
 #include "numparse.h"
@@ -111,7 +112,8 @@ namespace wbsh {
 		exec.appendShadowedExports(exported);
 		std::sort(exported.begin(), exported.end());
 		for (const auto& entry : exported) {
-			std::printf("%s=%s%c", entry.first.c_str(), entry.second.c_str(), terminator);
+			std::fprintf(cmdOut(), "%s=%s%c", entry.first.c_str(), entry.second.c_str(),
+				terminator);
 		}
 
 		return 0;
@@ -136,7 +138,7 @@ namespace wbsh {
 				continue;
 			}
 
-			std::printf("%s%c", value.c_str(), terminator);
+			std::fprintf(cmdOut(), "%s%c", value.c_str(), terminator);
 		}
 
 		return status;
@@ -277,12 +279,12 @@ namespace wbsh {
 		collectFactors(n, factors);
 		std::sort(factors.begin(), factors.end());
 
-		std::printf("%llu:", value);
+		std::fprintf(cmdOut(), "%llu:", value);
 		for (const std::uint64_t factor : factors) {
-			std::printf(" %llu", static_cast<unsigned long long>(factor));
+			std::fprintf(cmdOut(), " %llu", static_cast<unsigned long long>(factor));
 		}
 
-		std::printf("\n");
+		std::fprintf(cmdOut(), "\n");
 		return true;
 	}
 
@@ -298,7 +300,7 @@ namespace wbsh {
 			if (!printFactorization(number)) status = 1;
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -330,11 +332,11 @@ namespace wbsh {
 		bytes[6] = static_cast<unsigned char>((bytes[6] & 0x0F) | 0x40);
 		bytes[8] = static_cast<unsigned char>((bytes[8] & 0x3F) | 0x80);
 		for (std::size_t i = 0; i < sizeof(bytes); ++i) {
-			if (i == 4 || i == 6 || i == 8 || i == 10) std::fputc('-', stdout);
-			std::printf("%02x", bytes[i]);
+			if (i == 4 || i == 6 || i == 8 || i == 10) std::fputc('-', cmdOut());
+			std::fprintf(cmdOut(), "%02x", bytes[i]);
 		}
 
-		std::printf("\n");
+		std::fprintf(cmdOut(), "\n");
 		return 0;
 	}
 
@@ -396,7 +398,7 @@ namespace wbsh {
 
 	static void printMonth(int year, int month) {
 		for (const std::string& line : monthLines(year, month, true)) {
-			std::printf("%s\n", rightTrimmed(line).c_str());
+			std::fprintf(cmdOut(), "%s\n", rightTrimmed(line).c_str());
 		}
 	}
 
@@ -413,16 +415,17 @@ namespace wbsh {
 				line += months[k][row];
 			}
 
-			std::printf("%s\n", rightTrimmed(line).c_str());
+			std::fprintf(cmdOut(), "%s\n", rightTrimmed(line).c_str());
 		}
 	}
 
 	static void printYear(int year) {
 		const int width = kCalendarWidth * kMonthsPerRow + kCalendarGap * (kMonthsPerRow - 1);
-		std::printf("%s\n\n", rightTrimmed(centered(std::to_string(year), width)).c_str());
+		std::fprintf(cmdOut(), "%s\n\n", rightTrimmed(centered(std::to_string(year),
+			width)).c_str());
 		for (int month = 1; month <= 12; month += kMonthsPerRow) {
 			printMonthRow(year, month);
-			if (month + kMonthsPerRow <= 12) std::printf("\n");
+			if (month + kMonthsPerRow <= 12) std::fprintf(cmdOut(), "\n");
 		}
 	}
 
@@ -466,7 +469,7 @@ namespace wbsh {
 
 		if (request.whole_year) printYear(request.year);
 		else                    printMonth(request.year, request.month);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -489,7 +492,7 @@ namespace wbsh {
 			header += column == 0 ? "Dec Hex" : "     Dec Hex";
 		}
 
-		std::printf("%s\n", header.c_str());
+		std::fprintf(cmdOut(), "%s\n", header.c_str());
 		for (int row = 0; row < kAsciiRows; ++row) {
 			std::string line;
 			for (int column = 0; column < kAsciiColumns; ++column) {
@@ -497,7 +500,7 @@ namespace wbsh {
 				line += asciiCell(column * kAsciiRows + row);
 			}
 
-			std::printf("%s\n", rightTrimmed(line).c_str());
+			std::fprintf(cmdOut(), "%s\n", rightTrimmed(line).c_str());
 		}
 
 		return 0;
@@ -628,7 +631,7 @@ namespace wbsh {
 
 	static void getoptError(const GetoptSpec& spec, GetoptOutput& out, const std::string& message) {
 		out.failed = true;
-		if (!spec.quiet) std::fprintf(stderr, "%s: %s\n", spec.name.c_str(), message.c_str());
+		if (!spec.quiet) std::fprintf(cmdErr(), "%s: %s\n", spec.name.c_str(), message.c_str());
 	}
 
 	static GetoptArg shortOptionArg(const std::string& shorts, char flag, bool& known) {
@@ -784,8 +787,9 @@ namespace wbsh {
 		if (spec.test_only) return kGetoptEnhanced;
 
 		const GetoptOutput out = runGetopt(spec);
-		if (!spec.quiet_output) std::printf("%s --%s\n", out.options.c_str(), out.operands.c_str());
-		std::fflush(stdout);
+		if (!spec.quiet_output) std::fprintf(cmdOut(), "%s --%s\n", out.options.c_str(),
+			out.operands.c_str());
+		std::fflush(cmdOut());
 		return out.failed ? kGetoptParseError : 0;
 	}
 
@@ -862,8 +866,8 @@ namespace wbsh {
 		int columns = kFallbackColumns;
 		int rows = kFallbackRows;
 		consoleWindowSize(columns, rows);
-		std::printf("speed 38400 baud; rows %d; columns %d;\n", rows, columns);
-		std::printf("%sisig %sicanon %secho\n",
+		std::fprintf(cmdOut(), "speed 38400 baud; rows %d; columns %d;\n", rows, columns);
+		std::fprintf(cmdOut(), "%sisig %sicanon %secho\n",
 			(mode & ENABLE_PROCESSED_INPUT) != 0 ? "" : "-",
 			(mode & ENABLE_LINE_INPUT) != 0 ? "" : "-",
 			(mode & ENABLE_ECHO_INPUT) != 0 ? "" : "-");
@@ -878,12 +882,12 @@ namespace wbsh {
 				return 1;
 			}
 
-			std::printf("%d %d\n", rows, columns);
+			std::fprintf(cmdOut(), "%d %d\n", rows, columns);
 			return 0;
 		}
 
 		if (query == "-g" || query == "--save") {
-			std::printf("%lx\n", static_cast<unsigned long>(mode));
+			std::fprintf(cmdOut(), "%lx\n", static_cast<unsigned long>(mode));
 			return 0;
 		}
 
@@ -936,8 +940,8 @@ namespace wbsh {
 			::SetConsoleMode(input, mode | kCookedInputMode);
 		}
 
-		std::fputs("\x1b" "c\x1b[0m\x1b[?25h", stdout);
-		std::fflush(stdout);
+		std::fputs("\x1b" "c\x1b[0m\x1b[?25h", cmdOut());
+		std::fflush(cmdOut());
 		return 0;
 	}
 
@@ -949,16 +953,16 @@ namespace wbsh {
 		int rows = kFallbackRows;
 		consoleWindowSize(columns, rows);
 		if (args.empty()) {
-			std::printf("%d %d\n", columns, rows);
+			std::fprintf(cmdOut(), "%d %d\n", columns, rows);
 			return 0;
 		}
 
 		for (std::size_t i = 0; i < args.size(); ++i) {
-			if (i != 0) std::fputc(' ', stdout);
-			std::printf("%d", args[i] == "h" ? rows : columns);
+			if (i != 0) std::fputc(' ', cmdOut());
+			std::fprintf(cmdOut(), "%d", args[i] == "h" ? rows : columns);
 		}
 
-		std::printf("\n");
+		std::fprintf(cmdOut(), "\n");
 		return 0;
 	}
 

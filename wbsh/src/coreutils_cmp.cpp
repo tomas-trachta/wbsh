@@ -16,6 +16,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
 
@@ -110,7 +111,7 @@ namespace wbsh::cmp_detail {
 		std::error_code ec;
 		std::string problem;
 		if (side.name == "-") {
-			side.stream = stdin;
+			side.stream = cmdIn();
 		} else if (fs::is_directory(toNative(exec, side.name), ec)) {
 			problem = "Is a directory";
 		} else {
@@ -123,7 +124,7 @@ namespace wbsh::cmp_detail {
 	}
 
 	static void closeSide(Side& side) {
-		if (side.stream != nullptr && side.stream != stdin) std::fclose(side.stream);
+		if (side.stream != nullptr && side.stream != cmdIn()) std::fclose(side.stream);
 		side.stream = nullptr;
 	}
 
@@ -166,24 +167,26 @@ namespace wbsh::cmp_detail {
 
 	static void reportDifference(const Options& options, const Position& at, unsigned char a,
 			unsigned char b) {
-		std::printf("%s %s differ: byte %llu, line %llu", options.first.name.c_str(),
+		std::fprintf(cmdOut(), "%s %s differ: byte %llu, line %llu", options.first.name.c_str(),
 			options.second.name.c_str(), at.bytes + 1, at.lines + 1);
 		if (options.print_bytes) {
-			std::printf(" is %3o %s %3o %s", a, visibleByte(a).c_str(), b, visibleByte(b).c_str());
+			std::fprintf(cmdOut(), " is %3o %s %3o %s", a, visibleByte(a).c_str(), b,
+				visibleByte(b).c_str());
 		}
 
-		std::printf("\n");
+		std::fprintf(cmdOut(), "\n");
 	}
 
 	static void listDifference(const Options& options, const Position& at, unsigned char a,
 			unsigned char b) {
-		std::printf("%*llu %3o ", at.offset_width, at.bytes + 1, a);
+		std::fprintf(cmdOut(), "%*llu %3o ", at.offset_width, at.bytes + 1, a);
 		if (options.print_bytes) {
-			std::printf("%-4s %3o %s\n", visibleByte(a).c_str(), b, visibleByte(b).c_str());
+			std::fprintf(cmdOut(), "%-4s %3o %s\n", visibleByte(a).c_str(), b,
+				visibleByte(b).c_str());
 			return;
 		}
 
-		std::printf("%3o\n", b);
+		std::fprintf(cmdOut(), "%3o\n", b);
 	}
 
 	static std::string endLine(const Position& at) {
@@ -198,7 +201,7 @@ namespace wbsh::cmp_detail {
 		std::string where = " after byte " + std::to_string(at.bytes);
 		if (at.bytes == 0)          where = " which is empty";
 		else if (!options.list_all) where += endLine(at);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		perr("cmp", "EOF on " + name + where);
 	}
 
@@ -303,7 +306,7 @@ namespace wbsh::cmp_detail {
 
 		closeSide(options.first);
 		closeSide(options.second);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 

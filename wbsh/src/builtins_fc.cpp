@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "diagnostics.h"
 #include "executor.h"
 #include "numparse.h"
@@ -251,7 +252,7 @@ namespace wbsh::fc_detail {
 		for (const std::size_t i : indexes) {
 			const long long number = static_cast<long long>(i) + view.base;
 			const std::string label = options.numbers ? std::to_string(number) : std::string();
-			std::printf("%s%s%s\n", label.c_str(), separator, view.entries[i].c_str());
+			std::fprintf(cmdOut(), "%s%s%s\n", label.c_str(), separator, view.entries[i].c_str());
 		}
 	}
 
@@ -276,8 +277,8 @@ namespace wbsh::fc_detail {
 	// The command takes the place of the `fc` line in the history, is
 	// shown, and runs.
 	static int runCommands(Executor& exec, const std::string& commands) {
-		std::fprintf(stderr, "%s\n", commands.c_str());
-		std::fflush(stderr);
+		std::fprintf(cmdErr(), "%s\n", commands.c_str());
+		std::fflush(cmdErr());
 
 		if (exec.currentCommandInHistory()) exec.replaceLastHistoryEntry(commands);
 		return exec.executeText(commands, "fc");
@@ -394,7 +395,7 @@ namespace wbsh::fc_detail {
 	static int builtin_fc(Executor& exec, const std::vector<std::string>& args) {
 		Options options;
 		if (!parseOptions(args, options)) {
-			std::fprintf(stderr, "fc: %s\n", kUsage);
+			std::fprintf(cmdErr(), "fc: %s\n", kUsage);
 			return 2;
 		}
 

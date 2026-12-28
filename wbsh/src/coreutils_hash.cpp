@@ -10,6 +10,7 @@
 
 #include "coreutils_internal.h"
 
+#include <array>
 #include <cctype>
 #include <cerrno>
 #include <cstdint>
@@ -18,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
 
@@ -234,7 +236,7 @@ namespace wbsh {
 	}
 
 	static std::FILE* openHashInput(Executor& exec, const std::string& file) {
-		if (file == "-") return stdin;
+		if (file == "-") return cmdIn();
 		return fopenNative(exec, file, "rb");
 	}
 
@@ -245,7 +247,7 @@ namespace wbsh {
 
 		std::vector<unsigned char> digest;
 		const bool ok = command.digest(stream, digest, variant);
-		if (stream != stdin) std::fclose(stream);
+		if (stream != cmdIn()) std::fclose(stream);
 		if (ok) hex = toHex(digest);
 		return ok;
 	}
@@ -323,33 +325,34 @@ namespace wbsh {
 		std::string actual;
 		if (!hashFileHex(exec, file, command, options.variant, actual)) {
 			++tally.unreadable;
-			if (!options.status_only) std::printf("%s: FAILED open or read\n", file.c_str());
+			if (!options.status_only) std::fprintf(cmdOut(), "%s: FAILED open or read\n",
+				file.c_str());
 			return;
 		}
 
 		const bool match = sameHex(actual, expected);
 		if (!match) ++tally.mismatched;
 		if (options.status_only || (match && options.quiet)) return;
-		std::printf("%s: %s\n", file.c_str(), match ? "OK" : "FAILED");
+		std::fprintf(cmdOut(), "%s: %s\n", file.c_str(), match ? "OK" : "FAILED");
 	}
 
 	static void reportCheckTally(const char* cmd, const CheckTally& tally,
 	                             const HashOptions& options) {
 		if (options.status_only) return;
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		if (tally.malformed > 0 && options.warn) {
-			std::fprintf(stderr, "%s: WARNING: %d line%s improperly formatted\n", cmd,
+			std::fprintf(cmdErr(), "%s: WARNING: %d line%s improperly formatted\n", cmd,
 				tally.malformed, tally.malformed == 1 ? " is" : "s are");
 		}
 
 		if (tally.unreadable > 0) {
-			std::fprintf(stderr, "%s: WARNING: %d listed file%s could not be read\n", cmd,
+			std::fprintf(cmdErr(), "%s: WARNING: %d listed file%s could not be read\n", cmd,
 				tally.unreadable, tally.unreadable == 1 ? "" : "s");
 		}
 
 		if (tally.mismatched > 0) {
-			std::fprintf(stderr, "%s: WARNING: %d computed checksum%s did NOT match\n", cmd,
+			std::fprintf(cmdErr(), "%s: WARNING: %d computed checksum%s did NOT match\n", cmd,
 				tally.mismatched, tally.mismatched == 1 ? "" : "s");
 		}
 	}
@@ -370,7 +373,7 @@ namespace wbsh {
 		}
 
 		reportCheckTally(command.name, tally, options);
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return tally.mismatched + tally.unreadable == 0 ? 0 : 1;
 	}
 
@@ -385,10 +388,10 @@ namespace wbsh {
 				continue;
 			}
 
-			std::printf("%s  %s\n", hex.c_str(), file.c_str());
+			std::fprintf(cmdOut(), "%s  %s\n", hex.c_str(), file.c_str());
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -440,7 +443,8 @@ namespace wbsh {
 		return runHashCommand(exec, args, kSha3Command);
 	}
 
-	static void buildCksumTable(std::uint32_t (&table)[256]) {
+	static std::array<std::uint32_t, 256> buildCksumTable() {
+		std::array<std::uint32_t, 256> table;
 		for (std::uint32_t i = 0; i < 256; ++i) {
 			std::uint32_t entry = i << 24;
 			for (int k = 0; k < 8; ++k) {
@@ -449,16 +453,12 @@ namespace wbsh {
 
 			table[i] = entry;
 		}
+
+		return table;
 	}
 
 	static std::uint32_t cksumUpdate(std::uint32_t crc, unsigned char byte) {
-		static std::uint32_t table[256];
-		static bool built = false;
-		if (!built) {
-			buildCksumTable(table);
-			built = true;
-		}
-
+		static const std::array<std::uint32_t, 256> table = buildCksumTable();
 		return (crc << 8) ^ table[((crc >> 24) ^ byte) & 0xFF];
 	}
 
@@ -555,13 +555,13 @@ namespace wbsh {
 
 			unsigned long long length = 0;
 			const std::uint32_t crc = posixCksum(stream, length);
-			if (stream != stdin) std::fclose(stream);
-			std::printf("%lu %llu", static_cast<unsigned long>(crc), length);
-			if (named) std::printf(" %s", file.c_str());
-			std::printf("\n");
+			if (stream != cmdIn()) std::fclose(stream);
+			std::fprintf(cmdOut(), "%lu %llu", static_cast<unsigned long>(crc), length);
+			if (named) std::fprintf(cmdOut(), " %s", file.c_str());
+			std::fprintf(cmdOut(), "\n");
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -569,10 +569,11 @@ namespace wbsh {
 	                         const std::string& file, bool named) {
 		const unsigned long long block = sysv ? 512 : 1024;
 		const unsigned long long blocks = (length + block - 1) / block;
-		if (sysv) std::printf("%lu %llu", static_cast<unsigned long>(checksum), blocks);
-		else      std::printf("%05lu %5llu", static_cast<unsigned long>(checksum), blocks);
-		if (named) std::printf(" %s", file.c_str());
-		std::printf("\n");
+		if (sysv) std::fprintf(cmdOut(), "%lu %llu", static_cast<unsigned long>(checksum), blocks);
+		else      std::fprintf(cmdOut(), "%05lu %5llu", static_cast<unsigned long>(checksum),
+			blocks);
+		if (named) std::fprintf(cmdOut(), " %s", file.c_str());
+		std::fprintf(cmdOut(), "\n");
 	}
 
 	static int builtin_sum(Executor& exec, const std::vector<std::string>& args) {
@@ -592,11 +593,11 @@ namespace wbsh {
 
 			unsigned long long length = 0;
 			const std::uint32_t checksum = sysv ? sysvSum(stream, length) : bsdSum(stream, length);
-			if (stream != stdin) std::fclose(stream);
+			if (stream != cmdIn()) std::fclose(stream);
 			printSumLine(checksum, length, sysv, file, named);
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 
@@ -616,12 +617,13 @@ namespace wbsh {
 
 			unsigned long long length = 0;
 			const std::uint32_t crc = zlibCrc32(stream, length);
-			if (stream != stdin) std::fclose(stream);
-			if (named) std::printf("%08lx %s\n", static_cast<unsigned long>(crc), file.c_str());
-			else       std::printf("%08lx\n", static_cast<unsigned long>(crc));
+			if (stream != cmdIn()) std::fclose(stream);
+			if (named) std::fprintf(cmdOut(), "%08lx %s\n", static_cast<unsigned long>(crc),
+				file.c_str());
+			else       std::fprintf(cmdOut(), "%08lx\n", static_cast<unsigned long>(crc));
 		}
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		return status;
 	}
 

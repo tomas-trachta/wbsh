@@ -18,6 +18,7 @@
 #endif
 
 #include "bc_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
@@ -46,7 +47,7 @@ namespace wbsh {
 			"  -e  --expression   run EXPR before the files\n";
 
 		static int usageError(const std::string& message) {
-			std::fprintf(stderr, "bc: %s\n%s", message.c_str(), kUsage);
+			std::fprintf(cmdErr(), "bc: %s\n%s", message.c_str(), kUsage);
 			return 1;
 		}
 
@@ -91,12 +92,12 @@ namespace wbsh {
 		static int parseOption(const std::vector<std::string>& args, std::size_t& i, BcInvocation& invocation) {
 			const std::string& arg = args[i];
 			if (arg == "-h" || arg == "--help") {
-				std::fputs(kUsage, stdout);
+				std::fputs(kUsage, cmdOut());
 				return 0;
 			}
 
 			if (arg == "-v" || arg == "--version") {
-				std::fputs("bc 1.07.1 (wbsh)\n", stdout);
+				std::fputs("bc 1.07.1 (wbsh)\n", cmdOut());
 				return 0;
 			}
 
@@ -181,7 +182,7 @@ namespace wbsh {
 			source.file = fopenNative(exec, path, "rb");
 			source.name = path;
 			if (source.file == nullptr) {
-				std::fprintf(stderr, "File %s is unavailable.\n", path.c_str());
+				std::fprintf(cmdErr(), "File %s is unavailable.\n", path.c_str());
 				return 1;
 			}
 
@@ -209,7 +210,7 @@ namespace wbsh {
 			if (!invocation.expressions.empty()) return 0;
 
 			BcSource input;
-			input.file = stdin;
+			input.file = cmdIn();
 			input.name = "(standard_in)";
 			runSource(state, input);
 			return 0;
@@ -218,6 +219,7 @@ namespace wbsh {
 		struct BcRun {
 			Executor& exec;
 			const BcInvocation& invocation;
+			StandardStreams streams = commandStreams();
 			int status = 0;
 		};
 
@@ -228,6 +230,7 @@ namespace wbsh {
 
 		static DWORD WINAPI bcThread(LPVOID param) {
 			BcRun& run = *static_cast<BcRun*>(param);
+			const CommandStreams streams(run.streams);
 			run.status = runInvocation(run.exec, run.invocation);
 			return 0;
 		}

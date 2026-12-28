@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "commandio.h"
 #include "environment.h"
 #include "executor.h"
 #include "fnmatch.h"
@@ -164,7 +165,7 @@ namespace wbsh {
 	namespace completion_helpers_detail {
 
 		static int usageError(const char* name, const std::string& argument) {
-			std::fprintf(stderr, "%s: `%s': unknown argument\n", name, argument.c_str());
+			std::fprintf(cmdErr(), "%s: `%s': unknown argument\n", name, argument.c_str());
 			return 1;
 		}
 

@@ -21,6 +21,7 @@
 #include <string>
 #include <vector>
 
+#include "commandio.h"
 #include "diagnostics.h"
 #include "executor.h"
 #include "numparse.h"
@@ -83,7 +84,7 @@ namespace wbsh::read_detail {
 	static const char kOptionLetters[] = "eErsa:d:i:n:N:p:t:u:";
 
 	static int reportUsage() {
-		std::fprintf(stderr, "read: usage: read [-Eers] [-a array] [-d delim] [-i text] "
+		std::fprintf(cmdErr(), "read: usage: read [-Eers] [-a array] [-d delim] [-i text] "
 			"[-n nchars] [-N nchars] [-p prompt] [-t timeout] [-u fd] [name ...]\n");
 		return 2;
 	}
@@ -391,7 +392,7 @@ namespace wbsh::read_detail {
 	}
 
 	static int readOneByte(Source& source) {
-		if (source.fd == 0 && stdinBufferedBytes() > 0) return std::fgetc(stdin);
+		if (source.fd == 0 && stdinBufferedBytes() > 0) return std::fgetc(cmdIn());
 		if (source.file) return nextFileByte(source);
 
 		unsigned char byte = 0;
@@ -407,8 +408,8 @@ namespace wbsh::read_detail {
 		}
 
 		if (source.echo && byte >= 0) {
-			std::fputc(byte, stderr);
-			std::fflush(stderr);
+			std::fputc(byte, cmdErr());
+			std::fflush(cmdErr());
 		}
 
 		return byte;
@@ -596,8 +597,8 @@ namespace wbsh::read_detail {
 	static void showPrompt(const Options& opts, Source& source) {
 		if (opts.prompt.empty() || _isatty(source.fd) == 0) return;
 
-		std::fwrite(opts.prompt.data(), 1, opts.prompt.size(), stderr);
-		std::fflush(stderr);
+		std::fwrite(opts.prompt.data(), 1, opts.prompt.size(), cmdErr());
+		std::fflush(cmdErr());
 	}
 
 	static int endStatus(End end) {
@@ -623,7 +624,7 @@ namespace wbsh::read_detail {
 		if (!openSource(opts, source)) return 1;
 		if (opts.has_timeout && opts.timeout == 0.0) return inputAvailableNow(source) ? 0 : 1;
 
-		std::fflush(stdout);
+		std::fflush(cmdOut());
 		showPrompt(opts, source);
 
 		if (source.fd == 0) giveBackStdinReadAhead();

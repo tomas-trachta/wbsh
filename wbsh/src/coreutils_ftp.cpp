@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "curl_internal.h"
+#include "commandio.h"
 #include "executor.h"
 #include "ftp_session.h"
 #include "interrupt.h"
@@ -331,12 +332,12 @@ namespace wbsh {
 		};
 
 		static void printReply(const FtpReply& reply) {
-			std::fputs(reply.text.c_str(), stdout);
+			std::fputs(reply.text.c_str(), cmdOut());
 		}
 
 		static bool requireConnection(const Client& client) {
 			if (client.connected) return true;
-			std::fputs("Not connected.\n", stdout);
+			std::fputs("Not connected.\n", cmdOut());
 			return false;
 		}
 
@@ -344,7 +345,7 @@ namespace wbsh {
 			if (!requireConnection(client)) return;
 			FtpReply reply;
 			if (ftpCommand(client.session, wire, reply)) printReply(reply);
-			else std::fputs((client.session.error + "\n").c_str(), stdout);
+			else std::fputs((client.session.error + "\n").c_str(), cmdOut());
 		}
 
 		static void doList(Client& client, const std::vector<std::string>& words, bool names_only) {
@@ -352,8 +353,9 @@ namespace wbsh {
 			ftpSetType(client.session, false);
 			std::string listing;
 			const std::string path = words.size() >= 2 ? words[1] : std::string();
-			if (ftpList(client.session, path, names_only, listing)) std::fputs(listing.c_str(), stdout);
-			else std::fputs((client.session.error + "\n").c_str(), stdout);
+			if (ftpList(client.session, path, names_only, listing)) std::fputs(listing.c_str(),
+				cmdOut());
+			else std::fputs((client.session.error + "\n").c_str(), cmdOut());
 			ftpSetType(client.session, client.session.binary);
 		}
 
@@ -372,10 +374,10 @@ namespace wbsh {
 		static bool confirmTransfer(Client& client, const std::string& name) {
 			if (!client.prompting || !client.interactive) return true;
 
-			std::fprintf(stdout, "mget %s [anpqy?]? ", name.c_str());
-			std::fflush(stdout);
+			std::fprintf(cmdOut(), "mget %s [anpqy?]? ", name.c_str());
+			std::fflush(cmdOut());
 			char answer[16] = { 0 };
-			if (std::fgets(answer, sizeof(answer), stdin) == nullptr) return false;
+			if (std::fgets(answer, sizeof(answer), cmdIn()) == nullptr) return false;
 			return answer[0] != 'n' && answer[0] != 'N';
 		}
 
@@ -400,8 +402,9 @@ namespace wbsh {
 		static void doLocalCd(Client& client, const std::vector<std::string>& words) {
 			const std::string target = words.size() >= 2 ? words[1] : client.exec.env().get("HOME");
 			std::string error;
-			if (!changeDirectory(client.exec, target, error)) std::fputs((error + "\n").c_str(), stdout);
-			else std::fprintf(stdout, "Local directory now %s\n", target.c_str());
+			if (!changeDirectory(client.exec, target, error)) std::fputs((error + "\n").c_str(),
+				cmdOut());
+			else std::fprintf(cmdOut(), "Local directory now %s\n", target.c_str());
 		}
 
 		static void doBang(Client& client, const std::string& line) {
@@ -412,12 +415,12 @@ namespace wbsh {
 
 		static void doOpen(Client& client, const std::vector<std::string>& words, const Login& login) {
 			if (client.connected) {
-				std::fputs("Already connected.\n", stdout);
+				std::fputs("Already connected.\n", cmdOut());
 				return;
 			}
 
 			if (words.size() < 2) {
-				std::fputs("usage: open host [port]\n", stdout);
+				std::fputs("usage: open host [port]\n", cmdOut());
 				return;
 			}
 
@@ -432,13 +435,13 @@ namespace wbsh {
 			login.password = words.size() >= 3 ? words[2] : std::string();
 			login.explicit_user = true;
 			if (!ftpLogin(client.session, login.user, login.password)) {
-				std::fputs((client.session.error + "\n").c_str(), stdout);
+				std::fputs((client.session.error + "\n").c_str(), cmdOut());
 			}
 		}
 
 		static void toggle(bool& flag, const char* name) {
 			flag = !flag;
-			std::fprintf(stdout, "%s %s.\n", name, flag ? "on" : "off");
+			std::fprintf(cmdOut(), "%s %s.\n", name, flag ? "on" : "off");
 		}
 
 		static void doRename(Client& client, const std::vector<std::string>& words) {
@@ -454,11 +457,11 @@ namespace wbsh {
 		static void setMode(Client& client, bool binary) {
 			if (!requireConnection(client)) return;
 			ftpSetType(client.session, binary);
-			std::fprintf(stdout, "Type set to %s.\n", binary ? "I" : "A");
+			std::fprintf(cmdOut(), "Type set to %s.\n", binary ? "I" : "A");
 		}
 
 		static void printStatus(Client& client) {
-			std::fprintf(stdout, "Connected: %s\nMode: %s\nType: %s\n",
+			std::fprintf(cmdOut(), "Connected: %s\nMode: %s\nType: %s\n",
 				client.connected ? client.session.host.c_str() : "no",
 				client.session.passive ? "passive" : "active",
 				client.session.binary ? "binary" : "ascii");
@@ -493,18 +496,18 @@ namespace wbsh {
 			else if (command == "hash") toggle(client.hashing, "Hash mark printing");
 			else if (command == "verbose") toggle(client.session.verbose, "Verbose mode");
 			else if (command == "status") printStatus(client);
-			else std::fprintf(stdout, "?Invalid command: %s\n", command.c_str());
+			else std::fprintf(cmdOut(), "?Invalid command: %s\n", command.c_str());
 			return true;
 		}
 
 		static bool readCommand(bool interactive, std::string& line) {
 			if (interactive) {
-				std::fputs("ftp> ", stdout);
-				std::fflush(stdout);
+				std::fputs("ftp> ", cmdOut());
+				std::fflush(cmdOut());
 			}
 
 			char buffer[4096];
-			if (std::fgets(buffer, sizeof(buffer), stdin) == nullptr) return false;
+			if (std::fgets(buffer, sizeof(buffer), cmdIn()) == nullptr) return false;
 			line = buffer;
 			while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) line.pop_back();
 			return true;
@@ -558,7 +561,7 @@ namespace wbsh {
 			if (!scanOptions("ftp", args, clientDefs(), scanned)) return 1;
 
 			Client client{ exec };
-			client.interactive = isConsoleStream(stdin);
+			client.interactive = isConsoleStream(cmdIn());
 			Login login;
 			bool auto_login = true;
 			for (const OptHit& hit : scanned.hits) {
