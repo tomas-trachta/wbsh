@@ -322,6 +322,31 @@ namespace wbshterm {
 			report.check("the view can return to the bottom", returned, "");
 		}
 
+		static void checkTypingRepaintsOnlyAChangedView(Report& report) {
+			Screen screen(10, 2);
+			feedToScreen(screen, "one\r\ntwo\r\nthree\r\nfour\r\n");
+
+			TerminalView view;
+			view.followOutput(screen);
+			const bool idle = view.returnToTyping(screen);
+
+			view.scrollBy(2, screen);
+			const bool scrolled = view.returnToTyping(screen);
+			const bool at_bottom = view.scrollOffset() == 0;
+
+			view.beginSelection(GridPoint{ 0, 0 });
+			view.extendSelection(GridPoint{ 0, 2 });
+			const bool selected = view.returnToTyping(screen);
+			const bool cleared = !view.hasSelection();
+
+			report.check("typing at the prompt changes nothing in the view", !idle, "");
+			report.check("typing in a scrolled view returns it and says so",
+				scrolled && at_bottom, "");
+			report.check("typing over a selection drops it and says so",
+				selected && cleared, "");
+			report.check("the next key changes nothing again", !view.returnToTyping(screen), "");
+		}
+
 		static void checkScrolledViewHoldsStill(Report& report) {
 			Screen screen(10, 2);
 			VtParser parser(screen);
@@ -3332,6 +3357,7 @@ namespace wbshterm {
 		test::checkEraseSavedLinesDropsScrollback(report);
 		test::checkScrollbackClearRequest(report);
 		test::checkViewScrolling(report);
+		test::checkTypingRepaintsOnlyAChangedView(report);
 		test::checkScrolledViewHoldsStill(report);
 		test::checkScrollbarFollowsTheView(report);
 		test::checkGrownGridRestsOnItsText(report);

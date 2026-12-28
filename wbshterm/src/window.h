@@ -153,7 +153,7 @@ namespace wbshterm {
 		void onBlinkTick();
 		bool advanceCursorBlink();
 		bool advanceTextBlink();
-		void showCursorSolid();
+		bool showCursorSolid();
 		bool anyPaneHoldingPaint();
 		void repaintAfterOutput();
 		void disarmSyncGrace();

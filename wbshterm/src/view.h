@@ -48,6 +48,13 @@ namespace wbshterm {
 		void scrollBy(int lines, const Screen& screen);
 		void scrollToBottom(const Screen& screen);
 
+		/**
+		 * @brief Back to the bottom with nothing selected, as typing has it.
+		 *
+		 * @return Whether that changed what the window shows.
+		 */
+		bool returnToTyping(const Screen& screen);
+
 		/** Where the view rests: blank rows under the text stay out of sight. */
 		int restOffset(const Screen& screen) const;
 

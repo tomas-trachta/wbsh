@@ -63,7 +63,6 @@ namespace wbshterm {
 		const std::string command = block.command;
 		const std::string bytes = std::string(1, blocks_detail::kLineDiscard)
 			+ encodePaste(command, currentModes()) + "\r";
-		focused().view().scrollToBottom(focused().screen());
 		sendBytes(bytes.data(), bytes.size());
 	}
 
