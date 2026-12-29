@@ -29,13 +29,13 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      # Jekyll renders the markdown pages. The Doxygen reference in
-      # docs/html (about 125 MB, ~5100 files) is copied in afterwards as-is:
-      # Jekyll would drop its underscore-prefixed files.
+      # Jekyll renders the markdown pages. The Doxygen reference is generated
+      # straight into the finished site: Jekyll would drop its
+      # underscore-prefixed files.
       - name: Stage markdown
         run: |
           mkdir -p site-src
-          rsync -a --exclude html/ --exclude Doxyfile docs/ site-src/
+          rsync -a --exclude Doxyfile docs/ site-src/
 
       - name: Render markdown
         uses: actions/jekyll-build-pages@v1
@@ -43,10 +43,22 @@ jobs:
           source: ./site-src
           destination: ./_site
 
-      - name: Add the API reference
+      - name: Install Doxygen
+        env:
+          DOXYGEN_VERSION: 1.17.0
+          DOXYGEN_SHA256: 75419ef4f446fc1c24ef12514b574e66e898ee6f527c6ae2ad84f91a905823c2
+        run: |
+          archive="doxygen-$DOXYGEN_VERSION.linux.bin.tar.gz"
+          curl -fsSLO "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_VERSION//./_}/$archive"
+          echo "$DOXYGEN_SHA256  $archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/doxygen"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/doxygen" --strip-components=1
+          echo "$RUNNER_TEMP/doxygen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate the API reference
         run: |
           sudo chown -R "$(id -u)" _site
-          cp -r docs/html _site/html
+          (cat docs/Doxyfile; echo 'OUTPUT_DIRECTORY = _site') | doxygen -
 
       - name: Upload
         uses: actions/upload-pages-artifact@v3

@@ -42,8 +42,8 @@ sdk/         The util SDK: wbshsdk.dll, include/wbshsdk.h, template/, samples/, 
 installer/   Inno Setup scripts, build.ps1, Windows Terminal profile fragment
 tools/       check_style.py (runs before every build), gen_charwidth.py, make_icon.py,
              stress/ (code shared by the two stress suites)
-docs/        Command notes, stress-test notes; Doxygen config, regenerate with
-             `doxygen docs/Doxyfile`
+docs/        Command notes, stress-test notes; Doxygen config: `doxygen docs/Doxyfile`
+             writes docs/html (not in git; the Pages workflow generates its own)
 ```
 
 wbsh is a real shell pipeline: source text → tokens → AST → expansion →
