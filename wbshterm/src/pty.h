@@ -29,8 +29,7 @@ namespace wbshterm {
 	 * @brief Owns a pseudoconsole, its pipes, and the child process on it.
 	 *
 	 * The child is never killed: ending the session only tears down its
-	 * console, so a caller that wants an exit status must waitForExit()
-	 * first. All methods are callable from any thread except open() and
+	 * console. All methods are callable from any thread except open() and
 	 * the two teardown calls, which the owning thread makes alone.
 	 */
 	class PtySession {
@@ -52,8 +51,6 @@ namespace wbshterm {
 		DWORD bytesAvailable() const;
 
 		bool write(const char* data, DWORD length);
-
-		bool waitForExit(DWORD timeout_ms, DWORD& out_exit_code);
 
 		bool childAlive() const;
 
@@ -82,8 +79,6 @@ namespace wbshterm {
 		HANDLE input_write_ = INVALID_HANDLE_VALUE;
 		HANDLE output_read_ = INVALID_HANDLE_VALUE;
 		HANDLE child_       = INVALID_HANDLE_VALUE;
-		HANDLE pty_input_read_   = INVALID_HANDLE_VALUE;
-		HANDLE pty_output_write_ = INVALID_HANDLE_VALUE;
 	};
 
 } /* namespace wbshterm */

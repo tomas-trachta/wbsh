@@ -8,6 +8,8 @@
 
 #include "awk_interp.h"
 
+#include "asciitext.h"
+
 namespace wbsh {
 
 	namespace awk_detail {
@@ -35,21 +37,6 @@ namespace wbsh {
 				parts.push_back(text.substr(start, i - start));
 			}
 
-			return parts;
-		}
-
-		std::vector<std::string> splitOnChar(const std::string& text, char separator) {
-			std::vector<std::string> parts;
-			std::size_t start = 0;
-			for (;;) {
-				const std::size_t found = text.find(separator, start);
-				if (found == std::string::npos) break;
-
-				parts.push_back(text.substr(start, found - start));
-				start = found + 1;
-			}
-
-			parts.push_back(text.substr(start));
 			return parts;
 		}
 
@@ -83,7 +70,7 @@ namespace wbsh {
 			if (text.empty()) return {};
 			if (isWhitespaceSeparator(separator)) return splitOnBlanks(text);
 			if (separator.empty()) return splitIntoCharacters(text);
-			if (separator.size() == 1) return splitOnChar(text, separator[0]);
+			if (separator.size() == 1) return splitAtChar(text, separator[0]);
 
 			const std::shared_ptr<const AwkRegex> re = dynamicRegex(separator);
 			if (!re->ok) return { text };
@@ -115,7 +102,7 @@ namespace wbsh {
 		std::vector<std::string> Interpreter::recordParts() {
 			if (record.empty()) return {};
 			if (isWhitespaceSeparator(FS)) return splitOnBlanks(record);
-			if (FS.size() == 1 && !RS.empty()) return splitOnChar(record, FS[0]);
+			if (FS.size() == 1 && !RS.empty()) return splitAtChar(record, FS[0]);
 
 			const std::string pattern = RS.empty() ? paragraphFieldPattern() : FS;
 			const AwkRegex* re = separatorRegex(fs_regex, pattern);

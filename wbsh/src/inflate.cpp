@@ -293,21 +293,4 @@ namespace wbsh {
 		return out.flush();
 	}
 
-	bool inflateRawConsumed(const std::uint8_t* in, std::size_t in_len,
-	                        std::vector<std::uint8_t>& out, std::size_t& consumed) {
-		MemorySource source(in, in_len);
-		InputBuffer input(source);
-		VectorSink sink(out);
-		LzWindow window(sink, kDeflateWindow);
-		if (!inflateStream(input, window)) return false;
-
-		consumed += static_cast<std::size_t>(input.consumed());
-		return true;
-	}
-
-	bool inflateRaw(const std::uint8_t* in, std::size_t in_len, std::vector<std::uint8_t>& out) {
-		std::size_t consumed = 0;
-		return inflateRawConsumed(in, in_len, out, consumed);
-	}
-
 }  // namespace wbsh

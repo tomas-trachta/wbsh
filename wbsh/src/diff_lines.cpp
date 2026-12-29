@@ -4,6 +4,7 @@
  *        equal, and which changes `-B` and `-I` leave out.
  */
 
+#include "asciitext.h"
 #include "diff_internal.h"
 
 #include <cctype>
@@ -15,10 +16,6 @@
 #include <vector>
 
 namespace wbsh::diff_detail {
-
-	static bool isSpace(char c) {
-		return std::isspace(static_cast<unsigned char>(c)) != 0;
-	}
 
 	void splitLines(LineFile& file) {
 		const std::string_view content = file.content;
@@ -39,7 +36,7 @@ namespace wbsh::diff_detail {
 	static std::string withoutSpace(std::string_view line) {
 		std::string out;
 		for (const char c : line) {
-			if (!isSpace(c)) out.push_back(c);
+			if (!isSpaceChar(c)) out.push_back(c);
 		}
 
 		return out;
@@ -48,7 +45,7 @@ namespace wbsh::diff_detail {
 	static std::string withSingleSpaces(std::string_view line) {
 		std::string out;
 		for (const char c : line) {
-			if (!isSpace(c)) out.push_back(c);
+			if (!isSpaceChar(c)) out.push_back(c);
 			else if (out.empty() || out.back() != ' ') out.push_back(' ');
 		}
 
@@ -56,7 +53,7 @@ namespace wbsh::diff_detail {
 	}
 
 	static void dropTrailingSpace(std::string& text) {
-		while (!text.empty() && isSpace(text.back())) text.pop_back();
+		while (!text.empty() && isSpaceChar(text.back())) text.pop_back();
 	}
 
 	static std::string withExpandedTabs(std::string_view line, int tab_size) {
@@ -127,7 +124,7 @@ namespace wbsh::diff_detail {
 		if (options.ignored_space == IgnoredSpace::None) return line.empty();
 
 		for (const char c : line) {
-			if (!isSpace(c)) return false;
+			if (!isSpaceChar(c)) return false;
 		}
 
 		return true;

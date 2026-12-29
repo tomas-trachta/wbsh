@@ -5,11 +5,9 @@
 
 #include "signalbox.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <atomic>
 #include <string>
@@ -17,9 +15,6 @@
 #include "exitstatus.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace signalbox_detail {
 
 		struct Mailbox {
@@ -141,29 +136,5 @@ namespace wbsh {
 	void* shellSignalEvent() {
 		return g_mailbox.pending == nullptr ? nullptr : g_mailbox.event;
 	}
-
-#else
-
-	void openSignalMailbox() {}
-
-	void setCaughtShellSignals(unsigned long) {}
-
-	bool postShellSignal(unsigned long, int) {
-		return false;
-	}
-
-	unsigned long pendingShellSignals() {
-		return 0;
-	}
-
-	bool takeShellSignal(int) {
-		return false;
-	}
-
-	void* shellSignalEvent() {
-		return nullptr;
-	}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

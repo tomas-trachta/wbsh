@@ -5,14 +5,12 @@
  *        cover everyday interactive use and common scripts.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#include <fcntl.h>
+#include <io.h>
 
 #include <algorithm>
 #include <cctype>
@@ -31,6 +29,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "asciitext.h"
 #include "awk.h"
 #include "coreutils_internal.h"
 #include "commandio.h"
@@ -180,12 +179,35 @@ namespace wbsh {
 		return ec ? fs::path() : system;
 	}
 
+	std::string lastErrorText() {
+		return posixErrorText(std::error_code(static_cast<int>(::GetLastError()),
+			std::system_category()));
+	}
+
+	int showText(const char* text) {
+		std::fputs(text, cmdOut());
+		std::fflush(cmdOut());
+		return 0;
+	}
+
+	bool takeOptionValue(const std::vector<std::string>& args, std::size_t& i, const char* flag,
+	                     std::string& value) {
+		const std::string& arg = args[i];
+		if (arg.size() > 2 && arg.compare(0, 2, flag) == 0) {
+			value = arg.substr(2);
+			return true;
+		}
+
+		if (arg != flag || i + 1 >= args.size()) return false;
+		value = args[++i];
+		return true;
+	}
+
 	bool isLinkStatus(const fs::file_status& status) {
 		return status.type() == fs::file_type::symlink || status.type() == fs::file_type::junction;
 	}
 
 	bool queryFileIdentity(const fs::path& native, FileIdentity& identity) {
-#ifdef _WIN32
 		HANDLE handle = ::CreateFileW(native.c_str(), FILE_READ_ATTRIBUTES,
 			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
 			FILE_FLAG_BACKUP_SEMANTICS, nullptr);
@@ -200,11 +222,6 @@ namespace wbsh {
 		const std::uint64_t high = info.nFileIndexHigh;
 		identity.index = (high << 32) | info.nFileIndexLow;
 		return true;
-#else
-		(void)native;
-		(void)identity;
-		return false;
-#endif /* _WIN32 */
 	}
 
 	std::string quoteShellArgv(const std::vector<std::string>& argv) {
@@ -239,17 +256,56 @@ namespace wbsh {
 		return cluster.find(flag, 1) != std::string::npos;
 	}
 
-	static bool isDigitChar(char c) {
-		return std::isdigit(static_cast<unsigned char>(c)) != 0;
-	}
-
 	static std::string withErrno(const std::string& path) {
 		return path + ": " + std::strerror(errno);
 	}
 
-	static std::FILE* openInputOrStdin(Executor& exec, const std::string& name) {
+	std::FILE* openInputOrStdin(Executor& exec, const std::string& name) {
 		if (name == "-") return cmdIn();
 		return fopenNative(exec, name, "rb");
+	}
+
+	std::string createShellTempFile(Executor& exec, const wchar_t* prefix) {
+		const std::wstring dir = shellTempDirectory(exec).wstring();
+		wchar_t path[MAX_PATH];
+		if (dir.empty()) return std::string();
+		if (::GetTempFileNameW(dir.c_str(), prefix, 0, path) == 0) return std::string();
+		return wideToUtf8(path);
+	}
+
+	bool appendFileText(const std::string& path, std::string& text) {
+		std::FILE* file = _wfopen(utf8ToFileWide(path).c_str(), L"rb");
+		if (file == nullptr) return false;
+
+		char chunk[65536];
+		std::size_t got = 0;
+		while ((got = std::fread(chunk, 1, sizeof(chunk), file)) > 0) text.append(chunk, got);
+		std::fclose(file);
+		return true;
+	}
+
+	bool isDirectoryOperand(Executor& exec, const std::string& operand) {
+		std::error_code ec;
+		return std::filesystem::is_directory(toNative(exec, operand), ec);
+	}
+
+	bool hasReadOnlyAttribute(const std::filesystem::path& native) {
+		const DWORD attributes = ::GetFileAttributesW(native.c_str());
+		return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_READONLY) != 0;
+	}
+
+	int processExitStatus(void* process) {
+		DWORD code = 0;
+		::GetExitCodeProcess(process, &code);
+		return shellStatusFromExitCode(code);
+	}
+
+	const char* machineName() {
+#if defined(_M_ARM64)
+		return "aarch64";
+#else
+		return "x86_64";
+#endif
 	}
 
 	static void closeUnlessStdin(std::FILE* stream) {
@@ -261,16 +317,6 @@ namespace wbsh {
 		for (std::size_t i = from; i < args.size(); ++i) operands.push_back(args[i]);
 	}
 
-	static std::string joinWords(const std::vector<std::string>& words) {
-		std::string joined;
-		for (std::size_t i = 0; i < words.size(); ++i) {
-			if (i != 0) joined.push_back(' ');
-			joined += words[i];
-		}
-
-		return joined;
-	}
-
 	std::string currentUserName(Executor& exec) {
 		std::string user = exec.env().get("USER");
 		if (user.empty()) user = exec.env().get("USERNAME");
@@ -278,15 +324,6 @@ namespace wbsh {
 		return user;
 	}
 
-	static bool stdoutIsTty() {
-#ifdef _WIN32
-		return _isatty(_fileno(cmdOut())) != 0;
-#else
-		return false;
-#endif
-	}
-
-#ifdef _WIN32
 	// GetVersionEx answers 6.2 to every program not manifested for a newer
 	// Windows; ntdll's RtlGetVersion tells the truth.
 	WindowsVersion windowsVersion() {
@@ -321,26 +358,19 @@ namespace wbsh {
 		return msystemKernelPrefix(msystem) + "_NT-" + std::to_string(os.major) + "."
 			+ std::to_string(os.minor) + "-" + std::to_string(os.build);
 	}
-#endif /* _WIN32 */
 
 	bool isConsoleStream(std::FILE* stream) {
-#ifdef _WIN32
 		const HANDLE handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stream)));
 		DWORD mode = 0;
 		return handle != INVALID_HANDLE_VALUE && ::GetConsoleMode(handle, &mode) != 0;
-#else
-		return isatty(fileno(stream)) != 0;
-#endif
 	}
 
 	void bufferStdoutForNul() {
-#ifdef _WIN32
 		const HANDLE handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(cmdOut())));
 		if (handle == INVALID_HANDLE_VALUE || ::GetFileType(handle) != FILE_TYPE_CHAR) return;
 		if (isConsoleStream(cmdOut())) return;
 
 		std::setvbuf(cmdOut(), nullptr, _IOFBF, 64 * 1024);
-#endif
 	}
 
 	bool isDiskStream(std::FILE* stream) {
@@ -369,7 +399,6 @@ namespace wbsh {
 	}
 
 	bool queryConsoleSize(int& columns, int& rows) {
-#ifdef _WIN32
 		const HANDLE handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(cmdOut())));
 		if (handle == INVALID_HANDLE_VALUE) return false;
 
@@ -379,11 +408,6 @@ namespace wbsh {
 		columns = info.srWindow.Right - info.srWindow.Left + 1;
 		rows    = info.srWindow.Bottom - info.srWindow.Top + 1;
 		return true;
-#else
-		(void)columns;
-		(void)rows;
-		return false;
-#endif
 	}
 
 	static int consoleWidth() {
@@ -428,25 +452,15 @@ namespace wbsh {
 	};
 
 	static bool windowsHidden(const fs::path& path) {
-#ifdef _WIN32
 		const DWORD attributes = ::GetFileAttributesW(path.wstring().c_str());
 		if (attributes == INVALID_FILE_ATTRIBUTES) return false;
 		return (attributes & FILE_ATTRIBUTE_HIDDEN) != 0;
-#else
-		(void)path;
-		return false;
-#endif
 	}
 
 	static bool windowsReadOnly(const fs::path& path) {
-#ifdef _WIN32
 		const DWORD attributes = ::GetFileAttributesW(path.wstring().c_str());
 		if (attributes == INVALID_FILE_ATTRIBUTES) return false;
 		return (attributes & FILE_ATTRIBUTE_READONLY) != 0;
-#else
-		(void)path;
-		return false;
-#endif
 	}
 
 	static bool lsNeedsPermissions(const LsOpts& opts) {
@@ -889,7 +903,6 @@ namespace wbsh {
 		return 0;
 	}
 
-#ifdef _WIN32
 	// A directory read hands over each name with its attributes, size and
 	// time, so a plain file or directory needs no further call. Links,
 	// junctions and sockets (reparse points) and FIFO markers (system
@@ -940,7 +953,6 @@ namespace wbsh {
 		::FindClose(find);
 		return true;
 	}
-#endif
 
 	static void reportLsCannotAccess(const std::string& path, const std::string& reason) {
 		perr("ls", "cannot access '" + path + "': " + reason);
@@ -953,9 +965,7 @@ namespace wbsh {
 	static bool collectLsDirectoryEntries(const fs::path& target, const LsOpts& opts,
 	                                      const std::string& source_path,
 	                                      std::vector<LsEntry>& items) {
-#ifdef _WIN32
 		if (findLsEntries(target, opts, items)) return true;
-#endif
 		std::error_code ec;
 		fs::directory_iterator it(target, ec);
 		if (ec) {
@@ -1440,11 +1450,7 @@ namespace wbsh {
 
 	static bool findExecutableInDir(Executor& exec, const std::string& dir,
 	                                const std::string& name, std::string& found) {
-#ifdef _WIN32
 		static const char* const kExtensions[] = { "", ".exe", ".cmd", ".bat", ".com", nullptr };
-#else
-		static const char* const kExtensions[] = { "", nullptr };
-#endif
 		const fs::path base = utf8ToPath(exec.pathConv().toWin32(dir));
 		for (int e = 0; kExtensions[e] != nullptr; ++e) {
 			const fs::path candidate = base / utf8ToPath(name + kExtensions[e]);
@@ -2581,11 +2587,7 @@ namespace wbsh {
 	}
 
 	static unsigned long long processIdForSeed() {
-#ifdef _WIN32
 		return ::GetCurrentProcessId();
-#else
-		return static_cast<unsigned long long>(::getpid());
-#endif /* _WIN32 */
 	}
 
 	static std::string randomMktempSuffix(std::size_t xcount, int attempt) {
@@ -2748,7 +2750,6 @@ namespace wbsh {
 	}
 
 	static bool killOneProcess(int pid, int signum) {
-#ifdef _WIN32
 		if (signum == 0) return killProbeOneProcess(pid);
 		if (signum == kSignalStop || signum == kSignalTerminalStop) {
 			return suspendProcessById(static_cast<unsigned long>(pid));
@@ -2769,11 +2770,6 @@ namespace wbsh {
 		if (!terminated) killError(std::to_string(pid) + ": cannot terminate");
 		::CloseHandle(process);
 		return terminated;
-#else
-		(void)pid;
-		(void)signum;
-		return true;
-#endif
 	}
 
 	static Executor::Job* jobWithPid(Executor& exec, int pid) {
@@ -2787,11 +2783,9 @@ namespace wbsh {
 	// A job of one wbsh process (a background subshell) gets the signal in
 	// its mailbox and may trap it; any other job is signalled as a whole.
 	static bool signalJob(Executor& exec, Executor::Job& job, int signum) {
-#ifdef _WIN32
 		const bool single = job.stages.empty();
 		const unsigned long pid = static_cast<unsigned long>(job.pid);
 		if (single && postsToShell(signum) && postShellSignal(pid, signum)) return true;
-#endif
 		return exec.signalJob(job, signum);
 	}
 

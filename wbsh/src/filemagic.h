@@ -47,6 +47,21 @@ namespace wbsh {
 	/// The way file(1) prints a time stamp: asctime() in UTC, without the newline.
 	std::string magicTimeText(long long epoch_seconds);
 
+	inline void setResult(MagicResult& result, const std::string& description, const char* mime) {
+		result.description = description;
+		result.mime_type = mime;
+	}
+
+	/// nullptr for a code the table does not list; its entries are { code, name }.
+	template <typename Entry, std::size_t N>
+	const char* nameFor(const Entry (&table)[N], std::uint32_t code) {
+		for (const Entry& entry : table) {
+			if (entry.code == code) return entry.name;
+		}
+
+		return nullptr;
+	}
+
 	namespace magic_bytes {
 
 		inline bool has(const FileSample& sample, std::size_t offset, std::size_t count) {

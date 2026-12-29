@@ -21,10 +21,6 @@ namespace wbsh {
 	/// stopped taking output).
 	bool bunzip2Stream(InputBuffer& in, ByteSink& out, std::string& error);
 
-	/// bunzip2Stream over a buffer, appending to @p out.
-	bool bunzip2Data(const std::uint8_t* in, std::size_t size, std::vector<std::uint8_t>& out,
-	                 std::string& error);
-
 	/// Streaming encoder: one bzip2 stream; @p level 1-9 picks 100k-900k blocks.
 	class Bzip2Encoder : public ByteSink {
 	public:
@@ -44,9 +40,5 @@ namespace wbsh {
 		ByteSink& out_;
 		std::unique_ptr<State> state_;
 	};
-
-	/// Appends one bzip2 stream for @p data.
-	void bzip2Data(const std::uint8_t* data, std::size_t size, int level,
-	               std::vector<std::uint8_t>& out);
 
 }  // namespace wbsh

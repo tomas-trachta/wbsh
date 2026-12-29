@@ -11,12 +11,10 @@
  * command that reads (or writes) it and nothing lands on disk.
  */
 
-#ifdef _WIN32
-
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
-#  include <windows.h>
+#include <windows.h>
 
 #include <string>
 
@@ -39,5 +37,3 @@ namespace wbsh {
 	void releaseProcSubstRelay(ProcSubstRelay& relay);
 
 }  // namespace wbsh
-
-#endif /* _WIN32 */

@@ -8,6 +8,8 @@
 
 #include "make_internal.h"
 
+#include "asciitext.h"
+
 #include <algorithm>
 #include <cctype>
 #include <string>
@@ -456,7 +458,7 @@ namespace wbsh::make_detail {
 		const std::string expanded = expand(make, rule_text, ExpandContext{});
 		if (make.fatal) return;
 		if (findRuleColon(expanded) == std::string::npos) {
-			if (!trimBlanks(expanded).empty()) reportMissingSeparator(make, line);
+			if (!trimText(expanded).empty()) reportMissingSeparator(make, line);
 			return;
 		}
 

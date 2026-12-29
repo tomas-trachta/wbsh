@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "textcells.h"
 
@@ -91,21 +92,6 @@ namespace wbsh {
 
 			out.append(text, copied, std::string::npos);
 			return changed;
-		}
-
-		static std::vector<std::string> splitAtNewlines(const std::string& text) {
-			std::vector<std::string> pieces;
-			std::size_t start = 0;
-			for (;;) {
-				const std::size_t end = text.find('\n', start);
-				if (end == std::string::npos) {
-					pieces.push_back(text.substr(start));
-					return pieces;
-				}
-
-				pieces.push_back(text.substr(start, end - start));
-				start = end + 1;
-			}
 		}
 
 		// A replacement may go on over the next input line after a backslash.
@@ -211,7 +197,7 @@ namespace wbsh {
 			changed = substituteText(st.lines[line - 1].text, sub, out);
 			if (!changed) return 0;
 
-			const std::vector<std::string> pieces = splitAtNewlines(out);
+			const std::vector<std::string> pieces = splitAtChar(out, '\n');
 			replaceLine(st, line, pieces[0]);
 			const std::vector<std::string> rest(pieces.begin() + 1, pieces.end());
 			if (!rest.empty()) insertLines(st, line, rest);
@@ -257,17 +243,11 @@ namespace wbsh {
 			return applySubstitution(st, range, sub);
 		}
 
-		static bool endsInContinuation(const std::string& text) {
-			std::size_t backslashes = 0;
-			for (std::size_t at = text.size(); at > 0 && text[at - 1] == '\\'; --at) ++backslashes;
-			return backslashes % 2 == 1;
-		}
-
 		static std::vector<std::string> readCommandList(EdState& st, CommandText& cmd) {
 			std::vector<std::string> commands;
 			std::string line = cmd.rest();
 			cmd.pos = cmd.text.size();
-			while (endsInContinuation(line)) {
+			while (endsInOddBackslashes(line)) {
 				line.pop_back();
 				commands.push_back(line);
 				if (!readInputLine(st, line)) {

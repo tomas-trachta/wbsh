@@ -8,10 +8,8 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <cctype>
 #include <cstdio>
@@ -28,6 +26,7 @@
 #include "fifo.h"
 #include "filemode.h"
 #include "pathconv.h"
+#include "asciitext.h"
 #include "timefmt.h"
 
 namespace fs = std::filesystem;
@@ -281,7 +280,6 @@ namespace wbsh::stat_detail {
 		return true;
 	}
 
-#ifdef _WIN32
 	static void readHandleInfo(const fs::path& native, bool follow, Info& info) {
 		DWORD flags = FILE_FLAG_BACKUP_SEMANTICS;
 		if (!follow) flags |= FILE_FLAG_OPEN_REPARSE_POINT;
@@ -301,9 +299,6 @@ namespace wbsh::stat_detail {
 
 		::CloseHandle(handle);
 	}
-#else
-	static void readHandleInfo(const fs::path&, bool, Info&) {}
-#endif /* _WIN32 */
 
 	static void readLinkTarget(Executor& exec, const fs::path& native, Info& info) {
 		std::error_code ec;
@@ -593,27 +588,6 @@ namespace wbsh::stat_detail {
 		return fileLine(info) + kDefaultFormat;
 	}
 
-	static char simpleEscape(char c) {
-		switch (c) {
-			case 'n':
-				return '\n';
-			case 't':
-				return '\t';
-			case 'r':
-				return '\r';
-			case 'a':
-				return '\a';
-			case 'b':
-				return '\b';
-			case 'f':
-				return '\f';
-			case 'v':
-				return '\v';
-			default:
-				return c;
-		}
-	}
-
 	static char octalEscape(const std::string& text, std::size_t& i) {
 		int value = 0;
 		for (int digits = 0; digits < 3 && i + 1 < text.size(); ++digits) {
@@ -644,7 +618,7 @@ namespace wbsh::stat_detail {
 				continue;
 			}
 
-			out.push_back(simpleEscape(next));
+			out.push_back(backslashLetter(next));
 			++i;
 		}
 

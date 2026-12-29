@@ -10,16 +10,15 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "commandio.h"
 #include "executor.h"
 #include "pathconv.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 namespace wbsh {
 
@@ -35,16 +34,6 @@ namespace wbsh {
 			return range;
 		}
 
-		static std::string singleQuoted(const std::string& text) {
-			std::string quoted = "'";
-			for (char c : text) {
-				if (c == '\'') quoted += "'\\''";
-				else quoted.push_back(c);
-			}
-
-			return quoted + "'";
-		}
-
 		static std::string rangeText(const Editor& ed, const ExRange& range) {
 			std::string text;
 			for (std::size_t line = range.first; line <= range.last && line > 0; ++line) {
@@ -55,7 +44,7 @@ namespace wbsh {
 		}
 
 		static bool writeTempFile(Editor& ed, const std::string& text, std::string& path) {
-			path = makeTempPath(*ed.exec);
+			path = createShellTempFile(*ed.exec, L"vi");
 			std::FILE* file = path.empty() ? nullptr : _wfopen(utf8ToFileWide(path).c_str(), L"wb");
 			if (file == nullptr) {
 				setError(ed, "Cannot create a temporary file");
@@ -71,30 +60,19 @@ namespace wbsh {
 			::DeleteFileW(utf8ToFileWide(path).c_str());
 		}
 
-		static bool readTempFile(const std::string& path, std::string& text) {
-			std::FILE* file = _wfopen(utf8ToFileWide(path).c_str(), L"rb");
-			if (file == nullptr) return false;
-
-			char chunk[65536];
-			std::size_t got = 0;
-			while ((got = std::fread(chunk, 1, sizeof(chunk), file)) > 0) text.append(chunk, got);
-			std::fclose(file);
-			return true;
-		}
-
 		// The output comes back through a temporary file of our own rather
 		// than Executor::runRaw, whose capture file a pipeline stage may
 		// fail to create.
 		static bool captureOutput(Editor& ed, const std::string& command, std::string& text) {
-			const std::string temp = makeTempPath(*ed.exec);
+			const std::string temp = createShellTempFile(*ed.exec, L"vi");
 			if (temp.empty()) {
 				setError(ed, "Cannot create a temporary file");
 				return false;
 			}
 
 			std::fflush(cmdOut());
-			ed.exec->executeText("(" + command + "\n) > " + singleQuoted(temp), "vi");
-			const bool read = readTempFile(temp, text);
+			ed.exec->executeText("(" + command + "\n) > " + shellQuoteSingle(temp), "vi");
+			const bool read = appendFileText(temp, text);
 			removeTempFile(temp);
 			if (!read) setError(ed, "Cannot read the command's output");
 			return read;
@@ -130,7 +108,7 @@ namespace wbsh {
 			if (!expandCommand(ed, raw, command)) return false;
 			if (!writeTempFile(ed, rangeText(ed, wholeBuffer(ed, cmd.range)), temp)) return false;
 
-			runShell(ed, "(" + command + "\n) < " + singleQuoted(temp));
+			runShell(ed, "(" + command + "\n) < " + shellQuoteSingle(temp));
 			removeTempFile(temp);
 			return true;
 		}
@@ -256,7 +234,7 @@ namespace wbsh {
 			if (!expandCommand(ed, cmd.args, command)) return false;
 			if (!writeTempFile(ed, rangeText(ed, range), temp)) return false;
 
-			const std::string redirected = "(" + command + "\n) < " + singleQuoted(temp);
+			const std::string redirected = "(" + command + "\n) < " + shellQuoteSingle(temp);
 			const bool captured = captureOutput(ed, redirected, output);
 			removeTempFile(temp);
 			if (!captured) return false;
@@ -289,23 +267,10 @@ namespace wbsh {
 			return true;
 		}
 
-		static std::vector<std::string> splitWords(const std::string& text) {
-			std::vector<std::string> words;
-			std::size_t at = 0;
-			while (at < text.size()) {
-				while (at < text.size() && text[at] == ' ') ++at;
-				const std::size_t start = at;
-				while (at < text.size() && text[at] != ' ') ++at;
-				if (at > start) words.push_back(text.substr(start, at - start));
-			}
-
-			return words;
-		}
-
 		bool exNext(Editor& ed, const ExCommand& cmd) {
 			if (!cmd.args.empty()) {
 				if (refuseUnsaved(ed, cmd.bang)) return false;
-				ed.files = splitWords(cmd.args);
+				ed.files = splitWords(cmd.args, " ");
 				return switchToFile(ed, 0, true);
 			}
 

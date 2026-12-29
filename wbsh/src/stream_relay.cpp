@@ -5,14 +5,12 @@
 
 #include "stream_relay.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <winsock2.h>
-#  include <ws2tcpip.h>
-#  include <windows.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <io.h>
 
 #include <algorithm>
 #include <atomic>
@@ -22,6 +20,7 @@
 #include <thread>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "interrupt.h"
 #include "stdinsync.h"
@@ -57,22 +56,6 @@ namespace wbsh {
 				Clock::now().time_since_epoch()).count();
 		}
 
-		static bool isConsoleHandle(HANDLE handle) {
-			DWORD mode = 0;
-			return ::GetConsoleMode(handle, &mode) != 0;
-		}
-
-		static std::string withoutConsoleCr(const std::string& data) {
-			std::string out;
-			out.reserve(data.size());
-			for (std::size_t i = 0; i < data.size(); ++i) {
-				if (data[i] == '\r' && i + 1 < data.size() && data[i + 1] == '\n') continue;
-				out.push_back(data[i]);
-			}
-
-			return out;
-		}
-
 		static std::string withCrlf(InputPump& pump, const std::string& data) {
 			std::string out;
 			out.reserve(data.size() + data.size() / 16);
@@ -86,7 +69,7 @@ namespace wbsh {
 		}
 
 		static std::string translateInput(InputPump& pump, const std::string& data) {
-			const std::string text = pump.console ? withoutConsoleCr(data) : data;
+			const std::string text = pump.console ? toUnixLineEnds(data) : data;
 			return pump.crlf ? withCrlf(pump, text) : text;
 		}
 

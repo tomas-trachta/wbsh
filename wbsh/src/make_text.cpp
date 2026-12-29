@@ -6,6 +6,8 @@
 
 #include "make_internal.h"
 
+#include "asciitext.h"
+
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -16,21 +18,14 @@ namespace wbsh::make_detail {
 		return c == ' ' || c == '\t';
 	}
 
-	static bool isSpaceChar(char c) {
-		return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f';
-	}
-
-	std::vector<std::string> splitWords(const std::string& text) {
-		std::vector<std::string> words;
-		std::size_t i = 0;
-		while (i < text.size()) {
-			while (i < text.size() && isSpaceChar(text[i])) ++i;
-			const std::size_t start = i;
-			while (i < text.size() && !isSpaceChar(text[i])) ++i;
-			if (i > start) words.push_back(text.substr(start, i - start));
+	std::string doubledDollars(const std::string& text) {
+		std::string doubled;
+		for (const char c : text) {
+			doubled.push_back(c);
+			if (c == '$') doubled.push_back('$');
 		}
 
-		return words;
+		return doubled;
 	}
 
 	std::string joinWords(const std::vector<std::string>& words) {
@@ -41,14 +36,6 @@ namespace wbsh::make_detail {
 		}
 
 		return joined;
-	}
-
-	std::string trimBlanks(const std::string& text) {
-		std::size_t start = 0;
-		std::size_t end = text.size();
-		while (start < end && isSpaceChar(text[start])) ++start;
-		while (end > start && isSpaceChar(text[end - 1])) --end;
-		return text.substr(start, end - start);
 	}
 
 	std::size_t skipBlanks(const std::string& text, std::size_t from) {

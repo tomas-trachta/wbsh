@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "pathconv.h"
 
@@ -123,18 +124,12 @@ namespace wbsh::procfs_detail {
 		return text;
 	}
 
-	static std::string trimmed(const std::string& text) {
-		const std::size_t first = text.find_first_not_of(' ');
-		if (first == std::string::npos) return std::string();
-		return text.substr(first, text.find_last_not_of(' ') - first + 1);
-	}
-
 	static std::string brandString() {
 		if (highestLeaf(kExtendedLeaf) < kExtendedLeaf + 4) return std::string();
 
 		int brand[12] = {};
 		for (unsigned i = 0; i < 3; ++i) cpuid(kExtendedLeaf + 2 + i, brand + i * 4);
-		return trimmed(registerText(brand, 12));
+		return trimText(registerText(brand, 12), " ");
 	}
 
 	static void readSignature(CpuIdentity& cpu) {
@@ -183,7 +178,7 @@ namespace wbsh::procfs_detail {
 		DWORD size = sizeof(name);
 		::RegGetValueA(HKEY_LOCAL_MACHINE, "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
 			"ProcessorNameString", RRF_RT_REG_SZ, nullptr, name, &size);
-		return trimmed(name);
+		return trimText(name, " ");
 	}
 
 	static CpuIdentity identifyCpu() {

@@ -18,6 +18,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "make_internal.h"
@@ -124,26 +125,16 @@ namespace wbsh {
 		}
 	}
 
-	static std::string doubledDollars(const std::string& text) {
-		std::string doubled;
-		for (const char c : text) {
-			doubled.push_back(c);
-			if (c == '$') doubled.push_back('$');
-		}
-
-		return doubled;
-	}
-
 	// MAKEFLAGS is recursive, so a `$` in a command-line value is stored
 	// doubled and a recipe's environment carries it as it was typed.
 	static void defineMakeflags(Make& make) {
 		const std::string flags = make_detail::composeMakeflags(make.options);
 		make_detail::Variable variable;
-		variable.value = doubledDollars(flags);
+		variable.value = make_detail::doubledDollars(flags);
 		variable.origin = make_detail::Origin::File;
 		variable.export_mode = make_detail::ExportMode::Export;
 		make_detail::defineVariable(make.globals, "MAKEFLAGS", variable);
-		const std::string switches = make_detail::trimBlanks(flags.substr(0, flags.find(" -- ")));
+		const std::string switches = trimText(flags.substr(0, flags.find(" -- ")));
 		const bool dashed = switches.empty() || switches[0] == '-';
 		make_detail::setGlobal(make, "MFLAGS", dashed ? switches : "-" + switches,
 			make_detail::Origin::File);
@@ -273,12 +264,12 @@ namespace wbsh {
 		if (!make.options.goals.empty()) return make.options.goals;
 
 		const make_detail::Variable* goal = make_detail::findGlobal(make, ".DEFAULT_GOAL");
-		const std::string name = goal == nullptr ? std::string() : make_detail::trimBlanks(
+		const std::string name = goal == nullptr ? std::string() : trimText(
 			make_detail::expand(make, goal->value, make_detail::ExpandContext{}));
-		if (!name.empty()) return make_detail::splitWords(name);
+		if (!name.empty()) return splitWords(name);
 
 		const make_detail::Variable* list = make_detail::findGlobal(make, "MAKEFILE_LIST");
-		const bool read_any = list != nullptr && !make_detail::trimBlanks(list->value).empty();
+		const bool read_any = list != nullptr && !trimText(list->value).empty();
 		make_detail::reportFatal(make, make_detail::Location{}, read_any
 			? "No targets"
 			: "No targets specified and no makefile found");

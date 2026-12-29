@@ -47,7 +47,4 @@ namespace wbsh {
 	/** What loaded, for `utils` to print. Empty until loadUtils has run. */
 	const std::vector<UtilInfo>& loadedUtils();
 
-	/** Every refusal since the last load or reload, one line each. */
-	const std::vector<std::string>& utilLoadFailures();
-
 }  // namespace wbsh

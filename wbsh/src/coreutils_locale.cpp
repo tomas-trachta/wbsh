@@ -13,11 +13,9 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <algorithm>
 #include <cctype>
@@ -35,9 +33,6 @@
 #include "pathconv.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace locale_detail {
 
 		enum OptId { kOptAll, kOptCharmaps, kOptCategory, kOptKeyword, kOptVerbose };
@@ -773,11 +768,5 @@ namespace wbsh {
 	void registerLocaleBuiltin(Executor& exec) {
 		exec.registerBuiltin("locale", builtin_locale);
 	}
-
-#else
-
-	void registerLocaleBuiltin(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

@@ -13,11 +13,9 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cstddef>
 #include <cstdio>
@@ -27,6 +25,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "filemode.h"
@@ -114,10 +113,6 @@ namespace wbsh {
 	using install_detail::Transfer;
 
 	static const unsigned kOwnerWrite = 0200;
-
-	static std::string inQuotes(const std::string& text) {
-		return "'" + text + "'";
-	}
 
 	static const std::vector<OptDef>& installOptionDefs() {
 		static const std::vector<OptDef> defs = {
@@ -300,15 +295,11 @@ namespace wbsh {
 			&& settleStrip(exec, job);
 	}
 
-	static bool isSeparator(char c) {
-		return c == '/' || c == '\\';
-	}
-
 	static std::vector<std::string> pathPrefixes(const std::string& path) {
 		std::vector<std::string> prefixes;
 		for (std::size_t at = 1; at <= path.size(); ++at) {
-			const bool boundary = at == path.size() || isSeparator(path[at]);
-			if (boundary && !isSeparator(path[at - 1])) prefixes.push_back(path.substr(0, at));
+			const bool boundary = at == path.size() || isPathSeparator(path[at]);
+			if (boundary && !isPathSeparator(path[at - 1])) prefixes.push_back(path.substr(0, at));
 		}
 
 		return prefixes;
@@ -344,24 +335,10 @@ namespace wbsh {
 
 	static std::string parentOf(const std::string& path) {
 		std::size_t end = path.size();
-		while (end > 0 && isSeparator(path[end - 1])) --end;
-		while (end > 0 && !isSeparator(path[end - 1])) --end;
-		while (end > 1 && isSeparator(path[end - 1])) --end;
+		while (end > 0 && isPathSeparator(path[end - 1])) --end;
+		while (end > 0 && !isPathSeparator(path[end - 1])) --end;
+		while (end > 1 && isPathSeparator(path[end - 1])) --end;
 		return path.substr(0, end);
-	}
-
-	static std::string baseName(const std::string& path) {
-		std::size_t end = path.size();
-		while (end > 0 && isSeparator(path[end - 1])) --end;
-
-		std::size_t begin = end;
-		while (begin > 0 && !isSeparator(path[begin - 1])) --begin;
-		return path.substr(begin, end - begin);
-	}
-
-	static std::string joinShown(const std::string& dir, const std::string& name) {
-		if (!dir.empty() && isSeparator(dir.back())) return dir + name;
-		return dir + "/" + name;
 	}
 
 	static bool applyOwnership(const InstallJob& job, const fs::path& native,
@@ -416,7 +393,7 @@ namespace wbsh {
 		}
 
 		for (const std::string& source : sources) {
-			plan.push_back({ source, joinShown(dir, baseName(source)) });
+			plan.push_back({ source, joinPathText(dir, lastPathComponent(source)) });
 		}
 
 		return true;
@@ -517,13 +494,8 @@ namespace wbsh {
 	}
 
 	static bool isReadOnly(const fs::path& native) {
-#ifdef _WIN32
 		const DWORD attributes = ::GetFileAttributesW(longPathSafe(native).c_str());
 		return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_READONLY) != 0;
-#else
-		static_cast<void>(native);
-		return false;
-#endif /* _WIN32 */
 	}
 
 	static bool ownershipMatches(const InstallJob& job, const fs::path& native) {
@@ -577,16 +549,11 @@ namespace wbsh {
 	}
 
 	static bool clearReadOnly(const fs::path& native) {
-#ifdef _WIN32
 		const std::wstring wide = longPathSafe(native).wstring();
 		const DWORD attributes = ::GetFileAttributesW(wide.c_str());
 		if (attributes == INVALID_FILE_ATTRIBUTES) return false;
 		if ((attributes & FILE_ATTRIBUTE_READONLY) == 0) return true;
 		return ::SetFileAttributesW(wide.c_str(), attributes & ~FILE_ATTRIBUTE_READONLY) != 0;
-#else
-		static_cast<void>(native);
-		return true;
-#endif /* _WIN32 */
 	}
 
 	static bool moveAside(const InstallJob& job, const Transfer& transfer, const fs::path& dest,
@@ -616,14 +583,10 @@ namespace wbsh {
 			fs::remove(dest, ec);
 		}
 
-#ifdef _WIN32
 		const std::wstring from = longPathSafe(source).wstring();
 		const std::wstring to = longPathSafe(dest).wstring();
 		if (::CopyFileW(from.c_str(), to.c_str(), FALSE) != 0) return true;
 		ec = std::error_code(static_cast<int>(::GetLastError()), std::system_category());
-#else
-		if (fs::copy_file(source, dest, fs::copy_options::overwrite_existing, ec)) return true;
-#endif /* _WIN32 */
 		perr("install", "cannot create regular file " + inQuotes(transfer.dest) + ": "
 			+ posixErrorText(ec));
 		return false;
@@ -652,7 +615,6 @@ namespace wbsh {
 	}
 
 	static bool setWritable(const fs::path& native, bool writable) {
-#ifdef _WIN32
 		const std::wstring wide = longPathSafe(native).wstring();
 		DWORD attributes = ::GetFileAttributesW(wide.c_str());
 		if (attributes == INVALID_FILE_ATTRIBUTES) return false;
@@ -660,11 +622,6 @@ namespace wbsh {
 		if (writable) attributes &= ~FILE_ATTRIBUTE_READONLY;
 		else          attributes |= FILE_ATTRIBUTE_READONLY;
 		return ::SetFileAttributesW(wide.c_str(), attributes) != 0;
-#else
-		static_cast<void>(native);
-		static_cast<void>(writable);
-		return true;
-#endif /* _WIN32 */
 	}
 
 	static void announce(const Transfer& transfer, const std::string& backup) {

@@ -5,13 +5,11 @@
  *        `jobs`, `wait`, …) and registerCoreBuiltins().
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#include <fcntl.h>
+#include <io.h>
 
 #include <algorithm>
 #include <cctype>
@@ -30,6 +28,7 @@
 #include <sys/stat.h>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "diagnostics.h"
 #include "executor.h"
@@ -39,9 +38,7 @@
 #include "funcprint.h"
 #include "exitstatus.h"
 #include "interrupt.h"
-#ifdef _WIN32
-#  include "jobcontrol.h"
-#endif /* _WIN32 */
+#include "jobcontrol.h"
 #include "commandio.h"
 #include "keymap.h"
 #include "lexer.h"
@@ -214,10 +211,6 @@ namespace wbsh {
 
 		appendUnicodeEscape(out, code, style.utf8_locale);
 		i = at - 1;
-	}
-
-	static bool isOctalDigit(char c) {
-		return c >= '0' && c <= '7';
 	}
 
 	// @p i is at the character after the backslash.
@@ -410,16 +403,6 @@ namespace wbsh {
 		printerr("printf: " + message);
 		run.bad_format = true;
 		run.stopped = true;
-	}
-
-	static bool isValidVariableName(const std::string& name) {
-		if (name.empty() || std::isdigit(static_cast<unsigned char>(name[0]))) return false;
-
-		for (const char c : name) {
-			if (c != '_' && !std::isalnum(static_cast<unsigned char>(c))) return false;
-		}
-
-		return true;
 	}
 
 	static std::string takePrintfArg(PrintfRun& run) {
@@ -681,7 +664,6 @@ namespace wbsh {
 	static char localeDecimalPoint(const std::string& locale) {
 		if (locale.empty() || locale == "C" || locale == "POSIX") return '.';
 
-#ifdef _WIN32
 		std::string name = locale.substr(0, locale.find_first_of(".@"));
 		std::replace(name.begin(), name.end(), '_', '-');
 		wchar_t point[kDecimalPointChars] = {};
@@ -691,9 +673,6 @@ namespace wbsh {
 		}
 
 		return point[0] > 0 && point[0] < 0x80 ? static_cast<char>(point[0]) : '.';
-#else
-		return '.';
-#endif /* _WIN32 */
 	}
 
 	static std::string withDecimalPoint(std::string text, char point) {
@@ -845,7 +824,7 @@ namespace wbsh {
 	// by the next argument. bash reports a bad name after the output.
 	static void recordOutputCount(PrintfRun& run) {
 		const std::string name = takePrintfArg(run);
-		if (isValidVariableName(name)) {
+		if (isShellName(name)) {
 			run.counts.emplace_back(name, run.out.size());
 			return;
 		}
@@ -988,12 +967,12 @@ namespace wbsh {
 	static bool isValidTarget(const Executor& exec, const std::string& target) {
 		const Environment& env = exec.env();
 		const std::size_t bracket = target.find('[');
-		if (bracket == std::string::npos) return isValidVariableName(target);
+		if (bracket == std::string::npos) return isShellName(target);
 		if (exec.typedAsArrayRef(target) && isAssocKeyReference(env, target)) return true;
 
 		const bool expand_once = env.shopts().array_expand_once;
 		return subscriptEnd(target, bracket, !expand_once) == target.size() - 1
-			&& isValidVariableName(target.substr(0, bracket));
+			&& isShellName(target.substr(0, bracket));
 	}
 
 	static void storeOutputCounts(Executor& exec, const PrintfRun& run) {
@@ -1023,14 +1002,8 @@ namespace wbsh {
 	// without it the C runtime falls back to the system time zone.
 	static void useShellTimeZone(const Environment& env) {
 		const std::string zone = env.isExported("TZ") ? env.get("TZ") : std::string();
-#ifdef _WIN32
 		::_putenv_s("TZ", zone.c_str());
 		::_tzset();
-#else
-		if (zone.empty()) ::unsetenv("TZ");
-		else              ::setenv("TZ", zone.c_str(), 1);
-		::tzset();
-#endif
 	}
 
 	static int builtin_printf(Executor& exec, const std::vector<std::string>& args) {
@@ -1724,7 +1697,6 @@ namespace wbsh {
 		return exec.executeText(joinQuoted(args, quoteSingle), "<exec>");
 	}
 
-#ifdef _WIN32
 	static const int kStatusNotExecutable = 126;
 
 	static bool isExternalProgram(Executor& exec, const std::string& name) {
@@ -1768,16 +1740,6 @@ namespace wbsh {
 		rememberExecExitCode(code);
 		return shellStatusFromExitCode(code);
 	}
-#else
-	static bool isExternalProgram(Executor&, const std::string&) {
-		return false;
-	}
-
-	static int execProgram(Executor& exec, const std::vector<std::string>& argv,
-			const std::string&) {
-		return runExecCommand(exec, argv);
-	}
-#endif /* _WIN32 */
 
 	// The command replaces the shell: the shell ends with it, and its EXIT
 	// trap never runs.
@@ -2239,11 +2201,6 @@ namespace wbsh {
 		return matches;
 	}
 
-	static std::string asciiLowercase(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
-
 	// The extension Windows lookup added to @p name to find @p resolved;
 	// `.exe` stays implicit, as in Cygwin.
 	static std::string addedExtension(const std::string& name, const std::string& resolved) {
@@ -2251,9 +2208,9 @@ namespace wbsh {
 		const std::size_t slash = resolved.find_last_of("/\\");
 		if (dot == std::string::npos || (slash != std::string::npos && dot < slash)) return {};
 
-		const std::string extension = asciiLowercase(resolved.substr(dot));
+		const std::string extension = lowerAscii(resolved.substr(dot));
 		const bool written = name.size() >= extension.size()
-			&& asciiLowercase(name.substr(name.size() - extension.size())) == extension;
+			&& lowerAscii(name.substr(name.size() - extension.size())) == extension;
 		return written || extension == ".exe" ? std::string() : resolved.substr(dot);
 	}
 
@@ -2913,7 +2870,7 @@ namespace wbsh {
 			return 2;
 		}
 
-		if (isValidVariableName(name)) return 0;
+		if (isShellName(name)) return 0;
 
 		printerr("mapfile: `" + name + "': not a valid identifier");
 		return 1;
@@ -2969,16 +2926,6 @@ namespace wbsh {
 	}
 
 	namespace getopts_detail {
-		static bool isVariableName(const std::string& name) {
-			if (name.empty() || std::isdigit(static_cast<unsigned char>(name[0]))) return false;
-
-			for (const char c : name) {
-				if (c != '_' && !std::isalnum(static_cast<unsigned char>(c))) return false;
-			}
-
-			return true;
-		}
-
 		struct GetoptsCtx {
 			Executor& exec;
 			std::string opts;
@@ -2989,7 +2936,7 @@ namespace wbsh {
 			int optind;
 
 			void setName(const std::string& value) const {
-				if (isVariableName(name)) exec.env().set(name, value);
+				if (isShellName(name)) exec.env().set(name, value);
 			}
 			void storeOptind() const {
 				exec.env().set("OPTIND", std::to_string(optind));
@@ -3113,7 +3060,7 @@ namespace wbsh {
 	// variable name is reported.
 	static int builtin_getopts(Executor& exec, const std::vector<std::string>& args) {
 		const int status = parseNextOption(exec, args);
-		if (status == 2 || getopts_detail::isVariableName(args[1])) return status;
+		if (status == 2 || isShellName(args[1])) return status;
 
 		shellErrorf("getopts: `%s': not a valid identifier\n", args[1].c_str());
 		return 1;
@@ -4274,9 +4221,7 @@ namespace wbsh {
 		char stored[16];
 		std::snprintf(stored, sizeof(stored), "%04o", mask & 0777);
 		exec.env().set("_WBSH_UMASK", stored);
-#ifdef _WIN32
 		_umask(mask & 0700);
-#endif
 	}
 
 	namespace umask_detail {
@@ -4592,7 +4537,6 @@ namespace wbsh {
 		return runHashRequest(exec, request);
 	}
 
-#ifdef _WIN32
 	static const double kFileTimeTicksPerSecond = 10000000.0;
 
 	static double fileTimeSeconds(const FILETIME& time) {
@@ -4607,13 +4551,11 @@ namespace wbsh {
 		std::fprintf(cmdOut(), "%dm%.3fs %dm%.3fs\n", user_minutes, user - user_minutes * 60,
 			kernel_minutes, kernel - kernel_minutes * 60);
 	}
-#endif /* _WIN32 */
 
 	static int builtin_times(Executor&, const std::vector<std::string>& args) {
 		std::size_t first = 0;
 		if (!rejectOptions("times", "times", args, first)) return 2;
 
-#ifdef _WIN32
 		FILETIME created;
 		FILETIME exited;
 		FILETIME kernel;
@@ -4625,7 +4567,6 @@ namespace wbsh {
 		}
 
 		printTimesLine(0.0, 0.0);
-#endif /* _WIN32 */
 		return 0;
 	}
 

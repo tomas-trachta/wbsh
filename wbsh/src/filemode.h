@@ -35,6 +35,9 @@ namespace wbsh {
 	bool setFilePermissions(const std::filesystem::path& native, unsigned mode,
 	                        std::error_code& ec);
 
+	/// The bits a `u`, `g`, `o` or `a` of a symbolic mode covers, set-ID bits included.
+	unsigned whoModeBits(char who);
+
 	/// Applies an octal or symbolic (`u+x,go-w`, `a=rX`, `g=u`) mode to @p mode.
 	/// S_IFDIR in @p mode makes `X` apply; @p umask limits clauses without a who.
 	bool applyModeText(const std::string& text, unsigned umask, unsigned& mode);

@@ -11,13 +11,11 @@
  * groups and permission bits are the same synthetic values `ls -l` shows.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
-#  include <io.h>
-#endif /* _WIN32 */
+#include <io.h>
 
 #include "coreutils_internal.h"
 
@@ -32,6 +30,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "fnmatch.h"
@@ -177,13 +176,9 @@ namespace wbsh {
 			run.status = 1;
 		}
 
-		static bool isSlash(char c) {
-			return c == '/' || c == '\\';
-		}
-
 		static std::string baseName(const std::string& path) {
 			std::size_t end = path.size();
-			while (end > 1 && isSlash(path[end - 1])) --end;
+			while (end > 1 && isPathSeparator(path[end - 1])) --end;
 
 			const std::size_t slash = path.find_last_of("/\\", end - 1);
 			if (slash == std::string::npos || slash + 1 == end) return path.substr(0, end);
@@ -195,20 +190,6 @@ namespace wbsh {
 			if (slash == std::string::npos) return ".";
 			if (slash == 0) return "/";
 			return path.substr(0, slash);
-		}
-
-		static std::string lowerAscii(std::string text) {
-			for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-			return text;
-		}
-
-		static bool isAllDigits(const std::string& text) {
-			if (text.empty()) return false;
-			for (char c : text) {
-				if (!std::isdigit(static_cast<unsigned char>(c))) return false;
-			}
-
-			return true;
 		}
 
 		static std::int64_t unixTicks(std::uint32_t high, std::uint32_t low) {
@@ -1274,16 +1255,6 @@ namespace wbsh {
 			return true;
 		}
 
-		static unsigned whoMask(char who) {
-			switch (who) {
-				case 'u': return 04700;
-				case 'g': return 02070;
-				case 'o': return 01007;
-				case 'a': return 07777;
-				default:  return 0;
-			}
-		}
-
 		static unsigned permissionMask(char permission) {
 			switch (permission) {
 				case 'r': return 0444;
@@ -1305,7 +1276,7 @@ namespace wbsh {
 
 		static bool parseSymbolicClause(const std::string& text, std::size_t& i, unsigned& mode) {
 			unsigned who = 0;
-			while (i < text.size() && whoMask(text[i]) != 0) who |= whoMask(text[i++]);
+			while (i < text.size() && whoModeBits(text[i]) != 0) who |= whoModeBits(text[i++]);
 			if (who == 0) who = 07777;
 			if (i >= text.size() || std::strchr("+-=", text[i]) == nullptr) return false;
 
@@ -1755,7 +1726,6 @@ namespace wbsh {
 			char type = 0;
 		};
 
-#ifdef _WIN32
 		static char plainType(DWORD attributes) {
 			const DWORD special = FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_SYSTEM;
 			if ((attributes & special) != 0) return 0;
@@ -1780,13 +1750,10 @@ namespace wbsh {
 			::FindClose(find);
 			return true;
 		}
-#endif
 
 		static std::vector<Listed> listDirectory(Run& run, const Entry& entry) {
 			std::vector<Listed> listed;
-#ifdef _WIN32
 			if (findDirectory(entry, listed)) return listed;
-#endif
 			std::error_code ec;
 			fs::directory_iterator it(entry.native, ec);
 			const fs::directory_iterator end;

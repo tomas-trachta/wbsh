@@ -17,13 +17,11 @@
 #include "numparse.h"
 #include "pathconv.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <winhttp.h>
-#  pragma comment(lib, "winhttp.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <winhttp.h>
+#pragma comment(lib, "winhttp.lib")
 
 namespace wbsh {
 
@@ -59,7 +57,6 @@ namespace wbsh {
 			}
 		}
 
-#ifdef _WIN32
 		static const DWORD kNulTerminated = static_cast<DWORD>(-1L);
 		static const DWORD kDefaultConnectMs = 300000;
 		static const std::size_t kChunkBytes = 64 * 1024;
@@ -467,7 +464,6 @@ namespace wbsh {
 				for (const std::string& value : findAllHeaders(info.last_headers, "Set-Cookie")) {
 					storeSetCookie(transfer.jar, hop.parts.host, value);
 				}
-
 			}
 
 			if (transfer.options.verbose) verboseLines(info.last_headers, "< ");
@@ -715,11 +711,6 @@ namespace wbsh {
 				handles.closeHop();
 			}
 		}
-#else
-		int performHttp(Transfer& transfer, Request&) {
-			return fail(transfer, kExitUnsupportedProtocol, "HTTP is not supported on this platform");
-		}
-#endif /* _WIN32 */
 
 		static std::string localPath(const std::string& url) {
 			std::string path = url.substr(std::strlen("file://"));

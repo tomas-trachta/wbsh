@@ -22,13 +22,11 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <fcntl.h>
+#include <io.h>
 
 #include <algorithm>
 #include <cctype>
@@ -40,6 +38,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
@@ -49,9 +48,6 @@
 #include "pathconv.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace session_detail {
 
 		struct NicenessBand {
@@ -224,15 +220,9 @@ namespace wbsh {
 		return exec.isBuiltin(command) || !exec.findExecutable(command).empty();
 	}
 
-	static int exitStatusOf(HANDLE process) {
-		DWORD code = 0;
-		::GetExitCodeProcess(process, &code);
-		return shellStatusFromExitCode(code);
-	}
-
 	static int waitForCommand(HANDLE process) {
 		::WaitForSingleObject(process, INFINITE);
-		const int status = exitStatusOf(process);
+		const int status = processExitStatus(process);
 		::CloseHandle(process);
 		return status;
 	}
@@ -297,12 +287,8 @@ namespace wbsh {
 			FILE_ATTRIBUTE_NORMAL, nullptr);
 	}
 
-	static std::string singleQuoted(const std::string& text) {
-		return "'" + text + "'";
-	}
-
 	static void reportOpenFailure(const std::string& path, const std::error_code& ec) {
-		perr("nohup", "failed to open " + singleQuoted(path) + ": " + posixErrorText(ec));
+		perr("nohup", "failed to open " + inQuotes(path) + ": " + posixErrorText(ec));
 	}
 
 	static bool openNohupOutput(Executor& exec, NohupPlan& plan, std::string& name) {
@@ -359,7 +345,7 @@ namespace wbsh {
 
 		const char* lead = plan.ignoring_input ? "ignoring input and appending output to "
 			: "appending output to ";
-		perr("nohup", lead + singleQuoted(name));
+		perr("nohup", lead + inQuotes(name));
 		return true;
 	}
 
@@ -441,14 +427,8 @@ namespace wbsh {
 		" -h, --help     display this help\n"
 		" -V, --version  display version\n";
 
-	static int showUsage(const char* usage) {
-		std::fputs(usage, cmdOut());
-		std::fflush(cmdOut());
-		return 0;
-	}
-
 	static int builtin_nohup(Executor& exec, const std::vector<std::string>& args) {
-		if (!args.empty() && args[0] == "--help") return showUsage(kNohupUsage);
+		if (!args.empty() && args[0] == "--help") return showText(kNohupUsage);
 		if (!args.empty() && args[0] == "--version") return showToolVersion("nohup");
 
 		const int failure = exec.env().get("POSIXLY_CORRECT").empty() ? kStatusCanceled
@@ -456,7 +436,7 @@ namespace wbsh {
 		std::vector<std::string> command;
 		if (!parseNohupArgs(args, command)) return failure;
 		if (!commandExists(exec, command[0])) {
-			const std::string what = "failed to run command " + singleQuoted(command[0]);
+			const std::string what = "failed to run command " + inQuotes(command[0]);
 			return reportMissingCommand("nohup", what);
 		}
 
@@ -519,7 +499,7 @@ namespace wbsh {
 	static int builtin_setsid(Executor& exec, const std::vector<std::string>& args) {
 		SetsidOptions options;
 		if (!parseSetsidArgs(args, options)) return 1;
-		if (options.help) return showUsage(kSetsidUsage);
+		if (options.help) return showText(kSetsidUsage);
 		if (options.version) return showToolVersion("setsid");
 		if (!commandExists(exec, options.command[0])) {
 			return reportMissingCommand("setsid", "failed to execute " + options.command[0]);
@@ -567,7 +547,7 @@ namespace wbsh {
 		long long value = 0;
 		std::size_t used = 0;
 		if (!parseLL(text, value, 10, &used) || used != text.size()) {
-			perr("nice", "invalid adjustment " + singleQuoted(text));
+			perr("nice", "invalid adjustment " + inQuotes(text));
 			return false;
 		}
 
@@ -603,7 +583,7 @@ namespace wbsh {
 
 	static int runNiced(Executor& exec, const NiceOptions& options) {
 		if (!commandExists(exec, options.command[0])) {
-			return reportMissingCommand("nice", singleQuoted(options.command[0]));
+			return reportMissingCommand("nice", inQuotes(options.command[0]));
 		}
 
 		const DWORD wanted = priorityClassForNiceness(currentNiceness() + options.adjustment);
@@ -624,11 +604,6 @@ namespace wbsh {
 		std::fprintf(cmdOut(), "%d\n", currentNiceness());
 		std::fflush(cmdOut());
 		return 0;
-	}
-
-	static std::string lowerAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
 	}
 
 	static std::string accountName(const std::string& user) {
@@ -824,7 +799,7 @@ namespace wbsh {
 
 		std::size_t used = 0;
 		if (!parseInt(args[first], request.priority, 10, &used) || used != args[first].size()) {
-			perr("renice", "invalid priority " + singleQuoted(args[first]));
+			perr("renice", "invalid priority " + inQuotes(args[first]));
 			return false;
 		}
 
@@ -910,11 +885,5 @@ namespace wbsh {
 		exec.registerBuiltin("su",     builtin_su);
 		exec.registerBuiltin("sudo",   builtin_sudo);
 	}
-
-#else
-
-	void registerSessionBuiltins(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

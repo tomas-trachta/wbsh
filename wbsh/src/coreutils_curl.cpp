@@ -20,11 +20,9 @@
 #include <thread>
 #include <vector>
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include "curl_internal.h"
 #include "commandio.h"
@@ -270,7 +268,6 @@ namespace wbsh {
 			return code;
 		}
 
-#ifdef _WIN32
 		static std::string promptPassword(const std::string& user) {
 			HANDLE input = ::CreateFileW(L"CONIN$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
 				nullptr, OPEN_EXISTING, 0, nullptr);
@@ -292,11 +289,6 @@ namespace wbsh {
 			while (!password.empty() && (password.back() == L'\n' || password.back() == L'\r')) password.pop_back();
 			return wideToUtf8(password);
 		}
-#else
-		static std::string promptPassword(const std::string&) {
-			return std::string();
-		}
-#endif /* _WIN32 */
 
 		static void completeCredentials(CurlOptions& options) {
 			if (options.user.empty() || options.user.find(':') != std::string::npos) return;

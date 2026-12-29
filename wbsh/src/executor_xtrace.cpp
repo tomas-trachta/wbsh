@@ -11,12 +11,7 @@
 #include <string>
 #include <vector>
 
-#ifdef _WIN32
-#  include <io.h>
-#else
-#  include <fcntl.h>
-#  include <unistd.h>
-#endif /* _WIN32 */
+#include <io.h>
 
 #include "commandio.h"
 #include "diagnostics.h"
@@ -36,21 +31,13 @@ namespace wbsh {
 		}
 
 		static bool isOpenFd(int fd) {
-#ifdef _WIN32
 			return ::_get_osfhandle(fd) != -1;
-#else
-			return ::fcntl(fd, F_GETFD) != -1;
-#endif /* _WIN32 */
 		}
 
 		static void writeToFd(int fd, const std::string& line) {
 			std::fflush(cmdOut());
 			std::fflush(cmdErr());
-#ifdef _WIN32
 			(void)::_write(fd, line.data(), static_cast<unsigned>(line.size()));
-#else
-			(void)::write(fd, line.data(), line.size());
-#endif /* _WIN32 */
 		}
 
 		static void writeTraceLine(const Environment& env, const std::string& line) {

@@ -86,12 +86,6 @@ namespace wbsh {
 		"\n"
 		" -p  pass stdin on to program, for use inside a pipeline\n";
 
-	static int showUsage(const char* usage) {
-		std::fputs(usage, cmdOut());
-		std::fflush(cmdOut());
-		return 0;
-	}
-
 	static std::string localTimestamp() {
 		const std::time_t now = std::time(nullptr);
 		std::tm local{};
@@ -271,7 +265,7 @@ namespace wbsh {
 	static int builtin_script(Executor& exec, const std::vector<std::string>& args) {
 		ScriptOptions options;
 		if (!parseScriptArgs(args, options)) return 1;
-		if (options.help) return showUsage(kScriptUsage);
+		if (options.help) return showText(kScriptUsage);
 		if (options.version) return showToolVersion("script");
 
 		ScriptLogs logs;

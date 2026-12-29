@@ -9,10 +9,8 @@
  * shown again, so scripts that set and check limits keep working.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <cctype>
 #include <cstdio>
@@ -80,14 +78,10 @@ namespace wbsh::ulimit_detail {
 	}
 
 	static long long stackKbytes() {
-#ifdef _WIN32
 		ULONG_PTR low = 0;
 		ULONG_PTR high = 0;
 		::GetCurrentThreadStackLimits(&low, &high);
 		return static_cast<long long>((high - low) / 1024);
-#else
-		return kUnlimited;
-#endif
 	}
 
 	// Open files and the stack size are read from the process each time.

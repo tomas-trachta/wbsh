@@ -9,13 +9,11 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <winhttp.h>
-#  pragma comment(lib, "winhttp.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <winhttp.h>
+#pragma comment(lib, "winhttp.lib")
 
 #include <algorithm>
 #include <chrono>
@@ -33,9 +31,6 @@
 #include "pathconv.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace fs = std::filesystem;
 
 	namespace wget_detail {
@@ -590,7 +585,6 @@ namespace wbsh {
 			std::fprintf(cmdErr(), "Connecting to %s\n", wideToUtf8(url.host).c_str());
 		}
 
-
 		HttpHandles handles;
 		if (!openRequest(handles, options, url, resume_from) || !sendRequest(handles, options)) {
 			if (!options.quiet) {
@@ -617,7 +611,6 @@ namespace wbsh {
 			fs::create_directories(toNative(exec, options.directory), ec);
 		}
 
-
 		int status = 0;
 		for (const std::string& url : options.urls) {
 			const int one = fetchOne(exec, options, url);
@@ -630,11 +623,5 @@ namespace wbsh {
 	void registerWgetBuiltin(Executor& exec) {
 		exec.registerBuiltin("wget", builtin_wget);
 	}
-
-#else
-
-	void registerWgetBuiltin(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

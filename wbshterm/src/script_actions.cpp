@@ -30,33 +30,9 @@ namespace wbshterm {
 			return *actions;
 		}
 
-		static int actionNewWindow(lua_State* state) {
-			actionsOf(state).newWindow();
-			return 0;
-		}
-
-		static int actionCopy(lua_State* state) {
-			actionsOf(state).copySelected();
-			return 0;
-		}
-
-		static int actionPaste(lua_State* state) {
-			actionsOf(state).pasteClipboard();
-			return 0;
-		}
-
-		static int actionCopyLastOutput(lua_State* state) {
-			actionsOf(state).copyLastOutput();
-			return 0;
-		}
-
-		static int actionCopyCommandOutput(lua_State* state) {
-			actionsOf(state).copyCommandOutput();
-			return 0;
-		}
-
-		static int actionRerunCommand(lua_State* state) {
-			actionsOf(state).rerunCommand();
+		template <void (ScriptActions::*kAction)()>
+		static int runAction(lua_State* state) {
+			(actionsOf(state).*kAction)();
 			return 0;
 		}
 
@@ -86,16 +62,6 @@ namespace wbshterm {
 			return 1;
 		}
 
-		static int actionSearch(lua_State* state) {
-			actionsOf(state).openSearch();
-			return 0;
-		}
-
-		static int actionCopyMode(lua_State* state) {
-			actionsOf(state).copyMode();
-			return 0;
-		}
-
 		static int actionPreviousCommand(lua_State* state) {
 			actionsOf(state).jumpCommand(true);
 			return 0;
@@ -113,21 +79,6 @@ namespace wbshterm {
 			return 0;
 		}
 
-		static int actionClosePane(lua_State* state) {
-			actionsOf(state).closePane();
-			return 0;
-		}
-
-		static int actionZoom(lua_State* state) {
-			actionsOf(state).zoomPane();
-			return 0;
-		}
-
-		static int actionFullScreen(lua_State* state) {
-			actionsOf(state).toggleFullScreen();
-			return 0;
-		}
-
 		static int actionFocus(lua_State* state) {
 			static const char* const kMoves[] = { "left", "right", "up", "down", "next", nullptr };
 			static const PaneMove kMoveOf[] = { PaneMove::Left, PaneMove::Right, PaneMove::Up,
@@ -138,25 +89,10 @@ namespace wbshterm {
 			return 0;
 		}
 
-		static int actionNewTab(lua_State* state) {
-			actionsOf(state).newTab();
-			return 0;
-		}
-
 		static int actionOpenProfile(lua_State* state) {
 			const char* name = luaL_checkstring(state, 1);
 			lua_pushboolean(state, actionsOf(state).openProfile(name) ? 1 : 0);
 			return 1;
-		}
-
-		static int actionDuplicateTab(lua_State* state) {
-			actionsOf(state).duplicateTab();
-			return 0;
-		}
-
-		static int actionCloseTab(lua_State* state) {
-			actionsOf(state).closeTab();
-			return 0;
 		}
 
 		static int actionNextTab(lua_State* state) {
@@ -195,42 +131,37 @@ namespace wbshterm {
 			return 1;
 		}
 
-		static int actionReload(lua_State* state) {
-			actionsOf(state).reloadSettings();
-			return 0;
-		}
-
 		static const luaL_Reg kActions[] = {
-			{ "new_window",       actionNewWindow },
-			{ "copy",             actionCopy },
-			{ "paste",            actionPaste },
-			{ "copy_last_output", actionCopyLastOutput },
-			{ "copy_command_output", actionCopyCommandOutput },
-			{ "rerun_command",    actionRerunCommand },
+			{ "new_window",       runAction<&ScriptActions::newWindow> },
+			{ "copy",             runAction<&ScriptActions::copySelected> },
+			{ "paste",            runAction<&ScriptActions::pasteClipboard> },
+			{ "copy_last_output", runAction<&ScriptActions::copyLastOutput> },
+			{ "copy_command_output", runAction<&ScriptActions::copyCommandOutput> },
+			{ "rerun_command",    runAction<&ScriptActions::rerunCommand> },
 			{ "send",             actionSend },
 			{ "scroll",           actionScroll },
 			{ "font_size",        actionFontSize },
 			{ "theme",            actionTheme },
-			{ "search",           actionSearch },
-			{ "copy_mode",        actionCopyMode },
+			{ "search",           runAction<&ScriptActions::openSearch> },
+			{ "copy_mode",        runAction<&ScriptActions::copyMode> },
 			{ "previous_command", actionPreviousCommand },
 			{ "next_command",     actionNextCommand },
 			{ "split",            actionSplit },
-			{ "close_pane",       actionClosePane },
-			{ "zoom",             actionZoom },
-			{ "full_screen",      actionFullScreen },
+			{ "close_pane",       runAction<&ScriptActions::closePane> },
+			{ "zoom",             runAction<&ScriptActions::zoomPane> },
+			{ "full_screen",      runAction<&ScriptActions::toggleFullScreen> },
 			{ "focus",            actionFocus },
-			{ "new_tab",          actionNewTab },
+			{ "new_tab",          runAction<&ScriptActions::newTab> },
 			{ "open_profile",     actionOpenProfile },
-			{ "duplicate_tab",    actionDuplicateTab },
-			{ "close_tab",        actionCloseTab },
+			{ "duplicate_tab",    runAction<&ScriptActions::duplicateTab> },
+			{ "close_tab",        runAction<&ScriptActions::closeTab> },
 			{ "next_tab",         actionNextTab },
 			{ "previous_tab",     actionPreviousTab },
 			{ "tab",              actionTab },
 			{ "move_tab",         actionMoveTab },
 			{ "rename_tab",       actionRenameTab },
 			{ "tab_color",        actionTabColor },
-			{ "reload",           actionReload },
+			{ "reload",           runAction<&ScriptActions::reloadSettings> },
 			{ nullptr,            nullptr },
 		};
 

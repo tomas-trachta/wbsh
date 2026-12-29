@@ -205,12 +205,4 @@ namespace wbsh {
 		return decodeCodes(reader, dictionary, max_width, block_mode, out, error);
 	}
 
-	bool uncompressData(const std::uint8_t* in, std::size_t size, std::vector<std::uint8_t>& out,
-	                    std::string& error) {
-		MemorySource source(in, size);
-		InputBuffer input(source);
-		VectorSink sink(out);
-		return uncompressStream(input, sink, error);
-	}
-
 }  // namespace wbsh

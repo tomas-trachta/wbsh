@@ -30,7 +30,6 @@ namespace wbshterm {
 			const std::string& fallback);
 		bool fieldBool(lua_State* state, int index, const char* key, bool fallback);
 		double fieldNumber(lua_State* state, int index, const char* key, double fallback);
-		bool fieldIsTable(lua_State* state, int index, const char* key);
 
 		void setField(lua_State* state, const char* key, const std::string& value);
 		void setField(lua_State* state, const char* key, bool value);

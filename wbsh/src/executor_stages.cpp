@@ -11,14 +11,12 @@
 
 #include "executor.h"
 
-#ifdef _WIN32
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif /* WIN32_LEAN_AND_MEAN */
-#  include <windows.h>
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#include <windows.h>
+#include <fcntl.h>
+#include <io.h>
 
 #include <cstdio>
 #include <memory>
@@ -34,8 +32,6 @@
 #include "fdinherit.h"
 #include "pipefilter.h"
 #include "stdinsync.h"
-
-#ifdef _WIN32
 
 namespace wbsh {
 
@@ -148,15 +144,10 @@ namespace wbsh {
 			return fd;
 		}
 
-		static bool isConsole(HANDLE handle) {
-			DWORD mode = 0;
-			return ::GetConsoleMode(handle, &mode) != 0;
-		}
-
 		class StageStreams {
 		public:
 			explicit StageStreams(const StdioHandles& stdio)
-				: in_(open(stdio.in, _O_RDONLY | (isConsole(stdio.in) ? _O_TEXT : _O_BINARY), "r")),
+				: in_(open(stdio.in, _O_RDONLY | (isConsoleHandle(stdio.in) ? _O_TEXT : _O_BINARY), "r")),
 				  out_(open(stdio.out, _O_WRONLY | _O_BINARY, "wb")),
 				  err_(open(stdio.err, _O_WRONLY | _O_BINARY, "wb")) {
 				if (err_ != nullptr) std::setvbuf(err_, nullptr, _IONBF, 0);
@@ -388,7 +379,7 @@ namespace wbsh {
 		if (last_here) plan.local = PipelineLocalStage::LastFilter;
 		else if (all_known) plan.local = PipelineLocalStage::None;
 
-		const bool console = stages_detail::isConsole(executor_detail::standardHandle(1));
+		const bool console = isConsoleHandle(executor_detail::standardHandle(1));
 		const bool shell_idle = all_known || plan.local == PipelineLocalStage::None;
 		for (Stage& stage : plan.stages) {
 			const bool to_console = &stage == &last && console;
@@ -454,5 +445,3 @@ namespace wbsh {
 	}
 
 }  // namespace wbsh
-
-#endif  // _WIN32

@@ -5,11 +5,9 @@
 
 #include "completion_tools.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cstdint>
 #include <filesystem>
@@ -17,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "completion.h"
 #include "environment.h"
 #include "executor.h"
@@ -90,19 +89,9 @@ namespace wbsh {
 			exec.setLastStatus(status);
 		}
 
-		static std::string singleQuoted(const std::string& text) {
-			std::string quoted = "'";
-			for (const char letter : text) {
-				if (letter == '\'') quoted += "'\\'";
-				quoted.push_back(letter);
-			}
-
-			return quoted + "'";
-		}
-
 		static void sourceFile(Executor& exec, const fs::path& file) {
 			const std::string path = exec.pathConv().toPosix(pathToUtf8(file));
-			runQuietly(exec, ". " + singleQuoted(path) + " > /dev/null 2>&1");
+			runQuietly(exec, ". " + shellQuoteSingle(path) + " > /dev/null 2>&1");
 		}
 
 		static fs::path cacheFile(Executor& exec, const std::string& command) {

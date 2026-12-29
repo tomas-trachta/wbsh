@@ -178,7 +178,6 @@ namespace wbsh {
 		void appendMessageLine(Editor& ed, const std::string& text);
 		void showLongMessage(Editor& ed);
 		void runShell(Editor& ed, const std::string& command);
-		std::string makeTempPath(Executor& exec);
 
 		/* vi_terminal.cpp */
 		bool openTerminal(Editor& ed);

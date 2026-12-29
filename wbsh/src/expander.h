@@ -235,29 +235,6 @@ namespace wbsh {
 			return drop;
 		}
 
-		/**
-		 * @brief evalArith() for contexts that swallow arithmetic errors.
-		 *
-		 * Used for array subscripts, slice bounds, and similar places
-		 * where a bad expression falls back to a default instead of
-		 * failing the command. Returns false on failure, consuming the
-		 * error iff THIS evaluation raised it and it is not fatal; with
-		 * an error already pending it refuses to evaluate and leaves
-		 * that error alone.
-		 */
-		bool tryEvalArith(const std::string& body, long long& out) {
-			if (failed()) return false;
-
-			const long long value = evalArith(body);
-			if (failed()) {
-				if (!fatal_error_) takeError();
-				return false;
-			}
-
-			out = value;
-			return true;
-		}
-
 		// Tagged text used internally during expansion. Each character
 		// carries flags describing its provenance.
 		// Public because file-static helpers in expander.cpp consume it as

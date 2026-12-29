@@ -4,6 +4,7 @@
  *        offsets, and the `,` / `;` / `%` ranges built from them.
  */
 
+#include "asciitext.h"
 #include "ed_internal.h"
 
 #include <cctype>
@@ -14,10 +15,6 @@
 namespace wbsh {
 
 	namespace ed_detail {
-
-		static bool isDigit(char c) {
-			return c >= '0' && c <= '9';
-		}
 
 		void skipBlanks(CommandText& cmd) {
 			while (cmd.peek() == ' ' || cmd.peek() == '\t') cmd.take();
@@ -134,7 +131,7 @@ namespace wbsh {
 
 		static long long takeNumber(CommandText& cmd) {
 			long long value = 0;
-			while (isDigit(cmd.peek())) {
+			while (isDigitChar(cmd.peek())) {
 				value = value * 10 + (cmd.take() - '0');
 				if (value > 1000000000000LL) value = 1000000000000LL;
 			}
@@ -162,7 +159,7 @@ namespace wbsh {
 			} else if (c == '$') {
 				cmd.take();
 				value = static_cast<long long>(lastLine(st));
-			} else if (isDigit(c)) {
+			} else if (isDigitChar(c)) {
 				value = takeNumber(cmd);
 			} else if (c == '\'') {
 				return markAddress(st, cmd, value);
@@ -181,7 +178,7 @@ namespace wbsh {
 			const std::size_t saved = cmd.pos;
 			skipBlanks(cmd);
 			const char c = cmd.peek();
-			const bool offset = c == '+' || c == '-' || c == '^' || (have && isDigit(c));
+			const bool offset = c == '+' || c == '-' || c == '^' || (have && isDigitChar(c));
 			if (!offset) cmd.pos = saved;
 			return offset;
 		}
@@ -189,13 +186,13 @@ namespace wbsh {
 		static void applyOffsets(CommandText& cmd, long long& value, bool have) {
 			while (startsOffset(cmd, have)) {
 				const char c = cmd.peek();
-				if (isDigit(c)) {
+				if (isDigitChar(c)) {
 					value += takeNumber(cmd);
 					continue;
 				}
 
 				cmd.take();
-				const long long amount = isDigit(cmd.peek()) ? takeNumber(cmd) : 1;
+				const long long amount = isDigitChar(cmd.peek()) ? takeNumber(cmd) : 1;
 				value += c == '+' ? amount : -amount;
 			}
 		}

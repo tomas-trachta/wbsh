@@ -370,11 +370,6 @@ namespace wbsh {
 		}
 		/// Set `assoc[key]=val`; promotes @p name to an assoc array if needed.
 		void setAssocElement(const std::string& name, std::string key, std::string val);
-		/// Drop any array form for @p name (scalar value, if any, is preserved).
-		void unsetArray(const std::string& name) {
-			indexed_.erase(resolveRef(name));
-			assoc_.erase(resolveRef(name));
-		}
 		const std::unordered_map<std::string, IndexedArray>& indexedArrays() const {
 			return indexed_;
 		}
@@ -421,13 +416,10 @@ namespace wbsh {
 		bool errexit()     const { return options_.errexit; }
 		void setErrexit(bool b)  { options_.errexit = b; }
 		bool nounset()     const { return options_.nounset; }
-		void setNounset(bool b)  { options_.nounset = b; }
 		bool xtrace()      const { return options_.xtrace; }
 		void setXtrace(bool b)   { options_.xtrace = b; }
 		bool pipefail()    const { return options_.pipefail; }
-		void setPipefail(bool b) { options_.pipefail = b; }
 		bool noglob()      const { return options_.noglob; }
-		void setNoglob(bool b)   { options_.noglob = b; }
 		bool allexport()   const { return options_.allexport; }
 		bool noclobber()   const { return options_.noclobber; }
 		bool noexec()      const { return options_.noexec; }
@@ -450,28 +442,18 @@ namespace wbsh {
 		ShoptFlags&       shopts()       { return shopt_; }
 		const ShoptFlags& shopts() const { return shopt_; }
 		bool nullglob()    const { return shopt_.nullglob; }
-		void setNullglob(bool b) { shopt_.nullglob = b; }
 		bool dotglob()     const { return shopt_.dotglob; }
-		void setDotglob(bool b) { shopt_.dotglob = b; }
 		bool extglob()     const { return shopt_.extglob; }
-		void setExtglob(bool b) { shopt_.extglob = b; }
 		bool nocaseglob()  const { return shopt_.nocaseglob; }
-		void setNocaseglob(bool b) { shopt_.nocaseglob = b; }
 		bool nocasematch() const { return shopt_.nocasematch; }
-		void setNocasematch(bool b) { shopt_.nocasematch = b; }
 		bool globstar()    const { return shopt_.globstar; }
-		void setGlobstar(bool b) { shopt_.globstar = b; }
 		bool lastpipe()    const { return shopt_.lastpipe; }
-		void setLastpipe(bool b) { shopt_.lastpipe = b; }
 		bool huponexit()   const { return shopt_.huponexit; }
-		void setHuponexit(bool b) { shopt_.huponexit = b; }
 		bool expand_aliases() const { return shopt_.expand_aliases; }
 		void setExpandAliases(bool b) { shopt_.expand_aliases = b; }
 		bool autocd()      const { return shopt_.autocd; }
 		bool cdspell()     const { return shopt_.cdspell; }
-		void setAutocd(bool b) { shopt_.autocd = b; }
 		bool checkwinsize() const { return shopt_.checkwinsize; }
-		void setCheckwinsize(bool b) { shopt_.checkwinsize = b; }
 
 		/// Whether LC_ALL, else LC_CTYPE, else LANG names a UTF-8 locale;
 		/// with none of them set wbsh speaks UTF-8.

@@ -543,4 +543,7 @@ namespace wbshterm {
 		Microsoft::WRL::ComPtr<ID2D1HwndRenderTarget> target_;
 	};
 
+	/** The Windows setting that turns animations off. */
+	bool animationsAllowed();
+
 } /* namespace wbshterm */

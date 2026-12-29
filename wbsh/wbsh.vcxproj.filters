@@ -15,6 +15,8 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\asciitext.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\hostfiles.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\source.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\startup.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\invocation.h"><Filter>Header Files</Filter></ClInclude>
@@ -325,6 +327,7 @@
     <ClCompile Include="src\coreutils_httpd.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\sockets.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\stream_relay.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\hostfiles.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\pseudoconsole.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\pty_relay.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_script.cpp"><Filter>Source Files</Filter></ClCompile>

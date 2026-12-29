@@ -7,6 +7,7 @@
 
 #include <cctype>
 
+#include "asciitext.h"
 #include "posixregex_internal.h"
 #include "utf8.h"
 
@@ -75,13 +76,9 @@ namespace wbsh {
 			}
 		}
 
-		static bool isContinuationByte(char c) {
-			return (static_cast<unsigned char>(c) & 0xC0) == 0x80;
-		}
-
 		static char32_t codeBefore(const std::string& text, std::size_t pos) {
 			std::size_t start = pos - 1;
-			while (start > 0 && pos - start < 4 && isContinuationByte(text[start])) --start;
+			while (start > 0 && pos - start < 4 && isUtf8Continuation(text[start])) --start;
 
 			const Utf8Char decoded = decodeUtf8(text, start, pos);
 			if (start + decoded.length == pos) return decoded.code;

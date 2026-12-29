@@ -6,13 +6,11 @@
 
 #include "make_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
-#  include <io.h>
-#endif /* _WIN32 */
+#include <io.h>
 
 #include <cstdio>
 #include <string>
@@ -24,17 +22,12 @@ namespace wbsh::make_detail {
 
 	using CompareHandlesFn = BOOL (WINAPI*)(HANDLE, HANDLE);
 
-	static bool isConsole(HANDLE handle) {
-		DWORD mode = 0;
-		return ::GetConsoleMode(handle, &mode) != 0;
-	}
-
 	// With one destination one file is enough, and it keeps the order of the
 	// lines on stdout and stderr.
 	static bool sameDestination() {
 		const HANDLE out = reinterpret_cast<HANDLE>(_get_osfhandle(1));
 		const HANDLE err = reinterpret_cast<HANDLE>(_get_osfhandle(2));
-		if (isConsole(out) && isConsole(err)) return true;
+		if (isConsoleHandle(out) && isConsoleHandle(err)) return true;
 
 		static const CompareHandlesFn same_object = reinterpret_cast<CompareHandlesFn>(
 			reinterpret_cast<void*>(::GetProcAddress(::GetModuleHandleW(L"kernelbase.dll"),

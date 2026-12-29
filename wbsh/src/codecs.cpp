@@ -9,6 +9,7 @@
 
 #include <cstring>
 
+#include "bytestream.h"
 #include "bzip2.h"
 #include "deflate.h"
 #include "inflate.h"
@@ -145,12 +146,6 @@ namespace wbsh {
 
 	using codecs_detail::CrcSink;
 
-	static std::uint32_t readLe32(const std::uint8_t* bytes) {
-		return static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8)
-			| (static_cast<std::uint32_t>(bytes[2]) << 16)
-			| (static_cast<std::uint32_t>(bytes[3]) << 24);
-	}
-
 	static bool skipZeroTerminated(InputBuffer& in) {
 		for (;;) {
 			const int byte = in.get();
@@ -159,26 +154,18 @@ namespace wbsh {
 		}
 	}
 
-	static bool skipCount(InputBuffer& in, std::size_t count) {
-		for (; count > 0; --count) {
-			if (in.get() < 0) return false;
-		}
-
-		return true;
-	}
-
 	static bool skipGzipExtras(InputBuffer& in, std::uint8_t flags) {
 		if ((flags & kGzipFlagExtra) != 0) {
 			std::uint8_t length[2];
 			if (!in.readExact(length, 2)) return false;
-			if (!skipCount(in, static_cast<std::size_t>(length[0]) | (static_cast<std::size_t>(length[1]) << 8))) {
+			if (!skipBytes(in, static_cast<std::size_t>(length[0]) | (static_cast<std::size_t>(length[1]) << 8))) {
 				return false;
 			}
 		}
 
 		if ((flags & kGzipFlagName) != 0 && !skipZeroTerminated(in)) return false;
 		if ((flags & kGzipFlagComment) != 0 && !skipZeroTerminated(in)) return false;
-		return (flags & kGzipFlagCrc) == 0 || skipCount(in, 2);
+		return (flags & kGzipFlagCrc) == 0 || skipBytes(in, 2);
 	}
 
 	static bool gzipHeaderFollows(InputBuffer& in) {
@@ -357,21 +344,6 @@ namespace wbsh {
 
 	std::unique_ptr<Compressor> makeLzopCompressor(const LzopWriteOptions& options, ByteSink& out) {
 		return std::make_unique<codecs_detail::LzopCompressor>(out, options);
-	}
-
-	bool decompressWith(Codec codec, const std::uint8_t* in, std::size_t size,
-	                    std::vector<std::uint8_t>& out, std::string& error) {
-		MemorySource source(in, size);
-		InputBuffer input(source);
-		VectorSink sink(out);
-		return decompressStream(codec, input, sink, error);
-	}
-
-	bool compressWith(Codec codec, const std::uint8_t* in, std::size_t size, int level,
-	                  std::vector<std::uint8_t>& out, std::string& error) {
-		VectorSink sink(out);
-		const std::unique_ptr<Compressor> compressor = makeCompressor(codec, level, sink, error);
-		return compressor && compressor->write(in, size) && compressor->finish();
 	}
 
 }  // namespace wbsh

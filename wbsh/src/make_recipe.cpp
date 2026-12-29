@@ -16,6 +16,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "dateparse.h"
 #include "filetimes.h"
@@ -238,7 +239,7 @@ namespace wbsh::make_detail {
 
 	static UpdateStatus runCommand(RecipeRun& run, const Command& command) {
 		Make& make = run.make;
-		if (trimBlanks(command.text).empty()) return UpdateStatus::Success;
+		if (trimText(command.text).empty()) return UpdateStatus::Success;
 		if (make.interrupted && run.counted) return interrupted(run, command);
 
 		const bool executes = shouldExecute(make, command);

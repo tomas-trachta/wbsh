@@ -11,11 +11,9 @@
 #include <unordered_map>
 #include <utility>
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include "utf8.h"
 
@@ -196,15 +194,11 @@ namespace wbsh {
 		}
 
 		static char32_t decomposedBase(char32_t code) {
-#ifdef _WIN32
 			const WCHAR unit = static_cast<WCHAR>(code);
 			WCHAR parts[8] = {};
 			const int count = ::NormalizeString(NormalizationD, &unit, 1, parts, 8);
 			const bool latin = count > 1 && parts[0] < 0x80 && std::isalpha(parts[0]) != 0;
 			return latin ? static_cast<char32_t>(parts[0]) : strokedBase(code);
-#else
-			return strokedBase(code);
-#endif /* _WIN32 */
 		}
 
 		/// A Latin letter without its accent; anything else as it is.

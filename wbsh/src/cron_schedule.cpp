@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "numparse.h"
 
 namespace wbsh {
@@ -93,28 +94,19 @@ namespace wbsh {
 	using cron_detail::FieldSpec;
 	using cron_detail::Range;
 
-	static bool isBlank(char c) {
-		return c == ' ' || c == '\t';
-	}
-
 	static bool atEnd(const Cursor& cursor) {
 		return cursor.pos >= cursor.text.size();
 	}
 
 	static void skipBlanks(Cursor& cursor) {
-		while (!atEnd(cursor) && isBlank(cursor.text[cursor.pos])) ++cursor.pos;
+		while (!atEnd(cursor) && isBlankChar(cursor.text[cursor.pos])) ++cursor.pos;
 	}
 
 	static std::string takeWord(Cursor& cursor) {
 		skipBlanks(cursor);
 		const std::size_t start = cursor.pos;
-		while (!atEnd(cursor) && !isBlank(cursor.text[cursor.pos])) ++cursor.pos;
+		while (!atEnd(cursor) && !isBlankChar(cursor.text[cursor.pos])) ++cursor.pos;
 		return cursor.text.substr(start, cursor.pos - start);
-	}
-
-	static std::string lowerAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
 	}
 
 	static bool startsWithDigit(const std::string& text) {
@@ -311,21 +303,15 @@ namespace wbsh {
 	}
 
 	static std::string withoutTrailingBlanks(std::string text) {
-		while (!text.empty() && isBlank(text.back())) text.pop_back();
+		while (!text.empty() && isBlankChar(text.back())) text.pop_back();
 		return text;
-	}
-
-	static std::string withoutQuotes(const std::string& text) {
-		const bool quoted = text.size() >= 2 && (text[0] == '"' || text[0] == '\'')
-			&& text.back() == text[0];
-		return quoted ? text.substr(1, text.size() - 2) : text;
 	}
 
 	static bool parseVariable(const std::string& line, std::pair<std::string, std::string>& out) {
 		Cursor cursor{ line };
 		skipBlanks(cursor);
 		const std::size_t start = cursor.pos;
-		while (!atEnd(cursor) && !isBlank(line[cursor.pos]) && line[cursor.pos] != '=') {
+		while (!atEnd(cursor) && !isBlankChar(line[cursor.pos]) && line[cursor.pos] != '=') {
 			++cursor.pos;
 		}
 
@@ -337,7 +323,7 @@ namespace wbsh {
 
 		++cursor.pos;
 		skipBlanks(cursor);
-		out.second = withoutQuotes(withoutTrailingBlanks(line.substr(cursor.pos)));
+		out.second = withoutOuterQuotes(withoutTrailingBlanks(line.substr(cursor.pos)));
 		return true;
 	}
 

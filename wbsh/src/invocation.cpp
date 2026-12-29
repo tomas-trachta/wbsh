@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "base64.h"
 #include "environment.h"
 #include "pathconv.h"
@@ -94,11 +95,6 @@ namespace wbsh {
 		{ "--update",         LongKind::Update      },
 	};
 
-	static std::string asciiLower(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
-
 	static bool hasArg(const ArgCursor& cursor) {
 		return cursor.next < cursor.argc;
 	}
@@ -119,14 +115,14 @@ namespace wbsh {
 	std::string invokedShellName(const std::string& argv0) {
 		const std::size_t slash = argv0.find_last_of("/\\");
 		std::string name = slash == std::string::npos ? argv0 : argv0.substr(slash + 1);
-		const bool has_exe = name.size() > 4 && asciiLower(name.substr(name.size() - 4)) == ".exe";
+		const bool has_exe = name.size() > 4 && lowerAscii(name.substr(name.size() - 4)) == ".exe";
 		if (has_exe) name.resize(name.size() - 4);
 
 		return name.empty() ? std::string("wbsh") : name;
 	}
 
 	static bool isInvokedAsSh(const std::string& shell_name) {
-		return asciiLower(shell_name) == "sh";
+		return lowerAscii(shell_name) == "sh";
 	}
 
 	static void addPosixMode(ShellStartup& startup) {
@@ -153,7 +149,7 @@ namespace wbsh {
 
 	static std::string standardBase64Alphabet(const std::string& text) {
 		std::string standard = text;
-		if (asciiLower(standard.substr(0, 3)) == "v1:") standard.erase(0, 3);
+		if (lowerAscii(standard.substr(0, 3)) == "v1:") standard.erase(0, 3);
 
 		for (char& c : standard) {
 			if (c == '-') c = '+';
@@ -241,7 +237,7 @@ namespace wbsh {
 	}
 
 	static const LongOption* findLongOption(const std::string& arg) {
-		const std::string name = asciiLower(arg);
+		const std::string name = lowerAscii(arg);
 		for (const LongOption& option : kLongOptions) {
 			if (name == option.name) return &option;
 		}
@@ -395,7 +391,7 @@ namespace wbsh {
 		return invocation.action == InvocationAction::RunScript
 			&& invocation.source == InvocationSource::File
 			&& invocation.file_path == "update"
-			&& asciiLower(invocation.shell_name) == "wbsh";
+			&& lowerAscii(invocation.shell_name) == "wbsh";
 	}
 
 	bool invocationExecutes(const Invocation& invocation) {

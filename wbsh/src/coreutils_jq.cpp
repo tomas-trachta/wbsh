@@ -14,10 +14,8 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
-#endif
 
 #include "commandio.h"
 #include "executor.h"
@@ -716,7 +714,6 @@ namespace wbsh::jq_detail {
 		StandardStreams streams = commandStreams();
 	};
 
-#ifdef _WIN32
 	// Reserved, not committed: a filter may recurse far deeper than the
 	// shell's own thread allows.
 	static const SIZE_T kStackBytes = SIZE_T{ 1 } << 30;
@@ -740,11 +737,6 @@ namespace wbsh::jq_detail {
 		::CloseHandle(thread);
 		return run.status;
 	}
-#else
-	static int runOnLargeStack(Session& session) {
-		return session.run(1 << 22);
-	}
-#endif
 
 	static void addDefaults(Options& options) {
 		if (options.has_library_paths) return;

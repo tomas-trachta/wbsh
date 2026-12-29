@@ -85,8 +85,6 @@ namespace wbsh {
 	/** Reads $INPUTRC, else ~/.inputrc, into the shell's keymap; quietly nothing without one. */
 	void loadInputrc(Executor& exec);
 
-	/** One inputrc line (`"\C-t": transpose-chars`, `set bell-style none`); false with @p error. */
-	bool applyInputrcLine(const std::string& line, std::string& error);
 	bool applyInputrcLine(const std::string& line, Keymap& keymap, std::string& error);
 
 	/**

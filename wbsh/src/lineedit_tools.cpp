@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "completion.h"
 #include "completion_tools.h"
 #include "environment.h"
@@ -24,15 +25,6 @@
 namespace wbsh {
 
 	namespace tools_detail {
-
-		static bool isOneOf(const std::string& word, std::initializer_list<const char*> names) {
-			return std::any_of(names.begin(), names.end(),
-				[&word](const char* name) { return word == name; });
-		}
-
-		static bool isVariableByte(char letter) {
-			return std::isalnum(static_cast<unsigned char>(letter)) != 0 || letter == '_';
-		}
 
 		static bool isEscaped(const std::string& text, std::size_t at) {
 			std::size_t backslashes = 0;
@@ -64,7 +56,7 @@ namespace wbsh {
 		// The `$NAME` or `${NAME` that ends at `end`.
 		static TypedVariable variableBefore(const std::string& text, std::size_t end) {
 			std::size_t start = end;
-			while (start > 0 && isVariableByte(text[start - 1])) --start;
+			while (start > 0 && isWordChar(text[start - 1])) --start;
 
 			TypedVariable variable;
 			variable.name = text.substr(start, end - start);
@@ -127,7 +119,7 @@ namespace wbsh {
 			const bool braced = i + 1 < end && text[i + 1] == '{';
 			std::size_t stop = i + (braced ? 2 : 1);
 			const std::size_t start = stop;
-			while (stop < end && isVariableByte(text[stop])) ++stop;
+			while (stop < end && isWordChar(text[stop])) ++stop;
 			if (stop == start || (braced && (stop >= end || text[stop] != '}'))) return {};
 
 			i = braced ? stop : stop - 1;
@@ -223,7 +215,7 @@ namespace wbsh {
 	}
 
 	bool LineEditor::wrapsCommand(const std::string& command) {
-		return tools_detail::isOneOf(command,
+		return isAnyOf(command,
 			{ "sudo", "command", "nohup", "time", "exec", "env", "xargs", "winpty" });
 	}
 
@@ -251,7 +243,7 @@ namespace wbsh {
 	namespace tools_detail {
 
 		static bool namesCommands(const std::string& command) {
-			return isOneOf(command, { "man", "type", "which", "where", "whatis" });
+			return isAnyOf(command, { "man", "type", "which", "where", "whatis" });
 		}
 
 		static std::vector<std::string> onlyDirectories(std::vector<std::string> paths) {
@@ -315,22 +307,21 @@ namespace wbsh {
 	// only; empty leaves the word to what comes next.
 	std::vector<std::string> LineEditor::knownCommandCompletions(
 		const std::string& prefix, const std::vector<std::string>& words) {
-		using tools_detail::isOneOf;
 		using tools_detail::matching;
 
 		const std::string& command = words.front();
-		if (isOneOf(command, { "cd", "pushd", "rmdir" })) {
+		if (isAnyOf(command, { "cd", "pushd", "rmdir" })) {
 			spec_answered_ = true;
 			return tools_detail::onlyDirectories(pathCompletions(prefix));
 		}
 
-		if (isOneOf(command, { "kill", "pkill", "killall" })) {
+		if (isAnyOf(command, { "kill", "pkill", "killall" })) {
 			spec_answered_ = true;
 			return processCompletions(command, prefix);
 		}
 
-		if (isOneOf(command, { "ssh", "sftp", "scp" })) return hostCompletions(command, prefix);
-		if (isOneOf(command, { "make", "gmake" })) {
+		if (isAnyOf(command, { "ssh", "sftp", "scp" })) return hostCompletions(command, prefix);
+		if (isAnyOf(command, { "make", "gmake" })) {
 			return matching(makeTargets(exec_, words), prefix);
 		}
 

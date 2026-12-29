@@ -5,11 +5,9 @@
 
 #include "expander.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <algorithm>
 #include <cctype>
@@ -26,6 +24,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "diagnostics.h"
 #include "fnmatch.h"
 #include "globsort.h"
@@ -57,10 +56,6 @@ namespace wbsh {
 
 	// The F_FIELD_END marker of a `$*` field that a null IFS joins.
 	static constexpr char kNoSeparator = '\0';
-
-	static bool isDigit(char c) {
-		return std::isdigit(static_cast<unsigned char>(c)) != 0;
-	}
 
 	// A character the expression's author escaped (`\$` in `$((...))`)
 	// comes through marked with this; one an expansion's quoting escaped,
@@ -141,7 +136,7 @@ namespace wbsh {
 	}
 
 	static int hexDigitValue(char c) {
-		if (isDigit(c)) return c - '0';
+		if (isDigitChar(c)) return c - '0';
 		return std::tolower(static_cast<unsigned char>(c)) - 'a' + 10;
 	}
 
@@ -153,7 +148,7 @@ namespace wbsh {
 
 	static std::size_t scanDigitsEnd(const std::string& text, std::size_t start) {
 		std::size_t end = start;
-		while (end < text.size() && isDigit(text[end])) ++end;
+		while (end < text.size() && isDigitChar(text[end])) ++end;
 		return end;
 	}
 
@@ -368,10 +363,6 @@ namespace wbsh {
 			return std::isalnum(static_cast<unsigned char>(c)) != 0;
 		}
 
-		static bool isSpaceChar(char c) {
-			return std::isspace(static_cast<unsigned char>(c)) != 0;
-		}
-
 		static bool isConstantChar(char c) {
 			return isAlnumChar(c) || c == '#' || c == '@' || c == '_';
 		}
@@ -432,14 +423,6 @@ namespace wbsh {
 
 			value = static_cast<long long>(scan.value);
 			return nullptr;
-		}
-
-		static std::string trimSpace(const std::string& text) {
-			std::size_t start = 0;
-			std::size_t end = text.size();
-			while (start < end && isSpaceChar(text[start])) ++start;
-			while (end > start && isSpaceChar(text[end - 1])) --end;
-			return text.substr(start, end - start);
 		}
 
 		// A variable operand as written: `name` or `name[subscript]`. The
@@ -948,7 +931,7 @@ namespace wbsh {
 				}
 
 				last_operand_at_ = pos_;
-				if (isDigit(peek())) return readNumber();
+				if (isDigitChar(peek())) return readNumber();
 				if (isNameStart(peek())) return parseVariable();
 				if (!rejects_expansions_ && consume('$')) return parseDollar();
 
@@ -1067,7 +1050,7 @@ namespace wbsh {
 
 				const std::string index_text = keep_subscript_quotes_ ? ref.subscript
 					: withoutDoubleQuotes(indexText(ref));
-				slot.index = trimSpace(index_text).empty() ? 0 : evaluateNested(index_text, ref.name);
+				slot.index = trimText(index_text).empty() ? 0 : evaluateNested(index_text, ref.name);
 				if (failed()) {
 					subscript_error_ = true;
 					return false;
@@ -1115,10 +1098,10 @@ namespace wbsh {
 
 			long long parseDollar() {
 				if (isNameStart(peek())) return variableValue(readIdent());
-				if (!isDigit(peek())) return 0;
+				if (!isDigitChar(peek())) return 0;
 
 				std::string number;
-				while (isDigit(peek())) number.push_back(advance());
+				while (isDigitChar(peek())) number.push_back(advance());
 				return variableValue(number);
 			}
 
@@ -1545,7 +1528,7 @@ namespace wbsh {
 			return;
 		}
 
-		if (isNameStart(next) || isDigit(next) || isSpecialParam1(next)) {
+		if (isNameStart(next) || isDigitChar(next) || isSpecialParam1(next)) {
 			expandHeredocSimpleParam(body, i, out);
 			return;
 		}
@@ -2344,7 +2327,7 @@ namespace wbsh {
 	}
 
 	bool Expander::isParamSet(const std::string& name) const {
-		if (isDigit(name[0])) return !isUnsetPositional(name);
+		if (isDigitChar(name[0])) return !isUnsetPositional(name);
 		if (name == "!") return env_.lastBgPid() != 0;
 		if (name.size() == 1 && isSpecialParam1(name[0])) return true;
 		return isVariableSet(name) && !lacksElementZero(name);
@@ -2662,7 +2645,7 @@ namespace wbsh {
 
 		std::size_t end = 0;
 		if (isNameStart(body[0])) end = scanIdentifierEnd(body, 0);
-		else if (isDigit(body[0])) end = scanDigitsEnd(body, 0);
+		else if (isDigitChar(body[0])) end = scanDigitsEnd(body, 0);
 		else if (expander.isSpecialParam1(body[0])) end = 1;
 		else return std::string::npos;
 
@@ -2982,16 +2965,6 @@ namespace wbsh {
 		}
 	}
 
-	static std::string singleQuotedText(const std::string& text) {
-		std::string out = "'";
-		for (const char c : text) {
-			if (c == '\'') out += "'\\''";
-			else out.push_back(c);
-		}
-
-		return out + "'";
-	}
-
 	// bash has turned each `$'...'` of the text into a '...' string by then.
 	std::string Expander::withAnsiCStringsQuoted(const std::string& body) {
 		std::string out;
@@ -3003,7 +2976,7 @@ namespace wbsh {
 			}
 
 			const std::size_t close = ansiCQuoteClose(body, i);
-			out += singleQuotedText(interpretAnsiC(body.substr(i + 2, close - i - 2)));
+			out += shellQuoteSingle(interpretAnsiC(body.substr(i + 2, close - i - 2)));
 			i = std::min(close + 1, body.size());
 		}
 
@@ -3521,7 +3494,7 @@ namespace wbsh {
 
 		std::size_t end = 1;
 		if (isNameStart(body[1])) end = scanIdentifierEnd(body, 1);
-		else if (isDigit(body[1])) end = scanDigitsEnd(body, 1);
+		else if (isDigitChar(body[1])) end = scanDigitsEnd(body, 1);
 		else end = 2;
 
 		if (end >= body.size() || (body[end] != '*' && body[end] != '@')) return false;
@@ -3554,7 +3527,7 @@ namespace wbsh {
 
 		const char c = body[1];
 		const char* const specials = posix ? "@*" : "#?@*";
-		return isNameStart(c) || isDigit(c) || std::strchr(specials, c) != nullptr;
+		return isNameStart(c) || isDigitChar(c) || std::strchr(specials, c) != nullptr;
 	}
 
 	// What an indirect reference may name: a variable, optionally
@@ -3833,11 +3806,6 @@ namespace wbsh {
 		bool nocase = false;
 	};
 
-	static std::string asciiLowered(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
-
 	static PatternRef makePatternRef(const std::string& pat, bool extglob) {
 		return { pat, extglob, analyzePattern(pat, extglob) };
 	}
@@ -3861,7 +3829,7 @@ namespace wbsh {
 		const std::size_t length = bounds[to] - bounds[from];
 		if (!pat.nocase) return fnmatchRange(pat.text, val, bounds[from], length, pat.extglob);
 
-		return fnmatchFull(pat.text, asciiLowered(val.substr(bounds[from], length)), pat.extglob);
+		return fnmatchFull(pat.text, lowerAscii(val.substr(bounds[from], length)), pat.extglob);
 	}
 
 	// A pattern that starts with a literal byte cannot match where the
@@ -3936,15 +3904,6 @@ namespace wbsh {
 			if (viable && matchesBetween(val, bounds, from, last, pat)) return from;
 			if (from == earliest) return std::string::npos;
 		}
-	}
-
-	static bool startsWith(const std::string& val, const std::string& text) {
-		return val.size() >= text.size() && val.compare(0, text.size(), text) == 0;
-	}
-
-	static bool endsWith(const std::string& val, const std::string& text) {
-		return val.size() >= text.size()
-			&& val.compare(val.size() - text.size(), text.size(), text) == 0;
 	}
 
 	std::string Expander::stripPrefix(const std::string& val, const std::string& pat,
@@ -4095,7 +4054,7 @@ namespace wbsh {
 		if (pat.empty()) return insertAtAnchor(val, replacement, anchor_start, anchor_end);
 
 		const bool nocase = env_.nocasematch();
-		const std::string folded = nocase ? asciiLowered(pat) : std::string();
+		const std::string folded = nocase ? lowerAscii(pat) : std::string();
 		PatternRef ref = makePatternRef(nocase ? folded : pat, env_.extglob());
 		ref.nocase = nocase;
 		if (nocase) ref.shape.literal = false;
@@ -4328,7 +4287,7 @@ namespace wbsh {
 
 	static std::size_t scalarParamNameEnd(const std::string& body) {
 		if (body.empty()) return 0;
-		if (isDigit(body[0])) return scanDigitsEnd(body, 0);
+		if (isDigitChar(body[0])) return scanDigitsEnd(body, 0);
 		if (!isNameStart(body[0])) return 0;
 
 		std::size_t end = 1;
@@ -4915,11 +4874,6 @@ namespace wbsh {
 		found.push_back(slashed ? dir + "/" : dir);
 	}
 
-	static void dropDuplicatePaths(std::vector<std::string>& paths) {
-		std::sort(paths.begin(), paths.end());
-		paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
-	}
-
 	static bool globPathExists(const std::string& path, bool want_dir, const PathConv& pc);
 
 	// A literal component before the `**` was joined on blindly, so only
@@ -4939,13 +4893,8 @@ namespace wbsh {
 			collectGlobstarUnder(dir, listing, options.dotglob, pc, found);
 		}
 
-		if (place != GlobstarPlace::LastAfterPattern) dropDuplicatePaths(found);
+		if (place != GlobstarPlace::LastAfterPattern) sortUnique(found);
 		return found;
-	}
-
-	static std::string lowerAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
 	}
 
 	static bool globNameMatches(const std::string& pat, const std::string& name,
@@ -5349,8 +5298,8 @@ namespace wbsh {
 	static SeqType seqTermStart(const std::string& text, std::size_t at, bool is_rhs) {
 		const char c = braceCharAt(text, at);
 		const char next = braceCharAt(text, at + 1);
-		const bool signed_digit = (c == '+' || c == '-') && isDigit(next);
-		if (isDigit(c) || signed_digit) return SeqType::Int;
+		const bool signed_digit = (c == '+' || c == '-') && isDigitChar(next);
+		if (isDigitChar(c) || signed_digit) return SeqType::Int;
 
 		const bool letter = std::isalpha(static_cast<unsigned char>(c)) != 0;
 		const bool ends = next == '.' || (is_rhs && next == '}');
@@ -5396,11 +5345,11 @@ namespace wbsh {
 
 		const bool negative = k < text.size() && text[k] == '-';
 		if (k < text.size() && (text[k] == '-' || text[k] == '+')) ++k;
-		if (k >= text.size() || !isDigit(text[k])) return false;
+		if (k >= text.size() || !isDigitChar(text[k])) return false;
 
 		unsigned long long magnitude = 0;
 		const unsigned long long limit = static_cast<unsigned long long>(LLONG_MAX) + (negative ? 1 : 0);
-		for (; k < text.size() && isDigit(text[k]); ++k) {
+		for (; k < text.size() && isDigitChar(text[k]); ++k) {
 			magnitude = magnitude * 10 + static_cast<unsigned long long>(text[k] - '0');
 			if (magnitude > limit) return false;
 		}

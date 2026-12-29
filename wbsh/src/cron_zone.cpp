@@ -10,11 +10,9 @@
 
 #include "cron_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cstdint>
 #include <cwchar>
@@ -31,8 +29,6 @@ namespace wbsh {
 		static const std::int64_t kEpochAsFileTimeSeconds = 11644473600;
 		static const std::int64_t kFileTimeTicksPerSecond = 10000000;
 
-#ifdef _WIN32
-
 		class WindowsZone : public CronZone {
 		public:
 			WindowsZone(const DYNAMIC_TIME_ZONE_INFORMATION& info, bool daylight_disabled)
@@ -45,8 +41,6 @@ namespace wbsh {
 			bool daylight_disabled_;
 		};
 
-#endif /* _WIN32 */
-
 		class UtcZone : public CronZone {
 		public:
 			CivilTime civilAt(std::int64_t instant) const override {
@@ -55,8 +49,6 @@ namespace wbsh {
 		};
 
 	}  // namespace cron_detail
-
-#ifdef _WIN32
 
 	using cron_detail::WindowsZone;
 
@@ -129,19 +121,6 @@ namespace wbsh {
 
 		return nullptr;
 	}
-
-#else
-
-	std::unique_ptr<CronZone> localCronZone() {
-		return std::make_unique<cron_detail::UtcZone>();
-	}
-
-	std::unique_ptr<CronZone> namedCronZone(const std::string& key) {
-		if (key == "UTC") return std::make_unique<cron_detail::UtcZone>();
-		return nullptr;
-	}
-
-#endif /* _WIN32 */
 
 	static bool takeNumber(const std::string& text, std::size_t start, std::size_t length,
 	                       int& value) {

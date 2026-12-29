@@ -71,12 +71,4 @@ namespace wbsh {
 	/// An lzop writer with header fields and checksums chosen by the caller.
 	std::unique_ptr<Compressor> makeLzopCompressor(const LzopWriteOptions& options, ByteSink& out);
 
-	/// decompressStream over a buffer, appending to @p out.
-	bool decompressWith(Codec codec, const std::uint8_t* in, std::size_t size,
-	                    std::vector<std::uint8_t>& out, std::string& error);
-
-	/// makeCompressor over a buffer, appending to @p out.
-	bool compressWith(Codec codec, const std::uint8_t* in, std::size_t size, int level,
-	                  std::vector<std::uint8_t>& out, std::string& error);
-
 }  // namespace wbsh

@@ -13,12 +13,6 @@ namespace wbshterm {
 
 		static const unsigned long long kBlindMs = 140;
 
-		static bool animationsAllowed() {
-			BOOL allowed = TRUE;
-			::SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &allowed, 0);
-			return allowed != FALSE;
-		}
-
 		// Uncovered like a blind, where it will stay. Slid down from above
 		// the screen it would for a moment be on a monitor there, which may
 		// have another scale, and Windows would resize it on the way.
@@ -62,7 +56,7 @@ namespace wbshterm {
 
 		placeDropDown(dropDownWorkArea(config_.dropdown.monitor));
 		commitGridSizes();
-		if (window_drop_detail::animationsAllowed()) window_drop_detail::uncover(window_, 0, 0);
+		if (animationsAllowed()) window_drop_detail::uncover(window_, 0, 0);
 
 		::ShowWindow(window_, SW_SHOW);
 		::SetForegroundWindow(window_);
@@ -84,7 +78,7 @@ namespace wbshterm {
 	// Short enough to do in one go: a timer ticks too coarsely for it, and
 	// nothing the shell sends meanwhile is lost.
 	void TerminalWindow::moveBlind(bool down) {
-		if (!window_drop_detail::animationsAllowed()) return;
+		if (!animationsAllowed()) return;
 
 		RECT bounds{};
 		::GetWindowRect(window_, &bounds);

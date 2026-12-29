@@ -5,10 +5,8 @@
 
 #include "history.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <cctype>
 #include <cstddef>
@@ -19,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "executor.h"
 #include "fnmatch.h"
 #include "numparse.h"
@@ -48,10 +47,6 @@ namespace wbsh {
 		static const char* const kV3Header = "#!wbsh-history-v3";
 
 		enum class Format { kMissing, kLegacy, kV2, kV3 };
-
-		static void stripLineEnding(std::string& line) {
-			while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
-		}
 
 		static std::string escapeCommand(const std::string& command) {
 			std::string escaped;
@@ -231,11 +226,7 @@ namespace wbsh {
 		}
 
 		static std::string temporarySibling(const std::string& path) {
-#ifdef _WIN32
 			return path + ".tmp" + std::to_string(::GetCurrentProcessId());
-#else
-			return path + ".tmp";
-#endif /* _WIN32 */
 		}
 
 		static bool writeWhole(const std::string& path, const std::string& text) {
@@ -264,7 +255,6 @@ namespace wbsh {
 			return false;
 		}
 
-#ifdef _WIN32
 		static bool appendText(const std::string& path, const std::string& text) {
 			const HANDLE file = ::CreateFileW(utf8ToWide(path).c_str(), FILE_APPEND_DATA,
 				FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_ALWAYS,
@@ -277,13 +267,6 @@ namespace wbsh {
 			::CloseHandle(file);
 			return ok && written == text.size();
 		}
-#else
-		static bool appendText(const std::string& path, const std::string& text) {
-			std::ofstream file(utf8ToPath(path), std::ios::binary | std::ios::app);
-			file << text;
-			return static_cast<bool>(file);
-		}
-#endif /* _WIN32 */
 
 		static bool upgradeToCurrentFormat(const std::string& path) {
 			HistoryList existing;
@@ -292,22 +275,8 @@ namespace wbsh {
 			return writeHistoryFile(path, existing, 0);
 		}
 
-		static std::vector<std::string> splitColons(const std::string& text) {
-			std::vector<std::string> parts;
-			std::size_t start = 0;
-			while (start <= text.size()) {
-				std::size_t colon = text.find(':', start);
-				if (colon == std::string::npos) colon = text.size();
-
-				parts.push_back(text.substr(start, colon - start));
-				start = colon + 1;
-			}
-
-			return parts;
-		}
-
 		static bool hasControl(const HistoryFilter& filter, const char* word) {
-			for (const std::string& part : splitColons(filter.control)) {
+			for (const std::string& part : splitAtChar(filter.control, ':')) {
 				if (part == word) return true;
 			}
 
@@ -318,7 +287,7 @@ namespace wbsh {
 		                             const std::string& newest) {
 			if (ignore.empty()) return false;
 
-			for (const std::string& pattern : splitColons(ignore)) {
+			for (const std::string& pattern : splitAtChar(ignore, ':')) {
 				if (pattern == "&" && entry == newest) return true;
 				if (!pattern.empty() && pattern != "&" && fnmatchFull(pattern, entry)) return true;
 			}
@@ -350,7 +319,6 @@ namespace wbsh {
 			unsaved.command.clear();
 		}
 
-#ifdef _WIN32
 		// The console ends the process once this returns, so the entry of a
 		// command still running is written now or never.
 		static BOOL WINAPI closeHandler(DWORD event) {
@@ -360,7 +328,6 @@ namespace wbsh {
 
 			return FALSE;
 		}
-#endif /* _WIN32 */
 
 	}  // namespace histfile_detail
 
@@ -379,7 +346,7 @@ namespace wbsh {
 		std::string first;
 		if (!std::getline(file, first)) return true;
 
-		histfile_detail::stripLineEnding(first);
+		stripLineEnding(first);
 		const histfile_detail::Format format = histfile_detail::formatOf(first);
 		if (format == histfile_detail::Format::kLegacy) {
 			histfile_detail::readBashLines(file, first, list, multiline);
@@ -478,9 +445,7 @@ namespace wbsh {
 	}
 
 	void installHistoryCloseHandler() {
-#ifdef _WIN32
 		::SetConsoleCtrlHandler(histfile_detail::closeHandler, TRUE);
-#endif /* _WIN32 */
 	}
 
 	void holdUnsavedHistory(const std::string& path, const std::string& command,

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "commandio.h"
 #include "executor.h"
@@ -477,13 +478,6 @@ namespace wbsh {
 			return -1;
 		}
 
-		static std::string trimBlank(const std::string& text) {
-			const std::size_t first = text.find_first_not_of(" \t\r");
-			if (first == std::string::npos) return std::string();
-			const std::size_t last = text.find_last_not_of(" \t\r");
-			return text.substr(first, last - first + 1);
-		}
-
 		static std::string unquoteConfigValue(const std::string& text) {
 			if (text.size() < 2 || text.front() != '"' || text.back() != '"') return text;
 
@@ -499,7 +493,7 @@ namespace wbsh {
 		// A config line is "option value", "option = value" or "option: value",
 		// with or without the leading dashes.
 		static void configLineArgs(const std::string& raw, std::vector<std::string>& args) {
-			const std::string line = trimBlank(raw);
+			const std::string line = trimText(raw, " \t\r");
 			if (line.empty() || line[0] == '#') return;
 
 			const std::size_t split = line.find_first_of(" \t=:");
@@ -508,8 +502,8 @@ namespace wbsh {
 			args.push_back(name);
 			if (split == std::string::npos) return;
 
-			std::string value = trimBlank(line.substr(split));
-			if (!value.empty() && (value[0] == '=' || value[0] == ':')) value = trimBlank(value.substr(1));
+			std::string value = trimText(line.substr(split), " \t\r");
+			if (!value.empty() && (value[0] == '=' || value[0] == ':')) value = trimText(value.substr(1), " \t\r");
 			if (!value.empty()) args.push_back(unquoteConfigValue(value));
 		}
 

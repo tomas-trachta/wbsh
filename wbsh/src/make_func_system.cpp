@@ -15,6 +15,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "executor.h"
 #include "fnmatch.h"
@@ -78,10 +79,10 @@ namespace wbsh::make_detail {
 	}
 
 	void functionFile(FunctionCall& call, std::string& out) {
-		const std::string spec = trimBlanks(call.args[0]);
+		const std::string spec = trimText(call.args[0]);
 		const std::size_t op_length = spec.compare(0, 2, ">>") == 0 ? 2 : 1;
 		const std::string op = spec.substr(0, op_length);
-		const std::string name = trimBlanks(spec.substr((std::min)(op_length, spec.size())));
+		const std::string name = trimText(spec.substr((std::min)(op_length, spec.size())));
 		if (op != ">>" && op != ">" && op != "<") {
 			reportFatal(call.make, call.make.where, "file: invalid file operation: " + spec);
 			return;
@@ -151,19 +152,6 @@ namespace wbsh::make_detail {
 		return {};
 	}
 
-	static std::vector<std::string> pathComponents(const std::string& path) {
-		std::vector<std::string> components;
-		std::size_t start = 0;
-		while (start <= path.size()) {
-			std::size_t slash = path.find('/', start);
-			if (slash == std::string::npos) slash = path.size();
-			if (slash > start) components.push_back(path.substr(start, slash - start));
-			start = slash + 1;
-		}
-
-		return components;
-	}
-
 	std::vector<std::string> globWord(Make& make, const std::string& pattern) {
 		if (!hasGlobMeta(pattern)) {
 			if (fileExists(make, pattern)) return { pattern };
@@ -171,7 +159,7 @@ namespace wbsh::make_detail {
 		}
 
 		const std::string root = globRoot(pattern);
-		const std::vector<std::string> components = pathComponents(pattern.substr(root.size()));
+		const std::vector<std::string> components = splitWords(pattern.substr(root.size()), "/");
 		std::vector<std::string> found;
 		GlobWalk walk{ make, components, found };
 		globFrom(walk, 0, root);
@@ -204,7 +192,7 @@ namespace wbsh::make_detail {
 
 	static std::string normalizeAbsolute(const std::string& path) {
 		std::vector<std::string> kept;
-		for (const std::string& component : pathComponents(path)) {
+		for (const std::string& component : splitWords(path, "/")) {
 			if (component == ".") continue;
 			if (component == "..") {
 				if (!kept.empty()) kept.pop_back();

@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "utf8.h"
 
 namespace wbsh {
@@ -145,19 +146,6 @@ namespace wbsh {
 
 			out.append(text, copied, std::string::npos);
 			return count;
-		}
-
-		static std::vector<std::string> splitAtNewlines(const std::string& text) {
-			std::vector<std::string> pieces;
-			std::size_t start = 0;
-			std::size_t end = text.find('\n');
-			for (; end != std::string::npos; end = text.find('\n', start)) {
-				pieces.push_back(text.substr(start, end - start));
-				start = end + 1;
-			}
-
-			pieces.push_back(text.substr(start));
-			return pieces;
 		}
 
 		static std::string delimitedPart(const std::string& text, std::size_t& pos, char delimiter,
@@ -314,7 +302,7 @@ namespace wbsh {
 				totals.last_row = line - 1;
 				if (flags.count_only) continue;
 
-				const std::vector<std::string> pieces = splitAtNewlines(out);
+				const std::vector<std::string> pieces = splitAtChar(out, '\n');
 				replaceLines(ed, line - 1, 1, pieces);
 				end += pieces.size() - 1;
 				line += pieces.size() - 1;

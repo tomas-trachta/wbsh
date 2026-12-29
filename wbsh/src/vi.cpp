@@ -11,11 +11,9 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cstdio>
 #include <string>
@@ -118,14 +116,6 @@ namespace wbsh {
 			writeTerminal(ed, std::string("\r\n") + kContinuePrompt);
 			waitForKeyPress(ed);
 			resumeTerminal(ed);
-		}
-
-		std::string makeTempPath(Executor& exec) {
-			const std::wstring dir = shellTempDirectory(exec).wstring();
-			wchar_t path[MAX_PATH];
-			if (dir.empty()) return std::string();
-			if (::GetTempFileNameW(dir.c_str(), L"vi", 0, path) == 0) return std::string();
-			return wideToUtf8(path);
 		}
 
 		static std::string startupCommand(const std::string& arg) {

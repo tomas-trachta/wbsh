@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "numparse.h"
 #include "optscan.h"
@@ -78,15 +79,6 @@ namespace wbsh::make_detail {
 		return defs;
 	}
 
-	static bool isNumber(const std::string& text) {
-		if (text.empty()) return false;
-		for (const char c : text) {
-			if (std::isdigit(static_cast<unsigned char>(c)) == 0) return false;
-		}
-
-		return true;
-	}
-
 	// getopt only takes an optional value attached; GNU make also accepts
 	// `-j 4` and `-l 2`, so a separate number is glued on first.
 	static std::vector<std::string> attachOptionalNumbers(const std::vector<std::string>& args) {
@@ -94,7 +86,7 @@ namespace wbsh::make_detail {
 		for (std::size_t i = 0; i < args.size(); ++i) {
 			const std::string& arg = args[i];
 			const bool takes_number = arg == "-j" || arg == "-l" || arg == "--jobs";
-			if (takes_number && i + 1 < args.size() && isNumber(args[i + 1])) {
+			if (takes_number && i + 1 < args.size() && isAllDigits(args[i + 1])) {
 				joined.push_back(arg + (arg[1] == '-' ? "=" : "") + args[++i]);
 				continue;
 			}

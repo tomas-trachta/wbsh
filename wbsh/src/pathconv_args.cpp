@@ -9,6 +9,8 @@
 
 #include "pathconv.h"
 
+#include "asciitext.h"
+
 #include <cctype>
 #include <string>
 #include <vector>
@@ -105,18 +107,6 @@ namespace wbsh {
 		return native;
 	}
 
-	static std::vector<std::string> splitOnColons(const std::string& list) {
-		std::vector<std::string> entries;
-		std::size_t start = 0;
-		while (true) {
-			const std::size_t colon = list.find(kPosixListSeparator, start);
-			entries.push_back(list.substr(start, colon - start));
-			if (colon == std::string::npos) return entries;
-
-			start = colon + 1;
-		}
-	}
-
 	static bool convertListEntry(const PathConv& conv, const std::string& entry,
 	                             std::string& native) {
 		if (entry == "." || entry == "..") {
@@ -136,7 +126,7 @@ namespace wbsh {
 	static std::string convertPathList(const PathConv& conv, const std::string& list) {
 		std::string out;
 		bool first = true;
-		for (const std::string& entry : splitOnColons(list)) {
+		for (const std::string& entry : splitAtChar(list, kPosixListSeparator)) {
 			std::string native;
 			if (!convertListEntry(conv, entry, native)) return list;
 

@@ -6,11 +6,9 @@
 
 #include "timereport.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <atomic>
 #include <chrono>
@@ -43,7 +41,6 @@ namespace wbsh {
 	static std::atomic<std::int64_t> child_user_ticks{ 0 };
 	static std::atomic<std::int64_t> child_system_ticks{ 0 };
 
-#ifdef _WIN32
 	static std::int64_t fileTimeTicks(const FILETIME& time) {
 		const std::uint64_t ticks =
 			(static_cast<std::uint64_t>(time.dwHighDateTime) << 32) | time.dwLowDateTime;
@@ -61,19 +58,14 @@ namespace wbsh {
 		system = fileTimeTicks(kernel);
 		return true;
 	}
-#endif /* _WIN32 */
 
 	void accountChildProcess(void* process) {
-#ifdef _WIN32
 		std::int64_t user = 0;
 		std::int64_t system = 0;
 		if (!processTicks(static_cast<HANDLE>(process), user, system)) return;
 
 		child_user_ticks += user;
 		child_system_ticks += system;
-#else
-		(void)process;
-#endif /* _WIN32 */
 	}
 
 	static std::int64_t steadyMillis() {
@@ -87,14 +79,12 @@ namespace wbsh {
 
 		std::int64_t user = child_user_ticks.load();
 		std::int64_t system = child_system_ticks.load();
-#ifdef _WIN32
 		std::int64_t own_user = 0;
 		std::int64_t own_system = 0;
 		if (processTicks(::GetCurrentProcess(), own_user, own_system)) {
 			user += own_user;
 			system += own_system;
 		}
-#endif /* _WIN32 */
 
 		sample.user_ms = user / kTicksPerMilli;
 		sample.system_ms = system / kTicksPerMilli;

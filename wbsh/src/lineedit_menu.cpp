@@ -33,24 +33,8 @@ namespace wbsh {
 			return displayWidth(text, text.size());
 		}
 
-		// As much of the text as fits in `cells`; a wide character that
-		// would straddle the edge is left out whole.
-		static std::string fitted(const std::string& text, std::size_t cells) {
-			std::size_t used = 0;
-			std::size_t at = 0;
-			while (at < text.size()) {
-				const TextCluster cluster = clusterAt(text, at);
-				if (used + cluster.width > cells) break;
-
-				used += cluster.width;
-				at = cluster.end;
-			}
-
-			return text.substr(0, at);
-		}
-
 		static std::string padded(const std::string& text, std::size_t cells) {
-			const std::string shown = fitted(text, cells);
+			const std::string shown = fitToCells(text, cells);
 			return shown + std::string(cells - cellsOf(shown), ' ');
 		}
 
@@ -245,7 +229,7 @@ namespace wbsh {
 		if (!layout.described) return cell;
 
 		const std::size_t room = menu_detail::usableWidth(width) - layout.cell;
-		const std::string description = menu_detail::fitted(menu_grid_.descriptions[index], room);
+		const std::string description = fitToCells(menu_grid_.descriptions[index], room);
 		if (description.empty()) return cell;
 
 		return cell + menu_detail::kDescriptionStyle + description + menu_detail::kPlainStyle;
@@ -257,7 +241,7 @@ namespace wbsh {
 		const std::string text = "rows " + std::to_string(first) + "-" + std::to_string(last)
 			+ " of " + std::to_string(menu_grid_.layout.rows);
 		return menu_detail::kDescriptionStyle
-			+ menu_detail::fitted(text, menu_detail::usableWidth(screenColumns()))
+			+ fitToCells(text, menu_detail::usableWidth(screenColumns()))
 			+ menu_detail::kPlainStyle;
 	}
 
@@ -284,8 +268,6 @@ namespace wbsh {
 
 		return at_row_start ? lines.size() - 1 : lines.size();
 	}
-
-#ifdef _WIN32
 
 	namespace menu_detail {
 
@@ -368,13 +350,5 @@ namespace wbsh {
 		redraw();
 		if (redispatch) dispatchKeyDown(key);
 	}
-
-#else  /* !_WIN32 */
-
-	void LineEditor::runMenuGrid() {
-		finishMenuGrid(MenuOutcome::kKeep);
-	}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

@@ -23,13 +23,11 @@
 #include "executor.h"
 #include "numparse.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <bcrypt.h>
-#  pragma comment(lib, "bcrypt.lib")
-#endif
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <bcrypt.h>
+#pragma comment(lib, "bcrypt.lib")
 
 namespace wbsh {
 
@@ -98,7 +96,6 @@ namespace wbsh {
 		return got != 0;
 	}
 
-#ifdef _WIN32
 	static LPCWSTR bcryptAlgorithm(int variant) {
 		switch (variant) {
 		case 5:   return BCRYPT_MD5_ALGORITHM;
@@ -144,11 +141,6 @@ namespace wbsh {
 		::BCryptCloseAlgorithmProvider(algorithm, 0);
 		return std::ferror(stream) == 0;
 	}
-#else
-	static bool bcryptDigest(std::FILE*, std::vector<unsigned char>&, int) {
-		return false;
-	}
-#endif /* _WIN32 */
 
 	static std::uint64_t rotateLeft(std::uint64_t value, int shift) {
 		if (shift == 0) return value;
@@ -235,14 +227,9 @@ namespace wbsh {
 		return hex;
 	}
 
-	static std::FILE* openHashInput(Executor& exec, const std::string& file) {
-		if (file == "-") return cmdIn();
-		return fopenNative(exec, file, "rb");
-	}
-
 	static bool hashFileHex(Executor& exec, const std::string& file, const HashCommand& command,
 	                        int variant, std::string& hex) {
-		std::FILE* stream = openHashInput(exec, file);
+		std::FILE* stream = openInputOrStdin(exec, file);
 		if (stream == nullptr) return false;
 
 		std::vector<unsigned char> digest;
@@ -546,7 +533,7 @@ namespace wbsh {
 
 		int status = 0;
 		for (const std::string& file : files) {
-			std::FILE* stream = openHashInput(exec, file);
+			std::FILE* stream = openInputOrStdin(exec, file);
 			if (stream == nullptr) {
 				perr("cksum", file + ": " + std::strerror(errno));
 				status = 1;
@@ -584,7 +571,7 @@ namespace wbsh {
 
 		int status = 0;
 		for (const std::string& file : files) {
-			std::FILE* stream = openHashInput(exec, file);
+			std::FILE* stream = openInputOrStdin(exec, file);
 			if (stream == nullptr) {
 				perr("sum", file + ": " + std::strerror(errno));
 				status = 1;
@@ -608,7 +595,7 @@ namespace wbsh {
 
 		int status = 0;
 		for (const std::string& file : files) {
-			std::FILE* stream = openHashInput(exec, file);
+			std::FILE* stream = openInputOrStdin(exec, file);
 			if (stream == nullptr) {
 				perr("crc32", file + ": " + std::strerror(errno));
 				status = 1;

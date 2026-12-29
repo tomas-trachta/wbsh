@@ -7,80 +7,14 @@
 
 #include <cstdio>
 #include <string>
-#include <vector>
+
+#include "hostfiles.h"
 
 namespace wbsh {
-
-	namespace pseudoconsole_detail {
-
-		typedef HRESULT (WINAPI *CreateConsoleFn)(COORD, HANDLE, HANDLE, DWORD, HPCON*);
-		typedef HRESULT (WINAPI *ResizeConsoleFn)(HPCON, COORD);
-		typedef void    (WINAPI *CloseConsoleFn)(HPCON);
-
-		struct ConsoleApi {
-			CreateConsoleFn create = nullptr;
-			ResizeConsoleFn resize = nullptr;
-			CloseConsoleFn  close  = nullptr;
-		};
-
-	}  // namespace pseudoconsole_detail
-
-	using pseudoconsole_detail::ConsoleApi;
-	using pseudoconsole_detail::CloseConsoleFn;
-	using pseudoconsole_detail::CreateConsoleFn;
-	using pseudoconsole_detail::ResizeConsoleFn;
 
 	// A pseudoconsole writes a whole frame at once when the pipe has room
 	// for it; with the default few kilobytes a busy screen dribbles out.
 	static const DWORD kOutputPipeBytes = 1024 * 1024;
-	static const DWORD kLongPathChars = 32768;
-
-	static std::wstring directoryOfThisExe() {
-		std::vector<wchar_t> path(kLongPathChars);
-		const DWORD length = ::GetModuleFileNameW(nullptr, path.data(), kLongPathChars);
-		const std::wstring full(path.data(), length);
-		const std::size_t slash = full.find_last_of(L"\\/");
-		return slash == std::wstring::npos ? std::wstring() : full.substr(0, slash + 1);
-	}
-
-	// Windows 10 never updates its own pseudoconsole, and the 2019 one in
-	// it turns a busy program into a slow trickle and repaints on resize.
-	static ConsoleApi loadBundledConsole() {
-		ConsoleApi api;
-		const std::wstring path = directoryOfThisExe() + L"conpty.dll";
-		const HMODULE library = ::LoadLibraryExW(path.c_str(), nullptr,
-			LOAD_WITH_ALTERED_SEARCH_PATH);
-		if (library == nullptr) return api;
-
-		api.create = reinterpret_cast<CreateConsoleFn>(
-			::GetProcAddress(library, "ConptyCreatePseudoConsole"));
-		api.resize = reinterpret_cast<ResizeConsoleFn>(
-			::GetProcAddress(library, "ConptyResizePseudoConsole"));
-		api.close = reinterpret_cast<CloseConsoleFn>(
-			::GetProcAddress(library, "ConptyClosePseudoConsole"));
-		if (api.create != nullptr && api.resize != nullptr && api.close != nullptr) return api;
-
-		::FreeLibrary(library);
-		return ConsoleApi();
-	}
-
-	static ConsoleApi systemConsole() {
-		ConsoleApi api;
-		api.create = &::CreatePseudoConsole;
-		api.resize = &::ResizePseudoConsole;
-		api.close  = &::ClosePseudoConsole;
-		return api;
-	}
-
-	static ConsoleApi chooseConsoleApi() {
-		const ConsoleApi bundled = loadBundledConsole();
-		return bundled.create != nullptr ? bundled : systemConsole();
-	}
-
-	static const ConsoleApi& consoleApi() {
-		static const ConsoleApi api = chooseConsoleApi();
-		return api;
-	}
 
 	static std::string describeFailure(const char* call, unsigned long code) {
 		char text[160];
@@ -91,10 +25,6 @@ namespace wbsh {
 	static void closeIfOpen(HANDLE& handle) {
 		if (handle != INVALID_HANDLE_VALUE && handle != nullptr) ::CloseHandle(handle);
 		handle = INVALID_HANDLE_VALUE;
-	}
-
-	bool PseudoConsole::usesBundledConsole() {
-		return consoleApi().create != &::CreatePseudoConsole;
 	}
 
 	PseudoConsole::~PseudoConsole() {

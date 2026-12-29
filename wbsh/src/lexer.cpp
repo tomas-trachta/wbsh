@@ -4,6 +4,7 @@
  */
 
 #include "lexer.h"
+#include "asciitext.h"
 
 #include <algorithm>
 #include <cctype>
@@ -65,10 +66,6 @@ namespace wbsh {
 		return "?";
 	}
 
-	static bool isBlank(char c) {
-		return c == ' ' || c == '\t';
-	}
-
 	static bool isOperatorStart(char c) {
 		switch (c) {
 		case '&': case '|': case ';':
@@ -88,16 +85,12 @@ namespace wbsh {
 		return c == '_' || std::isalnum(static_cast<unsigned char>(c));
 	}
 
-	static bool isDigit(char c) {
-		return std::isdigit(static_cast<unsigned char>(c)) != 0;
-	}
-
 	static bool isSegmentStart(char c) {
 		return c == '\\' || c == '\'' || c == '"' || c == '$' || c == '`';
 	}
 
 	static bool endsWord(char c) {
-		return isBlank(c) || c == '\n' || isOperatorStart(c);
+		return isBlankChar(c) || c == '\n' || isOperatorStart(c);
 	}
 
 	// The lexer cannot see `shopt -s extglob`, so `?(`, `*(`, `+(`, `@(`
@@ -110,14 +103,14 @@ namespace wbsh {
 	}
 
 	static bool endsRegexWord(char c) {
-		return isBlank(c) || c == '\n' || c == ')' || c == '&' || c == ';' || c == '<' || c == '>';
+		return isBlankChar(c) || c == '\n' || c == ')' || c == '&' || c == ';' || c == '<' || c == '>';
 	}
 
 	static bool isWordSpelled(const Token& token, const char* text) {
 		return token.kind == TokKind::Word && token.text == text;
 	}
 
-	static bool isCommandSeparator(TokKind kind) {
+	bool isCommandSeparator(TokKind kind) {
 		switch (kind) {
 		case TokKind::Newline:
 		case TokKind::Semi:
@@ -148,7 +141,7 @@ namespace wbsh {
 		return false;
 	}
 
-	static void appendLiteralChar(std::vector<WordSegment>& out, char c) {
+	void appendLiteralChar(std::vector<WordSegment>& out, char c) {
 		if (out.empty() || out.back().kind != WordSegment::Kind::Literal) {
 			out.push_back(WordSegment{});
 		}
@@ -247,7 +240,7 @@ namespace wbsh {
 		for (const auto& segment : segments) {
 			if (segment.kind != WordSegment::Kind::Literal) return false;
 			for (char c : segment.text) {
-				if (!isDigit(c)) return false;
+				if (!isDigitChar(c)) return false;
 			}
 		}
 
@@ -298,7 +291,7 @@ namespace wbsh {
 		const char c = src_[pos_++];
 		loc_.offset++;
 		if (c == '\n') {
-			if (pos_ > same_line_end_ && !insideAlias(pos_ - 1)) loc_.line++;
+			if (!insideAlias(pos_ - 1)) loc_.line++;
 			loc_.column = 1;
 			return c;
 		}
@@ -328,7 +321,7 @@ namespace wbsh {
 	void Lexer::skipWhitespace() {
 		while (!eof()) {
 			skipLineContinuations();
-			if (!isBlank(peek())) break;
+			if (!isBlankChar(peek())) break;
 
 			advance();
 		}
@@ -655,7 +648,7 @@ namespace wbsh {
 	// the name again; an alias it sits in grows by the difference.
 	void Lexer::spliceAlias(const Token& word, std::size_t start_pos, const std::string& alias_text) {
 		const std::string value = needsClosingBlank(alias_text) ? alias_text + " " : alias_text;
-		const bool checks_next = !alias_text.empty() && isBlank(alias_text.back());
+		const bool checks_next = !alias_text.empty() && isBlankChar(alias_text.back());
 		const std::size_t replaced = pos_ - start_pos;
 		for (AliasSplice& outer : splices_) {
 			if (start_pos >= outer.at && start_pos < outer.at + outer.length) {
@@ -1108,7 +1101,7 @@ namespace wbsh {
 		return isNameStart(n1)
 		    || n1 == '?' || n1 == '#' || n1 == '@' || n1 == '*'
 		    || n1 == '$' || n1 == '!' || n1 == '-' || n1 == '_'
-		    || isDigit(n1);
+		    || isDigitChar(n1);
 	}
 
 	void Lexer::readSimpleDollarVar(char n1, std::vector<WordSegment>& out) {
@@ -1610,7 +1603,7 @@ namespace wbsh {
 	// body, at a `-`, `+`, `=` or `?` operator, with or without `:`.
 	static std::size_t wordOperatorAt(const std::string& body) {
 		std::size_t k = (!body.empty() && (body[0] == '!' || body[0] == '#')) ? 1 : 0;
-		const bool named = k < body.size() && (isNameStart(body[k]) || isDigit(body[k]));
+		const bool named = k < body.size() && (isNameStart(body[k]) || isDigitChar(body[k]));
 		if (named) {
 			while (k < body.size() && isNameCont(body[k])) ++k;
 		} else {
@@ -1876,17 +1869,6 @@ namespace wbsh {
 		}
 	}
 
-	// In an unquoted body a backslash-newline joins the next line onto
-	// this one, so that next line can never be the delimiter.
-	static bool endsInLineContinuation(const std::string& line) {
-		std::size_t backslashes = 0;
-		while (backslashes < line.size() && line[line.size() - 1 - backslashes] == '\\') {
-			++backslashes;
-		}
-
-		return backslashes % 2 == 1;
-	}
-
 	// In an unquoted document bash joins a line ending in a backslash with
 	// the next before it compares the result with the delimiter, so `EO\`
 	// and `F` end a document delimited by EOF. The lines of a joined line
@@ -1925,7 +1907,9 @@ namespace wbsh {
 	}
 
 	void Lexer::joinHeredocLine(HeredocLine& joined, const std::string& line, bool quoted) {
-		const bool continues = !quoted && endsInLineContinuation(line);
+		// In an unquoted body a backslash-newline joins the next line onto
+		// this one, so that next line can never be the delimiter.
+		const bool continues = !quoted && endsInOddBackslashes(line);
 		joined.logical += continues ? line.substr(0, line.size() - 1) : line;
 		joined.continued = continues;
 	}
@@ -1951,10 +1935,6 @@ namespace wbsh {
 		delim.heredoc_eof_line = lastLineReached();
 		if (nested_scan_depth_ == 0 && errors_.empty()) warnHeredocAtEof(delim);
 		return body;
-	}
-
-	static bool startsWith(const std::string& line, const std::string& prefix) {
-		return line.compare(0, prefix.size(), prefix) == 0;
 	}
 
 	// Inside `$(...)` bash 5.3 also ends a here-document at a line that

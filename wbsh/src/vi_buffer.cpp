@@ -5,6 +5,7 @@
  *        registers and marks.
  */
 
+#include "asciitext.h"
 #include "vi_internal.h"
 
 #include <string>
@@ -141,24 +142,11 @@ namespace wbsh {
 			replaceLines(ed, start.row, end.row - start.row + 1, { head + tail });
 		}
 
-		static std::vector<std::string> splitAtNewlines(const std::string& text) {
-			std::vector<std::string> pieces;
-			std::size_t start = 0;
-			std::size_t end = text.find('\n');
-			for (; end != std::string::npos; end = text.find('\n', start)) {
-				pieces.push_back(text.substr(start, end - start));
-				start = end + 1;
-			}
-
-			pieces.push_back(text.substr(start));
-			return pieces;
-		}
-
 		Position insertText(Editor& ed, Position at, const std::string& text) {
 			const std::string& line = ed.lines[at.row];
 			const std::string head = line.substr(0, at.col);
 			const std::string tail = line.substr(at.col);
-			std::vector<std::string> pieces = splitAtNewlines(text);
+			std::vector<std::string> pieces = splitAtChar(text, '\n');
 			const std::size_t last_length = pieces.back().size();
 
 			pieces.front() = head + pieces.front();

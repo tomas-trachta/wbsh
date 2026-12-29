@@ -5,11 +5,9 @@
 
 #include "termreq.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cstdlib>
 
@@ -46,8 +44,6 @@ namespace wbsh {
 		return encoded;
 	}
 
-#ifdef _WIN32
-
 	// conhost only forwards a sequence it has no meaning for once something
 	// else moves the screen along; without that the request sits in it until
 	// the next write, which is long after it was needed. A save and restore
@@ -74,12 +70,5 @@ namespace wbsh {
 
 		::CloseHandle(out);
 	}
-
-#else /* _WIN32 */
-
-	void writeTerminalRequest(const std::string&) {
-	}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

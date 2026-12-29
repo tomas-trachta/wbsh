@@ -22,6 +22,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "grep_feed.h"
@@ -515,10 +516,6 @@ namespace wbsh {
 		return true;
 	}
 
-	static bool isUtf8Continuation(char c) {
-		return (static_cast<unsigned char>(c) & 0xC0) == 0x80;
-	}
-
 	static void endRun(RequiredScan& scan) {
 		if (scan.run.size() > scan.best.size()) scan.best = scan.run;
 		scan.run.clear();
@@ -702,10 +699,6 @@ namespace wbsh {
 		return buildPosixMatcher(options, matcher);
 	}
 
-	static bool isWordChar(char c) {
-		return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
-	}
-
 	static bool wordBounded(const std::string& line, std::size_t start, std::size_t length) {
 		const bool left = start == 0 || !isWordChar(line[start - 1]);
 		const bool right = start + length >= line.size() || !isWordChar(line[start + length]);
@@ -818,7 +811,6 @@ namespace wbsh {
 	static bool lineSelected(const GrepRun& run, const std::string& line) {
 		return anyMatch(run.matcher, line) != run.options->invert;
 	}
-
 
 	static std::size_t readUpToDelimiter(LineReader& reader) {
 		if (commandInterrupted()) return 0;

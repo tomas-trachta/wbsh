@@ -4,11 +4,9 @@
  *        output redirections, command pipes, close / fflush / system.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <io.h>
 
@@ -17,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "awk_interp.h"
 #include "coreutils_internal.h"
 #include "commandio.h"
@@ -456,16 +455,6 @@ namespace wbsh {
 			return wideToUtf8(path);
 		}
 
-		static std::string singleQuoted(const std::string& text) {
-			std::string quoted = "'";
-			for (char c : text) {
-				if (c == '\'') quoted += "'\\''";
-				else quoted.push_back(c);
-			}
-
-			return quoted + "'";
-		}
-
 		static bool writeWholeFile(const std::string& path, const std::string& contents) {
 			std::FILE* file = _wfopen(utf8ToFileWide(path).c_str(), L"wb");
 			if (file == nullptr) return false;
@@ -485,7 +474,7 @@ namespace wbsh {
 			}
 
 			flushAllOutput();
-			const std::string redirected = "(" + stream.command + "\n) < " + singleQuoted(temp);
+			const std::string redirected = "(" + stream.command + "\n) < " + shellQuoteSingle(temp);
 			const int status = exec.executeText(redirected, "awk");
 			_wremove(utf8ToFileWide(temp).c_str());
 			return status;

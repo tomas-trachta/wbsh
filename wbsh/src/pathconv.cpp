@@ -5,10 +5,10 @@
 
 #include "pathconv.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif /* _WIN32 */
+#include "asciitext.h"
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <algorithm>
 #include <cctype>
@@ -26,7 +26,6 @@ namespace wbsh {
 	static const std::size_t kPlainPathLimit = 248;
 
 	std::wstring utf8ToWide(const std::string& s) {
-#ifdef _WIN32
 		if (s.empty()) return {};
 
 		const int size = static_cast<int>(s.size());
@@ -36,13 +35,9 @@ namespace wbsh {
 		std::wstring out(static_cast<std::size_t>(length), L'\0');
 		::MultiByteToWideChar(CP_UTF8, 0, s.data(), size, out.data(), length);
 		return out;
-#else
-		return std::wstring(s.begin(), s.end());
-#endif /* _WIN32 */
 	}
 
 	std::string wideToUtf8(const std::wstring& w) {
-#ifdef _WIN32
 		if (w.empty()) return {};
 
 		const int size = static_cast<int>(w.size());
@@ -53,13 +48,9 @@ namespace wbsh {
 		std::string out(static_cast<std::size_t>(length), '\0');
 		::WideCharToMultiByte(CP_UTF8, 0, w.data(), size, out.data(), length, nullptr, nullptr);
 		return out;
-#else
-		return std::string(w.begin(), w.end());
-#endif /* _WIN32 */
 	}
 
 	std::string selfExecutablePath() {
-#ifdef _WIN32
 		std::wstring buffer(MAX_PATH, L'\0');
 		for (;;) {
 			const DWORD length = ::GetModuleFileNameW(nullptr, buffer.data(),
@@ -69,12 +60,8 @@ namespace wbsh {
 
 			buffer.resize(buffer.size() * 2);
 		}
-#else
-		return "wbsh";
-#endif /* _WIN32 */
 	}
 
-#ifdef _WIN32
 	static const wchar_t kExtendedPrefix[] = L"\\\\?\\";
 	static const wchar_t kExtendedUncPrefix[] = L"\\\\?\\UNC\\";
 	static const wchar_t kDevicePrefix[] = L"\\\\.\\";
@@ -141,35 +128,25 @@ namespace wbsh {
 		if (startsWith(path, kExtendedPrefix) && drive) return path.substr(prefix);
 		return path;
 	}
-#endif /* _WIN32 */
 
 	std::wstring utf8ToFileWide(const std::string& s) {
 		const std::wstring wide = utf8ToWide(s);
-#ifdef _WIN32
 		if (needsExtendedForm(wide)) return extendedForm(wide);
-#endif /* _WIN32 */
 		return wide;
 	}
 
 	std::filesystem::path longPathSafe(const std::filesystem::path& p) {
-#ifdef _WIN32
 		if (needsExtendedFormHere(p.native())) {
 			return std::filesystem::path(extendedForm(p.native()));
 		}
-#endif /* _WIN32 */
 		return p;
 	}
 
 	std::filesystem::path withoutExtendedPrefix(const std::filesystem::path& p) {
-#ifdef _WIN32
 		return std::filesystem::path(withoutExtendedPrefixWide(p.native()));
-#else
-		return p;
-#endif /* _WIN32 */
 	}
 
 	std::filesystem::path expandShortNames(const std::filesystem::path& p) {
-#ifdef _WIN32
 		if (p.native().find(L'~') == std::wstring::npos) return p;
 
 		const std::wstring extended = longPathSafe(p).native();
@@ -182,28 +159,16 @@ namespace wbsh {
 
 		expanded.resize(length);
 		return withoutExtendedPrefix(std::filesystem::path(expanded));
-#else
-		return p;
-#endif /* _WIN32 */
 	}
 
 	std::filesystem::path utf8ToPath(const std::string& s) {
-#ifdef _WIN32
 		return std::filesystem::path(utf8ToFileWide(s));
-#else
-		return std::filesystem::path(s);
-#endif /* _WIN32 */
 	}
 
 	std::string pathToUtf8(const std::filesystem::path& p) {
-#ifdef _WIN32
 		return wideToUtf8(withoutExtendedPrefixWide(p.wstring()));
-#else
-		return p.string();
-#endif /* _WIN32 */
 	}
 
-#ifdef _WIN32
 	static bool statFromAttributes(const std::string& win32_path, struct stat& info) {
 		const DWORD attributes = ::GetFileAttributesW(utf8ToFileWide(win32_path).c_str());
 		if (attributes == INVALID_FILE_ATTRIBUTES) return false;
@@ -217,22 +182,16 @@ namespace wbsh {
 		info.st_nlink = 1;
 		return true;
 	}
-#endif /* _WIN32 */
 
 	// MSVC's `struct stat` is `struct _stat64i32` under another name.
 	bool statPath(const std::string& win32_path, struct stat& info) {
-#ifdef _WIN32
 		const std::wstring wide = utf8ToWide(win32_path);
 		auto* wide_info = reinterpret_cast<struct _stat64i32*>(&info);
 		if (::_wstat64i32(wide.c_str(), wide_info) == 0) return true;
 
 		return statFromAttributes(win32_path, info);
-#else
-		return ::stat(win32_path.c_str(), &info) == 0;
-#endif /* _WIN32 */
 	}
 
-#ifdef _WIN32
 #  ifndef IO_REPARSE_TAG_AF_UNIX
 #    define IO_REPARSE_TAG_AF_UNIX 0x80000023L
 #  endif /* IO_REPARSE_TAG_AF_UNIX */
@@ -277,22 +236,8 @@ namespace wbsh {
 		time = std::filesystem::file_time_type(Ticks(static_cast<long long>(ticks)));
 		return true;
 	}
-#else
-	bool isDevicePath(const std::filesystem::path&) {
-		return false;
-	}
-
-	bool isUnixSocketFile(const std::filesystem::path&) {
-		return false;
-	}
-
-	bool entryWriteTime(const std::filesystem::path&, std::filesystem::file_time_type&) {
-		return false;
-	}
-#endif /* _WIN32 */
 
 	std::FILE* openUtf8(const std::string& utf8_path, const char* mode) {
-#ifdef _WIN32
 		const std::wstring wide_path = utf8ToFileWide(utf8_path);
 		std::wstring wide_mode;
 		for (const char* m = mode; *m != '\0'; ++m) {
@@ -300,13 +245,9 @@ namespace wbsh {
 		}
 
 		return ::_wfopen(wide_path.c_str(), wide_mode.c_str());
-#else
-		return std::fopen(utf8_path.c_str(), mode);
-#endif /* _WIN32 */
 	}
 
 	static std::string getTempDir() {
-#ifdef _WIN32
 		wchar_t buffer[MAX_PATH + 1];
 		const DWORD length = ::GetTempPathW(MAX_PATH + 1, buffer);
 		if (length == 0 || length > MAX_PATH) return {};
@@ -314,12 +255,8 @@ namespace wbsh {
 		std::string dir = wideToUtf8(std::wstring(buffer, length));
 		while (!dir.empty() && (dir.back() == '\\' || dir.back() == '/')) dir.pop_back();
 		return dir;
-#else
-		return "/tmp";
-#endif /* _WIN32 */
 	}
 
-#ifdef _WIN32
 	// "X:\" of the current drive, or empty when it cannot be told.
 	static std::string currentDriveRoot() {
 		wchar_t buffer[MAX_PATH];
@@ -328,7 +265,6 @@ namespace wbsh {
 
 		return std::string(1, static_cast<char>(buffer[0])) + ":\\";
 	}
-#endif /* _WIN32 */
 
 	static void slashesToBackslashes(std::string& s) {
 		for (char& c : s) {
@@ -456,13 +392,9 @@ namespace wbsh {
 		}
 
 		if (p == "/") {
-#ifdef _WIN32
 			const std::string root = currentDriveRoot();
 			if (!root.empty()) return root;
 			return "C:\\";
-#else
-			return "/";
-#endif /* _WIN32 */
 		}
 
 		if (!isPosixAbsolute(p)) return p;
@@ -472,10 +404,8 @@ namespace wbsh {
 
 		std::string rest = p.substr(1);
 		slashesToBackslashes(rest);
-#ifdef _WIN32
 		const std::string root = currentDriveRoot();
 		if (!root.empty()) return root + rest;
-#endif /* _WIN32 */
 		return "\\" + rest;
 	}
 
@@ -495,7 +425,6 @@ namespace wbsh {
 		return posix;
 	}
 
-#ifdef _WIN32
 	static bool toWideStrict(const std::string& utf8, std::wstring& out) {
 		const int size = static_cast<int>(utf8.size());
 		const int length = ::MultiByteToWideChar(CP_UTF8, 0, utf8.data(), size, nullptr, 0);
@@ -528,11 +457,9 @@ namespace wbsh {
 		out.resize(got);
 		return true;
 	}
-#endif /* _WIN32 */
 
 	std::string PathConv::toWin32Short(const std::string& p) const {
 		const std::string long_form = toWin32(p);
-#ifdef _WIN32
 		if (long_form.empty() || isAscii(long_form)) return long_form;
 
 		std::wstring wide_long;
@@ -549,31 +476,11 @@ namespace wbsh {
 		// Fall back to the long form (caller is no worse off than before).
 		if (!isAscii(short_form)) return long_form;
 		return short_form;
-#else
-		return long_form;
-#endif /* _WIN32 */
 	}
 
 	static void appendListEntry(std::string& out, char separator, const std::string& entry) {
 		if (!out.empty()) out.push_back(separator);
 		out += entry;
-	}
-
-	static std::vector<std::string> splitWin32PathList(const std::string& list) {
-		std::vector<std::string> entries;
-		std::string current;
-		for (char c : list) {
-			if (c != kWin32ListSeparator) {
-				current.push_back(c);
-				continue;
-			}
-
-			entries.push_back(current);
-			current.clear();
-		}
-
-		entries.push_back(current);
-		return entries;
 	}
 
 	// A colon right after a lone letter is a drive separator, not a
@@ -606,7 +513,7 @@ namespace wbsh {
 		if (list.empty()) return list;
 
 		std::string out;
-		for (const std::string& entry : splitWin32PathList(list)) {
+		for (const std::string& entry : splitAtChar(list, kWin32ListSeparator)) {
 			if (entry.empty()) continue;
 			appendListEntry(out, kPosixListSeparator, toPosix(entry));
 		}

@@ -8,6 +8,7 @@
  */
 
 #include "xz.h"
+#include "bytestream.h"
 
 #include <algorithm>
 #include <cstring>
@@ -341,12 +342,6 @@ namespace wbsh {
 		return true;
 	}
 
-	static std::uint32_t readLe32(const std::uint8_t* bytes) {
-		return static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8)
-			| (static_cast<std::uint32_t>(bytes[2]) << 16)
-			| (static_cast<std::uint32_t>(bytes[3]) << 24);
-	}
-
 	static std::size_t windowSizeFor(std::uint32_t dictionary, std::uint64_t unpacked, bool unpacked_known) {
 		std::uint64_t size = (std::max<std::uint64_t>)(dictionary, kMinWindow);
 		if (unpacked_known) size = (std::min)(size, (std::max<std::uint64_t>)(unpacked, kMinWindow));
@@ -632,14 +627,6 @@ namespace wbsh {
 		return crc64_ == expected;
 	}
 
-	static bool skipBytes(InputBuffer& in, std::uint64_t count) {
-		for (; count > 0; --count) {
-			if (in.get() < 0) return false;
-		}
-
-		return true;
-	}
-
 	static bool lzma2Chunk(InputBuffer& in, LzmaState& lzma, Window& window, std::uint8_t control) {
 		std::uint8_t sizes[4];
 		if (!in.readExact(sizes, sizeof(sizes))) return false;
@@ -815,22 +802,6 @@ namespace wbsh {
 		} while (!in.atEnd());
 
 		return true;
-	}
-
-	bool unxzData(const std::uint8_t* in, std::size_t size, std::vector<std::uint8_t>& out,
-	              std::string& error) {
-		MemorySource source(in, size);
-		InputBuffer input(source);
-		VectorSink sink(out);
-		return unxzStream(input, sink, error);
-	}
-
-	bool unlzmaData(const std::uint8_t* in, std::size_t size, std::vector<std::uint8_t>& out,
-	                std::string& error) {
-		MemorySource source(in, size);
-		InputBuffer input(source);
-		VectorSink sink(out);
-		return unlzmaStream(input, sink, error);
 	}
 
 }  // namespace wbsh

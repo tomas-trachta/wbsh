@@ -3,15 +3,13 @@
  * @brief Process entry point: decode the command line, pick an action, run it.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
-#  include <crtdbg.h>
-#  include <cstdint>
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#include <crtdbg.h>
+#include <cstdint>
+#include <fcntl.h>
+#include <io.h>
 
 #include <cstdlib>
 #include <filesystem>
@@ -183,15 +181,11 @@ static std::string readAll(std::istream& in) {
 // NUL is a character device too, which _isatty takes for a terminal; only a
 // console answers GetConsoleMode.
 static bool stdinIsTerminal() {
-#ifdef _WIN32
 	if (_isatty(_fileno(stdin)) == 0) return false;
 
 	DWORD mode = 0;
 	const HANDLE input = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stdin)));
 	return ::GetConsoleMode(input, &mode) != 0;
-#else
-	return false;
-#endif /* _WIN32 */
 }
 
 static const int kStatusCannotExecute = 126;
@@ -401,8 +395,6 @@ static bool startsInteractive(const Invocation& invocation) {
 	return invocation.interactive || stdinIsTerminal();
 }
 
-#ifdef _WIN32
-
 static void pointAtWords(std::vector<std::string>& storage, std::vector<char*>& ptrs) {
 	ptrs.clear();
 	ptrs.reserve(storage.size() + 1);
@@ -441,8 +433,6 @@ static void prepareCrtForShellUse() {
 	// console keeps text mode: its line input arrives as `\r\n`.
 	if (_isatty(_fileno(stdin)) == 0) _setmode(_fileno(stdin), _O_BINARY);
 }
-
-#endif /* _WIN32 */
 
 static std::vector<std::string> readArgvFile(const std::string& path) {
 	std::vector<std::string> words;
@@ -509,7 +499,6 @@ static int runShell(int argc, char** argv) {
 
 // wmain gets the command line as UTF-16 without shell32's
 // CommandLineToArgvW, whose DLL costs every start, child shells included.
-#ifdef _WIN32
 int wmain(int argc, wchar_t** wide_argv) {
 	prepareCrtForShellUse();
 	wbsh::openSignalMailbox();
@@ -523,11 +512,3 @@ int wmain(int argc, wchar_t** wide_argv) {
 	expandArgvFile(argc, argv, storage, ptrs);
 	return wbsh::processExitCode(runShell(argc, argv));
 }
-#else
-int main(int argc, char** argv) {
-	std::vector<std::string> storage;
-	std::vector<char*> ptrs;
-	expandArgvFile(argc, argv, storage, ptrs);
-	return runShell(argc, argv);
-}
-#endif /* _WIN32 */

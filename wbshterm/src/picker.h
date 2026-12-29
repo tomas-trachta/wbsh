@@ -24,7 +24,6 @@ namespace wbshterm {
 		void finish();
 		void cancel();
 
-		bool collecting() const { return collecting_; }
 		bool active() const { return active_; }
 
 		void typeCharacter(char32_t code);
@@ -32,7 +31,6 @@ namespace wbshterm {
 		/** Several characters at once, filtered for once. */
 		void typeText(const std::u32string& text);
 		void backspace();
-		void clearQuery();
 		void moveSelection(int delta);
 
 		const std::string& prompt() const { return prompt_; }

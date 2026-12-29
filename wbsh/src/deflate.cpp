@@ -664,12 +664,4 @@ namespace wbsh {
 		return drain();
 	}
 
-	void deflateRaw(const std::uint8_t* data, std::size_t size, int level,
-	                std::vector<std::uint8_t>& out) {
-		VectorSink sink(out);
-		DeflateEncoder encoder(sink, level);
-		encoder.write(data, size);
-		encoder.finish();
-	}
-
 }  // namespace wbsh

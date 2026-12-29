@@ -15,6 +15,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "filetimes.h"
 

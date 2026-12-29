@@ -14,15 +14,13 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <psapi.h>
-#  pragma comment(lib, "psapi.lib")
-#  include <wtsapi32.h>
-#  pragma comment(lib, "wtsapi32.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <psapi.h>
+#pragma comment(lib, "psapi.lib")
+#include <wtsapi32.h>
+#pragma comment(lib, "wtsapi32.lib")
 
 #include <algorithm>
 #include <cctype>
@@ -35,6 +33,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "consolekeys.h"
 #include "executor.h"
@@ -44,9 +43,6 @@
 #include "textcells.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace top_detail {
 
 		enum class SortField { Pid, User, Priority, Nice, Virtual, Resident, Cpu, Memory, Time,
@@ -187,16 +183,6 @@ namespace wbsh {
 		"",
 		"Press any key to continue",
 	};
-
-	static std::string lowerAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
-
-	static std::string upperAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-		return text;
-	}
 
 	static std::uint64_t fileTimeValue(const FILETIME& time) {
 		ULARGE_INTEGER value;
@@ -477,19 +463,6 @@ namespace wbsh {
 		return formatted("%lld,%02lld", seconds / 3600, (seconds / 60) % 60);
 	}
 
-	static std::string fitCells(const std::string& text, std::size_t cells) {
-		std::size_t pos = 0;
-		std::size_t used = 0;
-		while (pos < text.size()) {
-			const TextCluster cluster = clusterAt(text, pos);
-			if (used + cluster.width > cells) break;
-			used += cluster.width;
-			pos = cluster.end;
-		}
-
-		return text.substr(0, pos);
-	}
-
 	static std::string padCells(const std::string& text, std::size_t cells) {
 		const std::size_t width = displayWidth(text, text.size());
 		return width >= cells ? text : text + std::string(cells - width, ' ');
@@ -498,7 +471,7 @@ namespace wbsh {
 	static std::string userCell(const std::string& user) {
 		const std::string name = user.empty() ? "?" : user;
 		if (displayWidth(name, name.size()) <= kUserWidth) return padCells(name, kUserWidth);
-		return padCells(fitCells(name, kUserWidth - 1) + "+", kUserWidth);
+		return padCells(fitToCells(name, kUserWidth - 1) + "+", kUserWidth);
 	}
 
 	static std::string commandCell(const Top& top, const Task& task) {
@@ -623,13 +596,13 @@ namespace wbsh {
 		const std::size_t width = static_cast<std::size_t>(top.console.columns);
 		std::vector<std::string> lines;
 		for (const std::string& line : summaryLines(top.summary)) {
-			lines.push_back(fitCells(line, width));
+			lines.push_back(fitToCells(line, width));
 		}
 
-		lines.push_back(fitCells(top.message, width));
+		lines.push_back(fitToCells(top.message, width));
 		top.message.clear();
-		lines.push_back("\x1b[7m" + padCells(fitCells(kColumnHeader, width), width) + "\x1b[0m");
-		for (const Task& task : top.tasks) lines.push_back(fitCells(taskRow(top, task), width));
+		lines.push_back("\x1b[7m" + padCells(fitToCells(kColumnHeader, width), width) + "\x1b[0m");
+		for (const Task& task : top.tasks) lines.push_back(fitToCells(taskRow(top, task), width));
 
 		lines.resize(std::min(lines.size(), static_cast<std::size_t>(top.console.rows)));
 		return lines;
@@ -665,20 +638,12 @@ namespace wbsh {
 		}
 	}
 
-	static void dropLastCharacter(std::string& text) {
-		while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0) == 0x80) {
-			text.pop_back();
-		}
-
-		if (!text.empty()) text.pop_back();
-	}
-
 	static PromptKey applyPromptKey(const TopConsole& console, const KEY_EVENT_RECORD& key,
 	                                std::string& entered) {
 		const wchar_t ch = key.uChar.UnicodeChar;
 		if (ch == L'\r') return PromptKey::Accepted;
 		if (ch == 0x1B || ch == 0x03) return PromptKey::Cancelled;
-		if (ch == L'\b') dropLastCharacter(entered);
+		if (ch == L'\b') popUtf8Character(entered);
 		else if (ch >= 0x20) entered += readConsoleCharacter(console.in, ch);
 		return PromptKey::Typing;
 	}
@@ -716,11 +681,6 @@ namespace wbsh {
 
 		top.message = "Unacceptable integer";
 		return false;
-	}
-
-	static std::string lastErrorText() {
-		return posixErrorText(std::error_code(static_cast<int>(::GetLastError()),
-			std::system_category()));
 	}
 
 	static void killPrompted(Top& top) {
@@ -1008,11 +968,5 @@ namespace wbsh {
 	void registerTopBuiltin(Executor& exec) {
 		exec.registerBuiltin("top", builtin_top);
 	}
-
-#else
-
-	void registerTopBuiltin(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

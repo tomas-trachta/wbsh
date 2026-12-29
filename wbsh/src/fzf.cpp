@@ -7,15 +7,13 @@
  *        line to stdout.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
-#  include <io.h>
-#  include <shellapi.h>
-#  pragma comment(lib, "shell32.lib")
-#endif /* _WIN32 */
+#include <io.h>
+#include <shellapi.h>
+#pragma comment(lib, "shell32.lib")
 
 #include <algorithm>
 #include <atomic>
@@ -46,14 +44,6 @@
 namespace wbsh {
 
 	namespace fs = std::filesystem;
-
-	static bool stdinIsTty() {
-#ifdef _WIN32
-		return _isatty(_fileno(cmdIn())) != 0;
-#else
-		return false;
-#endif
-	}
 
 	// As fzf's own walker: version-control and dependency trees are not
 	// worth offering, and descending into them can take minutes.
@@ -237,8 +227,6 @@ namespace wbsh {
 		fresh.swap(feed.pending);
 		return fresh;
 	}
-
-#ifdef _WIN32
 
 	static const std::size_t kMaxRows = 15;
 	static const std::size_t kDefaultColumns = 80;
@@ -950,15 +938,6 @@ namespace wbsh {
 			? pickFromTree(exec, options) : pickFromList(exec, options);
 	}
 
-#else
-
-	static int pickInteractively(Executor&, FzfOptions&) {
-		perr("fzf", "the interactive picker requires a Windows console");
-		return 2;
-	}
-
-#endif /* _WIN32 */
-
 	static int printText(const std::string& text) {
 		std::fputs(text.c_str(), cmdOut());
 		return 0;
@@ -993,8 +972,6 @@ namespace wbsh {
 		default:                                return pickInteractively(exec, options);
 		}
 	}
-
-#ifdef _WIN32
 
 	namespace replay_detail {
 
@@ -1144,13 +1121,9 @@ namespace wbsh {
 		return 0;
 	}
 
-#endif /* _WIN32 */
-
 	void registerFzfBuiltin(Executor& exec) {
 		exec.registerBuiltin("fzf", builtin_fzf);
-#ifdef _WIN32
 		exec.registerBuiltin("__fzf", builtin_fzf_replay);
-#endif /* _WIN32 */
 	}
 
 }  // namespace wbsh

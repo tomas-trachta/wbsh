@@ -8,6 +8,7 @@
  */
 
 #include "lzma_encoder_internal.h"
+#include "bytestream.h"
 
 #include <algorithm>
 
@@ -31,12 +32,6 @@ namespace wbsh::lzma_encoder_detail {
 		std::uint32_t best;
 		Matches* found;
 	};
-
-	static std::uint32_t readLe32(const std::uint8_t* bytes) {
-		return static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8)
-			| (static_cast<std::uint32_t>(bytes[2]) << 16)
-			| (static_cast<std::uint32_t>(bytes[3]) << 24);
-	}
 
 	static std::uint32_t hash3(const std::uint8_t* bytes) {
 		return ((readLe32(bytes) & 0x00FFFFFFu) * 2654435761u) >> (32 - kHash3Bits);

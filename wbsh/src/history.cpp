@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "lexer.h"
 
 namespace wbsh {
@@ -34,14 +35,6 @@ namespace wbsh {
 			"!", "{", "case", "do", "elif", "else", "if", "in", "then", "until", "while", nullptr,
 		};
 
-		static bool isOneOf(const std::string& word, const char* const* words) {
-			for (int i = 0; words[i] != nullptr; ++i) {
-				if (word == words[i]) return true;
-			}
-
-			return false;
-		}
-
 		static bool isBlank(const std::string& text) {
 			for (const char letter : text) {
 				if (std::isspace(static_cast<unsigned char>(letter)) == 0) return false;
@@ -50,35 +43,15 @@ namespace wbsh {
 			return true;
 		}
 
-		static bool separatesCommands(TokKind kind) {
-			switch (kind) {
-			case TokKind::Newline:
-			case TokKind::Semi:
-			case TokKind::Amp:
-			case TokKind::Pipe:
-			case TokKind::PipeAmp:
-			case TokKind::AndIf:
-			case TokKind::OrIf:
-			case TokKind::LParen:
-			case TokKind::RParen:
-			case TokKind::DSemi:
-			case TokKind::SemiAmp:
-			case TokKind::DSemiAmp:
-				return true;
-			default:
-				return false;
-			}
-		}
-
 		static bool isReservedAt(const std::vector<Token>& tokens, std::size_t i);
 
 		static bool inCommandPosition(const std::vector<Token>& tokens, std::size_t i) {
 			if (i == 0) return true;
 
 			const Token& before = tokens[i - 1];
-			if (before.kind != TokKind::Word) return separatesCommands(before.kind);
+			if (before.kind != TokKind::Word) return isCommandSeparator(before.kind);
 
-			return isOneOf(before.text, kCommandOpeners) && isReservedAt(tokens, i - 1);
+			return isAnyOf(before.text, kCommandOpeners) && isReservedAt(tokens, i - 1);
 		}
 
 		static bool introducesIn(const std::vector<Token>& tokens, std::size_t i) {
@@ -93,7 +66,7 @@ namespace wbsh {
 			if (token.kind != TokKind::Word) return false;
 			if (token.text == "in") return i >= 2 && introducesIn(tokens, i - 2);
 
-			return isOneOf(token.text, kReservedWords) && inCommandPosition(tokens, i);
+			return isAnyOf(token.text, kReservedWords) && inCommandPosition(tokens, i);
 		}
 
 		static std::size_t lastMeaningfulToken(const std::vector<Token>& tokens) {
@@ -184,7 +157,7 @@ namespace wbsh {
 		static const char* joinAfterWord(const std::vector<Token>& tokens, std::size_t last,
 		                                 const std::string& line) {
 			if (insideArrayAssignment(tokens, last)) return kSpace;
-			const bool opens_body = isOneOf(tokens[last].text, kNoSemicolonAfter);
+			const bool opens_body = isAnyOf(tokens[last].text, kNoSemicolonAfter);
 			if (opens_body && isReservedAt(tokens, last)) return kSpace;
 			if (last > 0 && isReservedAt(tokens, last - 1)) {
 				return joinAfterKeywordArgument(tokens[last - 1].text, line);

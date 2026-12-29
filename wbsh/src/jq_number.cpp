@@ -8,6 +8,7 @@
 #include <limits>
 #include <utility>
 
+#include "asciitext.h"
 #include "numparse.h"
 
 namespace wbsh::jq_detail {
@@ -29,10 +30,6 @@ namespace wbsh::jq_detail {
 		bool isZero() const { return digits == "0"; }
 	};
 
-	static bool isDigit(char c) {
-		return c >= '0' && c <= '9';
-	}
-
 	static bool readSign(const std::string& text, std::size_t& at) {
 		if (at >= text.size() || (text[at] != '-' && text[at] != '+')) return false;
 
@@ -48,7 +45,7 @@ namespace wbsh::jq_detail {
 				continue;
 			}
 
-			if (!isDigit(text[at])) break;
+			if (!isDigitChar(text[at])) break;
 
 			any = true;
 			decimal.digits.push_back(text[at]);
@@ -68,7 +65,7 @@ namespace wbsh::jq_detail {
 
 		long long exponent = 0;
 		for (; at < text.size(); ++at) {
-			if (!isDigit(text[at])) return false;
+			if (!isDigitChar(text[at])) return false;
 			exponent = (std::min)(exponent * 10 + (text[at] - '0'), kExponentLimit);
 		}
 
@@ -121,7 +118,7 @@ namespace wbsh::jq_detail {
 		}
 
 		const bool is_nan = name.compare(0, 3, "nan") == 0
-			&& std::all_of(name.begin() + 3, name.end(), isDigit);
+			&& std::all_of(name.begin() + 3, name.end(), isDigitChar);
 		if (is_nan) value = Value::number(std::numeric_limits<double>::quiet_NaN());
 		return is_nan;
 	}
@@ -130,7 +127,7 @@ namespace wbsh::jq_detail {
 		if (text.empty() || text.size() > kExactDigits) return false;
 		if (text[0] == '0' && text.size() > 1) return false;
 
-		return std::all_of(text.begin(), text.end(), isDigit);
+		return std::all_of(text.begin(), text.end(), isDigitChar);
 	}
 
 	bool parseNumber(const std::string& text, Value& value) {

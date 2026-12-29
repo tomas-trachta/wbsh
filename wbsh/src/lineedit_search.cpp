@@ -283,8 +283,6 @@ namespace wbsh {
 		return text;
 	}
 
-#ifdef _WIN32
-
 	bool LineEditor::searchListKey(WORD vk, bool ctrl, SearchState& search) {
 		const std::size_t page = (std::max)(search_list_.visible, std::size_t{ 1 });
 		if (ctrl && vk == 'D') {
@@ -300,8 +298,6 @@ namespace wbsh {
 		stepSearchList(search, older, by_page ? page : 1);
 		return true;
 	}
-
-#endif /* _WIN32 */
 
 	// An entry shown as it is in the history goes on with the walk that
 	// found it; a line the user typed or changed starts a new one.

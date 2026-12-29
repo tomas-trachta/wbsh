@@ -7,6 +7,7 @@
 
 #include <cstddef>
 
+#include "asciitext.h"
 #include "fnmatch.h"
 
 namespace wbsh {
@@ -14,19 +15,6 @@ namespace wbsh {
 	namespace gitignore_detail {
 
 		static const char* const kAnyDirectories = "**";
-
-		static std::vector<std::string> splitPath(const std::string& path) {
-			std::vector<std::string> segments;
-			std::size_t start = 0;
-			while (start <= path.size()) {
-				std::size_t end = path.find('/', start);
-				if (end == std::string::npos) end = path.size();
-				if (end > start) segments.push_back(path.substr(start, end - start));
-				start = end + 1;
-			}
-
-			return segments;
-		}
 
 		static std::string withoutTrailingBlanks(std::string line) {
 			while (!line.empty() && line.back() == '\r') line.pop_back();
@@ -55,7 +43,7 @@ namespace wbsh {
 			}
 
 			rule.anchored = line.find('/') != std::string::npos;
-			rule.segments = splitPath(line);
+			rule.segments = splitWords(line, "/");
 			return !rule.segments.empty();
 		}
 
@@ -106,7 +94,7 @@ namespace wbsh {
 
 	IgnoreVerdict ignoreVerdict(const std::vector<IgnoreRule>& rules, const std::string& path,
 			bool is_directory) {
-		const std::vector<std::string> segments = gitignore_detail::splitPath(path);
+		const std::vector<std::string> segments = splitWords(path, "/");
 		if (segments.empty()) return IgnoreVerdict::None;
 
 		for (std::size_t i = rules.size(); i-- > 0;) {

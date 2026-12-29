@@ -9,8 +9,6 @@
 #include <string>
 
 namespace wbsh {
-
-#ifdef _WIN32
 	static std::string withDoubledBackslashes(const std::string& path) {
 		std::string escaped;
 		escaped.reserve(path.size() * 2);
@@ -52,10 +50,5 @@ namespace wbsh {
 		kept_proc_substs_.insert(kept_proc_substs_.end(), first, proc_substs_.end());
 		proc_substs_.erase(first, proc_substs_.end());
 	}
-#else
-	std::string Executor::protectProcSubstPaths(std::string text) const {
-		return text;
-	}
-#endif /* _WIN32 */
 
 }  // namespace wbsh

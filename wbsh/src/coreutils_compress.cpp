@@ -12,21 +12,21 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <io.h>
 
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
 #include <filesystem>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include "bytestream.h"
@@ -760,95 +760,18 @@ namespace wbsh {
 		return status;
 	}
 
-	static const CompressTool& toolNamed(const char* name) {
-		for (const CompressTool& tool : kTools) {
-			if (std::strcmp(tool.name, name) == 0) return tool;
-		}
-
-		return kTools[0];
+	template <std::size_t kIndex>
+	static int compressBuiltin(Executor& exec, const std::vector<std::string>& args) {
+		return runCompressTool(exec, kTools[kIndex], args);
 	}
 
-	static int builtin_gzip(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("gzip"), args);
-	}
-
-	static int builtin_gunzip(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("gunzip"), args);
-	}
-
-	static int builtin_zcat(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("zcat"), args);
-	}
-
-	static int builtin_bzip2(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("bzip2"), args);
-	}
-
-	static int builtin_bunzip2(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("bunzip2"), args);
-	}
-
-	static int builtin_bzcat(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("bzcat"), args);
-	}
-
-	static int builtin_xz(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("xz"), args);
-	}
-
-	static int builtin_unxz(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("unxz"), args);
-	}
-
-	static int builtin_xzcat(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("xzcat"), args);
-	}
-
-	static int builtin_lzma(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("lzma"), args);
-	}
-
-	static int builtin_unlzma(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("unlzma"), args);
-	}
-
-	static int builtin_lzcat(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("lzcat"), args);
-	}
-
-	static int builtin_lzop(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("lzop"), args);
-	}
-
-	static int builtin_unlzop(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("unlzop"), args);
-	}
-
-	static int builtin_lzopcat(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("lzopcat"), args);
-	}
-
-	static int builtin_uncompress(Executor& exec, const std::vector<std::string>& args) {
-		return runCompressTool(exec, toolNamed("uncompress"), args);
+	template <std::size_t... kIndexes>
+	static void registerTools(Executor& exec, std::index_sequence<kIndexes...>) {
+		(exec.registerBuiltin(kTools[kIndexes].name, compressBuiltin<kIndexes>), ...);
 	}
 
 	void registerCompressBuiltins(Executor& exec) {
-		exec.registerBuiltin("gzip",       builtin_gzip);
-		exec.registerBuiltin("gunzip",     builtin_gunzip);
-		exec.registerBuiltin("zcat",       builtin_zcat);
-		exec.registerBuiltin("bzip2",      builtin_bzip2);
-		exec.registerBuiltin("bunzip2",    builtin_bunzip2);
-		exec.registerBuiltin("bzcat",      builtin_bzcat);
-		exec.registerBuiltin("xz",         builtin_xz);
-		exec.registerBuiltin("unxz",       builtin_unxz);
-		exec.registerBuiltin("xzcat",      builtin_xzcat);
-		exec.registerBuiltin("lzma",       builtin_lzma);
-		exec.registerBuiltin("unlzma",     builtin_unlzma);
-		exec.registerBuiltin("lzcat",      builtin_lzcat);
-		exec.registerBuiltin("lzop",       builtin_lzop);
-		exec.registerBuiltin("unlzop",     builtin_unlzop);
-		exec.registerBuiltin("lzopcat",    builtin_lzopcat);
-		exec.registerBuiltin("uncompress", builtin_uncompress);
+		registerTools(exec, std::make_index_sequence<std::size(kTools)>());
 	}
 
 }  // namespace wbsh

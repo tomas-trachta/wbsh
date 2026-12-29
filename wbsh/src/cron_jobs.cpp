@@ -12,8 +12,6 @@
 
 #include "crond_internal.h"
 
-#ifdef _WIN32
-
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -390,11 +388,6 @@ namespace wbsh {
 		if (!job.output.empty()) fs::remove(job.output, ec);
 	}
 
-	static std::string lastErrorText() {
-		return posixErrorText(std::error_code(static_cast<int>(::GetLastError()),
-			std::system_category()));
-	}
-
 	static bool prepareProcess(const JobLaunch& launch, const CronEntry& entry, RunningJob& job,
 	                           HiddenProcess& process) {
 		JobShell shell;
@@ -444,12 +437,6 @@ namespace wbsh {
 		jobs.push_back(std::move(job));
 	}
 
-	static int exitStatusOf(HANDLE process) {
-		DWORD code = 0;
-		::GetExitCodeProcess(process, &code);
-		return shellStatusFromExitCode(code);
-	}
-
 	static std::string takeOutput(const RunningJob& job) {
 		std::string output;
 		std::error_code ec;
@@ -459,7 +446,7 @@ namespace wbsh {
 	}
 
 	static void finishJob(const CrondLog& log, RunningJob& job) {
-		const int status = exitStatusOf(job.process);
+		const int status = processExitStatus(job.process);
 		::CloseHandle(job.process);
 		const std::string output = takeOutput(job);
 		const std::string who = "USER " + job.user + " pid " + std::to_string(job.pid);
@@ -495,5 +482,3 @@ namespace wbsh {
 	}
 
 }  // namespace wbsh
-
-#endif /* _WIN32 */

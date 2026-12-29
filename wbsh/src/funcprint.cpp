@@ -6,6 +6,7 @@
 
 #include "funcprint.h"
 
+#include "asciitext.h"
 #include "expander.h"
 #include "lexer.h"
 #include "parser.h"
@@ -26,14 +27,6 @@ namespace wbsh {
 	static std::string sourceSlice(const Node& node) {
 		if (node.source_text == nullptr || node.src_end <= node.src_start) return std::string();
 		return node.source_text->substr(node.src_start, node.src_end - node.src_start);
-	}
-
-	static std::string trimmed(const std::string& text) {
-		const std::size_t first = text.find_first_not_of(" \t\n");
-		if (first == std::string::npos) return std::string();
-
-		const std::size_t last = text.find_last_not_of(" \t\n");
-		return text.substr(first, last - first + 1);
 	}
 
 	// bash keeps the blanks after an expression of `for ((...))` and
@@ -151,7 +144,7 @@ namespace wbsh {
 		const std::size_t close = commandSubstClose(raw, i + 1);
 		if (close == std::string::npos) return false;
 
-		const std::string body = trimmed(raw.substr(i + 2, close - i - 2));
+		const std::string body = trimText(raw.substr(i + 2, close - i - 2), " \t\n");
 		if (body.empty() || body.front() == '(' || body.find('\n') != std::string::npos) return false;
 
 		out += "$(" + reprintedCommand(body) + ")";

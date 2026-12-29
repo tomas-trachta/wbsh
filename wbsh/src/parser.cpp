@@ -10,6 +10,7 @@
 #include <cstring>
 #include <utility>
 
+#include "asciitext.h"
 #include "numparse.h"
 
 namespace wbsh {
@@ -156,14 +157,6 @@ namespace wbsh {
 		return true;
 	}
 
-	bool Parser::checkAnyReserved(std::initializer_list<const char*> words) const {
-		for (const char* word : words) {
-			if (checkReserved(word)) return true;
-		}
-
-		return false;
-	}
-
 	bool Parser::tokenIsReservedTerminator(const Token& t) const {
 		for (const char* word : kReservedTerminators) {
 			if (isReserved(t, word)) return true;
@@ -189,15 +182,6 @@ namespace wbsh {
 		owner.openers_.pop_back();
 	}
 
-	static bool endsInEscape(const std::string& text) {
-		std::size_t backslashes = 0;
-		while (backslashes < text.size() && text[text.size() - 1 - backslashes] == '\\') {
-			++backslashes;
-		}
-
-		return backslashes % 2 == 1;
-	}
-
 	// bash counts a last line without its newline as ended, so the end of
 	// such input is one line further on; a backslash before that newline
 	// continues the line once more.
@@ -207,7 +191,7 @@ namespace wbsh {
 			&& source_->back() != '\n';
 		if (!unterminated) return line;
 
-		return endsInEscape(*source_) ? line + 2 : line + 1;
+		return endsInOddBackslashes(*source_) ? line + 2 : line + 1;
 	}
 
 	// bash names the token its grammar could not take, or the end of the
@@ -718,16 +702,6 @@ namespace wbsh {
 		}
 
 		return parseSimpleCommand();
-	}
-
-	static bool isShellName(const std::string& text) {
-		if (text.empty() || std::isdigit(static_cast<unsigned char>(text[0]))) return false;
-
-		for (char c : text) {
-			if (c != '_' && !std::isalnum(static_cast<unsigned char>(c))) return false;
-		}
-
-		return true;
 	}
 
 	// A NAME is taken only before a compound command; before a simple

@@ -10,6 +10,7 @@
 #include <cstring>
 #include <utility>
 
+#include "asciitext.h"
 #include "base64.h"
 #include "jq_ops.h"
 #include "jq_regex.h"
@@ -231,11 +232,6 @@ namespace wbsh::jq_detail {
 		return text.compare(0, prefix.size(), prefix) == 0;
 	}
 
-	static bool finishesWith(const std::string& text, const std::string& suffix) {
-		return text.size() >= suffix.size()
-			&& text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
-	}
-
 	static Value startsWith(Host&, Value* args) {
 		if (!areStrings(args)) return Value::error("startswith() requires string inputs");
 		return Value::boolean(beginsWith(args[0].text(), args[1].text()));
@@ -243,7 +239,7 @@ namespace wbsh::jq_detail {
 
 	static Value endsWith(Host&, Value* args) {
 		if (!areStrings(args)) return Value::error("endswith() requires string inputs");
-		return Value::boolean(finishesWith(args[0].text(), args[1].text()));
+		return Value::boolean(wbsh::endsWith(args[0].text(), args[1].text()));
 	}
 
 	static Value withoutPrefix(Host&, Value* args) {
@@ -255,7 +251,7 @@ namespace wbsh::jq_detail {
 	}
 
 	static Value withoutSuffix(Host&, Value* args) {
-		if (areStrings(args) && finishesWith(args[0].text(), args[1].text())) {
+		if (areStrings(args) && wbsh::endsWith(args[0].text(), args[1].text())) {
 			const std::size_t length = args[0].text().size() - args[1].text().size();
 			args[0].mutableText().resize(length);
 		}

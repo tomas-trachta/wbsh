@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
@@ -23,15 +24,11 @@ namespace wbsh::dirs_detail {
 
 	enum LongOption { kIgnoreNonEmpty = 256 };
 
-	static bool isSlash(char c) {
-		return c == '/' || c == '\\';
-	}
-
 	// "a/b/c" has the ancestors "a" and "a/b".
 	static std::vector<std::string> ancestorsOf(const std::string& path) {
 		std::vector<std::string> ancestors;
 		for (std::size_t at = 1; at + 1 < path.size(); ++at) {
-			const bool ends_name = isSlash(path[at]) && !isSlash(path[at - 1]);
+			const bool ends_name = isPathSeparator(path[at]) && !isPathSeparator(path[at - 1]);
 			const bool more_follows = path.find_first_not_of("/\\", at) != std::string::npos;
 			if (ends_name && more_follows) ancestors.push_back(path.substr(0, at));
 		}

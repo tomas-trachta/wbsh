@@ -39,8 +39,4 @@ namespace wbsh {
 		std::unique_ptr<State> state_;
 	};
 
-	/// Appends the raw DEFLATE stream for @p data to @p out.
-	void deflateRaw(const std::uint8_t* data, std::size_t size, int level,
-	                std::vector<std::uint8_t>& out);
-
 }  // namespace wbsh

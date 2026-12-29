@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "diagnostics.h"
+#include "asciitext.h"
 #include "executor.h"
 #include "numparse.h"
 #include "testops.h"
@@ -58,16 +59,8 @@ namespace wbsh::test_detail {
 		return isStringOperator(op) || isIntegerOperator(op) || isFileCompareOperator(op);
 	}
 
-	static std::string trimmedBlanks(const std::string& text) {
-		const std::size_t first = text.find_first_not_of(" \t\n");
-		if (first == std::string::npos) return {};
-
-		const std::size_t last = text.find_last_not_of(" \t\n");
-		return text.substr(first, last - first + 1);
-	}
-
 	static bool validNumber(const std::string& text, long long& out) {
-		const std::string trimmed = trimmedBlanks(text);
+		const std::string trimmed = trimText(text, " \t\n");
 		std::size_t used = 0;
 		return !trimmed.empty() && parseLL(trimmed, out, 10, &used) && used == trimmed.size();
 	}

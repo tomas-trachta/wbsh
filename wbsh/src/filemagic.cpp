@@ -132,15 +132,6 @@ namespace wbsh {
 	static const std::size_t kZipScanEntries = 64;
 
 	template <std::size_t N>
-	static const char* nameFor(const CodeName (&table)[N], std::uint32_t code) {
-		for (const CodeName& entry : table) {
-			if (entry.code == code) return entry.name;
-		}
-
-		return nullptr;
-	}
-
-	template <std::size_t N>
 	static std::string flagNames(const CodeName (&table)[N], std::uint32_t flags) {
 		std::string text;
 		for (const CodeName& entry : table) {
@@ -148,11 +139,6 @@ namespace wbsh {
 		}
 
 		return text;
-	}
-
-	static void setResult(MagicResult& result, const std::string& description, const char* mime) {
-		result.description = description;
-		result.mime_type = mime;
 	}
 
 	bool readSampleAt(const FileSample& sample, std::uint64_t offset, std::size_t size,

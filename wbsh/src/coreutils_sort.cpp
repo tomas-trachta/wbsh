@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
@@ -83,14 +84,6 @@ namespace wbsh {
 	using sort_detail::Key;
 	using sort_detail::Span;
 	using SortOptions = sort_detail::Options;
-
-	static bool isSortBlank(char c) {
-		return c == ' ' || c == '\t';
-	}
-
-	static bool isSortDigit(char c) {
-		return c >= '0' && c <= '9';
-	}
 
 	static bool isSortAlpha(char c) {
 		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
@@ -214,7 +207,7 @@ namespace wbsh {
 	static bool readSortCount(const std::string& spec, std::size_t& i, std::size_t& out) {
 		const std::size_t start = i;
 		out = 0;
-		while (i < spec.size() && isSortDigit(spec[i])) {
+		while (i < spec.size() && isDigitChar(spec[i])) {
 			const std::size_t digit = static_cast<std::size_t>(spec[i++] - '0');
 			out = out > (SIZE_MAX - digit) / 10 ? SIZE_MAX : out * 10 + digit;
 		}
@@ -419,7 +412,7 @@ namespace wbsh {
 	}
 
 	static const char* skipSortBlanks(const char* p, const char* lim) {
-		while (p < lim && isSortBlank(*p)) ++p;
+		while (p < lim && isBlankChar(*p)) ++p;
 		return p;
 	}
 
@@ -430,7 +423,7 @@ namespace wbsh {
 		}
 
 		p = skipSortBlanks(p, lim);
-		while (p < lim && !isSortBlank(*p)) ++p;
+		while (p < lim && !isBlankChar(*p)) ++p;
 		return p;
 	}
 
@@ -479,7 +472,7 @@ namespace wbsh {
 
 	static bool sortIgnores(const Key& key, unsigned char c) {
 		const char ch = static_cast<char>(c);
-		if (key.dictionary) return !(isSortBlank(ch) || isSortAlpha(ch) || isSortDigit(ch));
+		if (key.dictionary) return !(isBlankChar(ch) || isSortAlpha(ch) || isDigitChar(ch));
 		return key.printable && !(c >= 0x20 && c < 0x7F);
 	}
 
@@ -531,12 +524,12 @@ namespace wbsh {
 
 		while (p < span.end && *p == '0') ++p;
 		number.whole.begin = p;
-		while (p < span.end && isSortDigit(*p)) ++p;
+		while (p < span.end && isDigitChar(*p)) ++p;
 		number.whole.end = p;
 		number.fraction = { p, p };
 		if (p < span.end && *p == '.') {
 			number.fraction.begin = ++p;
-			while (p < span.end && isSortDigit(*p)) ++p;
+			while (p < span.end && isDigitChar(*p)) ++p;
 			number.fraction.end = p;
 		}
 
@@ -634,19 +627,19 @@ namespace wbsh {
 		if (pos == len) return -1;
 
 		const unsigned char c = static_cast<unsigned char>(s[pos]);
-		if (isSortDigit(static_cast<char>(c))) return 0;
+		if (isDigitChar(static_cast<char>(c))) return 0;
 		if (isSortAlpha(static_cast<char>(c))) return c;
 		if (c == '~') return -2;
 		return c + 256;
 	}
 
 	static bool versionDigitAt(const char* s, std::size_t pos, std::size_t len) {
-		return pos < len && isSortDigit(s[pos]);
+		return pos < len && isDigitChar(s[pos]);
 	}
 
 	static int versionCompareText(const char* a, std::size_t& ia, std::size_t la,
 			const char* b, std::size_t& ib, std::size_t lb) {
-		while ((ia < la && !isSortDigit(a[ia])) || (ib < lb && !isSortDigit(b[ib]))) {
+		while ((ia < la && !isDigitChar(a[ia])) || (ib < lb && !isDigitChar(b[ib]))) {
 			const int oa = versionOrder(a, ia, la);
 			const int ob = versionOrder(b, ib, lb);
 			if (oa != ob) return oa - ob;
@@ -690,7 +683,7 @@ namespace wbsh {
 	}
 
 	static bool isVersionSuffixChar(char c) {
-		return isSortAlpha(c) || isSortDigit(c) || c == '~';
+		return isSortAlpha(c) || isDigitChar(c) || c == '~';
 	}
 
 	// Length of `s` without its longest suffix matching (\.[A-Za-z~][A-Za-z0-9~]*)*$.

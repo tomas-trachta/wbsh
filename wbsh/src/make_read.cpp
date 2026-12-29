@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "commandio.h"
 #include "executor.h"
@@ -34,17 +35,11 @@ namespace wbsh::make_detail {
 		return lines;
 	}
 
-	static bool endsWithContinuation(const std::string& line) {
-		std::size_t backslashes = 0;
-		for (std::size_t i = line.size(); i > 0 && line[i - 1] == '\\'; --i) ++backslashes;
-		return backslashes % 2 == 1;
-	}
-
 	std::string takeLogicalLine(Reader& reader) {
 		if (reader.fixed_line == 0) reader.line_number = static_cast<int>(reader.next) + 1;
 
 		std::string line = reader.lines[reader.next++];
-		while (endsWithContinuation(line) && reader.next < reader.lines.size()) {
+		while (endsInOddBackslashes(line) && reader.next < reader.lines.size()) {
 			line.push_back('\n');
 			line += reader.lines[reader.next++];
 		}
@@ -247,7 +242,7 @@ namespace wbsh::make_detail {
 			return false;
 		}
 
-		if (!trimBlanks(trailing).empty()) {
+		if (!trimText(trailing).empty()) {
 			reportWarning(make, make.where, "extraneous text after '" + word + "' directive");
 		}
 
@@ -259,7 +254,7 @@ namespace wbsh::make_detail {
 
 	static bool evaluateDefined(Make& make, const std::string& word, const std::string& rest,
 	                            bool& value) {
-		const std::string name = trimBlanks(expand(make, rest, ExpandContext{}));
+		const std::string name = trimText(expand(make, rest, ExpandContext{}));
 		if (name.find_first_of(" \t") != std::string::npos) {
 			reportFatal(make, make.where, "invalid syntax in conditional");
 			return false;
@@ -480,7 +475,7 @@ namespace wbsh::make_detail {
 		const std::string collapsed = stripComment(collapseContinuations(line));
 		const std::string text = collapsed.substr(skipBlanks(collapsed, 0));
 		if (processAssignmentLine(make, reader, text)) return;
-		if (trimBlanks(text).empty()) return;
+		if (trimText(text).empty()) return;
 		if (processConditional(make, reader, text)) return;
 		if (ignoring(reader)) return;
 		if (processDirective(make, reader, text)) return;

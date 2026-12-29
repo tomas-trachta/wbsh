@@ -10,11 +10,9 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cstdio>
 #include <filesystem>
@@ -155,18 +153,8 @@ namespace wbsh {
 		return static_cast<unsigned>(mask) & kPermissionBits;
 	}
 
-	static bool isReadOnly(const fs::path& native) {
-#ifdef _WIN32
-		const DWORD attributes = ::GetFileAttributesW(native.c_str());
-		return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_READONLY) != 0;
-#else
-		(void)native;
-		return false;
-#endif
-	}
-
 	static unsigned currentPermissions(const fs::path& native, bool is_directory) {
-		return filePermissions(native, is_directory, isReadOnly(native));
+		return filePermissions(native, is_directory, hasReadOnlyAttribute(native));
 	}
 
 	static bool referenceMode(Executor& exec, ChmodOptions& options) {

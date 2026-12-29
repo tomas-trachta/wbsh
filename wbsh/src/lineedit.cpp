@@ -5,12 +5,10 @@
 
 #include "lineedit.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
-#  include <io.h>
-#endif /* _WIN32 */
+#include <io.h>
 
 #include <algorithm>
 #include <atomic>
@@ -26,6 +24,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "consolekeys.h"
 #include "fuzzymatch.h"
@@ -47,13 +46,6 @@ namespace wbsh {
 	static const char* const kDimStyle = "\x1b[90m";
 	static const char* const kResetStyle = "\x1b[0m";
 	static const char* const kEraseToEnd = "\r\x1b[J";
-
-#ifdef _WIN32
-	static bool stdinIsTty() {
-		return _isatty(_fileno(cmdIn())) != 0;
-	}
-
-#endif /* _WIN32 */
 
 	// A prompt marks the bytes that take no cells -- what PS1 writes as
 	// \[ and \] -- with \001 and \002, as readline expects them. Escape
@@ -144,10 +136,6 @@ namespace wbsh {
 
 	}  // namespace prompt_detail
 
-	static bool hasPrefix(const std::string& text, const std::string& prefix) {
-		return text.compare(0, prefix.size(), prefix) == 0;
-	}
-
 	std::size_t findReverseSearchMatch(const std::vector<std::string>& history,
 	                                   const std::string& query,
 	                                   std::size_t start_index,
@@ -175,7 +163,7 @@ namespace wbsh {
 	}
 
 	static bool extendsPrefix(const std::string& entry, const std::string& prefix) {
-		return entry.size() > prefix.size() && hasPrefix(entry, prefix);
+		return entry.size() > prefix.size() && startsWith(entry, prefix);
 	}
 
 	// Newest-first scan for the first history entry that begins with
@@ -204,10 +192,6 @@ namespace wbsh {
 		if (index >= history.size()) return {};
 
 		return history[index].substr(prefix.size());
-	}
-
-	static void stripLineEnding(std::string& line) {
-		while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
 	}
 
 	// Pasted lines stay lines of one command, which runs when Enter is
@@ -246,7 +230,7 @@ namespace wbsh {
 
 		stripLineEnding(line);
 		const std::string prefix = "gitdir: ";
-		if (!hasPrefix(line, prefix)) return {};
+		if (!startsWith(line, prefix)) return {};
 
 		fs::path target = utf8ToPath(line.substr(prefix.size()));
 		if (!target.is_absolute()) target = (worktree / target).lexically_normal();
@@ -293,15 +277,9 @@ namespace wbsh {
 	LineStatus LineEditor::readLine(const std::string& prompt, std::string& out) {
 		resetLine(prompt);
 
-#ifdef _WIN32
 		if (stdinIsTty()) return readLineRaw(prompt, out);
 
 		return readLinePiped(prompt, out);
-#else
-		std::fputs(prompt_detail::withoutMarks(prompt).c_str(), cmdOut());
-		std::fflush(cmdOut());
-		return readLineCooked(out);
-#endif /* _WIN32 */
 	}
 
 	LineStatus LineEditor::readPlainLine(const std::string& prompt, std::string& out) {
@@ -388,8 +366,6 @@ namespace wbsh {
 		}
 	}
 
-#ifdef _WIN32
-
 	namespace lineedit_detail {
 
 		// Ctrl+C is a key while a line is edited. Completing it can run
@@ -416,12 +392,8 @@ namespace wbsh {
 
 	}  // namespace lineedit_detail
 
-#endif /* _WIN32 */
-
 	std::vector<std::string> LineEditor::matchesFor(Tok& tok) {
-#ifdef _WIN32
 		const lineedit_detail::CtrlCAsSignal reach_programs(!headless_);
-#endif /* _WIN32 */
 		const std::vector<std::string> variables = variableCompletions(tok);
 		return variables.empty() ? completionsFor(tok.word, tok.first) : variables;
 	}
@@ -433,8 +405,6 @@ namespace wbsh {
 		interrupt();
 		return {};
 	}
-
-#ifdef _WIN32
 
 	static std::size_t consoleWidth() {
 		const HANDLE out = ::GetStdHandle(STD_OUTPUT_HANDLE);
@@ -710,11 +680,6 @@ namespace wbsh {
 		if (ch == L'\t' || ch >= 0x20) return std::string(1, static_cast<char>(ch));
 
 		return {};
-	}
-
-	static bool endsWith(const std::string& text, const std::string& tail) {
-		return text.size() >= tail.size()
-		    && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
 	}
 
 	std::string LineEditor::readBracketedPaste() {
@@ -1833,44 +1798,6 @@ namespace wbsh {
 		replay_highlight_ = false;
 		return report;
 	}
-
-#else  /* !_WIN32 */
-
-	LineStatus LineEditor::readLineRaw(const std::string& prompt, std::string& out) {
-		std::fputs(prompt.c_str(), cmdOut());
-		std::fflush(cmdOut());
-		return readLineCooked(out);
-	}
-
-	void LineEditor::emit(const std::string&) {}
-	void LineEditor::redraw() {}
-	void LineEditor::redrawWhenIdle() {}
-	bool LineEditor::readMinibuffer(const std::string&, std::string&) { return false; }
-	bool LineEditor::collectMinibuffer() { return false; }
-	bool LineEditor::askYesNo() { return true; }
-	std::string LineEditor::readBracketedPaste() { return {}; }
-	void LineEditor::moveToLineEnd() {}
-	void LineEditor::showPrompt() {}
-	void LineEditor::appendLineText(std::string&) {}
-	bool LineEditor::editUntilDone() { return false; }
-	void LineEditor::leaveRawMode() {}
-	void LineEditor::enterRawMode() {}
-	void LineEditor::requestPromptRefresh() {}
-	std::size_t LineEditor::leadRows() const { return 0; }
-	void LineEditor::refreshPrompt() {}
-	void LineEditor::insertClipboardText() {}
-	void LineEditor::runReverseSearch() {}
-	void LineEditor::revsearchRefresh(const SearchState&) {}
-	void LineEditor::refreshSuggestion() {}
-	bool LineEditor::acceptInlineSuggestion() { return false; }
-	std::size_t LineEditor::screenColumns() const { return 0; }
-	std::size_t LineEditor::screenRows() const { return 0; }
-	std::string LineEditor::describeCursorCell() const { return {}; }
-	std::string LineEditor::replayKeys(const std::vector<std::string>&, const ReplayOptions&) {
-		return {};
-	}
-
-#endif /* _WIN32 */
 
 	static void takeReplaySize(const std::string& value, std::size_t& size) {
 		long long number = 0;

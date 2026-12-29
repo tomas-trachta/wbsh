@@ -5,14 +5,12 @@
  *        children, -r / -t / -p / -x / -a / -o, and GNU exit statuses.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#include <fcntl.h>
+#include <io.h>
 
 #include "coreutils_internal.h"
 

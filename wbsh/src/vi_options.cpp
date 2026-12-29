@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "numparse.h"
 
 namespace wbsh {
@@ -200,21 +201,8 @@ namespace wbsh {
 			return applied;
 		}
 
-		static std::vector<std::string> optionWords(const std::string& text) {
-			std::vector<std::string> words;
-			std::size_t at = 0;
-			while (at < text.size()) {
-				while (at < text.size() && (text[at] == ' ' || text[at] == '\t')) ++at;
-				const std::size_t start = at;
-				while (at < text.size() && text[at] != ' ' && text[at] != '\t') ++at;
-				if (at > start) words.push_back(text.substr(start, at - start));
-			}
-
-			return words;
-		}
-
 		bool exSet(Editor& ed, const ExCommand& cmd) {
-			const std::vector<std::string> words = optionWords(cmd.args);
+			const std::vector<std::string> words = splitWords(cmd.args, " \t");
 			if (words.empty() || words[0] == "all") {
 				listOptions(ed, !words.empty());
 				return true;

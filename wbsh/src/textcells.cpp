@@ -130,4 +130,18 @@ namespace wbsh {
 		return width;
 	}
 
+	std::string fitToCells(const std::string& text, std::size_t cells) {
+		std::size_t end = 0;
+		std::size_t used = 0;
+		while (end < text.size()) {
+			const TextCluster cluster = clusterAt(text, end);
+			if (used + cluster.width > cells) break;
+
+			used += cluster.width;
+			end = cluster.end;
+		}
+
+		return text.substr(0, end);
+	}
+
 } /* namespace wbsh */

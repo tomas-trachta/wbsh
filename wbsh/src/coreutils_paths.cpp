@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
@@ -41,12 +42,8 @@ namespace wbsh::paths_detail {
 		fs::path native;
 	};
 
-	static bool isSlash(char c) {
-		return c == '/' || c == '\\';
-	}
-
 	static std::string withoutTrailingSlashes(std::string path) {
-		while (path.size() > 1 && isSlash(path.back())) path.pop_back();
+		while (path.size() > 1 && isPathSeparator(path.back())) path.pop_back();
 		return path;
 	}
 
@@ -106,7 +103,7 @@ namespace wbsh::paths_detail {
 		fs::path native = longPathSafe(fs::absolute(toNative(exec, name), absolute_ec));
 		if (!rules.keep_links) native = followDanglingLinks(std::move(native));
 
-		const bool as_directory = isSlash(path.back());
+		const bool as_directory = isPathSeparator(path.back());
 		const bool link_kept = rules.keep_links && isPresent(native) && !as_directory;
 		if (!link_kept && !checkPresence(native, as_directory, rules.missing, ec)) return false;
 
@@ -423,7 +420,7 @@ namespace wbsh::paths_detail {
 
 	static std::string baseName(const std::string& path) {
 		const std::string trimmed = withoutTrailingSlashes(path);
-		if (trimmed.size() == 1) return isSlash(trimmed[0]) ? "/" : trimmed;
+		if (trimmed.size() == 1) return isPathSeparator(trimmed[0]) ? "/" : trimmed;
 
 		const std::size_t slash = trimmed.find_last_of("/\\");
 		return slash == std::string::npos ? trimmed : trimmed.substr(slash + 1);
@@ -502,7 +499,7 @@ namespace wbsh::paths_detail {
 		if (slash == std::string::npos) return ".";
 
 		const std::string directory = withoutTrailingSlashes(trimmed.substr(0, slash + 1));
-		return directory.size() == 1 && isSlash(directory[0]) ? "/" : directory;
+		return directory.size() == 1 && isPathSeparator(directory[0]) ? "/" : directory;
 	}
 
 	static const std::vector<OptDef> kDirnameOptions = {

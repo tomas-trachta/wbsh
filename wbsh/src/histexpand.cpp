@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "numparse.h"
 
 namespace wbsh {
@@ -34,10 +35,6 @@ namespace wbsh {
 			bool expanded = false;
 			bool posix = false;
 		};
-
-		static bool isDigit(char letter) {
-			return std::isdigit(static_cast<unsigned char>(letter)) != 0;
-		}
 
 		static bool isBlank(char letter) {
 			return letter == ' ' || letter == '\t' || letter == '\n' || letter == '\r';
@@ -109,7 +106,7 @@ namespace wbsh {
 		// `2>` or `10>&` is one word: the descriptor with its operator.
 		static std::size_t redirectionEnd(const std::string& text, std::size_t i) {
 			std::size_t j = i;
-			while (j < text.size() && isDigit(text[j])) ++j;
+			while (j < text.size() && isDigitChar(text[j])) ++j;
 			if (j == i || j >= text.size() || !isOneOf(text[j], "<>")) return i;
 
 			while (j < text.size() && isOneOf(text[j], "<>&|")) ++j;
@@ -205,7 +202,7 @@ namespace wbsh {
 			const std::string& line = expansion.line;
 			const std::size_t start = j;
 			if (line[j] == '-') ++j;
-			while (j < line.size() && isDigit(line[j])) ++j;
+			while (j < line.size() && isDigitChar(line[j])) ++j;
 
 			long long number = 0;
 			if (!parseLL(line.substr(start, j - start), number)) return false;
@@ -251,7 +248,7 @@ namespace wbsh {
 			const char letter = at(line, j);
 			if (isOneOf(letter, "^$*%")) return true;
 
-			return letter == '-' && !isDigit(at(line, j + 1));
+			return letter == '-' && !isDigitChar(at(line, j + 1));
 		}
 
 		// `j` starts just past the `!` and ends past the event.
@@ -269,7 +266,7 @@ namespace wbsh {
 				return true;
 			}
 
-			if (isDigit(letter) || (letter == '-' && isDigit(at(line, j + 1)))) {
+			if (isDigitChar(letter) || (letter == '-' && isDigitChar(at(line, j + 1)))) {
 				return numberedEvent(expansion, j, event);
 			}
 
@@ -293,7 +290,7 @@ namespace wbsh {
 			}
 
 			const std::size_t start = j;
-			while (j < line.size() && isDigit(line[j])) ++j;
+			while (j < line.size() && isDigitChar(line[j])) ++j;
 			if (j == start) return kNoWord;
 
 			long long number = 0;
@@ -403,7 +400,7 @@ namespace wbsh {
 		// After an event's name `-1` reads as the range `0-1`.
 		static bool hasWordDesignator(const std::string& line, std::size_t j) {
 			if (startsWordDesignator(line, j)) return true;
-			if (at(line, j) == '-' && isDigit(at(line, j + 1)) && j > 0
+			if (at(line, j) == '-' && isDigitChar(at(line, j + 1)) && j > 0
 					&& std::isalpha(static_cast<unsigned char>(line[j - 1])) != 0) {
 				return true;
 			}
@@ -411,7 +408,7 @@ namespace wbsh {
 			if (at(line, j) != ':') return false;
 
 			const char letter = at(line, j + 1);
-			return isDigit(letter) || isOneOf(letter, "^$*%-");
+			return isDigitChar(letter) || isOneOf(letter, "^$*%-");
 		}
 
 		static bool readDelimited(const std::string& line, std::size_t& j, char delimiter,
@@ -497,24 +494,11 @@ namespace wbsh {
 			return dot;
 		}
 
-		static std::string singleQuoted(const std::string& text) {
-			std::string quoted = "'";
-			for (const char letter : text) {
-				if (letter == '\'') {
-					quoted += "'\\''";
-				} else {
-					quoted.push_back(letter);
-				}
-			}
-
-			return quoted + "'";
-		}
-
 		static std::string quotedWords(const std::string& text) {
 			std::string quoted;
 			for (const std::string& word : wordsOf(text)) {
 				if (!quoted.empty()) quoted.push_back(' ');
-				quoted += singleQuoted(word);
+				quoted += shellQuoteSingle(word);
 			}
 
 			return quoted;
@@ -576,7 +560,7 @@ namespace wbsh {
 				expansion.print_only = true;
 				break;
 			case 'q':
-				text = singleQuoted(text);
+				text = shellQuoteSingle(text);
 				break;
 			case 'x':
 				text = quotedWords(text);

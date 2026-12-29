@@ -4,6 +4,7 @@
  *        command table, and the line commands (d y j m t > < pu ma = p).
  */
 
+#include "asciitext.h"
 #include "vi_internal.h"
 
 #include <cctype>
@@ -21,14 +22,6 @@ namespace wbsh {
 			std::size_t minimum;
 			ExHandler handler;
 		};
-
-		static void popCharacter(std::string& text) {
-			while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0) == 0x80) {
-				text.pop_back();
-			}
-
-			if (!text.empty()) text.pop_back();
-		}
 
 		static void eraseWord(std::string& text) {
 			while (!text.empty() && text.back() == ' ') text.pop_back();
@@ -55,7 +48,7 @@ namespace wbsh {
 					return false;
 				case kKeyBackspace:
 					if (text.empty()) return false;
-					popCharacter(text);
+					popUtf8Character(text);
 					return true;
 				case ctrlKey('U'):
 					text.clear();
@@ -104,13 +97,9 @@ namespace wbsh {
 			while (pos < text.size() && (text[pos] == ' ' || text[pos] == '\t')) ++pos;
 		}
 
-		static bool isDigit(char c) {
-			return c >= '0' && c <= '9';
-		}
-
 		static long long takeNumber(const std::string& text, std::size_t& pos) {
 			long long value = 0;
-			while (pos < text.size() && isDigit(text[pos])) {
+			while (pos < text.size() && isDigitChar(text[pos])) {
 				value = value * 10 + (text[pos++] - '0');
 				if (value > 1000000000LL) value = 1000000000LL;
 			}
@@ -191,7 +180,7 @@ namespace wbsh {
 			} else if (c == '$') {
 				++pos;
 				value = static_cast<long long>(ed.lines.size());
-			} else if (isDigit(c)) {
+			} else if (isDigitChar(c)) {
 				value = takeNumber(text, pos);
 			} else if (c == '\'') {
 				return markAddress(ed, text, pos, value);
@@ -212,7 +201,7 @@ namespace wbsh {
 				if (pos >= text.size() || (text[pos] != '+' && text[pos] != '-')) return;
 
 				const char sign = text[pos++];
-				const long long amount = pos < text.size() && isDigit(text[pos])
+				const long long amount = pos < text.size() && isDigitChar(text[pos])
 					? takeNumber(text, pos) : 1;
 				value += sign == '+' ? amount : -amount;
 			}
@@ -285,7 +274,7 @@ namespace wbsh {
 		static bool applyCount(Editor& ed, const std::string& args, std::size_t& pos,
 		                       ExRange& range) {
 			skipBlanks(args, pos);
-			if (pos >= args.size() || !isDigit(args[pos])) return true;
+			if (pos >= args.size() || !isDigitChar(args[pos])) return true;
 
 			const long long count = takeNumber(args, pos);
 			if (count <= 0) {
@@ -301,7 +290,7 @@ namespace wbsh {
 
 		static char registerArgument(const std::string& args, std::size_t& pos) {
 			skipBlanks(args, pos);
-			if (pos >= args.size() || isDigit(args[pos])) return 0;
+			if (pos >= args.size() || isDigitChar(args[pos])) return 0;
 
 			const char name = args[pos];
 			if (std::isalpha(static_cast<unsigned char>(name)) == 0 && name != '"' && name != '_') {

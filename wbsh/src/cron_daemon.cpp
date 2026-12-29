@@ -20,8 +20,6 @@
 #include "coreutils_internal.h"
 #include "crond_internal.h"
 
-#ifdef _WIN32
-
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -42,12 +40,7 @@
 #include "optscan.h"
 #include "pathconv.h"
 
-#endif /* _WIN32 */
-
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace fs = std::filesystem;
 
 	namespace cron_detail {
@@ -275,11 +268,6 @@ namespace wbsh {
 		}
 
 		return makeDirectory(setup.directory) && checkLog(setup.log);
-	}
-
-	static std::string lastErrorText() {
-		return posixErrorText(std::error_code(static_cast<int>(::GetLastError()),
-			std::system_category()));
 	}
 
 	static fs::path pidFilePath(const fs::path& directory) {
@@ -674,14 +662,5 @@ namespace wbsh {
 
 		return runForeground(exec, setup);
 	}
-
-#else
-
-	int runCrond(Executor&, const std::vector<std::string>&) {
-		perr("crond", "needs Windows");
-		return 1;
-	}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

@@ -8,13 +8,12 @@
 
 #include "interrupt.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
-#  include <dwmapi.h>
-#  include <io.h>
-#  pragma comment(lib, "dwmapi.lib")
+#include <dwmapi.h>
+#include <io.h>
+#pragma comment(lib, "dwmapi.lib")
 // 20 since Win10 1903; defined in newer SDKs but we don't rely on the SDK version.
 #  ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
 #    define DWMWA_USE_IMMERSIVE_DARK_MODE 20
@@ -29,7 +28,6 @@
 #  ifndef DWMWA_BORDER_COLOR
 #    define DWMWA_BORDER_COLOR 34
 #  endif
-#endif /* _WIN32 */
 
 #include <cctype>
 #include <cstdio>
@@ -83,41 +81,14 @@ namespace wbsh {
 		bool        color_ok = false;
 		bool        command_lines = false;
 		bool        redraws_prompt = false;
-#ifdef _WIN32
 		HANDLE h_in       = INVALID_HANDLE_VALUE;
 		HANDLE h_out      = INVALID_HANDLE_VALUE;
 		DWORD  good_in_mode  = 0;
 		DWORD  good_out_mode = 0;
 		int    last_cols  = 0;
 		int    last_lines = 0;
-#endif
 	};
 
-	static bool stderrIsTty() {
-#ifdef _WIN32
-		return _isatty(_fileno(cmdErr())) != 0;
-#else
-		return false;
-#endif /* _WIN32 */
-	}
-
-	static bool stdinIsTty() {
-#ifdef _WIN32
-		return _isatty(_fileno(cmdIn())) != 0;
-#else
-		return false;
-#endif /* _WIN32 */
-	}
-
-	static bool stdoutIsTty() {
-#ifdef _WIN32
-		return _isatty(_fileno(cmdOut())) != 0;
-#else
-		return false;
-#endif /* _WIN32 */
-	}
-
-#ifdef _WIN32
 	static void setupConsoleWindow() {
 		::SetConsoleTitleW(L"wbsh");
 		const HWND hwnd = ::GetConsoleWindow();
@@ -155,7 +126,6 @@ namespace wbsh {
 			if (::SetCurrentConsoleFontEx(h_out, FALSE, &font)) return;
 		}
 	}
-#endif /* _WIN32 */
 
 	static bool parseErrorLooksIncomplete(const std::string& message) {
 		return message.find("expected `")        != std::string::npos
@@ -181,7 +151,6 @@ namespace wbsh {
 		return false;
 	}
 
-#ifdef _WIN32
 	// The captured "good" modes are re-applied before every prompt:
 	// externals (pagers, vim) corrupt console state and don't restore it.
 	static void captureConsoleModes(ReplState& state) {
@@ -205,10 +174,8 @@ namespace wbsh {
 			::SetConsoleMode(state.h_in, state.good_in_mode);
 		}
 	}
-#endif /* _WIN32 */
 
 	static void initConsoleAndSignals(ReplState& state) {
-#ifdef _WIN32
 		installCtrlCHandler();
 		installHistoryCloseHandler();
 		::SetConsoleOutputCP(CP_UTF8);
@@ -217,9 +184,6 @@ namespace wbsh {
 			setupConsoleWindow();
 			setupConsoleFont(state.h_out);
 		}
-#else
-		state.color_ok = true;
-#endif /* _WIN32 */
 	}
 
 	static void initShellDefaults(Environment& env, const ReplState& state) {
@@ -416,7 +380,6 @@ namespace wbsh {
 		state.waiting_for_more = false;
 	}
 
-#ifdef _WIN32
 	static void restoreConsoleModes(const ReplState& state) {
 		if (state.h_out != INVALID_HANDLE_VALUE) ::SetConsoleMode(state.h_out, state.good_out_mode);
 		if (state.h_in  != INVALID_HANDLE_VALUE) ::SetConsoleMode(state.h_in,  state.good_in_mode);
@@ -448,17 +411,12 @@ namespace wbsh {
 		state.last_cols  = cols;
 		state.last_lines = lines;
 	}
-#endif /* _WIN32 */
 
 	static void pumpAsyncEvents(Environment& env, Executor& exec, ReplState& state) {
-#ifdef _WIN32
 		restoreConsoleModes(state);
 		handlePendingCtrlC(exec, state);
 		trackWindowSize(env, exec, state);
 		exec.reportFinishedJobs(cmdErr());
-#else
-		(void)env; (void)exec; (void)state;
-#endif /* _WIN32 */
 	}
 
 	static std::string buildPrompt(const Environment& env, Executor& exec,

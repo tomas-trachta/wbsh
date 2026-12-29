@@ -66,7 +66,6 @@ namespace wbsh {
 		};
 
 		std::vector<std::string> splitOnBlanks(const std::string& text);
-		std::vector<std::string> splitOnChar(const std::string& text, char separator);
 		std::vector<std::string> splitByRegex(const std::string& text, const AwkRegex& re);
 
 		struct Interpreter {

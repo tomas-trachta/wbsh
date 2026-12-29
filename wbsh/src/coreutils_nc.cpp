@@ -12,14 +12,12 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <winsock2.h>
-#  include <windows.h>
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <winsock2.h>
+#include <windows.h>
+#include <fcntl.h>
+#include <io.h>
 
 #include <cstdio>
 #include <string>
@@ -34,9 +32,6 @@
 #include "stream_relay.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace nc_detail {
 
 		enum OptionId {
@@ -391,11 +386,5 @@ namespace wbsh {
 		exec.registerBuiltin("nc", builtin_nc);
 		exec.registerBuiltin("netcat", builtin_nc);
 	}
-
-#else
-
-	void registerNcBuiltin(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

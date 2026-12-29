@@ -8,8 +8,6 @@
 
 #include "crond_internal.h"
 
-#ifdef _WIN32
-
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
@@ -73,5 +71,3 @@ namespace wbsh {
 	}
 
 }  // namespace wbsh
-
-#endif /* _WIN32 */

@@ -5,10 +5,8 @@
 
 #include "setup.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <algorithm>
 #include <cctype>
@@ -27,8 +25,6 @@
 #include "pathconv.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
 	static void trimTrailingNuls(std::wstring& text) {
 		while (!text.empty() && text.back() == L'\0') text.pop_back();
 	}
@@ -90,7 +86,6 @@ namespace wbsh {
 
 		return splitPathList(path_conv.pathListWin32ToPosix(user + ";" + machine));
 	}
-#endif /* _WIN32 */
 
 	struct ToolDirProbe {
 		const char* env_var;
@@ -108,9 +103,7 @@ namespace wbsh {
 		while (!posix.empty() && posix.back() == '/') posix.pop_back();
 
 		std::wstring key = utf8ToWide(posix);
-#ifdef _WIN32
 		::CharUpperBuffW(key.data(), static_cast<DWORD>(key.size()));
-#endif /* _WIN32 */
 		return key;
 	}
 
@@ -241,7 +234,6 @@ namespace wbsh {
 		env.exportVar("PWD");
 	}
 
-#ifdef _WIN32
 	static std::string windowsDir() {
 		wchar_t dir[MAX_PATH] = {};
 		const UINT length = ::GetSystemWindowsDirectoryW(dir, MAX_PATH);
@@ -271,7 +263,6 @@ namespace wbsh {
 		dirs.erase(std::remove_if(dirs.begin(), dirs.end(), is_excluded), dirs.end());
 		return dirs;
 	}
-#endif /* _WIN32 */
 
 	// The caller's order wins, so found directories go behind it. Git's Unix
 	// tools only have to stay ahead of System32, whose bash.exe starts WSL
@@ -283,10 +274,8 @@ namespace wbsh {
 		const std::vector<std::string> unix_dirs = findGitUnixDirs(path);
 
 		std::size_t unix_position = inherited;
-#ifdef _WIN32
 		appendMissingDirs(path, dirsExcept(path_conv, registryPathDirs(path_conv), unix_dirs));
 		unix_position = firstWindowsDir(path);
-#endif /* _WIN32 */
 		insertMissingDirs(path, unix_position, unix_dirs);
 		appendMissingDirs(path, findGitDirs(path));
 		appendMissingDirs(path, findDockerDirs(path));
@@ -312,14 +301,6 @@ namespace wbsh {
 	static const char* const kBashVersInfo[] = { "5", "2", "37", "1", "release" };
 	static const char* const kWbshVersion = WBSH_SETUP_VSTR(WBSH_VERSION_MAJOR) "."
 		WBSH_SETUP_VSTR(WBSH_VERSION_MINOR) "." WBSH_SETUP_VSTR(WBSH_VERSION_PATCH);
-
-	static std::string hostType() {
-#if defined(_M_ARM64) || defined(__aarch64__)
-		return "aarch64";
-#else
-		return "x86_64";
-#endif
-	}
 
 	// A self-spawned subshell keeps its parent shell's `$PPID`.
 	static std::string shellParentPid(const Environment& env) {
@@ -348,13 +329,11 @@ namespace wbsh {
 		if (!env.get("HOSTNAME").empty()) return;
 
 		std::string host = env.get("COMPUTERNAME");
-#ifdef _WIN32
 		wchar_t name[MAX_COMPUTERNAME_LENGTH + 1];
 		DWORD length = MAX_COMPUTERNAME_LENGTH + 1;
 		if (host.empty() && ::GetComputerNameW(name, &length) != 0) {
 			host = wideToUtf8(std::wstring(name, length));
 		}
-#endif /* _WIN32 */
 		env.set("HOSTNAME", host);
 	}
 
@@ -402,12 +381,12 @@ namespace wbsh {
 	}
 
 	static void seedBashVariables(Environment& env, const PathConv& path_conv) {
-		const std::string machine = hostType() + "-pc-msys";
+		const std::string machine = std::string(machineName()) + "-pc-msys";
 		env.set("BASH_VERSION", "5.2.37(1)-release");
 		env.set("WBSH_VERSION", kWbshVersion);
 		env.set("BASH", path_conv.toPosix(selfExecutablePath()));
 		env.set("OSTYPE", "msys");
-		env.set("HOSTTYPE", hostType());
+		env.set("HOSTTYPE", machineName());
 		env.set("MACHTYPE", machine);
 
 		std::vector<std::string> versinfo(std::begin(kBashVersInfo), std::end(kBashVersInfo));
@@ -673,13 +652,8 @@ namespace wbsh {
 	// A running job stays visible to `jobs` and `wait` here through a
 	// handle of our own on its process.
 	static void* openJobProcess(long long pid) {
-#ifdef _WIN32
 		const DWORD access = SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION;
 		return ::OpenProcess(access, FALSE, static_cast<DWORD>(pid));
-#else
-		(void)pid;
-		return nullptr;
-#endif /* _WIN32 */
 	}
 
 	static void applyInheritedJob(Executor& exec, const std::string& line) {
