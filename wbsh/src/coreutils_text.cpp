@@ -26,6 +26,7 @@
 #include "numparse.h"
 #include "optscan.h"
 #include "posixregex.h"
+#include "recordreader.h"
 
 namespace wbsh {
 
@@ -63,15 +64,13 @@ namespace wbsh {
 	// a record. A false return from `on_record` (output gone) stops the scan.
 	template <typename Fn>
 	static bool forEachRecord(FILE* stream, char terminator, Fn on_record) {
+		RecordReader reader(stream, terminator);
 		std::string record;
-		bool keep_going = true;
-		while (keep_going && appendRecord(stream, terminator, record)) {
-			keep_going = on_record(record);
-			record.clear();
+		while (reader.next(record)) {
+			if (!on_record(record)) return false;
 		}
 
-		if (keep_going && !record.empty()) keep_going = on_record(record);
-		return keep_going;
+		return true;
 	}
 
 	template <typename Fn>
@@ -1174,6 +1173,7 @@ namespace wbsh {
 			const SectionStyle* current = nullptr;
 			long long line_no = 1;
 			long long blank_run = 0;
+			std::string output;
 		};
 
 		enum OptionId {
@@ -1363,12 +1363,22 @@ namespace wbsh {
 		}
 	}
 
-	static void nlPrintNumber(const nl_detail::Options& options, long long number) {
-		const char* format = options.format == "ln" ? "%-*lld"
-			: options.format == "rz" ? "%0*lld"
-			: "%*lld";
-		std::fprintf(cmdOut(), format, options.width, number);
-		std::fputs(options.separator.c_str(), cmdOut());
+	static void nlAppendNumber(std::string& out, const nl_detail::Options& options,
+			long long number) {
+		std::string digits = std::to_string(number);
+		const std::size_t width = static_cast<std::size_t>(options.width);
+		const std::size_t pad = width > digits.size() ? width - digits.size() : 0;
+
+		if (options.format == "ln") {
+			out.append(digits).append(pad, ' ');
+		} else if (options.format == "rz") {
+			const std::size_t sign = number < 0 ? 1 : 0;
+			out.append(digits, 0, sign).append(pad, '0').append(digits, sign);
+		} else {
+			out.append(pad, ' ').append(digits);
+		}
+
+		out += options.separator;
 	}
 
 	static bool nlProcessLine(nl_detail::State& state, const nl_detail::Options& options,
@@ -1379,16 +1389,18 @@ namespace wbsh {
 			return outputOk(cmdOut());
 		}
 
+		state.output.clear();
 		if (nlNumbersLine(state, options, line)) {
-			nlPrintNumber(options, state.line_no);
+			nlAppendNumber(state.output, options, state.line_no);
 			state.line_no += options.increment;
 		} else {
 			const std::size_t pad =
 				static_cast<std::size_t>(options.width) + options.separator.size();
-			std::fprintf(cmdOut(), "%*s", static_cast<int>(pad), "");
+			state.output.append(pad, ' ');
 		}
 
-		writeRecord(cmdOut(), line, '\n');
+		state.output.append(line).push_back('\n');
+		std::fwrite(state.output.data(), 1, state.output.size(), cmdOut());
 		return outputOk(cmdOut());
 	}
 
@@ -1767,47 +1779,64 @@ namespace wbsh {
 		for (std::size_t k = 1; k < arg.size(); ++k) suppress[arg[k] - '1'] = true;
 	}
 
-	static std::vector<std::string> commLoadLines(Executor& exec, const std::string& path) {
-		std::vector<std::string> lines;
-		FILE* stream = (path == kStdinPath) ? cmdIn() : fopenNative(exec, path, "rb");
-		if (stream == nullptr) {
-			perr("comm", path, std::error_code(errno, std::system_category()));
-			return lines;
+	struct CommInput {
+		explicit CommInput(FILE* input) : stream(input), reader(input) {
+			advance();
 		}
 
-		forEachLine(stream, [&](const std::string& line) { lines.push_back(line); });
-		if (stream != cmdIn()) std::fclose(stream);
-		return lines;
-	}
-
-	static void commEmit(const bool (&suppress)[3], int col, const std::string& line) {
-		if (suppress[col]) return;
-
-		for (int k = 0; k < col; ++k) std::fputc('\t', cmdOut());
-		std::fputs(line.c_str(), cmdOut());
-		std::fputc('\n', cmdOut());
-	}
-
-	static void commMerge(const bool (&suppress)[3], const std::vector<std::string>& left,
-			const std::vector<std::string>& right) {
-		std::size_t i = 0;
-		std::size_t j = 0;
-		while (i < left.size() && j < right.size()) {
-			if (left[i] == right[j]) {
-				commEmit(suppress, 2, left[i]);
-				++i;
-				++j;
-			} else if (left[i] < right[j]) {
-				commEmit(suppress, 0, left[i]);
-				++i;
-			} else {
-				commEmit(suppress, 1, right[j]);
-				++j;
-			}
+		void advance() {
+			has_line = stream != nullptr && reader.next(line);
 		}
 
-		while (i < left.size()) commEmit(suppress, 0, left[i++]);
-		while (j < right.size()) commEmit(suppress, 1, right[j++]);
+		FILE* stream;
+		RecordReader reader;
+		std::string line;
+		bool has_line = false;
+	};
+
+	static FILE* openCommInput(Executor& exec, const std::string& path) {
+		FILE* stream = openInputOrStdin(exec, path);
+		if (stream == nullptr) perr("comm", path, std::error_code(errno, std::system_category()));
+		return stream;
+	}
+
+	static void commEmit(const bool (&suppress)[3], std::size_t column, std::string& line) {
+		if (suppress[column]) return;
+
+		line.insert(0, column, '\t');
+		line.push_back('\n');
+		std::fwrite(line.data(), 1, line.size(), cmdOut());
+	}
+
+	static int commOrder(const CommInput& left, const CommInput& right) {
+		if (!left.has_line || !right.has_line) return left.has_line ? -1 : 1;
+		return left.line.compare(right.line);
+	}
+
+	static void commMerge(const bool (&suppress)[3], CommInput& left, CommInput& right) {
+		while ((left.has_line || right.has_line) && !stdoutFailed()) {
+			const int order = commOrder(left, right);
+			if (order == 0)     commEmit(suppress, 2, left.line);
+			else if (order < 0) commEmit(suppress, 0, left.line);
+			else                commEmit(suppress, 1, right.line);
+
+			if (order <= 0) left.advance();
+			if (order >= 0) right.advance();
+		}
+	}
+
+	static int commFiles(Executor& exec, const bool (&suppress)[3],
+			const std::vector<std::string>& files) {
+		FILE* left_stream = openCommInput(exec, files[0]);
+		FILE* right_stream = openCommInput(exec, files[1]);
+
+		CommInput left(left_stream);
+		CommInput right(right_stream);
+		commMerge(suppress, left, right);
+
+		closeInputStream(left_stream);
+		closeInputStream(right_stream);
+		return stdoutFailed() ? stdoutFailureStatus() : 0;
 	}
 
 	static int builtin_comm(Executor& exec, const std::vector<std::string>& args) {
@@ -1832,10 +1861,7 @@ namespace wbsh {
 			return 1;
 		}
 
-		const std::vector<std::string> left = commLoadLines(exec, files[0]);
-		const std::vector<std::string> right = commLoadLines(exec, files[1]);
-		commMerge(suppress, left, right);
-		return 0;
+		return commFiles(exec, suppress, files);
 	}
 
 	void registerTextBuiltins(Executor& exec) {

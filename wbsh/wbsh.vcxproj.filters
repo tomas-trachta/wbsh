@@ -43,6 +43,7 @@
     <ClInclude Include="src\timefmt.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\civiltime.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\commandio.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\recordreader.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\pipefilter.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\executor_internal.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\dateparse_lexer.h"><Filter>Header Files</Filter></ClInclude>
@@ -174,6 +175,7 @@
     <ClCompile Include="src\timefmt.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\civiltime.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\commandio.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\recordreader.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\pipefilter.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\executor_stages.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\dateparse_lexer.cpp"><Filter>Source Files</Filter></ClCompile>

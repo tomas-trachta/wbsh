@@ -6,6 +6,7 @@
 
 #include "coreutils_internal.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <cstdio>
@@ -370,17 +371,95 @@ namespace wbsh {
 		copyRest(stream);
 	}
 
-	static void tailLastLines(std::FILE* stream, unsigned long long count) {
-		ChunkReader reader;
-		reader.attach(stream);
-		std::deque<std::string> held;
-		std::string line;
-		while (reader.readLine(line)) {
-			held.push_back(line);
-			if (held.size() > count) held.pop_front();
+	// Where the last @p count lines start, searched from the end, so the
+	// size of the file does not matter; -1 when the stream cannot seek.
+	static long long lastLinesStart(std::FILE* stream, unsigned long long count) {
+		const long long first = _ftelli64(stream);
+		if (first < 0 || _fseeki64(stream, 0, SEEK_END) != 0) return -1;
+
+		const long long end = _ftelli64(stream);
+		if (count == 0) return end;
+
+		std::vector<char> chunk(kCopyChunk);
+		unsigned long long newlines = 0;
+		for (long long at = end; at > first;) {
+			const auto unsearched = static_cast<unsigned long long>(at - first);
+			const std::size_t size = chunkFor(unsearched, chunk.size());
+			at -= static_cast<long long>(size);
+			if (_fseeki64(stream, at, SEEK_SET) != 0) return first;
+			if (readBlock(chunk.data(), size, stream) != size) return first;
+
+			for (std::size_t k = size; k-- > 0;) {
+				const long long next = at + static_cast<long long>(k) + 1;
+				if (chunk[k] == '\n' && next != end && ++newlines == count) return next;
+			}
 		}
 
-		for (const std::string& kept : held) writeText(kept);
+		return first;
+	}
+
+	static bool tailLastLinesOfFile(std::FILE* stream, unsigned long long count) {
+		if (!isDiskStream(stream)) return false;
+
+		const long long start = lastLinesStart(stream, count);
+		if (start < 0 || _fseeki64(stream, start, SEEK_SET) != 0) return false;
+
+		copyRest(stream);
+		return true;
+	}
+
+	struct HeldChunk {
+		std::string text;
+		unsigned long long newlines;
+	};
+
+	// The end of the stream in whole chunks, holding one newline more than
+	// @p count: the last one may be the end of the last line.
+	static std::deque<HeldChunk> holdLastLines(std::FILE* stream, unsigned long long count,
+			unsigned long long& newlines) {
+		std::deque<HeldChunk> held;
+		std::vector<char> chunk(kCopyChunk);
+		newlines = 0;
+		for (;;) {
+			const std::size_t got = readBlock(chunk.data(), chunk.size(), stream);
+			if (got == 0) return held;
+
+			std::string text(chunk.data(), got);
+			const auto found =
+				static_cast<unsigned long long>(std::count(text.begin(), text.end(), '\n'));
+			held.push_back({ std::move(text), found });
+			newlines += found;
+			while (newlines - held.front().newlines > count) {
+				newlines -= held.front().newlines;
+				held.pop_front();
+			}
+		}
+	}
+
+	static std::size_t afterNewlines(const std::string& text, unsigned long long& skip) {
+		std::size_t position = 0;
+		for (; skip > 0; --skip) {
+			const std::size_t newline = text.find('\n', position);
+			if (newline == std::string::npos) return text.size();
+			position = newline + 1;
+		}
+
+		return position;
+	}
+
+	static void tailLastLines(std::FILE* stream, unsigned long long count) {
+		if (tailLastLinesOfFile(stream, count)) return;
+
+		unsigned long long newlines = 0;
+		const std::deque<HeldChunk> held = holdLastLines(stream, count, newlines);
+		if (held.empty()) return;
+
+		const unsigned long long lines = newlines + (held.back().text.back() == '\n' ? 0 : 1);
+		unsigned long long skip = lines > count ? lines - count : 0;
+		for (const HeldChunk& chunk : held) {
+			const std::size_t start = afterNewlines(chunk.text, skip);
+			writeBytes(chunk.text.data() + start, chunk.text.size() - start);
+		}
 	}
 
 	static void tailLastBytes(std::FILE* stream, unsigned long long count) {
