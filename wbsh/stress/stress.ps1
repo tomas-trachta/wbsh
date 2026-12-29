@@ -347,9 +347,24 @@ function Invoke-DiffCase([System.IO.FileInfo]$file) {
 	Add-Case 'bugs' $name 'fail'; Write-Status 'fail' $name
 }
 
+# 3000 here-documents opened before the first body: too long to keep as a file.
+function New-ManyHeredocsScript {
+	$path = Join-Path $OutDir 'corpus\many_heredocs.sh'
+	$opened = -join (0..2999 | ForEach-Object { "cat <<E$_`n" })
+	$bodies = -join (0..2999 | ForEach-Object { "x`nE$_`n" })
+	New-Item -ItemType Directory -Path (Split-Path $path) -Force | Out-Null
+	[IO.File]::WriteAllText($path, $opened + $bodies)
+	Get-Item $path
+}
+
+function Get-CorpusFiles {
+	Get-ChildItem (Join-Path $SuitesDir 'bugs\corpus') -File -ErrorAction SilentlyContinue
+	New-ManyHeredocsScript
+}
+
 # Replays every corpus file through the parser only: no crash, no hang.
 function Invoke-CorpusReplay {
-	$files = Get-ChildItem (Join-Path $SuitesDir 'bugs\corpus') -File -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -like $Filter }
+	$files = @(Get-CorpusFiles | Where-Object { $_.BaseName -like $Filter })
 	if (-not $files) { return }
 	$bad = 0
 	foreach ($f in $files) {
@@ -366,7 +381,7 @@ function Invoke-ParseFuzz {
 	$count = $P.FuzzParse
 	if ($count -le 0) { return }
 	$seedFiles = @(Get-ChildItem (Join-Path $RepoRoot 'wbsh\tests') -Filter *.sh -File) +
-		@(Get-ChildItem (Join-Path $SuitesDir 'bugs\corpus') -File -ErrorAction SilentlyContinue)
+		@(Get-CorpusFiles)
 	$seeds = @($seedFiles | ForEach-Object { Get-Content $_.FullName -Raw } | Where-Object { $_ })
 	$rng = [System.Random]::new($Seed)
 	$dir = Join-Path $OutDir 'fuzz-parse'
