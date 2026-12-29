@@ -186,11 +186,18 @@ ManifestVersion: 1.6.0
 "@
 }
 
+function Remove-OlderWingetManifests([string]$Directory) {
+    Get-ChildItem (Split-Path $Directory) -Directory |
+        Where-Object { $_.Name -ne $Version } |
+        Remove-Item -Recurse -Force
+}
+
 function Write-WingetManifests($Product) {
     $directory = Get-WingetDirectory $Product
     Write-WingetVersion $Product $directory
     Write-WingetInstaller $Product $directory
     Write-WingetLocale $Product $directory
+    Remove-OlderWingetManifests $directory
 }
 
 Write-Sha256Sums
