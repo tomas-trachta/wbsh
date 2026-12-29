@@ -285,6 +285,49 @@ jobs:
             bench-baseline-candidate.json
           if-no-files-found: ignore
 
+  # wbsh's commands against Microsoft's Coreutils for Windows. Reports only:
+  # the table lands in the job summary. windows-2025 because the 2022 image
+  # has no winget.
+  coreutils-bench:
+    needs: windows
+    if: ${{ !cancelled() }}
+    runs-on: windows-2025
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download wbsh.exe
+        uses: actions/download-artifact@v4
+        with:
+          name: wbsh-x64
+          path: wbsh-bin
+
+      - name: Time wbsh against Microsoft Coreutils
+        shell: pwsh
+        run: |
+          python -I tools/bench/coreutils_bench.py --install --wbsh wbsh-bin\wbsh.exe `
+              --markdown coreutils-bench.md --json coreutils-bench.json
+          $status = $LASTEXITCODE
+          if (Test-Path coreutils-bench.md) { Get-Content coreutils-bench.md >> $env:GITHUB_STEP_SUMMARY }
+          exit $status
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coreutils-bench-results
+          path: |
+            coreutils-bench.md
+            coreutils-bench.json
+          if-no-files-found: ignore
+
   # The ARM64 build on GitHub's Windows 11 ARM runner, so the binaries the
   # release ships for ARM64 are run and tested, not only compiled.
   windows-arm64:
