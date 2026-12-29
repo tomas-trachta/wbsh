@@ -7,7 +7,7 @@
 ; (x64) or stage-<arch>\ and passes /DArch=<arch> for any other architecture.
 
 #ifndef AppVersion
-#define AppVersion "1.3.1"
+#define AppVersion "1.3.2"
 #endif
 
 #ifndef Arch
