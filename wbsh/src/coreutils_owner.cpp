@@ -19,6 +19,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "fileowner.h"
@@ -94,10 +95,6 @@ namespace wbsh {
 	using owner_detail::Report;
 	using owner_detail::Traversal;
 	using owner_detail::Visit;
-
-	static std::string inQuotes(const std::string& text) {
-		return "'" + text + "'";
-	}
 
 	static const std::vector<OptDef>& ownerOptionDefs() {
 		static const std::vector<OptDef> defs = {

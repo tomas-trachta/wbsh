@@ -6,11 +6,9 @@
 
 #include "ed_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cerrno>
 #include <cstdio>
@@ -18,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "commandio.h"
 #include "environment.h"
@@ -119,17 +118,6 @@ namespace wbsh {
 			return true;
 		}
 
-		static bool everyNewlineHasReturn(const std::string& text) {
-			std::size_t newlines = 0;
-			std::size_t at = text.find('\n');
-			for (; at != std::string::npos; at = text.find('\n', at + 1)) {
-				if (at == 0 || text[at - 1] != '\r') return false;
-				++newlines;
-			}
-
-			return newlines > 0;
-		}
-
 		std::vector<std::string> splitText(const std::string& text, bool& crlf, bool& complete) {
 			crlf = everyNewlineHasReturn(text);
 			complete = text.empty() || text.back() == '\n';
@@ -166,45 +154,16 @@ namespace wbsh {
 			return true;
 		}
 
-		static std::string singleQuoted(const std::string& text) {
-			std::string quoted = "'";
-			for (char c : text) {
-				if (c == '\'') quoted += "'\\''";
-				else quoted.push_back(c);
-			}
-
-			return quoted + "'";
-		}
-
-		static std::string makeTempPath(Executor& exec) {
-			const std::wstring dir = shellTempDirectory(exec).wstring();
-			wchar_t path[MAX_PATH];
-			if (dir.empty()) return std::string();
-			if (::GetTempFileNameW(dir.c_str(), L"ed", 0, path) == 0) return std::string();
-			return wideToUtf8(path);
-		}
-
-		static bool readTempFile(const std::string& path, std::string& text) {
-			std::FILE* file = _wfopen(utf8ToFileWide(path).c_str(), L"rb");
-			if (file == nullptr) return false;
-
-			char chunk[65536];
-			std::size_t got = 0;
-			while ((got = std::fread(chunk, 1, sizeof(chunk), file)) > 0) text.append(chunk, got);
-			std::fclose(file);
-			return true;
-		}
-
 		// The output comes back through a temporary file of our own rather
 		// than Executor::runRaw, whose capture file a pipeline stage may
 		// fail to create.
 		static bool captureOutput(EdState& st, const std::string& command, std::string& text) {
-			const std::string temp = makeTempPath(*st.exec);
+			const std::string temp = createShellTempFile(*st.exec, L"ed");
 			if (temp.empty()) return fail(st, "Cannot create temporary file");
 
 			std::fflush(cmdOut());
-			st.exec->executeText("(" + command + "\n) > " + singleQuoted(temp), "ed");
-			const bool read = readTempFile(temp, text);
+			st.exec->executeText("(" + command + "\n) > " + shellQuoteSingle(temp), "ed");
+			const bool read = appendFileText(temp, text);
 			::DeleteFileW(utf8ToFileWide(temp).c_str());
 			if (!read) return fail(st, "Cannot read command output");
 			return true;
@@ -252,7 +211,7 @@ namespace wbsh {
 
 		// The lines reach the command's stdin through a temporary file.
 		bool writeToCommand(EdState& st, const std::string& command, const Range& range) {
-			const std::string temp = makeTempPath(*st.exec);
+			const std::string temp = createShellTempFile(*st.exec, L"ed");
 			const std::string text = joinedLines(st, range);
 			std::FILE* file = temp.empty() ? nullptr : _wfopen(utf8ToFileWide(temp).c_str(), L"wb");
 			if (file == nullptr) return fail(st, "Cannot create temporary file");
@@ -261,7 +220,7 @@ namespace wbsh {
 			std::fclose(file);
 
 			std::fflush(cmdOut());
-			st.exec->executeText("(" + command + "\n) < " + singleQuoted(temp), "ed");
+			st.exec->executeText("(" + command + "\n) < " + shellQuoteSingle(temp), "ed");
 			std::fflush(cmdOut());
 			::DeleteFileW(utf8ToFileWide(temp).c_str());
 			printByteCount(st, text.size());

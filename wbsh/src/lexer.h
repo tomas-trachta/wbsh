@@ -61,6 +61,9 @@ namespace wbsh {
 
 	const char* tokKindName(TokKind k);
 
+	/// True for a token after which a new command starts.
+	bool isCommandSeparator(TokKind kind);
+
 	// One segment of a Word token. Expansion bodies are kept as raw
 	// text for the expander to re-parse.
 	struct WordSegment {
@@ -86,6 +89,9 @@ namespace wbsh {
 		bool funsub = false;          ///< A ParamExp holding bash 5.3's `${ list; }` commands.
 		std::size_t carried_heredocs = 0;  ///< Documents left open, read after the command.
 	};
+
+	/// Extends the last segment, or starts a new one when that is not literal.
+	void appendLiteralChar(std::vector<WordSegment>& segments, char c);
 
 	const char* segKindName(WordSegment::Kind k);
 
@@ -136,10 +142,6 @@ namespace wbsh {
 		explicit Lexer(std::string input);
 		/// Number lines from @p line: the text was cut out of a larger script.
 		void startAtLine(std::size_t line) { loc_.line = line; }
-
-		/// The first @p length bytes are an alias value: bash keeps the line
-		/// number of the command it replaced across the newlines in it.
-		void keepLineThrough(std::size_t length) { same_line_end_ = length; }
 
 		/// A script, as bash runs it, takes a here-document that the end of
 		/// the input cuts off as it is; interactive input waits for more.
@@ -324,7 +326,6 @@ namespace wbsh {
 		std::string src_;
 		std::size_t pos_ = 0;
 		SourceLoc loc_{};
-		std::size_t same_line_end_ = 0;
 		std::vector<Token> tokens_;
 		std::vector<LexError> errors_;
 		std::vector<LexError> warnings_;

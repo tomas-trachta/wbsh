@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
@@ -53,10 +54,6 @@ namespace wbsh::seq_detail {
 		{ 'w', 'w', "equal-width", OptArg::None },
 	};
 
-	static bool isDigit(char c) {
-		return std::isdigit(static_cast<unsigned char>(c)) != 0;
-	}
-
 	static bool takeExponent(const std::string& text, std::size_t at, int& exponent) {
 		if (at == text.size()) return true;
 		if (text[at] != 'e' && text[at] != 'E') return false;
@@ -84,7 +81,7 @@ namespace wbsh::seq_detail {
 		if (text[at] == '-' || text[at] == '+') number.negative = text[at++] == '-';
 
 		bool after_point = false;
-		for (; at < text.size() && (isDigit(text[at]) || (text[at] == '.' && !after_point)); ++at) {
+		for (; at < text.size() && (isDigitChar(text[at]) || (text[at] == '.' && !after_point)); ++at) {
 			if (text[at] == '.') {
 				after_point = true;
 				continue;

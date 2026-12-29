@@ -18,9 +18,6 @@ namespace wbshterm {
 	 */
 	void loadUtils();
 
-	/** How many utils loaded, for the about box and the tests. */
-	int loadedUtilCount();
-
 	/**
 	 * @brief What every loaded segment wants in the status bar, joined.
 	 *

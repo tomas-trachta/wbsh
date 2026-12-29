@@ -74,12 +74,6 @@ namespace wbshterm {
 			return value;
 		}
 
-		bool fieldIsTable(lua_State* state, int index, const char* key) {
-			const int type = lua_getfield(state, index, key);
-			lua_pop(state, 1);
-			return type == LUA_TTABLE;
-		}
-
 		void setField(lua_State* state, const char* key, const std::string& value) {
 			lua_pushlstring(state, value.data(), value.size());
 			lua_setfield(state, -2, key);

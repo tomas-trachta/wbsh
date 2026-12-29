@@ -6,20 +6,19 @@
 
 #include "executor.h"
 
+#include "asciitext.h"
 #include "interrupt.h"
 #include "utils.h"
 
-#ifdef _WIN32
 // winsock2.h must precede windows.h or the legacy winsock symbols leak in.
-#  define WIN32_LEAN_AND_MEAN
-#  include <winsock2.h>
-#  include <ws2tcpip.h>
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
 
-#  include <fcntl.h>
-#  include <io.h>
-#  pragma comment(lib, "ws2_32.lib")
-#endif /* _WIN32 */
+#include <fcntl.h>
+#include <io.h>
+#pragma comment(lib, "ws2_32.lib")
 
 #include <algorithm>
 #include <atomic>
@@ -79,9 +78,7 @@ namespace wbsh {
 	using executor_detail::callBuiltinWithAssigns;
 	using executor_detail::expandPrefixAssignments;
 	using executor_detail::expandStageWords;
-#ifdef _WIN32
 	using executor_detail::moveFdTo;
-#endif  // _WIN32
 	using executor_detail::wordsExpandHere;
 
 	static const int kStatusCommandNotFound = 127;
@@ -114,7 +111,6 @@ namespace wbsh {
 	static const char* const kExecutableExtensions[] = { ".exe", ".cmd", ".bat", ".com", "" };
 
 	namespace executor_detail {
-#ifdef _WIN32
 		struct SpawnCommand {
 			std::wstring exe;
 			std::wstring cmdline;
@@ -135,7 +131,6 @@ namespace wbsh {
 			std::wstring text;
 			bool exported = true;
 		};
-#endif
 
 		enum class ExtensionClass {
 			Unknown,
@@ -145,11 +140,9 @@ namespace wbsh {
 	}
 
 	using executor_detail::ExtensionClass;
-#ifdef _WIN32
 	using executor_detail::EnvEntry;
 	using executor_detail::SelfSpawnLine;
 	using executor_detail::SpawnCommand;
-#endif
 
 	// As in bash, an expansion error drops the rest of the input line (see
 	// execNode); arithmetic that a command evaluates itself, as (( )) does,
@@ -192,28 +185,9 @@ namespace wbsh {
 		}
 	}
 
-	static std::string asciiLower(std::string text) {
-		for (char& c : text) {
-			c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		}
-
-		return text;
-	}
-
 	static bool hasPrefixAndRest(const std::string& text, const std::string& prefix) {
 		return text.size() > prefix.size()
 			&& text.compare(0, prefix.size(), prefix) == 0;
-	}
-
-	static std::string shellQuoteSingle(const std::string& text) {
-		std::string quoted = "'";
-		for (char c : text) {
-			if (c == '\'') quoted += "'\\''";
-			else           quoted.push_back(c);
-		}
-
-		quoted += "'";
-		return quoted;
 	}
 
 	static bool isQuotedShellChar(const std::string& word, std::size_t i) {
@@ -310,7 +284,6 @@ namespace wbsh {
 	}
 
 	static std::string makeTempFile() {
-#ifdef _WIN32
 		wchar_t dir[MAX_PATH];
 		const DWORD dir_length = ::GetTempPathW(MAX_PATH, dir);
 		if (dir_length == 0 || dir_length > MAX_PATH) return {};
@@ -318,14 +291,6 @@ namespace wbsh {
 		wchar_t path[MAX_PATH];
 		if (::GetTempFileNameW(dir, L"wbsh", 0, path) == 0) return {};
 		return wideToUtf8(path);
-#else
-		char name_template[] = "/tmp/wbshXXXXXX";
-		const int fd = mkstemp(name_template);
-		if (fd < 0) return {};
-
-		::close(fd);
-		return std::string(name_template);
-#endif
 	}
 
 	static void writeAllText(const std::string& path, const std::string& body) {
@@ -333,7 +298,6 @@ namespace wbsh {
 		file.write(body.data(), static_cast<std::streamsize>(body.size()));
 	}
 
-#ifdef _WIN32
 	static bool argNeedsQuotes(const std::wstring& arg) {
 		for (wchar_t c : arg) {
 			if (c == L' ' || c == L'\t' || c == L'\n' || c == L'\v' || c == L'"') return true;
@@ -382,7 +346,7 @@ namespace wbsh {
 	static std::string lowerExtension(const std::string& path) {
 		const std::size_t dot = path.find_last_of('.');
 		if (dot == std::string::npos) return {};
-		return asciiLower(path.substr(dot + 1));
+		return lowerAscii(path.substr(dot + 1));
 	}
 
 	static bool isBatchFile(const std::string& path) {
@@ -609,7 +573,7 @@ namespace wbsh {
 	}
 
 	static bool isMsysBinary(const std::string& path) {
-		const std::string lower = asciiLower(path);
+		const std::string lower = lowerAscii(path);
 		for (const char* marker : kMsysPathMarkers) {
 			if (lower.find(marker) != std::string::npos) return true;
 		}
@@ -895,7 +859,6 @@ namespace wbsh {
 		shellErrorf("%s: %s\n", name.c_str(), command.error.c_str());
 		return true;
 	}
-#endif  // _WIN32
 
 	static bool finishedOrReported(Expander& expander) {
 		if (!expander.failed()) return true;
@@ -1122,7 +1085,7 @@ namespace wbsh {
 		case Node::Kind::Subshell:
 			return finishLeafCommand(execSubshell(static_cast<const Subshell&>(node)));
 		case Node::Kind::IfClause:      return execIf(static_cast<const IfClause&>(node));
-		case Node::Kind::WhileClause:   return execWhile(static_cast<const WhileClause&>(node));
+		case Node::Kind::WhileClause:   return execLoop(static_cast<const WhileClause&>(node), &Executor::runWhileLoop);
 		case Node::Kind::ForClause:     return execFor(static_cast<const ForClause&>(node));
 		case Node::Kind::CaseClause:    return execCase(static_cast<const CaseClause&>(node));
 		case Node::Kind::FunctionDef:
@@ -1214,7 +1177,6 @@ namespace wbsh {
 		if (!flowPending() || carries_status) status = result;
 	}
 
-#ifdef _WIN32
 	static int dupAboveUserFds(int fd);
 
 	struct CoprocPipes {
@@ -1322,14 +1284,7 @@ namespace wbsh {
 		publishCoproc(coproc.name, pipes, process);
 		return 0;
 	}
-#else
-	int Executor::execCoproc(const CoprocCommand&) {
-		shellErrorf("coproc: not supported on this platform\n");
-		return 1;
-	}
-#endif
 
-#ifdef _WIN32
 	int Executor::launchBackgroundCommand(const Node& cmd) {
 		const StdioHandles stdio = currentStdio();
 		const HANDLE group = createProcessGroup();
@@ -1350,7 +1305,6 @@ namespace wbsh {
 		if (env_.interactive()) std::fprintf(cmdErr(), "[%d] %lld\n", job_id, pid);
 		return 0;
 	}
-#endif
 
 	bool Executor::stopForCtrlC(int& status) const {
 		if (!ctrlCPending()) return false;
@@ -1383,12 +1337,8 @@ namespace wbsh {
 			}
 
 			status_judged_ = false;
-#ifdef _WIN32
 			if (item.background) status = launchBackgroundCommand(*item.command);
 			else                 status = execNode(*item.command);
-#else
-			status = execNode(*item.command);
-#endif
 			// As in bash, a line dropped after an expansion error neither
 			// fires the ERR trap nor ends the shell under set -e, and fails
 			// with the status its error set, else 1.
@@ -1611,7 +1561,6 @@ namespace wbsh {
 		};
 	}
 
-#ifdef _WIN32
 	static void closeCreatedPipes(std::vector<HANDLE>& pipe_r, std::vector<HANDLE>& pipe_w,
 	                              std::size_t created) {
 		for (std::size_t i = 0; i < created; ++i) {
@@ -1700,11 +1649,6 @@ namespace wbsh {
 		return isLastStage(local) ? count - 1 : 0;
 	}
 
-	static void flushStdStreams() {
-		std::fflush(cmdOut());
-		std::fflush(cmdErr());
-	}
-
 	static void placeChildStatuses(const std::vector<int>& statuses,
 	                               const std::vector<std::size_t>& process_stage,
 	                               std::vector<int>& stage_status) {
@@ -1740,7 +1684,7 @@ namespace wbsh {
 		std::vector<HANDLE> pipe_w;
 		if (!createPipelinePipes(count, pipe_r, pipe_w)) return 1;
 
-		flushStdStreams();
+		flushCommandOutput();
 
 		// As in bash, an element that cannot start (not found, a failed
 		// expansion) gets its own status and the others still run, so
@@ -1793,14 +1737,14 @@ namespace wbsh {
 		return env_.lastpipe() && runsWithoutJobControl();
 	}
 
-	static int openPipeReadFd(HANDLE input) {
-		const int fd = _open_osfhandle(reinterpret_cast<intptr_t>(input), _O_RDONLY | _O_BINARY);
-		if (fd < 0) ::CloseHandle(input);
+	static int openPipeFd(HANDLE pipe, int access) {
+		const int fd = _open_osfhandle(reinterpret_cast<intptr_t>(pipe), access | _O_BINARY);
+		if (fd < 0) ::CloseHandle(pipe);
 		return fd;
 	}
 
 	int Executor::runLastStageHere(const Node& stage, HANDLE input) {
-		const int fd = openPipeReadFd(input);
+		const int fd = openPipeFd(input, _O_RDONLY);
 		if (fd < 0) return 1;
 
 		if (flowPending()) {
@@ -1833,18 +1777,12 @@ namespace wbsh {
 		return PipelineLocalStage::None;
 	}
 
-	static int openPipeWriteFd(HANDLE output) {
-		const int fd = _open_osfhandle(reinterpret_cast<intptr_t>(output), _O_WRONLY | _O_BINARY);
-		if (fd < 0) ::CloseHandle(output);
-		return fd;
-	}
-
 	// A forked writer dies of SIGPIPE when its reader is gone; this one
 	// ends its subshell with that status (see exitIfStdoutReaderGone).
 	// History is not in the subshell snapshot, so the stage's own changes
 	// to it are undone here, as a stage process's would be lost.
 	int Executor::runFirstStageInSubshell(const Node& stage, HANDLE output, bool merge_stderr) {
-		const int fd = openPipeWriteFd(output);
+		const int fd = openPipeFd(output, _O_WRONLY);
 		if (fd < 0) return 1;
 
 		if (flowPending()) {
@@ -1893,7 +1831,6 @@ namespace wbsh {
 			&& pipeline.stderr_to_stdout.front();
 		return runFirstStageInSubshell(*pipeline.commands.front(), pipe_end, merge_stderr);
 	}
-#endif  // _WIN32
 
 	int Executor::execPipeline(const Pipeline& pipeline) {
 		executor_detail::BangGuard bang_guard(this, pipeline.bang);
@@ -1906,16 +1843,11 @@ namespace wbsh {
 			return status;
 		}
 
-#ifdef _WIN32
 		int status = execPipelineMultiCmd(pipeline);
 		if (pipeline.bang) status = negateBangStatus(status);
 		return status;
-#else
-		return 1;
-#endif
 	}
 
-#ifdef _WIN32
 	// Unlike expandSimpleCmdArgv this does not stop on a pending flow
 	// signal; the element is launched as a separate process regardless.
 	bool executor_detail::expandStageWords(Expander& expander, const std::vector<Word>& words,
@@ -2101,16 +2033,6 @@ namespace wbsh {
 		return names;
 	}
 
-	static std::string joinWithSpaces(const std::vector<std::string>& words) {
-		std::string joined;
-		for (std::size_t i = 0; i < words.size(); ++i) {
-			if (i != 0) joined.push_back(' ');
-			joined += words[i];
-		}
-
-		return joined;
-	}
-
 	// `verbose` and `noexec` stay behind: the child re-reads text the
 	// parent has already echoed, and a parent under noexec spawns nothing.
 	static bool inheritsSetOption(const SetOptionSpec& spec) {
@@ -2235,7 +2157,7 @@ namespace wbsh {
 		const std::unordered_set<std::string>& disabled = exec.disabledBuiltins();
 		std::vector<std::string> names(disabled.begin(), disabled.end());
 		std::sort(names.begin(), names.end());
-		return joinWithSpaces(names);
+		return joinWords(names);
 	}
 
 	NameValueList Executor::buildSelfSpawnOverrides() {
@@ -2272,7 +2194,7 @@ namespace wbsh {
 		if (errexit_suppress_ > 0) overrides.emplace_back("WBSH_ERREXIT_IGNORED", "1");
 
 		const std::vector<std::string> locals = unexportedNames(env_);
-		if (!locals.empty()) overrides.emplace_back("WBSH_LOCAL_NAMES", joinWithSpaces(locals));
+		if (!locals.empty()) overrides.emplace_back("WBSH_LOCAL_NAMES", joinWords(locals));
 
 		const std::string options = serializeChangedOptions(env_);
 		if (!options.empty()) overrides.emplace_back("WBSH_OPTIONS", options);
@@ -2556,7 +2478,7 @@ namespace wbsh {
 			else if (entry.first == "HOME") entry.second = path_conv_.toWin32Short(entry.second);
 		}
 
-		if (asciiLower(exe_path) == asciiLower(selfExecutablePath())) {
+		if (lowerAscii(exe_path) == lowerAscii(selfExecutablePath())) {
 			addChildShellMarkers(entries);
 		}
 
@@ -2605,7 +2527,6 @@ namespace wbsh {
 		return spawnWithHandles(command, StdioHandles{ h_in, h_out, h_err },
 			backgroundPlacement());
 	}
-#endif  // _WIN32
 
 	static int defaultRedirTargetFd(RedirOp op) {
 		switch (op) {
@@ -4604,10 +4525,8 @@ namespace wbsh {
 	bool Executor::isAbsoluteOrRelativePath(const std::string& name) const {
 		if (name.empty()) return false;
 		if (name.find('/') != std::string::npos) return true;
-#ifdef _WIN32
 		if (name.find('\\') != std::string::npos) return true;
 		if (name.size() >= 2 && name[1] == ':') return true;
-#endif
 		return false;
 	}
 
@@ -4616,7 +4535,6 @@ namespace wbsh {
 		return statPath(pathToUtf8(path), info) && (info.st_mode & S_IFMT) != S_IFDIR;
 	}
 
-#ifdef _WIN32
 	// A link to `prog` where only prog.exe exists, as Cygwin's ln leaves
 	// them: Windows cannot start the link, so the program it names runs.
 	static std::filesystem::path linkedProgram(const std::filesystem::path& candidate) {
@@ -4636,10 +4554,8 @@ namespace wbsh {
 
 		return candidate;
 	}
-#endif  // _WIN32
 
 	static std::string tryExecutableWithExtensions(const std::filesystem::path& base) {
-#ifdef _WIN32
 		for (const char* ext : kExecutableExtensions) {
 			std::filesystem::path candidate = base;
 			if (ext[0] != '\0') candidate += ext;
@@ -4647,10 +4563,6 @@ namespace wbsh {
 		}
 
 		return {};
-#else
-		if (isExistingFile(base)) return base.string();
-		return {};
-#endif
 	}
 
 	static bool startsLikeProgram(const std::filesystem::path& path) {
@@ -4667,12 +4579,10 @@ namespace wbsh {
 	// name, and a batch file only without one: `npm.cmd` beside `npm` is
 	// there for cmd.exe, which cannot run the script.
 	static std::string executableInDirectory(const std::filesystem::path& base) {
-#ifdef _WIN32
 		std::filesystem::path program = base;
 		program += ".exe";
 		if (isExistingFile(program)) return pathToUtf8(linkedProgram(program));
 		if (isExistingFile(base) && startsLikeProgram(base)) return pathToUtf8(base);
-#endif
 		return tryExecutableWithExtensions(base);
 	}
 
@@ -4927,7 +4837,6 @@ namespace wbsh {
 		if (looksLikeShellScript(exec_path)) return runShellScript(exec_path, argv, temp_env);
 		if (startsWithShebang(exec_path)) return runShebangInterpreter(exec_path, argv, temp_env);
 
-#ifdef _WIN32
 		if (isPowerShellScript(exec_path)) return runPowerShellScript(exec_path, argv, temp_env);
 
 		const std::vector<std::string> child_argv = prepareExternalArgv(argv, exec_path, temp_env);
@@ -4941,7 +4850,7 @@ namespace wbsh {
 
 		int spawn_status = 0;
 		const bool spawned = spawnExternalAndWait(command.exe, command.cmdline,
-			command.envblock, &spawn_status, joinWithSpaces(argv));
+			command.envblock, &spawn_status, joinWords(argv));
 		if (spawned) return spawn_status;
 
 		if (::GetLastError() == ERROR_BAD_EXE_FORMAT) {
@@ -4951,12 +4860,8 @@ namespace wbsh {
 		// The file is there but does not start: bash's status for that.
 		shellErrorf("%s: %s\n", argv[0].c_str(), lastErrorString().c_str());
 		return kStatusCannotExecute;
-#else
-		return kStatusCommandNotFound;
-#endif
 	}
 
-#ifdef _WIN32
 	std::vector<std::string>
 	Executor::prepareExternalArgv(const std::vector<std::string>& argv,
 	                              const std::string& exec_path,
@@ -5307,7 +5212,6 @@ namespace wbsh {
 			else ::TerminateProcess(job.handle, kStatusHangup);
 		}
 	}
-#endif  // _WIN32
 
 	static ExtensionClass classifyByExtension(const std::string& path) {
 		const std::string ext = lowerExtension(path);
@@ -5337,25 +5241,12 @@ namespace wbsh {
 		return line;
 	}
 
-	// The words after `#!`. Linux gives the interpreter the rest of the
-	// line as one argument; wbsh splits it at blanks, as macOS does, so
+	// Linux gives the interpreter the rest of the line as one argument;
+	// wbsh splits it at blanks, as macOS does, so
 	// `#!/usr/bin/env python3 -u` runs `python3 -u`.
 	static std::vector<std::string> shebangWords(const std::string& shebang_line) {
-		std::vector<std::string> words;
-		std::string word;
-		for (std::size_t i = 2; i < shebang_line.size(); ++i) {
-			const char c = shebang_line[i];
-			if (c != ' ' && c != '\t') {
-				word.push_back(c);
-				continue;
-			}
-
-			if (!word.empty()) words.push_back(std::move(word));
-			word.clear();
-		}
-
-		if (!word.empty()) words.push_back(std::move(word));
-		return words;
+		if (shebang_line.empty()) return {};
+		return splitWords(shebang_line.substr(2), " \t");
 	}
 
 	// `#!/usr/bin/env [-flags] interp`: the interpreter is the first word
@@ -5423,13 +5314,10 @@ namespace wbsh {
 	}
 
 	bool Executor::runsAsScript(const std::string& path) const {
-#ifdef _WIN32
 		if (isPowerShellScript(path)) return true;
-#endif  // _WIN32
 		return startsWithShebang(path) || looksLikeShellScript(path);
 	}
 
-#ifdef _WIN32
 	std::string Executor::powerShellProgram(const NameValueList& temp_env) {
 		for (const char* name : { "pwsh", "powershell" }) {
 			const std::string found = findExecutableWith(name, temp_env);
@@ -5448,7 +5336,6 @@ namespace wbsh {
 		command.insert(command.end(), argv.begin() + 1, argv.end());
 		return runExternal(command, temp_env);
 	}
-#endif  // _WIN32
 
 	int Executor::runShebangInterpreter(const std::string& path,
 	                                    const std::vector<std::string>& argv,
@@ -5789,12 +5676,13 @@ namespace wbsh {
 		return status;
 	}
 
-	int Executor::execWhile(const WhileClause& clause) {
+	template <typename Clause>
+	int Executor::execLoop(const Clause& clause, int (Executor::*run)(const Clause&)) {
 		RedirState state;
 		if (!applyCompoundRedirections(clause.redirs, state)) return 1;
 
 		++loop_depth_;
-		const int status = runWhileLoop(clause);
+		const int status = (this->*run)(clause);
 		--loop_depth_;
 		undoRedirections(state);
 		return status;
@@ -5823,17 +5711,6 @@ namespace wbsh {
 			if (!evalLoopArith(clause.arith_update, value)) return 1;
 		}
 
-		return status;
-	}
-
-	int Executor::execForArith(const ForClause& clause) {
-		RedirState state;
-		if (!applyCompoundRedirections(clause.redirs, state)) return 1;
-
-		++loop_depth_;
-		const int status = runArithLoop(clause);
-		--loop_depth_;
-		undoRedirections(state);
 		return status;
 	}
 
@@ -5937,18 +5814,11 @@ namespace wbsh {
 	}
 
 	int Executor::execFor(const ForClause& clause) {
-		if (clause.is_arith) return execForArith(clause);
+		if (clause.is_arith) return execLoop(clause, &Executor::runArithLoop);
 		if (!loopVariableIsValid(clause)) return 1;
-		if (clause.is_select) return execSelect(clause);
+		if (clause.is_select) return execLoop(clause, &Executor::runSelectLoop);
 
-		RedirState state;
-		if (!applyCompoundRedirections(clause.redirs, state)) return 1;
-
-		++loop_depth_;
-		const int status = runForLoop(clause);
-		--loop_depth_;
-		undoRedirections(state);
-		return status;
+		return execLoop(clause, &Executor::runForLoop);
 	}
 
 	// A minimal line reader for `select`'s menu prompt: reads up to (and
@@ -6007,20 +5877,9 @@ namespace wbsh {
 		return status;
 	}
 
-	int Executor::execSelect(const ForClause& clause) {
-		RedirState state;
-		if (!applyCompoundRedirections(clause.redirs, state)) return 1;
-
-		++loop_depth_;
-		const int status = runSelectLoop(clause);
-		--loop_depth_;
-		undoRedirections(state);
-		return status;
-	}
-
 	bool Executor::patternMatches(const std::string& pat, const std::string& s) {
 		if (!env_.nocasematch()) return fnmatchFull(pat, s, env_.extglob());
-		return fnmatchFull(asciiLower(pat), asciiLower(s), env_.extglob());
+		return fnmatchFull(lowerAscii(pat), lowerAscii(s), env_.extglob());
 	}
 
 	bool Executor::caseItemMatches(const CaseClause::Item& item, const std::string& subject,
@@ -6286,8 +6145,8 @@ namespace wbsh {
 		traceDBracket(ctx, negated, { lhs, expr.op, rhs });
 
 		if (isDBracketStringOp(expr.op)) {
-			const std::string cmp_lhs = ctx.nocasematch ? asciiLower(lhs) : lhs;
-			const std::string cmp_rhs = ctx.nocasematch ? asciiLower(rhs) : rhs;
+			const std::string cmp_lhs = ctx.nocasematch ? lowerAscii(lhs) : lhs;
+			const std::string cmp_rhs = ctx.nocasematch ? lowerAscii(rhs) : rhs;
 			return evalDBracketStringOp(expr.op, cmp_lhs, cmp_rhs);
 		}
 
@@ -6569,15 +6428,11 @@ namespace wbsh {
 	// with bash's FUNCNEST error well before the end of the stack instead;
 	// a script exits as bash does, an interactive shell gets its prompt back.
 	static bool stackNearlyFull() {
-#ifdef _WIN32
 		ULONG_PTR low = 0;
 		ULONG_PTR high = 0;
 		::GetCurrentThreadStackLimits(&low, &high);
 		const auto here = reinterpret_cast<ULONG_PTR>(&low);
 		return here - low < kStackReserveMargin;
-#else
-		return false;
-#endif
 	}
 
 	bool Executor::functionNestingAllowed(const std::string& name) {
@@ -6722,11 +6577,7 @@ namespace wbsh {
 	int Executor::registerJob(void* handle, long long pid, std::string cmd_text) {
 		Job job;
 		job.id = nextJobId();
-#ifdef _WIN32
 		job.handle = static_cast<HANDLE>(handle);
-#else
-		job.handle = handle;
-#endif
 		job.pid = pid;
 		job.cmd_text = std::move(cmd_text);
 		job.running = true;
@@ -6771,18 +6622,15 @@ namespace wbsh {
 		return highest + 1;
 	}
 
-#ifdef _WIN32
 	static void releaseJobExtras(Executor::Job& job) {
 		for (const HANDLE stage : job.stages) ::CloseHandle(stage);
 		job.stages.clear();
 		if (job.group != nullptr) ::CloseHandle(job.group);
 		job.group = nullptr;
 	}
-#endif
 
 	bool Executor::reapJobs() {
 		bool changed = false;
-#ifdef _WIN32
 		for (auto& job : jobs_) {
 			if (!job.running || job.handle == nullptr) continue;
 
@@ -6799,12 +6647,10 @@ namespace wbsh {
 			noteJobEnded(job.pid);
 			changed = true;
 		}
-#endif
 		return changed;
 	}
 
 	static void waitJobToFinish(Executor::Job& job) {
-#ifdef _WIN32
 		if (job.stopped) {
 			job.exit_code = kStatusStopped;
 			return;
@@ -6815,12 +6661,8 @@ namespace wbsh {
 		job.running = false;
 		job.handle = nullptr;
 		releaseJobExtras(job);
-#else
-		(void)job;
-#endif
 	}
 
-#ifdef _WIN32
 	static void appendInterruptionEvents(std::vector<HANDLE>& waits) {
 		waits.push_back(static_cast<HANDLE>(ctrlCEvent()));
 		const HANDLE signal_event = static_cast<HANDLE>(shellSignalEvent());
@@ -6849,11 +6691,6 @@ namespace wbsh {
 
 		return job.handle == nullptr || waitUnlessSignalled(exec, job.handle);
 	}
-#else
-	static bool awaitJobUnlessSignalled(Executor&, const Executor::Job&) {
-		return true;
-	}
-#endif
 
 	int Executor::waitForJob(int id, bool interruptible) {
 		for (auto& job : jobs_) {
@@ -6907,7 +6744,6 @@ namespace wbsh {
 	}
 
 	int Executor::waitForFirstRunningJob(const std::vector<int>& only) {
-#ifdef _WIN32
 		std::vector<HANDLE> handles;
 		std::vector<int> ids;
 		for (const Job& job : jobs_) {
@@ -6931,9 +6767,6 @@ namespace wbsh {
 			const int signum = waitInterruption();
 			if (signum != 0) return kSignalStatusBase + signum;
 		}
-#else
-		return -1;
-#endif
 	}
 
 	void Executor::forgetJob(int id) {
@@ -7014,19 +6847,6 @@ namespace wbsh {
 
 		for (const int id : finished) forgetJob(id);
 	}
-
-#ifndef _WIN32
-	bool Executor::waitForProcSubstChild(long long, int&) {
-		return false;
-	}
-
-	void Executor::waitForProcSubstChildren() {
-	}
-
-	std::string Executor::startProcessSubstitution(const std::string&, char) {
-		return {};
-	}
-#endif
 
 	int Executor::fireExitTrap(int status) {
 		const auto it = trap_handlers_.find("EXIT");

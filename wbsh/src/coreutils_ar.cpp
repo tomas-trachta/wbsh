@@ -13,11 +13,9 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cerrno>
 #include <chrono>
@@ -30,6 +28,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
@@ -210,11 +209,6 @@ namespace wbsh {
 		options.archive = args[at++];
 		options.names.assign(args.begin() + static_cast<std::ptrdiff_t>(at), args.end());
 		return true;
-	}
-
-	static std::string memberNameOf(const std::string& path) {
-		const std::size_t slash = path.find_last_of("/\\");
-		return slash == std::string::npos ? path : path.substr(slash + 1);
 	}
 
 	static void readStream(std::FILE* in, std::vector<std::uint8_t>& bytes) {
@@ -454,7 +448,7 @@ namespace wbsh {
 
 		readStream(in, member.data);
 		std::fclose(in);
-		member.name = memberNameOf(path);
+		member.name = textAfterLastSlash(path);
 		member.mtime = mtimeOf(native);
 		member.mode = kRegularFileMode;
 		return true;
@@ -481,7 +475,7 @@ namespace wbsh {
 	}
 
 	static std::size_t findMember(const std::vector<ArMember>& members, const std::string& name) {
-		const std::string wanted = memberNameOf(name);
+		const std::string wanted = textAfterLastSlash(name);
 		for (std::size_t k = 0; k < members.size(); ++k) {
 			if (members[k].name == wanted) return k;
 		}
@@ -700,7 +694,7 @@ namespace wbsh {
 
 		bool wanted = false;
 		for (std::size_t k = 0; k < options.names.size(); ++k) {
-			if (memberNameOf(options.names[k]) != member.name) continue;
+			if (textAfterLastSlash(options.names[k]) != member.name) continue;
 			seen[k] = true;
 			wanted = true;
 		}

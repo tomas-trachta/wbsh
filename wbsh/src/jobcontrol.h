@@ -10,12 +10,10 @@
  * process of the job object the job was started in.
  */
 
-#ifdef _WIN32
-
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
-#  include <windows.h>
+#include <windows.h>
 
 #include <vector>
 
@@ -62,5 +60,3 @@ namespace wbsh {
 	                             unsigned long milliseconds = INFINITE);
 
 }  // namespace wbsh
-
-#endif /* _WIN32 */

@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "civiltime.h"
 #include "dateparse_lexer.h"
 #include "numparse.h"
@@ -577,23 +578,13 @@ namespace wbsh::dateparse_detail {
 		return true;
 	}
 
-	static bool isDigits(const std::string& text) {
-		if (text.empty()) return false;
-
-		for (const char c : text) {
-			if (std::isdigit(static_cast<unsigned char>(c)) == 0) return false;
-		}
-
-		return true;
-	}
-
 	static long long twoDigits(const std::string& digits, std::size_t at) {
 		return (digits[at] - '0') * 10LL + (digits[at + 1] - '0');
 	}
 
 	// A stamp may name a leap second, 60, which is the next minute.
 	static bool readStampSeconds(const std::string& text, Items& items) {
-		if (text.size() != 2 || !isDigits(text)) return false;
+		if (text.size() != 2 || !isAllDigits(text)) return false;
 
 		items.second = twoDigits(text, 0);
 		if (items.second == 60) {
@@ -624,7 +615,7 @@ namespace wbsh {
 		const std::size_t dot = text.find('.');
 		const std::string digits = text.substr(0, dot);
 		const bool known_length = digits.size() == 8 || digits.size() == 10 || digits.size() == 12;
-		if (!isDigits(digits) || !known_length) return false;
+		if (!isAllDigits(digits) || !known_length) return false;
 
 		Items items;
 		items.dates = 1;

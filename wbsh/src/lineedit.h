@@ -20,10 +20,8 @@
 #include "highlight.h"
 #include "keymap.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <cstddef>
 #include <deque>
@@ -91,10 +89,8 @@ namespace wbsh {
 		std::size_t offset;
 	};
 
-#ifdef _WIN32
 	// Shift, Ctrl, Alt or a lock key pressed alone, which no command reads.
 	bool isModifierOnlyKey(const ::KEY_EVENT_RECORD& key);
-#endif
 
 	struct PathListing;
 	struct PathListingJob;
@@ -175,7 +171,6 @@ namespace wbsh {
 		LineStatus lineStatus() const;
 		std::string describeReplay(bool finished) const;
 
-#ifdef _WIN32
 		void handleAltKeyUp(const ::KEY_EVENT_RECORD& key);
 		void dispatchKeyDown(const ::KEY_EVENT_RECORD& key);
 		std::string wideCharacter(wchar_t ch);
@@ -202,7 +197,6 @@ namespace wbsh {
 		void settleOnMatch(const SearchState& search);
 		void revsearchMoveTo(SearchState& search, bool found, const SearchHit& hit);
 		void endReverseSearch(const SearchState& search);
-#endif
 
 		// False when the input ran out before a key finished the line.
 		bool editUntilDone();
@@ -427,9 +421,7 @@ namespace wbsh {
 		void revsearchRefresh(const SearchState& search);
 		bool revsearchFailing(const SearchState& search) const;
 		bool revsearchRepeats(SearchState& search);
-#ifdef _WIN32
 		bool searchListKey(WORD vk, bool ctrl, SearchState& search);
-#endif
 
 		struct SearchMatch {
 			std::size_t entry = 0;                 // index in the history
@@ -612,10 +604,8 @@ namespace wbsh {
 		std::string menuRow(std::size_t row, std::size_t width) const;
 		std::string menuCell(std::size_t index, std::size_t width) const;
 		std::string menuStatusLine() const;
-#ifdef _WIN32
 		MenuOutcome menuHandleKey(const ::KEY_EVENT_RECORD& key, bool& redispatch);
 		bool menuMoveKey(const ::KEY_EVENT_RECORD& key);
-#endif
 
 		Environment& env_;
 		Executor& exec_;
@@ -629,12 +619,10 @@ namespace wbsh {
 		bool done_ = false;
 		bool eof_ = false;
 		std::string accepted_;
-#ifdef _WIN32
 		std::deque<::INPUT_RECORD> replay_keys_;
 		std::deque<::INPUT_RECORD> read_ahead_;   // taken from the console, not handled yet
 		::DWORD cooked_input_mode_ = 0;
 		::DWORD typeahead_records_ = 0;   // input queued before the prompt was shown
-#endif
 
 		std::size_t history_pos_ = 0;        // 0 = current edit, 1 = last entry, ...
 		std::string saved_partial_;          // buffer at the moment user started scrolling

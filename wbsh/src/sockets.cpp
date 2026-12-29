@@ -5,16 +5,14 @@
 
 #include "sockets.h"
 
-#ifdef _WIN32
 // winsock2.h must precede windows.h or the legacy winsock symbols leak in.
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <winsock2.h>
-#  include <ws2tcpip.h>
-#  include <windows.h>
-#  include <afunix.h>
-#  pragma comment(lib, "ws2_32.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <afunix.h>
+#pragma comment(lib, "ws2_32.lib")
 
 #include <algorithm>
 #include <chrono>

@@ -15,11 +15,9 @@
  * write succeeded (the original is renamed to the backup name first).
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include "coreutils_internal.h"
 
@@ -1344,11 +1342,6 @@ namespace wbsh {
 		FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM;
 	static const DWORD kSettableAttributes = kReplaceBlockingAttributes | FILE_ATTRIBUTE_ARCHIVE
 		| FILE_ATTRIBUTE_NOT_CONTENT_INDEXED;
-
-	static std::string lastErrorText() {
-		return posixErrorText(std::error_code(static_cast<int>(::GetLastError()),
-			std::system_category()));
-	}
 
 	static std::string shownSibling(const std::string& file, const fs::path& sibling) {
 		const std::size_t slash = file.find_last_of("/\\");

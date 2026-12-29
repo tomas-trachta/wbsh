@@ -6,20 +6,16 @@
 #     WBSH_GOLDEN=1 ../../x64/Release/wbsh.exe -r run-all.sh   # also diff vs expected/
 #     WBSH_RECORD=1 ../../x64/Release/wbsh.exe -r run-all.sh   # capture expected/
 #
-# In exit-status mode the runner asserts that each .sh script exits with the
-# expected status (default 0). In golden mode it additionally diffs combined
+# In exit-status mode the runner asserts that each .sh script exits with
+# status 0. In golden mode it additionally diffs combined
 # stdout+stderr against wbsh/tests/expected/<name>.out, if that file exists. In
 # record mode it (re)writes those expected files instead of diffing -- only
 # run that when you trust the current output.
 
-# tests that are exempt from a strict zero-exit assertion (none today; kept
-# here so a future flaky test can be quarantined without losing coverage).
-EXIT_NONZERO_OK=""
-
 # tests whose output is non-deterministic across machines and so are NOT
 # golden-checked even in WBSH_GOLDEN=1 mode (dates, host id, mounted-disk
 # numbers, native-cmd output, etc.).
-NO_GOLDEN="busybox_proc.sh run.sh smoke.sh native.sh no_pathconv.sh paths.sh batch3.sh batch5.sh batch6.sh batch7.sh batch8.sh coreutils2.sh hello.sh"
+NO_GOLDEN="busybox_proc.sh no_pathconv.sh batch5.sh"
 
 GOLDEN_DIR=expected
 TMP_DIR=_run_tmp
@@ -59,15 +55,10 @@ run_one() {
     "$WBSH" -r "$script" > "$out" 2>&1
     rc=$?
 
-    local expected_rc=0
-    is_in_list "$script" "$EXIT_NONZERO_OK" && expected_rc=skip
-
-    if [ "$expected_rc" = "skip" ]; then
-        echo "  skip-rc  $script (exit=$rc)"
-    elif [ "$rc" -eq "$expected_rc" ]; then
+    if [ "$rc" -eq 0 ]; then
         printf "  ok       %s\n" "$script"
     else
-        printf "  FAIL rc  %s (got %d, want %d)\n" "$script" "$rc" "$expected_rc"
+        printf "  FAIL rc  %s (got %d, want 0)\n" "$script" "$rc"
         tail -60 "$out"
         FAIL_COUNT=$((FAIL_COUNT + 1))
         return

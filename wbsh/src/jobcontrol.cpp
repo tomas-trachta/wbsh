@@ -5,8 +5,6 @@
 
 #include "jobcontrol.h"
 
-#ifdef _WIN32
-
 #include <cstdlib>
 #include <vector>
 
@@ -275,5 +273,3 @@ namespace wbsh {
 	}
 
 }  // namespace wbsh
-
-#endif /* _WIN32 */

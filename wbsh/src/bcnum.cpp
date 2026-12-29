@@ -288,24 +288,6 @@ namespace wbsh {
 			return text;
 		}
 
-		BigNat natFromDecimal(const std::string& digits) {
-			BigNat result;
-			std::size_t end = digits.size();
-			while (end > 0) {
-				const std::size_t begin = end >= kLimbDigits ? end - kLimbDigits : 0;
-				std::uint32_t limb = 0;
-				for (std::size_t i = begin; i < end; ++i) {
-					limb = limb * 10 + static_cast<std::uint32_t>(digits[i] - '0');
-				}
-
-				result.limbs.push_back(limb);
-				end = begin;
-			}
-
-			trimNat(result);
-			return result;
-		}
-
 		static void normalizeSign(BcNum& a) {
 			if (natIsZero(a.mag)) a.negative = false;
 		}

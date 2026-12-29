@@ -5,12 +5,10 @@
 
 #include "fdinherit.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <io.h>
 
 #include <algorithm>
 #include <atomic>
@@ -18,9 +16,6 @@
 #include <cstring>
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace fdinherit_detail {
 
 		// The C runtime's own per-fd flag bits, which lpReserved2 carries
@@ -140,19 +135,5 @@ namespace wbsh {
 		fdinherit_detail::writeBlock(table, fds.block);
 		return fds;
 	}
-
-#else
-
-	void passFdToChildren(int) {
-	}
-
-	void keepFdFromChildren(int) {
-	}
-
-	ChildFds collectChildFds() {
-		return ChildFds();
-	}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

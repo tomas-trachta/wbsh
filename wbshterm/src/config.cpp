@@ -16,6 +16,8 @@
 #include <string>
 #include <vector>
 
+#include "../../wbsh/src/asciitext.h"
+
 namespace wbshterm {
 
 	static const char* kDefaultFile =
@@ -235,16 +237,8 @@ namespace wbshterm {
 		std::string value;
 	};
 
-	static std::string trimmed(const std::string& text) {
-		std::size_t first = text.find_first_not_of(" \t\r\n");
-		if (first == std::string::npos) return std::string();
-
-		std::size_t last = text.find_last_not_of(" \t\r\n");
-		return text.substr(first, last - first + 1);
-	}
-
 	static bool parseColor(const std::string& text, std::uint32_t& out_color) {
-		std::string digits = trimmed(text);
+		std::string digits = wbsh::trimText(text, " \t\r\n");
 		if (!digits.empty() && digits[0] == '#') digits.erase(0, 1);
 		else if (digits.size() > 2 && digits[0] == '0' && (digits[1] == 'x' || digits[1] == 'X')) {
 			digits.erase(0, 2);
@@ -261,7 +255,7 @@ namespace wbshterm {
 	}
 
 	static bool parseBool(const std::string& text) {
-		const std::string value = trimmed(text);
+		const std::string value = wbsh::trimText(text, " \t\r\n");
 		return value == "true" || value == "yes" || value == "1" || value == "on";
 	}
 
@@ -310,22 +304,22 @@ namespace wbshterm {
 
 		while (at <= text.size()) {
 			const std::size_t end = text.find('\n', at);
-			const std::string line = trimmed(text.substr(at,
-				(end == std::string::npos ? text.size() : end) - at));
+			const std::string line = wbsh::trimText(text.substr(at,
+				(end == std::string::npos ? text.size() : end) - at), " \t\r\n");
 			at = (end == std::string::npos) ? text.size() + 1 : end + 1;
 
 			if (line.empty() || line[0] == '#' || line[0] == ';') continue;
 
 			if (line.front() == '[' && line.back() == ']') {
-				section = trimmed(line.substr(1, line.size() - 2));
+				section = wbsh::trimText(line.substr(1, line.size() - 2), " \t\r\n");
 				continue;
 			}
 
 			const std::size_t equals = line.find('=');
 			if (equals == std::string::npos) continue;
 
-			settings.push_back({ section, trimmed(line.substr(0, equals)),
-				trimmed(line.substr(equals + 1)) });
+			settings.push_back({ section, wbsh::trimText(line.substr(0, equals), " \t\r\n"),
+				wbsh::trimText(line.substr(equals + 1), " \t\r\n") });
 		}
 
 		return settings;
@@ -389,8 +383,8 @@ namespace wbshterm {
 			std::size_t at = 0;
 			while (at < setting.value.size()) {
 				const std::size_t comma = setting.value.find(',', at);
-				const std::string one = trimmed(setting.value.substr(at,
-					(comma == std::string::npos ? setting.value.size() : comma) - at));
+				const std::string one = wbsh::trimText(setting.value.substr(at,
+					(comma == std::string::npos ? setting.value.size() : comma) - at), " \t\r\n");
 				if (!one.empty()) config.font.fallback.push_back(widen(one));
 				if (comma == std::string::npos) break;
 				at = comma + 1;
@@ -467,7 +461,7 @@ namespace wbshterm {
 		static const std::string kPrefix = "profile.";
 		if (setting.section.rfind(kPrefix, 0) != 0) return;
 
-		const std::string name = trimmed(setting.section.substr(kPrefix.size()));
+		const std::string name = wbsh::trimText(setting.section.substr(kPrefix.size()), " \t\r\n");
 		if (name.empty()) return;
 
 		Profile& profile = profileNamed(name, config.profiles);
@@ -810,18 +804,18 @@ namespace wbshterm {
 	}
 
 	static bool isSectionHeader(const std::string& line, const std::string& section) {
-		const std::string trimmed_line = trimmed(line);
+		const std::string trimmed_line = wbsh::trimText(line, " \t\r\n");
 		if (trimmed_line.size() < 2 || trimmed_line.front() != '[') return false;
-		return trimmed(trimmed_line.substr(1, trimmed_line.size() - 2)) == section;
+		return wbsh::trimText(trimmed_line.substr(1, trimmed_line.size() - 2), " \t\r\n") == section;
 	}
 
 	static bool lineSetsKey(const std::string& line, const std::string& key) {
-		const std::string trimmed_line = trimmed(line);
+		const std::string trimmed_line = wbsh::trimText(line, " \t\r\n");
 		if (trimmed_line.empty() || trimmed_line[0] == '#' || trimmed_line[0] == ';') return false;
 
 		const std::size_t equals = trimmed_line.find('=');
 		if (equals == std::string::npos) return false;
-		return trimmed(trimmed_line.substr(0, equals)) == key;
+		return wbsh::trimText(trimmed_line.substr(0, equals), " \t\r\n") == key;
 	}
 
 	static std::vector<std::string> splitLines(const std::string& text) {
@@ -872,7 +866,7 @@ namespace wbshterm {
 			const bool in_section = section_at < lines.size() && i > section_at;
 			if (!in_section) continue;
 
-			if (!trimmed(lines[i]).empty() && trimmed(lines[i]).front() == '[') {
+			if (!wbsh::trimText(lines[i], " \t\r\n").empty() && wbsh::trimText(lines[i], " \t\r\n").front() == '[') {
 				section_end = i;
 				break;
 			}

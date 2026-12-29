@@ -46,7 +46,6 @@ namespace wbshterm {
 
 		/** Rows the stored lines span at the current width. */
 		int rows() const { return total_rows_; }
-		int lineCount() const { return line_count_; }
 
 		/** Stores one chunk; false leaves the lines with the caller. */
 		bool append(const std::vector<std::vector<Cell>>& lines);

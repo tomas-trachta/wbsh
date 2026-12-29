@@ -279,9 +279,9 @@ namespace wbsh::make_detail {
 
 	// make_text.cpp
 	bool isBlank(char c);
-	std::vector<std::string> splitWords(const std::string& text);
+	/** @p text with every `$` doubled, so that expanding it gives it back. */
+	std::string doubledDollars(const std::string& text);
 	std::string joinWords(const std::vector<std::string>& words);
-	std::string trimBlanks(const std::string& text);
 	std::size_t skipBlanks(const std::string& text, std::size_t from);
 	bool opensReference(const std::string& text, std::size_t i);
 	std::size_t findReferenceEnd(const std::string& text, std::size_t dollar);

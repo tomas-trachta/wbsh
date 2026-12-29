@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "asciitext.h"
 #include "utf8.h"
 
 namespace wbsh::jq_detail {
@@ -205,16 +206,12 @@ namespace wbsh::jq_detail {
 		return text;
 	}
 
-	static bool continuesCharacter(char c) {
-		return (static_cast<unsigned char>(c) & 0xC0) == 0x80;
-	}
-
 	std::string dumpShort(const Value& value, std::size_t limit) {
 		std::string text = dumpCompact(value);
 		if (text.size() <= limit) return text;
 
 		std::size_t end = limit - 3;
-		while (end > 0 && continuesCharacter(text[end])) --end;
+		while (end > 0 && isUtf8Continuation(text[end])) --end;
 		return text.substr(0, end) + "...";
 	}
 

@@ -5,17 +5,13 @@
 
 #include "filetimes.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <chrono>
 #include <filesystem>
 
 namespace wbsh {
-
-#ifdef _WIN32
 	// FILETIME counts 100 ns ticks from 1601-01-01; this many lie before 1970.
 	static const long long kTicksTo1970 = 116444736000000000LL;
 	static const long long kTicksPerSecond = 10000000LL;
@@ -85,22 +81,5 @@ namespace wbsh {
 	DateValue dateFromFileTime(const std::filesystem::file_time_type& time) {
 		return dateFromTicks(static_cast<long long>(time.time_since_epoch().count()));
 	}
-#else
-	DateValue dateFromFileTime(const std::filesystem::file_time_type& time) {
-		using namespace std::chrono;
-		const auto system_time = time_point_cast<nanoseconds>(
-			time - std::filesystem::file_time_type::clock::now() + system_clock::now());
-		const long long nanos = system_time.time_since_epoch().count();
-		return { nanos / 1000000000LL, static_cast<long>(nanos % 1000000000LL) };
-	}
-
-	bool readFileTimes(const std::filesystem::path&, bool, FileTimes&) {
-		return false;
-	}
-
-	bool writeFileTimes(const std::filesystem::path&, const DateValue*, const DateValue*) {
-		return false;
-	}
-#endif /* _WIN32 */
 
 }  // namespace wbsh

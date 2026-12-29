@@ -9,11 +9,9 @@
 
 #include "update.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <array>
 #include <chrono>
@@ -25,6 +23,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "diagnostics.h"
 #include "environment.h"
@@ -130,15 +129,6 @@ namespace wbsh {
 		std::stringstream text;
 		text << file.rdbuf();
 		return text.str();
-	}
-
-	static bool startsWith(const std::string& text, const std::string& prefix) {
-		return text.compare(0, prefix.size(), prefix) == 0;
-	}
-
-	static bool endsWith(const std::string& text, const std::string& suffix) {
-		return text.size() >= suffix.size()
-			&& text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
 	}
 
 	static std::string versionInFileName(const std::string& name) {
@@ -410,7 +400,6 @@ namespace wbsh {
 	}
 
 	static void startBackgroundCheck() {
-#ifdef _WIN32
 		const std::wstring self = utf8ToWide(selfExecutablePath());
 		std::wstring command = L"\"" + self + L"\" --update --refresh";
 		STARTUPINFOW startup = {};
@@ -423,7 +412,6 @@ namespace wbsh {
 
 		::CloseHandle(process.hThread);
 		::CloseHandle(process.hProcess);
-#endif /* _WIN32 */
 	}
 
 	static std::string rememberedVersion(const fs::path& file) {

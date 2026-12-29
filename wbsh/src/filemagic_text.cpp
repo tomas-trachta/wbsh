@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "utf8.h"
 
 namespace wbsh {
@@ -298,11 +299,6 @@ namespace wbsh {
 		return text;
 	}
 
-	static std::string lowered(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
-
 	static std::size_t skipSpace(const std::string& text, std::size_t at) {
 		while (at < text.size() && std::isspace(static_cast<unsigned char>(text[at])) != 0) ++at;
 		return at;
@@ -317,20 +313,12 @@ namespace wbsh {
 		std::string line = text.substr(2, end - 2);
 		if (!line.empty() && line.back() == '\r') line.pop_back();
 
-		std::vector<std::string> words;
-		std::size_t at = 0;
-		while ((at = line.find_first_not_of(" \t", at)) != std::string::npos) {
-			const std::size_t stop = std::min(line.find_first_of(" \t", at), line.size());
-			words.push_back(line.substr(at, stop - at));
-			at = stop;
-		}
-
-		return words;
+		return splitWords(line, " \t");
 	}
 
 	static std::string programName(const std::string& path) {
 		std::string name = path.substr(path.find_last_of("/\\") + 1);
-		const bool exe = name.size() > 4 && lowered(name.substr(name.size() - 4)) == ".exe";
+		const bool exe = name.size() > 4 && lowerAscii(name.substr(name.size() - 4)) == ".exe";
 		if (exe) name.resize(name.size() - 4);
 		while (!name.empty() && (std::isdigit(static_cast<unsigned char>(name.back())) != 0
 				|| name.back() == '.')) {
@@ -394,7 +382,7 @@ namespace wbsh {
 
 	static bool detectMarkup(const std::string& text, TextKind& kind) {
 		const std::size_t at = skipSpace(text, 0);
-		const std::string head = lowered(text.substr(at, kHeadSearch));
+		const std::string head = lowerAscii(text.substr(at, kHeadSearch));
 		const bool xml = startsAt(head, 0, "<?xml");
 		if (head.find("<svg") != std::string::npos && (xml || startsAt(head, 0, "<svg"))) {
 			kind.label = "SVG Scalable Vector Graphics image";
@@ -554,14 +542,14 @@ namespace wbsh {
 
 	static bool anyLineStarts(const std::vector<std::string>& lines, const char* prefix) {
 		for (const std::string& line : lines) {
-			if (startsAt(lowered(line), 0, prefix)) return true;
+			if (startsAt(lowerAscii(line), 0, prefix)) return true;
 		}
 
 		return false;
 	}
 
 	static bool detectBatch(const std::vector<std::string>& lines, TextKind& kind) {
-		const std::string first = lines.empty() ? "" : lowered(lines[0]);
+		const std::string first = lines.empty() ? "" : lowerAscii(lines[0]);
 		if (!startsAt(first, 0, "@echo off") && !startsAt(first, 0, "@echo on")) return false;
 
 		kind.label = "DOS batch file";

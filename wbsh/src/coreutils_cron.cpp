@@ -18,6 +18,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "cron_internal.h"
 #include "commandio.h"
 #include "cron_schedule.h"
@@ -181,11 +182,6 @@ namespace wbsh {
 
 		options.operands = scanned.operands;
 		return checkOperands(options);
-	}
-
-	static std::string lowerAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
 	}
 
 	static bool resolveTarget(Executor& exec, const CrontabOptions& options,

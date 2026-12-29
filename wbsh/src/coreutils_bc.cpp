@@ -13,9 +13,7 @@
 #include <string>
 #include <vector>
 
-#ifdef _WIN32
 #include <windows.h>
-#endif
 
 #include "bc_internal.h"
 #include "commandio.h"
@@ -223,7 +221,6 @@ namespace wbsh {
 			int status = 0;
 		};
 
-#ifdef _WIN32
 		// Reserved, not committed: deep bc recursion needs more than the
 		// default 1 MB stack of the shell's own thread.
 		static const SIZE_T kInterpreterStackBytes = 256u * 1024u * 1024u;
@@ -244,11 +241,6 @@ namespace wbsh {
 			::CloseHandle(thread);
 			return run.status;
 		}
-#else
-		static int runOnLargeStack(BcRun& run) {
-			return runInvocation(run.exec, run.invocation);
-		}
-#endif
 
 		static int builtin_bc(Executor& exec, const std::vector<std::string>& args) {
 			BcInvocation invocation;

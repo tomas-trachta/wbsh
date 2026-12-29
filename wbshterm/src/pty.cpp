@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+#include "../../wbsh/src/hostfiles.h"
+
 namespace wbshterm {
 
 	// A pseudoconsole writes a whole frame at once when the pipe has room
@@ -16,65 +18,7 @@ namespace wbshterm {
 	// in pieces, each of which would reach the window on its own.
 	static const DWORD kOutputPipeBytes = 1024 * 1024;
 
-	typedef HRESULT (WINAPI *CreateConsoleFn)(COORD, HANDLE, HANDLE, DWORD, HPCON*);
-	typedef HRESULT (WINAPI *ResizeConsoleFn)(HPCON, COORD);
-	typedef void    (WINAPI *CloseConsoleFn)(HPCON);
-
-	struct ConsoleApi {
-		CreateConsoleFn create = nullptr;
-		ResizeConsoleFn resize = nullptr;
-		CloseConsoleFn  close  = nullptr;
-	};
-
-	static std::wstring directoryOfThisExe() {
-		wchar_t path[MAX_PATH] = {};
-		const DWORD length = ::GetModuleFileNameW(nullptr, path, MAX_PATH);
-		const std::wstring full(path, length);
-		const std::size_t slash = full.find_last_of(L"\\/");
-		return slash == std::wstring::npos ? std::wstring() : full.substr(0, slash + 1);
-	}
-
-	// Windows 10 never updates the pseudoconsole built into it, and the
-	// one it froze in 2019 turns a busy program into a slow trickle. A
-	// conpty.dll beside the executable is Microsoft's current one, the
-	// build Windows Terminal ships, and it launches the OpenConsole.exe
-	// next to it in place of the system conhost. Without the file the
-	// system one serves, so a bare wbshterm.exe still runs.
-	static ConsoleApi loadBundledConsole() {
-		ConsoleApi api;
-		const std::wstring path = directoryOfThisExe() + L"conpty.dll";
-		const HMODULE library = ::LoadLibraryExW(path.c_str(), nullptr,
-			LOAD_WITH_ALTERED_SEARCH_PATH);
-		if (library == nullptr) return api;
-
-		api.create = reinterpret_cast<CreateConsoleFn>(
-			::GetProcAddress(library, "ConptyCreatePseudoConsole"));
-		api.resize = reinterpret_cast<ResizeConsoleFn>(
-			::GetProcAddress(library, "ConptyResizePseudoConsole"));
-		api.close = reinterpret_cast<CloseConsoleFn>(
-			::GetProcAddress(library, "ConptyClosePseudoConsole"));
-		if (api.create != nullptr && api.resize != nullptr && api.close != nullptr) return api;
-
-		::FreeLibrary(library);
-		return ConsoleApi();
-	}
-
-	static ConsoleApi systemConsole() {
-		ConsoleApi api;
-		api.create = &::CreatePseudoConsole;
-		api.resize = &::ResizePseudoConsole;
-		api.close  = &::ClosePseudoConsole;
-		return api;
-	}
-
-	static const ConsoleApi& consoleApi() {
-		static const ConsoleApi api = [] {
-			const ConsoleApi bundled = loadBundledConsole();
-			return bundled.create != nullptr ? bundled : systemConsole();
-		}();
-
-		return api;
-	}
+	using wbsh::consoleApi;
 
 	bool PtySession::usesBundledConsole() {
 		return consoleApi().create != &::CreatePseudoConsole;
@@ -238,13 +182,6 @@ namespace wbshterm {
 		}
 
 		return true;
-	}
-
-	bool PtySession::waitForExit(DWORD timeout_ms, DWORD& out_exit_code) {
-		if (child_ == INVALID_HANDLE_VALUE) return false;
-		if (::WaitForSingleObject(child_, timeout_ms) != WAIT_OBJECT_0) return false;
-
-		return ::GetExitCodeProcess(child_, &out_exit_code) != 0;
 	}
 
 	bool PtySession::childAlive() const {

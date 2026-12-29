@@ -1201,7 +1201,7 @@ namespace wbshterm {
 		return true;
 	}
 
-	static bool animationsAllowed() {
+	bool animationsAllowed() {
 		BOOL allowed = TRUE;
 		::SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &allowed, 0);
 		return allowed != FALSE;

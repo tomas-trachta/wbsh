@@ -56,15 +56,6 @@ namespace wbsh {
 		bool failed_ = false;
 	};
 
-	class VectorSink : public ByteSink {
-	public:
-		explicit VectorSink(std::vector<std::uint8_t>& out) : out_(out) {}
-		bool write(const std::uint8_t* data, std::size_t size) override;
-
-	private:
-		std::vector<std::uint8_t>& out_;
-	};
-
 	class FileSink : public ByteSink {
 	public:
 		explicit FileSink(std::FILE* file) : file_(file) {}
@@ -198,5 +189,20 @@ namespace wbsh {
 
 	/// The .xz CRC-64 (ECMA-182 polynomial, reflected); chained like crc32Of.
 	std::uint64_t crc64Of(std::uint64_t crc, const std::uint8_t* data, std::size_t size);
+
+	inline std::uint32_t readLe32(const std::uint8_t* bytes) {
+		return static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8)
+			| (static_cast<std::uint32_t>(bytes[2]) << 16)
+			| (static_cast<std::uint32_t>(bytes[3]) << 24);
+	}
+
+	/// False when the input ends first.
+	inline bool skipBytes(InputBuffer& in, std::uint64_t count) {
+		for (; count > 0; --count) {
+			if (in.get() < 0) return false;
+		}
+
+		return true;
+	}
 
 }  // namespace wbsh

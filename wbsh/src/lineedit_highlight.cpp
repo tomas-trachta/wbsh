@@ -22,6 +22,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "highlight.h"
 #include "keymap.h"
 #include "pathconv.h"
@@ -58,19 +59,11 @@ namespace wbsh {
 			"/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/", "/usr/local/bin/", nullptr,
 		};
 
-		static std::string folded(std::string text) {
-			for (char& letter : text) {
-				letter = static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
-			}
-
-			return text;
-		}
-
 		static bool endsWithLowered(const std::string& name, const char* suffix) {
 			const std::size_t length = std::strlen(suffix);
 			if (name.size() <= length) return false;
 
-			return folded(name.substr(name.size() - length)) == suffix;
+			return lowerAscii(name.substr(name.size() - length)) == suffix;
 		}
 
 		static std::string stripExeExtension(std::string name) {
@@ -87,8 +80,8 @@ namespace wbsh {
 		static void addListedName(PathListing& listing, const std::string& name) {
 			const std::string stripped = stripExeExtension(name);
 			listing.names.insert(stripped);
-			listing.folded.insert(folded(name));
-			listing.folded.insert(folded(stripped));
+			listing.folded.insert(lowerAscii(name));
+			listing.folded.insert(lowerAscii(stripped));
 		}
 
 		static void listDirectory(PathListing& listing, const fs::path& dir) {
@@ -149,13 +142,6 @@ namespace wbsh {
 			return tilde && !home.empty() ? home + word.substr(1) : word;
 		}
 
-		static std::string unquoted(const std::string& value) {
-			const bool quoted = value.size() >= 2 && (value[0] == '"' || value[0] == '\'')
-				&& value.back() == value[0];
-			return quoted ? value.substr(1, value.size() - 2) : value;
-		}
-
-#ifdef _WIN32
 		static PathKind pathKindOf(const fs::path& path) {
 			const DWORD attributes = ::GetFileAttributesW(path.c_str());
 			if (attributes == INVALID_FILE_ATTRIBUTES) return PathKind::kMissing;
@@ -168,19 +154,6 @@ namespace wbsh {
 			const wchar_t root[] = { letter, L':', L'\\', L'\0' };
 			return ::GetDriveTypeW(root) == DRIVE_REMOTE;
 		}
-#else
-		static PathKind pathKindOf(const fs::path& path) {
-			std::error_code ec;
-			const fs::file_status status = fs::status(path, ec);
-			if (ec || !fs::exists(status)) return PathKind::kMissing;
-
-			return fs::is_directory(status) ? PathKind::kDirectory : PathKind::kFile;
-		}
-
-		static bool driveIsRemote(wchar_t) {
-			return false;
-		}
-#endif /* _WIN32 */
 
 	}  // namespace listing_detail
 
@@ -214,7 +187,7 @@ namespace wbsh {
 	// inputrc's colours first, WBSH_HIGHLIGHT's over them.
 	const HighlightPalette& LineEditor::highlightPalette() {
 		const std::string inputrc = shellKeymap().variable("syntax-highlight-colors");
-		const std::string spec = listing_detail::unquoted(inputrc) + ":" + env_.get("WBSH_HIGHLIGHT");
+		const std::string spec = withoutOuterQuotes(inputrc) + ":" + env_.get("WBSH_HIGHLIGHT");
 		if (highlight_palette_ready_ && spec == highlight_spec_) return highlight_palette_;
 
 		highlight_palette_ = defaultHighlightPalette();
@@ -248,7 +221,7 @@ namespace wbsh {
 			return HighlightRole::kPlain;
 		}
 
-		const bool listed = listing->folded.count(listing_detail::folded(word)) != 0;
+		const bool listed = listing->folded.count(lowerAscii(word)) != 0;
 		return listed ? HighlightRole::kCommand : HighlightRole::kUnknown;
 	}
 

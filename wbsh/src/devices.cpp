@@ -5,15 +5,13 @@
 
 #include "devices.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <bcrypt.h>
-#  include <fcntl.h>
-#  include <io.h>
-#  pragma comment(lib, "bcrypt.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <bcrypt.h>
+#include <fcntl.h>
+#include <io.h>
+#pragma comment(lib, "bcrypt.lib")
 
 #include <thread>
 #include <vector>
@@ -26,8 +24,6 @@ namespace wbsh {
 		return posix_path == "/dev/zero" || posix_path == "/dev/full"
 			|| posix_path == "/dev/random" || posix_path == "/dev/urandom";
 	}
-
-#ifdef _WIN32
 
 	static void fillChunk(std::vector<unsigned char>& chunk, bool random) {
 		if (!random) return;
@@ -70,14 +66,6 @@ namespace wbsh {
 		std::thread(feedPipe, write_end, random).detach();
 		return fd;
 	}
-
-#else
-
-	int openGeneratorDevice(const std::string&) {
-		return -1;
-	}
-
-#endif /* _WIN32 */
 
 	std::FILE* fopenGeneratorDevice(const std::string& posix_path) {
 		const int fd = openGeneratorDevice(posix_path);

@@ -9,10 +9,8 @@
  * again takes its place in the history.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <algorithm>
 #include <cctype>
@@ -24,7 +22,9 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
+#include "coreutils_internal.h"
 #include "diagnostics.h"
 #include "executor.h"
 #include "numparse.h"
@@ -120,10 +120,6 @@ namespace wbsh::fc_detail {
 		const long long added = exec.currentCommandInHistory() && total > 0 ? 1 : 0;
 		const long long real_last = total > 0 ? total - 1 : 0;
 		return { history, total - 1 - added, real_last, static_cast<long long>(exec.historyBase()) };
-	}
-
-	static bool startsWith(const std::string& text, const std::string& prefix) {
-		return text.compare(0, prefix.size(), prefix) == 0;
 	}
 
 	// The number at the start of a spec, after an optional minus, as atoi
@@ -309,14 +305,10 @@ namespace wbsh::fc_detail {
 	}
 
 	static std::string temporaryFile() {
-#ifdef _WIN32
 		wchar_t dir[MAX_PATH + 1] = {};
 		if (::GetTempPathW(MAX_PATH + 1, dir) == 0) return {};
 
 		return wideToUtf8(dir) + "wbsh-fc-" + std::to_string(::GetCurrentProcessId()) + ".sh";
-#else
-		return "/tmp/wbsh-fc.sh";
-#endif /* _WIN32 */
 	}
 
 	static std::string editorFor(Executor& exec, const Options& options) {
@@ -328,29 +320,6 @@ namespace wbsh::fc_detail {
 		}
 
 		return kDefaultEditor;
-	}
-
-	static std::string singleQuoted(const std::string& text) {
-		std::string quoted = "'";
-		for (const char letter : text) {
-			if (letter == '\'') quoted += "'\\''";
-			else quoted.push_back(letter);
-		}
-
-		return quoted + "'";
-	}
-
-	static std::string fileText(const std::string& path) {
-		std::ifstream file(utf8ToPath(path), std::ios::binary);
-		std::stringstream text;
-		text << file.rdbuf();
-
-		std::string content = text.str();
-		while (!content.empty() && (content.back() == '\n' || content.back() == '\r')) {
-			content.pop_back();
-		}
-
-		return content;
 	}
 
 	static void writeEntries(Executor& exec, const std::string& path,
@@ -381,8 +350,10 @@ namespace wbsh::fc_detail {
 
 		const std::string posix_path = exec.pathConv().toPosix(path);
 		const int edited = exec.executeText(editorFor(exec, options) + " "
-			+ singleQuoted(posix_path), "fc");
-		const std::string commands = fileText(path);
+			+ shellQuoteSingle(posix_path), "fc");
+		std::string commands;
+		appendFileText(path, commands);
+		stripLineEnding(commands);
 		std::error_code ec;
 		std::filesystem::remove(utf8ToPath(path), ec);
 		if (edited != 0) return 1;

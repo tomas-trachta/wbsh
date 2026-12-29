@@ -9,13 +9,7 @@
 #include <mutex>
 #include <thread>
 
-#ifdef _WIN32
-#  include <io.h>
-#else
-#  include <unistd.h>
-#  define _read read
-#  define _fileno fileno
-#endif /* _WIN32 */
+#include <io.h>
 
 namespace wbsh {
 
@@ -40,11 +34,6 @@ namespace wbsh {
 		const int got = _read(_fileno(file_), data, want);
 		if (got < 0) failed_ = true;
 		return got > 0 ? static_cast<std::size_t>(got) : 0;
-	}
-
-	bool VectorSink::write(const std::uint8_t* data, std::size_t size) {
-		out_.insert(out_.end(), data, data + size);
-		return true;
 	}
 
 	bool FileSink::write(const std::uint8_t* data, std::size_t size) {

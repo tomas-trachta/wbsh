@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "civiltime.h"
 #include "numparse.h"
 
@@ -157,21 +158,8 @@ namespace wbsh::dateparse_detail {
 		{ "year",      { 0,    0, 0,  12 } },
 	};
 
-	static bool isDigit(char c) {
-		return std::isdigit(static_cast<unsigned char>(c)) != 0;
-	}
-
 	static bool isLetter(char c) {
 		return std::isalpha(static_cast<unsigned char>(c)) != 0;
-	}
-
-	static bool isSpace(char c) {
-		return std::isspace(static_cast<unsigned char>(c)) != 0;
-	}
-
-	static std::string lowered(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
 	}
 
 	static Token makeToken(TokenKind kind, long long value) {
@@ -224,7 +212,7 @@ namespace wbsh::dateparse_detail {
 
 	static bool findLocalZone(const std::string& word, Token& token) {
 		for (int daylight = 1; daylight >= 0; --daylight) {
-			if (word != lowered(timeZoneAbbreviation(daylight != 0, 0))) continue;
+			if (word != lowerAscii(timeZoneAbbreviation(daylight != 0, 0))) continue;
 
 			token = makeToken(TokenKind::LocalZone, daylight);
 			return true;
@@ -289,12 +277,12 @@ namespace wbsh::dateparse_detail {
 	};
 
 	static void skipSpaces(Lexer& lexer) {
-		while (isSpace(lexer.peek())) ++lexer.at;
+		while (isSpaceChar(lexer.peek())) ++lexer.at;
 	}
 
 	static std::string takeDigits(Lexer& lexer) {
 		const std::size_t start = lexer.at;
-		while (isDigit(lexer.peek())) ++lexer.at;
+		while (isDigitChar(lexer.peek())) ++lexer.at;
 		return lexer.text.substr(start, lexer.at - start);
 	}
 
@@ -328,7 +316,7 @@ namespace wbsh::dateparse_detail {
 		}
 
 		const bool fraction = lexer.peek() == '.' || lexer.peek() == ',';
-		if (!fraction || !isDigit(lexer.peek(1))) return token;
+		if (!fraction || !isDigitChar(lexer.peek(1))) return token;
 
 		++lexer.at;
 		token.kind = sign == '\0' ? TokenKind::Decimal : TokenKind::SignedDecimal;
@@ -344,13 +332,13 @@ namespace wbsh::dateparse_detail {
 		sign = lexer.peek();
 		++lexer.at;
 		skipSpaces(lexer);
-		return isDigit(lexer.peek());
+		return isDigitChar(lexer.peek());
 	}
 
 	static Token takeWord(Lexer& lexer) {
 		const std::size_t start = lexer.at;
 		while (isLetter(lexer.peek()) || lexer.peek() == '.') ++lexer.at;
-		return wordToken(lowered(lexer.text.substr(start, lexer.at - start)), lexer.utc);
+		return wordToken(lowerAscii(lexer.text.substr(start, lexer.at - start)), lexer.utc);
 	}
 
 	static void skipComment(Lexer& lexer) {
@@ -365,7 +353,7 @@ namespace wbsh::dateparse_detail {
 	static bool takeToken(Lexer& lexer, Token& token) {
 		char sign = '\0';
 		if (!takeSign(lexer, sign)) return false;
-		if (isDigit(lexer.peek())) {
+		if (isDigitChar(lexer.peek())) {
 			token = numberToken(lexer, sign);
 			return true;
 		}

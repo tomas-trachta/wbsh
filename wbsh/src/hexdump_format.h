@@ -72,6 +72,11 @@ namespace wbsh {
 		bool final = false;
 	};
 
+	unsigned long long loadLittleEndian(const unsigned char* bytes, std::size_t size);
+
+	/// A float for 4 bytes, else a double.
+	double loadFloat(const unsigned char* bytes, std::size_t size);
+
 	/// Adds one format string (one `-e` argument or one `-f` line); false with
 	/// util-linux's wording in @p error when it does not parse.
 	bool addHexdumpFormat(HexdumpProgram& program, const std::string& text, std::string& error);

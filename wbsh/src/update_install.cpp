@@ -5,12 +5,10 @@
 
 #include "update_install.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  pragma comment(lib, "version.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#pragma comment(lib, "version.lib")
 
 #include <string>
 #include <system_error>
@@ -21,8 +19,6 @@
 namespace wbsh {
 
 	namespace fs = std::filesystem;
-
-#ifdef _WIN32
 
 	namespace update_detail {
 
@@ -221,26 +217,5 @@ namespace wbsh {
 		::SetConsoleCtrlHandler(nullptr, FALSE);
 		return replaced;
 	}
-
-#else
-
-	std::vector<InstalledProduct> installedProducts() {
-		return {};
-	}
-
-	bool isInsideFolder(const fs::path&, const fs::path&) {
-		return false;
-	}
-
-	std::string programVersion(const fs::path&) {
-		return {};
-	}
-
-	bool installOver(const InstalledProduct&, const fs::path&, std::string& out_error) {
-		out_error = "not supported here";
-		return false;
-	}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

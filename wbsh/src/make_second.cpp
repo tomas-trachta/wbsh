@@ -7,6 +7,8 @@
 
 #include "make_internal.h"
 
+#include "asciitext.h"
+
 #include <string>
 #include <vector>
 

@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "filemode.h"
@@ -166,11 +167,6 @@ namespace wbsh::tree_detail {
 		return stdoutFailed() || ctrlCPending();
 	}
 
-	static std::string lowered(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
-
 	static void addPatterns(const std::string& list, std::vector<std::string>& patterns) {
 		std::size_t start = 0;
 		while (start <= list.size()) {
@@ -306,7 +302,7 @@ namespace wbsh::tree_detail {
 				options.report = false;
 				return true;
 			case kCharset:
-				options.ascii = lowered(hit.value).find("ascii") != std::string::npos;
+				options.ascii = lowerAscii(hit.value).find("ascii") != std::string::npos;
 				return true;
 			case kOutput:
 				options.output = hit.value;
@@ -382,8 +378,8 @@ namespace wbsh::tree_detail {
 		}
 
 		if (options.ignore_case) {
-			pattern = lowered(pattern);
-			name = lowered(name);
+			pattern = lowerAscii(pattern);
+			name = lowerAscii(name);
 		}
 
 		return fnmatchFull(pattern, name);

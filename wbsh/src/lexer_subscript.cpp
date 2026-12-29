@@ -41,14 +41,6 @@ namespace wbsh::lexer_subscript_detail {
 		return isAssignmentShaped(token) && !text.empty() && text.back() == '=';
 	}
 
-	static void appendLiteral(std::vector<WordSegment>& out, char c) {
-		if (out.empty() || out.back().kind != WordSegment::Kind::Literal) {
-			out.push_back(WordSegment{});
-		}
-
-		out.back().text.push_back(c);
-	}
-
 	static bool isQuotingStart(char c) {
 		return c == '\\' || c == '\'' || c == '"' || c == '$' || c == '`';
 	}
@@ -114,7 +106,7 @@ namespace wbsh {
 				continue;
 			}
 
-			appendLiteral(out, advance());
+			appendLiteralChar(out, advance());
 			if (c == '[') ++depth;
 			if (c != ']' || --depth != 0) continue;
 

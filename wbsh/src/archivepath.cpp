@@ -5,6 +5,7 @@
  */
 
 #include "archivepath.h"
+#include "asciitext.h"
 
 #include <algorithm>
 #include <cctype>
@@ -12,17 +13,13 @@
 
 namespace wbsh {
 
-	static bool isSeparator(char c) {
-		return c == '/' || c == '\\';
-	}
-
 	static bool hasDrivePrefix(const std::string& name) {
 		return name.size() >= 2 && name[1] == ':'
 			&& std::isalpha(static_cast<unsigned char>(name[0])) != 0;
 	}
 
 	static bool isRooted(const std::string& name) {
-		return !name.empty() && isSeparator(name[0]);
+		return !name.empty() && isPathSeparator(name[0]);
 	}
 
 	static bool stripDrive(std::string& name) {
@@ -55,7 +52,7 @@ namespace wbsh {
 	}
 
 	static std::size_t componentEnd(const std::string& name, std::size_t start) {
-		const auto separator = std::find_if(name.begin() + start, name.end(), isSeparator);
+		const auto separator = std::find_if(name.begin() + start, name.end(), isPathSeparator);
 		return static_cast<std::size_t>(separator - name.begin());
 	}
 

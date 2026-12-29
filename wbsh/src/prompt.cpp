@@ -5,12 +5,10 @@
 
 #include "prompt.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
-#  include <io.h>
-#endif /* _WIN32 */
+#include <io.h>
 
 #include <cstdio>
 #include <cstring>
@@ -18,6 +16,7 @@
 #include <filesystem>
 #include <string>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "environment.h"
 #include "executor.h"
@@ -50,22 +49,6 @@ namespace wbsh {
 		// which the line editor measures the prompt by.
 		static const char kStartIgnore = '\x01';
 		static const char kEndIgnore = '\x02';
-
-		static bool stdoutIsTty() {
-#ifdef _WIN32
-			return _isatty(_fileno(cmdOut())) != 0;
-#else
-			return false;
-#endif /* _WIN32 */
-		}
-
-		static bool stdinIsTty() {
-#ifdef _WIN32
-			return _isatty(_fileno(cmdIn())) != 0;
-#else
-			return false;
-#endif /* _WIN32 */
-		}
 
 		static const char* gitStateColor(const std::string& state) {
 			if (state == "merging" ||
@@ -261,15 +244,11 @@ namespace wbsh {
 			return quoted;
 		}
 
-		static bool isOctal(char letter) {
-			return letter >= '0' && letter <= '7';
-		}
-
 		// `\nnn`: up to three octal digits starting at `i`.
 		static std::string octalText(const std::string& ps, std::size_t& i) {
 			int value = 0;
 			std::size_t used = 0;
-			while (used < 3 && i < ps.size() && isOctal(ps[i])) {
+			while (used < 3 && i < ps.size() && isOctalDigit(ps[i])) {
 				value = value * 8 + (ps[i] - '0');
 				++used;
 				++i;
@@ -320,7 +299,7 @@ namespace wbsh {
 			if ((code == '[' || code == ']') && !editsLines(env)) return std::string();
 			if (controlText(code, text)) return text;
 			if (insertedText(code, env, conv, request, text)) return inserted(text, request);
-			if (isOctal(code)) {
+			if (isOctalDigit(code)) {
 				--i;
 				return inserted(octalText(ps, i), request);
 			}
@@ -359,7 +338,6 @@ namespace wbsh {
 	}  // namespace prompt_detail
 
 	bool runsElevated() {
-#ifdef _WIN32
 		HANDLE token = nullptr;
 		if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token)) return false;
 
@@ -369,9 +347,6 @@ namespace wbsh {
 			sizeof(elevation), &size) != 0;
 		::CloseHandle(token);
 		return queried && elevation.TokenIsElevated != 0;
-#else
-		return false;
-#endif /* _WIN32 */
 	}
 
 	std::string decodePromptEscapes(const std::string& ps, const Environment& env,

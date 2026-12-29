@@ -14,6 +14,7 @@
 #include <ctime>
 #include <string>
 
+#include "asciitext.h"
 #include "civiltime.h"
 #include "numparse.h"
 
@@ -252,16 +253,6 @@ namespace wbsh::timefmt_detail {
 		return padNumber(std::to_string(magnitude), sign, spec, spec.width);
 	}
 
-	static std::string upperCase(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-		return text;
-	}
-
-	static std::string lowerCase(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
-
 	static std::string padText(const std::string& text, const Spec& spec) {
 		const std::size_t width = spec.width == kNoWidth ? 0 : spec.width;
 		if (spec.pad == '-' || text.size() >= width) return text;
@@ -293,7 +284,7 @@ namespace wbsh::timefmt_detail {
 				return false;
 		}
 
-		if (spec.upper || spec.swap_case) text = upperCase(text);
+		if (spec.upper || spec.swap_case) text = upperAscii(text);
 		return true;
 	}
 
@@ -306,14 +297,14 @@ namespace wbsh::timefmt_detail {
 		switch (spec.conversion) {
 			case 'p':
 				text = moment.parts.tm_hour < 12 ? "AM" : "PM";
-				if (spec.swap_case) text = lowerCase(text);
+				if (spec.swap_case) text = lowerAscii(text);
 				return true;
 			case 'P':
 				text = moment.parts.tm_hour < 12 ? "am" : "pm";
 				return true;
 			case 'Z':
 				text = zoneText(moment);
-				if (spec.swap_case) text = lowerCase(text);
+				if (spec.swap_case) text = lowerAscii(text);
 				return true;
 			case 'n':
 				text = "\n";

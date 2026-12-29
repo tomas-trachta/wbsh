@@ -466,3 +466,6 @@ wbsh/stress/results/
 
 # wbshterm stress-test run output (wbshterm/stress/stress.ps1).
 wbshterm/stress/results/
+
+# Doxygen output (docs/Doxyfile); the Pages workflow generates the published one.
+docs/html/

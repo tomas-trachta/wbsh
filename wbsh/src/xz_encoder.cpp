@@ -7,13 +7,11 @@
 
 #include "xz_encoder.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <bcrypt.h>
-#  pragma comment(lib, "bcrypt.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <bcrypt.h>
+#pragma comment(lib, "bcrypt.lib")
 
 #include <algorithm>
 #include <vector>
@@ -65,7 +63,6 @@ namespace wbsh {
 	static const std::uint8_t kLzma2FilterId = 0x21;
 	static const std::size_t kSha256Size = 32;
 
-#ifdef _WIN32
 	Sha256::Sha256() {
 		BCRYPT_ALG_HANDLE algorithm = nullptr;
 		if (::BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) != 0) {
@@ -97,12 +94,6 @@ namespace wbsh {
 		::BCryptFinishHash(hash_, value.data(), static_cast<ULONG>(value.size()), 0);
 		return value;
 	}
-#else
-	Sha256::Sha256() = default;
-	Sha256::~Sha256() = default;
-	void Sha256::update(const std::uint8_t*, std::size_t) {}
-	std::vector<std::uint8_t> Sha256::digest() { return std::vector<std::uint8_t>(kSha256Size, 0); }
-#endif /* _WIN32 */
 
 	static void appendLe(std::vector<std::uint8_t>& bytes, std::uint64_t value, int width) {
 		for (int k = 0; k < width; ++k) {

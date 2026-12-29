@@ -8,6 +8,8 @@
 
 #include "make_internal.h"
 
+#include "asciitext.h"
+
 #include <string>
 #include <vector>
 
@@ -48,7 +50,7 @@ namespace wbsh::make_detail {
 			const char c = text[i];
 			Operator found;
 			if (operatorAt(text, i, found)) {
-				out.name = trimBlanks(text.substr(0, i));
+				out.name = trimText(text.substr(0, i));
 				out.op = found.op;
 				out.value = text.substr(skipBlanks(text, i + found.length));
 				return !out.name.empty();
@@ -115,16 +117,6 @@ namespace wbsh::make_detail {
 		return false;
 	}
 
-	static std::string escapeDollars(const std::string& text) {
-		std::string escaped;
-		for (const char c : text) {
-			escaped.push_back(c);
-			if (c == '$') escaped.push_back('$');
-		}
-
-		return escaped;
-	}
-
 	static std::string shellAssignmentValue(Make& make, const std::string& command) {
 		std::string output;
 		int status = 0;
@@ -142,7 +134,7 @@ namespace wbsh::make_detail {
 				variable.flavor = Flavor::Simple;
 				break;
 			case AssignOp::Immediate:
-				variable.value = escapeDollars(expand(make, assignment.value, ExpandContext{}));
+				variable.value = doubledDollars(expand(make, assignment.value, ExpandContext{}));
 				break;
 			case AssignOp::Shell:
 				variable.value = shellAssignmentValue(make, assignment.value);
@@ -195,7 +187,7 @@ namespace wbsh::make_detail {
 	}
 
 	void applyAssignment(Make& make, Reader& reader, Assignment& assignment) {
-		const std::string name = trimBlanks(expand(make, assignment.name, ExpandContext{}));
+		const std::string name = trimText(expand(make, assignment.name, ExpandContext{}));
 		if (name.empty()) {
 			reportFatal(make, make.where, "empty variable name");
 			return;
@@ -242,7 +234,7 @@ namespace wbsh::make_detail {
 	}
 
 	static void defineTargetVariable(Make& make, VarTable& table, const Assignment& assignment) {
-		const std::string name = trimBlanks(expand(make, assignment.name, ExpandContext{}));
+		const std::string name = trimText(expand(make, assignment.name, ExpandContext{}));
 		if (name.empty() || commandLineWins(make, name, assignment)) return;
 
 		const bool defined = table.count(name) != 0 || findGlobal(make, name) != nullptr;

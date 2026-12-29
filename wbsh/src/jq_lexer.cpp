@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cstring>
 
+#include "asciitext.h"
 #include "jq_json.h"
 
 namespace wbsh::jq_detail {
@@ -23,10 +24,6 @@ namespace wbsh::jq_detail {
 
 	static bool isNameChar(char c) {
 		return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
-	}
-
-	static bool isDigit(char c) {
-		return c >= '0' && c <= '9';
 	}
 
 	class Lexer {
@@ -57,7 +54,7 @@ namespace wbsh::jq_detail {
 			if (std::isspace(static_cast<unsigned char>(c)) != 0) ++at_;
 			else if (c == '#') skipComment();
 			else if (c == '"') openQuote();
-			else if (isDigit(c) || (c == '.' && isDigit(peek(1)))) lexNumber();
+			else if (isDigitChar(c) || (c == '.' && isDigitChar(peek(1)))) lexNumber();
 			else if (c == '.' && isNameStart(peek(1))) lexPrefixed(TokenKind::Field, false);
 			else if (c == '$' && isNameStart(peek(1))) lexPrefixed(TokenKind::Variable, true);
 			else if (c == '@' && isNameChar(peek(1))) lexPrefixed(TokenKind::Format, false);
@@ -106,7 +103,7 @@ namespace wbsh::jq_detail {
 		}
 
 		void skipDigits() {
-			while (isDigit(peek())) ++at_;
+			while (isDigitChar(peek())) ++at_;
 		}
 
 		void lexNumber() {
@@ -118,7 +115,7 @@ namespace wbsh::jq_detail {
 			}
 
 			const std::size_t sign = peek(1) == '+' || peek(1) == '-' ? 1 : 0;
-			if ((peek() == 'e' || peek() == 'E') && isDigit(peek(1 + sign))) {
+			if ((peek() == 'e' || peek() == 'E') && isDigitChar(peek(1 + sign))) {
 				at_ += 1 + sign;
 				skipDigits();
 			}

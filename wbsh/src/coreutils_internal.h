@@ -49,11 +49,40 @@ namespace wbsh {
 	/// fopen on a UTF-8, POSIX-or-Win32 path (`_wfopen` on Windows).
 	std::FILE* fopenNative(Executor& exec, const std::string& p, const char* mode);
 
+	/// The command's stdin for "-"; nullptr with errno set when the file cannot be opened.
+	std::FILE* openInputOrStdin(Executor& exec, const std::string& name);
+
+	bool isDirectoryOperand(Executor& exec, const std::string& operand);
+
+	bool hasReadOnlyAttribute(const std::filesystem::path& native);
+
+	/// `$?` for @p process, a HANDLE that has ended.
+	int processExitStatus(void* process);
+
+	/// `uname -m`.
+	const char* machineName();
+
 	/// The directory named by the shell's TMPDIR, TEMP or TMP, in that order
 	/// (POSIX or Win32 form), else the system's; empty when there is none.
 	std::filesystem::path shellTempDirectory(Executor& exec);
 
+	/// A new empty file in shellTempDirectory(), named after @p prefix; empty on failure.
+	std::string createShellTempFile(Executor& exec, const wchar_t* prefix);
+
+	/// Appends the bytes of the file at @p path, a native UTF-8 path; false if it cannot be opened.
+	bool appendFileText(const std::string& path, std::string& text);
+
 	/// Symbolic links and NTFS junctions are both "links" to the POSIX tools.
+	/// GetLastError() in words.
+	std::string lastErrorText();
+
+	/// Prints a help text; the command's exit status.
+	int showText(const char* text);
+
+	/// The value of a one-letter option, joined (`-n5`) or as the next argument.
+	bool takeOptionValue(const std::vector<std::string>& args, std::size_t& i, const char* flag,
+	                     std::string& value);
+
 	bool isLinkStatus(const std::filesystem::file_status& status);
 
 	/// Volume serial plus file index: equal for every name of one file or directory.

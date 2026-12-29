@@ -6,12 +6,10 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <io.h>
 
 #include <algorithm>
 #include <cctype>
@@ -26,6 +24,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
@@ -442,19 +441,6 @@ namespace wbsh {
 		return parseByteSize(value, options.amount) && options.amount > 0;
 	}
 
-	static bool takeSplitValue(const std::vector<std::string>& args, std::size_t& i,
-	                           const char* flag, std::string& value) {
-		const std::string& arg = args[i];
-		if (arg.size() > 2 && arg.compare(0, 2, flag) == 0) {
-			value = arg.substr(2);
-			return true;
-		}
-
-		if (arg != flag || i + 1 >= args.size()) return false;
-		value = args[++i];
-		return true;
-	}
-
 	static bool applySplitValueOption(const std::vector<std::string>& args, std::size_t& i,
 	                                  SplitOptions& options, bool& valid) {
 		static const char* const kAmountFlags[] = { "-l", "-b", "-C", "-n" };
@@ -464,12 +450,12 @@ namespace wbsh {
 
 		std::string value;
 		for (std::size_t k = 0; k < sizeof(kAmountFlags) / sizeof(kAmountFlags[0]); ++k) {
-			if (!takeSplitValue(args, i, kAmountFlags[k], value)) continue;
+			if (!takeOptionValue(args, i, kAmountFlags[k], value)) continue;
 			valid = parseSplitAmount(value, kAmountModes[k], options);
 			return true;
 		}
 
-		if (!takeSplitValue(args, i, "-a", value)) return false;
+		if (!takeOptionValue(args, i, "-a", value)) return false;
 
 		unsigned long long length = 0;
 		valid = parseULL(value, length) && length > 0 && length < 64;
@@ -948,17 +934,6 @@ namespace wbsh {
 		}
 
 		return status;
-	}
-
-	static std::string toUnixLineEnds(const std::string& text) {
-		std::string out;
-		out.reserve(text.size());
-		for (std::size_t i = 0; i < text.size(); ++i) {
-			if (text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n') continue;
-			out.push_back(text[i]);
-		}
-
-		return out;
 	}
 
 	static std::string toDosLineEnds(const std::string& text) {

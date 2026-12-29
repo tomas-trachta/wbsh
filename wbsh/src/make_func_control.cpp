@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "numparse.h"
 
 namespace wbsh::make_detail {
@@ -18,7 +19,7 @@ namespace wbsh::make_detail {
 	static const int kMaxCallDepth = 400;
 
 	static std::string expandStripped(FunctionCall& call, std::size_t index) {
-		return expand(call.make, trimBlanks(call.args[index]), call.ctx);
+		return expand(call.make, trimText(call.args[index]), call.ctx);
 	}
 
 	void functionIf(FunctionCall& call, std::string& out) {
@@ -150,7 +151,7 @@ namespace wbsh::make_detail {
 	}
 
 	void functionCall(FunctionCall& call, std::string& out) {
-		const std::string name = trimBlanks(call.args[0]);
+		const std::string name = trimText(call.args[0]);
 		if (name.empty()) return;
 
 		if (isFunctionName(name)) {

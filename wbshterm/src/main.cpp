@@ -12,7 +12,10 @@
 #include "replay.h"
 #include "selftest.h"
 #include "snapshot.h"
+#include "utf8.h"
 #include "window.h"
+
+#include "../../wbsh/src/hostfiles.h"
 
 #include <shellapi.h>
 
@@ -59,17 +62,6 @@ namespace wbshterm {
 		bool         own_shell  = false;
 	};
 
-	static std::string narrow(const std::wstring& text) {
-		if (text.empty()) return std::string();
-
-		const int needed = ::WideCharToMultiByte(CP_UTF8, 0, text.c_str(),
-			static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-		std::string out(static_cast<std::size_t>(needed), '\0');
-		::WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()),
-			out.data(), needed, nullptr, nullptr);
-		return out;
-	}
-
 	// Reads the two hex digits after a \x, advancing past them. Anything
 	// shorter is taken literally, so a lone \x is not a parse error.
 	static char readHexByte(const std::string& text, std::size_t& index) {
@@ -109,15 +101,6 @@ namespace wbshterm {
 		return out;
 	}
 
-	static std::wstring directoryOfThisExe() {
-		wchar_t path[MAX_PATH] = {};
-		const DWORD length = ::GetModuleFileNameW(nullptr, path, MAX_PATH);
-		const std::wstring full(path, length);
-
-		const std::size_t cut = full.find_last_of(L'\\');
-		return cut == std::wstring::npos ? std::wstring() : full.substr(0, cut + 1);
-	}
-
 	static bool fileExists(const std::wstring& path) {
 		const DWORD attributes = ::GetFileAttributesW(path.c_str());
 		return attributes != INVALID_FILE_ATTRIBUTES
@@ -125,7 +108,7 @@ namespace wbshterm {
 	}
 
 	static std::wstring locateShell() {
-		const std::wstring here = directoryOfThisExe();
+		const std::wstring here = wbsh::executableFolder();
 		const std::wstring candidates[] = {
 			here + L"wbsh.exe",
 			here + L"..\\..\\x64\\Release\\wbsh.exe",
@@ -245,7 +228,7 @@ namespace wbshterm {
 			}
 
 			if (arg == L"--feed") {
-				options.feeds.push_back(unescape(narrow(argv[++i])));
+				options.feeds.push_back(unescape(narrowUtf16(argv[++i])));
 				continue;
 			}
 
@@ -482,11 +465,11 @@ namespace wbshterm {
 	}
 
 	static bool tabFromOptions(const Options& options, TabStart& out_tab) {
-		out_tab.profile = narrow(options.profile);
+		out_tab.profile = narrowUtf16(options.profile);
 		if (options.directory.empty()) return true;
 		if (folderArgument(options.directory, out_tab.directory)) return true;
 
-		reportFailure("no such folder: " + narrow(options.directory));
+		reportFailure("no such folder: " + narrowUtf16(options.directory));
 		return false;
 	}
 

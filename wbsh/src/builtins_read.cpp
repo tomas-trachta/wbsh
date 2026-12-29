@@ -7,13 +7,11 @@
  * it consumes and leaves the rest of the stream to whatever runs next.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#include <fcntl.h>
+#include <io.h>
 
 #include <cctype>
 #include <cstdio>
@@ -21,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "diagnostics.h"
 #include "executor.h"
@@ -415,10 +414,6 @@ namespace wbsh::read_detail {
 		return byte;
 	}
 
-	static bool isContinuationByte(char c) {
-		return (static_cast<unsigned char>(c) & 0xC0u) == 0x80u;
-	}
-
 	static std::size_t utf8SequenceLength(char lead) {
 		const unsigned char byte = static_cast<unsigned char>(lead);
 		if (byte < 0xC0u) return 1;
@@ -434,7 +429,7 @@ namespace wbsh::read_detail {
 		long long chars = 0;
 		std::size_t last = 0;
 		for (std::size_t i = 0; i < text.size(); ++i) {
-			if (isContinuationByte(text[i])) continue;
+			if (isUtf8Continuation(text[i])) continue;
 
 			++chars;
 			last = i;

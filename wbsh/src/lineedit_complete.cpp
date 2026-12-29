@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "completion.h"
 #include "completion_tools.h"
 #include "interrupt.h"
@@ -31,18 +32,6 @@
 namespace wbsh {
 
 	namespace fs = std::filesystem;
-
-	static bool isSpaceByte(char letter) {
-		return std::isspace(static_cast<unsigned char>(letter)) != 0;
-	}
-
-	static bool hasPrefix(const std::string& text, const std::string& prefix) {
-		return text.compare(0, prefix.size(), prefix) == 0;
-	}
-
-	static void stripLineEnding(std::string& line) {
-		while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
-	}
 
 	static const int kCompletionRetryStatus = 124;
 
@@ -136,8 +125,8 @@ namespace wbsh {
 		}
 
 		static bool isStandaloneBrace(const std::string& text, std::size_t i) {
-			const bool word_start = i == 0 || isSpaceByte(text[i - 1]);
-			const bool word_end = i + 1 >= text.size() || isSpaceByte(text[i + 1]);
+			const bool word_start = i == 0 || isSpaceChar(text[i - 1]);
+			const bool word_end = i + 1 >= text.size() || isSpaceChar(text[i + 1]);
 			return word_start && word_end;
 		}
 
@@ -190,7 +179,7 @@ namespace wbsh {
 			std::size_t word_start = std::string::npos;
 			std::size_t i = 0;
 			while (i < end) {
-				const bool breaks = isSpaceByte(text[i]) || separatesCommands(text, i);
+				const bool breaks = isSpaceChar(text[i]) || separatesCommands(text, i);
 				if (breaks && word_start != std::string::npos) {
 					spans.push_back({ word_start, i });
 					word_start = std::string::npos;
@@ -236,7 +225,7 @@ namespace wbsh {
 
 		static std::size_t wordEndAfter(const std::string& text, std::size_t from) {
 			std::size_t i = from;
-			while (i < text.size() && !isSpaceByte(text[i]) && !separatesCommands(text, i)) {
+			while (i < text.size() && !isSpaceChar(text[i]) && !separatesCommands(text, i)) {
 				i = skipUnit(text, i, text.size());
 			}
 
@@ -246,7 +235,7 @@ namespace wbsh {
 		// The COMP_WORDBREAKS characters that cut a shell word: blanks end
 		// words anyway, and quotes open quoted text instead.
 		static bool breaksWord(char letter, const std::string& breaks) {
-			if (isSpaceByte(letter) || letter == '"' || letter == '\'') return false;
+			if (isSpaceChar(letter) || letter == '"' || letter == '\'') return false;
 
 			return breaks.find(letter) != std::string::npos;
 		}
@@ -324,7 +313,7 @@ namespace wbsh {
 		}
 
 		static bool isWordBreak(char letter) {
-			return isSpaceByte(letter)
+			return isSpaceChar(letter)
 			    || letter == '|' || letter == '&' || letter == ';'
 			    || letter == '<' || letter == '>'
 			    || letter == '(' || letter == ')';
@@ -406,7 +395,7 @@ namespace wbsh {
 
 		static bool inCommandPosition(const std::string& text, std::size_t start) {
 			std::size_t before = start;
-			while (before > 0 && isSpaceByte(text[before - 1])) --before;
+			while (before > 0 && isSpaceChar(text[before - 1])) --before;
 			if (before == 0) return true;
 
 			const char prev = text[before - 1];
@@ -796,15 +785,9 @@ namespace wbsh {
 
 			std::string ref = line.substr(space + 1);
 			stripLineEnding(ref);
-			if (hasPrefix(ref, prefix)) names.push_back(ref.substr(prefix.size()));
+			if (startsWith(ref, prefix)) names.push_back(ref.substr(prefix.size()));
 		}
 	}
-
-	static void sortUnique(std::vector<std::string>& names) {
-		std::sort(names.begin(), names.end());
-		names.erase(std::unique(names.begin(), names.end()), names.end());
-	}
-
 
 	// A reftable repository keeps no ref files to read, so git itself is
 	// asked; it runs through the shell so a `git` function can stand in.
@@ -822,7 +805,7 @@ namespace wbsh {
 
 			std::string ref = listing.substr(start, end - start);
 			stripLineEnding(ref);
-			if (hasPrefix(ref, prefix)) names.push_back(ref.substr(prefix.size()));
+			if (startsWith(ref, prefix)) names.push_back(ref.substr(prefix.size()));
 			start = end + 1;
 		}
 	}

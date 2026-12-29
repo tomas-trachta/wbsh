@@ -10,12 +10,10 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <winioctl.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <winioctl.h>
 
 #include <cerrno>
 #include <cstddef>
@@ -26,6 +24,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
@@ -114,35 +113,8 @@ namespace wbsh {
 		std::fprintf(cmdErr(), "wbsh: %s: %s\n", tool, message.c_str());
 	}
 
-	static std::string inQuotes(const std::string& text) {
-		return "'" + text + "'";
-	}
-
-	static bool isSeparator(char c) {
-		return c == '/' || c == '\\';
-	}
-
-	static std::string baseName(const std::string& path) {
-		std::size_t end = path.size();
-		while (end > 0 && isSeparator(path[end - 1])) --end;
-
-		std::size_t begin = end;
-		while (begin > 0 && !isSeparator(path[begin - 1])) --begin;
-		return path.substr(begin, end - begin);
-	}
-
-	static std::string joinShown(const std::string& dir, const std::string& name) {
-		if (!dir.empty() && isSeparator(dir.back())) return dir + name;
-		return dir + "/" + name;
-	}
-
 	static bool isRealDirectory(const fs::file_status& status) {
 		return status.type() == fs::file_type::directory;
-	}
-
-	static bool isDirectoryOperand(Executor& exec, const std::string& operand) {
-		std::error_code ec;
-		return fs::is_directory(toNative(exec, operand), ec);
 	}
 
 	static bool askOverwrite(const char* tool, const std::string& dest) {
@@ -166,7 +138,7 @@ namespace wbsh {
 		}
 
 		for (const std::string& source : sources) {
-			plan.push_back({ source, joinShown(dir, baseName(source)) });
+			plan.push_back({ source, joinPathText(dir, lastPathComponent(source)) });
 		}
 
 		return true;
@@ -301,11 +273,7 @@ namespace wbsh {
 	}
 
 	static bool sameComponent(const fs::path& a, const fs::path& b) {
-#ifdef _WIN32
 		return ::CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_EQUAL;
-#else
-		return a == b;
-#endif /* _WIN32 */
 	}
 
 	static bool isStrictlyInside(const fs::path& inner, const fs::path& outer) {
@@ -378,28 +346,18 @@ namespace wbsh {
 	}
 
 	static std::error_code lastWin32Error() {
-#ifdef _WIN32
 		return std::error_code(static_cast<int>(::GetLastError()), std::system_category());
-#else
-		return std::make_error_code(std::errc::operation_not_supported);
-#endif /* _WIN32 */
 	}
 
 	static bool clearReadOnly(const fs::path& native) {
-#ifdef _WIN32
 		const DWORD attributes = ::GetFileAttributesW(native.c_str());
 		if (attributes == INVALID_FILE_ATTRIBUTES) return false;
 		if ((attributes & FILE_ATTRIBUTE_READONLY) == 0) return false;
 
 		return ::SetFileAttributesW(native.c_str(), attributes & ~FILE_ATTRIBUTE_READONLY) != 0;
-#else
-		(void)native;
-		return false;
-#endif /* _WIN32 */
 	}
 
 	static bool renameReplacing(const fs::path& from, const fs::path& to, std::error_code& ec) {
-#ifdef _WIN32
 		if (::MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING) != 0) return true;
 
 		ec = lastWin32Error();
@@ -408,18 +366,10 @@ namespace wbsh {
 
 		ec = lastWin32Error();
 		return false;
-#else
-		fs::rename(from, to, ec);
-		return !ec;
-#endif /* _WIN32 */
 	}
 
 	static bool isCrossVolume(const std::error_code& ec) {
-#ifdef _WIN32
 		return ec.category() == std::system_category() && ec.value() == ERROR_NOT_SAME_DEVICE;
-#else
-		return ec == std::errc::cross_device_link;
-#endif /* _WIN32 */
 	}
 
 	static bool removeEmptyDirectoryTarget(const Endpoint& src, const Endpoint& dst,
@@ -713,25 +663,19 @@ namespace wbsh {
 		return fs::remove(native, ec);
 	}
 
-#ifdef _WIN32
 	static DWORD CALLBACK cancelInterruptedCopy(LARGE_INTEGER, LARGE_INTEGER, LARGE_INTEGER,
 	                                            LARGE_INTEGER, DWORD, DWORD, HANDLE, HANDLE,
 	                                            LPVOID) {
 		return commandInterrupted() ? PROGRESS_CANCEL : PROGRESS_CONTINUE;
 	}
-#endif /* _WIN32 */
 
 	static bool copyFileContents(const fs::path& from, const fs::path& to, std::error_code& ec) {
-#ifdef _WIN32
 		const BOOL copied = ::CopyFileExW(from.c_str(), to.c_str(), cancelInterruptedCopy, nullptr,
 			nullptr, 0);
 		if (copied != FALSE) return true;
 
 		ec = lastWin32Error();
 		return false;
-#else
-		return fs::copy_file(from, to, fs::copy_options::overwrite_existing, ec);
-#endif /* _WIN32 */
 	}
 
 	static bool writeFileCopy(const Endpoint& src, const Endpoint& dst, const CpOptions& opts) {
@@ -776,7 +720,6 @@ namespace wbsh {
 
 	static const wchar_t* const kNtPathPrefix = L"\\??\\";
 
-#ifdef _WIN32
 	// The mount-point layout of REPARSE_DATA_BUFFER, which only the DDK headers declare.
 	struct MountPointHeader {
 		DWORD tag;
@@ -827,7 +770,6 @@ namespace wbsh {
 		::CloseHandle(handle);
 		return set;
 	}
-#endif /* _WIN32 */
 
 	static std::wstring junctionTarget(const fs::path& junction, std::error_code& ec) {
 		std::wstring target = fs::read_symlink(junction, ec).native();
@@ -842,9 +784,7 @@ namespace wbsh {
 
 		fs::create_directory(to, ec);
 		if (ec) return false;
-#ifdef _WIN32
 		if (setMountPoint(to, target, ec)) return true;
-#endif /* _WIN32 */
 		std::error_code cleanup_ec;
 		fs::remove(to, cleanup_ec);
 		return false;
@@ -908,7 +848,7 @@ namespace wbsh {
 		const std::string name_text = pathToUtf8(name);
 
 		Endpoint src;
-		loadCopySource(child, joinShown(src_dir.shown, name_text), followsLinks(opts, false), src);
+		loadCopySource(child, joinPathText(src_dir.shown, name_text), followsLinks(opts, false), src);
 		if (!src.exists) {
 			reportCopy("cp", "cannot stat " + inQuotes(src.shown) + ": No such file or directory");
 			return false;
@@ -916,7 +856,7 @@ namespace wbsh {
 
 		Endpoint dst;
 		const fs::path target = longPathSafe(dst_dir.native / name);
-		loadCopyTarget(target, joinShown(dst_dir.shown, name_text), dst);
+		loadCopyTarget(target, joinPathText(dst_dir.shown, name_text), dst);
 		return copyEntry(src, dst, opts);
 	}
 

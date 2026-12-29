@@ -311,19 +311,6 @@ namespace wbsh {
 			}
 		}
 
-		static std::string fitToWidth(const std::string& text, std::size_t width) {
-			std::size_t end = 0;
-			std::size_t used = 0;
-			while (end < text.size()) {
-				const TextCluster cluster = clusterAt(text, end);
-				if (used + cluster.width > width) break;
-				used += cluster.width;
-				end = cluster.end;
-			}
-
-			return text.substr(0, end);
-		}
-
 		static std::string tailToWidth(const std::string& text, std::size_t width) {
 			std::size_t start = 0;
 			while (start < text.size() && displayWidth(text.substr(start), text.size()) > width) {
@@ -348,7 +335,7 @@ namespace wbsh {
 			if (ed.command_active) return tailToWidth(ed.command_line, width);
 			if (ed.message.empty()) return modeText(ed);
 
-			const std::string shown = fitToWidth(ed.message, width);
+			const std::string shown = fitToCells(ed.message, width);
 			if (ed.message_error) return "\x1b[97;41m" + shown + "\x1b[0m";
 			return shown;
 		}

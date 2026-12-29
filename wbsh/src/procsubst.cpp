@@ -5,8 +5,6 @@
 
 #include "procsubst.h"
 
-#ifdef _WIN32
-
 #include <atomic>
 #include <memory>
 #include <string>
@@ -395,5 +393,3 @@ namespace wbsh {
 	}
 
 }  // namespace wbsh
-
-#endif /* _WIN32 */

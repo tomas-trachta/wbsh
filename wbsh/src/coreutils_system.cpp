@@ -7,13 +7,11 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <bcrypt.h>
-#  pragma comment(lib, "bcrypt.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <bcrypt.h>
+#pragma comment(lib, "bcrypt.lib")
 
 #include <algorithm>
 #include <chrono>
@@ -305,14 +303,8 @@ namespace wbsh {
 	}
 
 	static bool randomBytes(unsigned char* bytes, std::size_t count) {
-#ifdef _WIN32
 		return ::BCryptGenRandom(nullptr, bytes, static_cast<ULONG>(count),
 			BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0;
-#else
-		(void)bytes;
-		(void)count;
-		return false;
-#endif
 	}
 
 	static const std::vector<OptDef> kUuidgenOptions = {
@@ -793,8 +785,6 @@ namespace wbsh {
 		return out.failed ? kGetoptParseError : 0;
 	}
 
-#ifdef _WIN32
-
 	static const DWORD kCookedInputMode =
 		ENABLE_PROCESSED_INPUT | ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT;
 
@@ -966,8 +956,6 @@ namespace wbsh {
 		return 0;
 	}
 
-#endif /* _WIN32 */
-
 	void registerSystemExtraBuiltins(Executor& exec) {
 		exec.registerBuiltin("printenv", builtin_printenv);
 		exec.registerBuiltin("usleep",   builtin_usleep);
@@ -976,11 +964,9 @@ namespace wbsh {
 		exec.registerBuiltin("cal",      builtin_cal);
 		exec.registerBuiltin("ascii",    builtin_ascii);
 		exec.registerBuiltin("getopt",   builtin_getopt);
-#ifdef _WIN32
 		exec.registerBuiltin("stty",     builtin_stty);
 		exec.registerBuiltin("reset",    builtin_reset);
 		exec.registerBuiltin("ttysize",  builtin_ttysize);
-#endif /* _WIN32 */
 	}
 
 }  // namespace wbsh

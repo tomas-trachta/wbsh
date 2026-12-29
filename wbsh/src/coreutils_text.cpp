@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "awk.h"
 #include "commandio.h"
 #include "executor.h"
@@ -252,10 +253,6 @@ namespace wbsh {
 		if (!scan.operands.empty()) options.input = scan.operands[0];
 		if (scan.operands.size() > 1) options.output = scan.operands[1];
 		return true;
-	}
-
-	static bool isBlankChar(char c) {
-		return c == ' ' || c == '\t';
 	}
 
 	static std::size_t uniqKeyStart(const std::string& line, const UniqOptions& options) {

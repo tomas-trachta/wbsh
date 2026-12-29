@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "numparse.h"
 
 namespace wbsh::make_detail {
@@ -96,7 +97,7 @@ namespace wbsh::make_detail {
 
 	static bool parseCount(FunctionCall& call, std::size_t index, const char* ordinal,
 	                       long long& count) {
-		const std::string text = trimBlanks(call.args[index]);
+		const std::string text = trimText(call.args[index]);
 		std::size_t consumed = 0;
 		if (parseLL(text, count, 10, &consumed) && consumed == text.size()) return true;
 

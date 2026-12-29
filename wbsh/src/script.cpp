@@ -5,12 +5,10 @@
 
 #include "script.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
-#  include <io.h>
-#endif /* _WIN32 */
+#include <io.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -75,22 +73,6 @@ namespace wbsh {
 	using script_detail::ErrorColors;
 	using script_detail::ExpandDump;
 	using script_detail::StdinScript;
-
-	static bool stdoutIsTty() {
-#ifdef _WIN32
-		return _isatty(_fileno(cmdOut())) != 0;
-#else
-		return false;
-#endif /* _WIN32 */
-	}
-
-	static bool stderrIsTty() {
-#ifdef _WIN32
-		return _isatty(_fileno(cmdErr())) != 0;
-#else
-		return false;
-#endif /* _WIN32 */
-	}
 
 	static void dumpExpanded(ExpandDump& dump, const Node& node, int depth);
 

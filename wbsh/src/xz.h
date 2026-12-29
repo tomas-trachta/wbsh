@@ -22,13 +22,4 @@ namespace wbsh {
 	/// Decodes one .lzma ("LZMA alone") stream from @p in into @p out.
 	bool unlzmaStream(InputBuffer& in, ByteSink& out, std::string& error);
 
-	/// Decodes every concatenated .xz stream in @p in, appending to @p out.
-	/// On failure returns false and says why in @p error.
-	bool unxzData(const std::uint8_t* in, std::size_t size, std::vector<std::uint8_t>& out,
-	              std::string& error);
-
-	/// Decodes one .lzma ("LZMA alone") file, appending to @p out.
-	bool unlzmaData(const std::uint8_t* in, std::size_t size, std::vector<std::uint8_t>& out,
-	                std::string& error);
-
 }  // namespace wbsh

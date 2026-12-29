@@ -5,12 +5,8 @@
 
 #include "utf8.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#else
-#  include <cwctype>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <cctype>
 #include <cstdio>
@@ -70,7 +66,6 @@ namespace wbsh {
 			return bits;
 		}
 
-#ifdef _WIN32
 		static unsigned wideClassBits(char32_t code) {
 			const wchar_t wide = static_cast<wchar_t>(code);
 			WORD type = 0;
@@ -93,25 +88,6 @@ namespace wbsh {
 			else CharLowerBuffW(&wide, 1);
 			return wide;
 		}
-#else
-		static unsigned wideClassBits(char32_t code) {
-			const wint_t wide = static_cast<wint_t>(code);
-			unsigned bits = 0;
-			if (std::iswupper(wide)) bits |= kUpper;
-			if (std::iswlower(wide)) bits |= kLower;
-			if (std::iswalpha(wide)) bits |= kAlpha;
-			if (std::iswspace(wide)) bits |= kSpace;
-			if (std::iswpunct(wide)) bits |= kPunct;
-			if (std::iswcntrl(wide)) bits |= kCntrl;
-			if (std::iswblank(wide)) bits |= kBlank;
-			return bits;
-		}
-
-		static char32_t mapWide(char32_t code, bool upper) {
-			const wint_t wide = static_cast<wint_t>(code);
-			return static_cast<char32_t>(upper ? std::towupper(wide) : std::towlower(wide));
-		}
-#endif /* _WIN32 */
 
 		// Characters outside the BMP count as printable non-letters.
 		static unsigned classBits(char32_t code) {
@@ -326,7 +302,6 @@ namespace wbsh {
 	}
 
 	bool appendInCodePage(std::string& out, char32_t code, unsigned code_page) {
-#ifdef _WIN32
 		if (code > kMaxUnicode) return false;
 
 		wchar_t units[2];
@@ -347,10 +322,6 @@ namespace wbsh {
 
 		out.append(bytes, static_cast<std::size_t>(written));
 		return true;
-#else
-		(void)out; (void)code; (void)code_page;
-		return false;
-#endif /* _WIN32 */
 	}
 
 	char32_t upperCode(char32_t code) {

@@ -9,6 +9,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "../../wbsh/src/asciitext.h"
+
 namespace wbshterm {
 
 	namespace links_detail {
@@ -167,14 +169,6 @@ namespace wbshterm {
 			}
 		}
 
-		static std::string lowered(std::string text) {
-			for (char& letter : text) {
-				letter = static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
-			}
-
-			return text;
-		}
-
 	}  // namespace links_detail
 
 	bool findFileLink(const std::vector<std::string>& cells, int column, FileLink& out_link) {
@@ -228,7 +222,7 @@ namespace wbshterm {
 	}
 
 	bool linkRunsSomething(const std::string& path) {
-		const std::string name = links_detail::lowered(path);
+		const std::string name = wbsh::lowerAscii(path);
 		for (int i = 0; links_detail::kRunnableExtensions[i] != nullptr; ++i) {
 			const std::string extension = links_detail::kRunnableExtensions[i];
 			if (name.size() > extension.size()

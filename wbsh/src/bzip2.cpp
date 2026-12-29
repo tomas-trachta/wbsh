@@ -414,14 +414,6 @@ namespace wbsh {
 		return true;
 	}
 
-	bool bunzip2Data(const std::uint8_t* in, std::size_t size, std::vector<std::uint8_t>& out,
-	                 std::string& error) {
-		MemorySource source(in, size);
-		InputBuffer input(source);
-		VectorSink sink(out);
-		return bunzip2Stream(input, sink, error);
-	}
-
 	static std::size_t appendRun(std::vector<std::uint8_t>& block, std::uint8_t byte,
 	                             std::size_t run) {
 		const std::size_t literal = (std::min)(run, static_cast<std::size_t>(4));
@@ -798,14 +790,6 @@ namespace wbsh {
 		state.writer.put(state.combined, 32);
 		state.writer.flush();
 		return drainBytes();
-	}
-
-	void bzip2Data(const std::uint8_t* data, std::size_t size, int level,
-	               std::vector<std::uint8_t>& out) {
-		VectorSink sink(out);
-		Bzip2Encoder encoder(sink, level);
-		encoder.write(data, size);
-		encoder.finish();
 	}
 
 }  // namespace wbsh

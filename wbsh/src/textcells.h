@@ -32,6 +32,9 @@ namespace wbsh {
 	/** Byte offset of the cluster boundary after @p pos; text.size() at the end. */
 	std::size_t nextClusterEnd(const std::string& text, std::size_t pos);
 
+	/** As much of the text as fits in @p cells; a wide character over the edge is left out whole. */
+	std::string fitToCells(const std::string& text, std::size_t cells);
+
 	/** Console cells taken by the clusters that start in text[0, end). */
 	std::size_t displayWidth(const std::string& text, std::size_t end);
 

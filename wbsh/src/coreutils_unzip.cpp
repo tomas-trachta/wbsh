@@ -6,10 +6,8 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <algorithm>
 #include <cctype>
@@ -23,6 +21,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "zipentry.h"
 #include "archivepath.h"
@@ -224,14 +223,9 @@ namespace wbsh::unzip_detail {
 		return true;
 	}
 
-	static std::string lowered(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
-
 	static bool nameMatches(const Options& options, const std::string& pattern,
 			const std::string& name) {
-		if (options.any_case) return fnmatchFull(lowered(pattern), lowered(name));
+		if (options.any_case) return fnmatchFull(lowerAscii(pattern), lowerAscii(name));
 		return pattern == name || fnmatchFull(pattern, name);
 	}
 

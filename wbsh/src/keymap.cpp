@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "pathconv.h"
@@ -124,26 +125,6 @@ namespace wbsh {
 			{ "syntax-highlight", "on" },
 		};
 
-		static std::string trimmed(const std::string& text) {
-			const std::size_t first = text.find_first_not_of(" \t\r\n");
-			if (first == std::string::npos) return {};
-
-			const std::size_t last = text.find_last_not_of(" \t\r\n");
-			return text.substr(first, last - first + 1);
-		}
-
-		static std::string lowered(std::string text) {
-			for (char& letter : text) {
-				letter = static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
-			}
-
-			return text;
-		}
-
-		static bool isOctal(char letter) {
-			return letter >= '0' && letter <= '7';
-		}
-
 		static int hexValue(char letter) {
 			if (letter >= '0' && letter <= '9') return letter - '0';
 
@@ -158,18 +139,9 @@ namespace wbsh {
 		}
 
 		static char simpleEscape(char letter) {
-			switch (letter) {
-			case 'a': return '\a';
-			case 'b': return '\b';
-			case 'd': return kRubout;
-			case 'e': return kEscape;
-			case 'f': return '\f';
-			case 'n': return '\n';
-			case 'r': return '\r';
-			case 't': return '\t';
-			case 'v': return '\v';
-			default:  return letter;
-			}
+			if (letter == 'd') return kRubout;
+			if (letter == 'e') return kEscape;
+			return backslashLetter(letter);
 		}
 
 		static std::size_t readNumericEscape(const std::string& text, std::size_t i,
@@ -189,7 +161,7 @@ namespace wbsh {
 				return i + 1 + used;
 			}
 
-			while (used < 3 && i + used < text.size() && isOctal(text[i + used])) {
+			while (used < 3 && i + used < text.size() && isOctalDigit(text[i + used])) {
 				value = value * 8 + (text[i + used] - '0');
 				++used;
 			}
@@ -218,7 +190,7 @@ namespace wbsh {
 				return next;
 			}
 
-			if (text[i] == 'x' || isOctal(text[i])) return readNumericEscape(text, i, out);
+			if (text[i] == 'x' || isOctalDigit(text[i])) return readNumericEscape(text, i, out);
 
 			out.push_back(simpleEscape(text[i]));
 			return i + 1;
@@ -241,7 +213,7 @@ namespace wbsh {
 		}
 
 		static bool namedKey(const std::string& name, char& key) {
-			const std::string lower = lowered(name);
+			const std::string lower = lowerAscii(name);
 			if (lower == "rubout" || lower == "del") key = kRubout;
 			else if (lower == "esc" || lower == "escape") key = kEscape;
 			else if (lower == "lfd" || lower == "newline") key = '\n';
@@ -255,7 +227,7 @@ namespace wbsh {
 		}
 
 		static bool stripPrefix(std::string& name, const char* longer, const char* shorter) {
-			const std::string lower = lowered(name);
+			const std::string lower = lowerAscii(name);
 			for (const char* prefix : { longer, shorter }) {
 				const std::size_t length = std::char_traits<char>::length(prefix);
 				if (lower.compare(0, length, prefix) != 0) continue;
@@ -403,7 +375,7 @@ namespace wbsh {
 	}
 
 	bool Keymap::isOn(const std::string& name) const {
-		const std::string value = keymap_detail::lowered(variable(name));
+		const std::string value = lowerAscii(variable(name));
 		return value == "on" || value == "1";
 	}
 
@@ -446,7 +418,7 @@ namespace wbsh {
 			} else {
 				after = line.find(':');
 				const bool named = after != std::string::npos
-					&& keyFromName(trimmed(line.substr(0, after)), keys);
+					&& keyFromName(trimText(line.substr(0, after), " \t\r\n"), keys);
 				if (!named) {
 					error = "`" + line + "': unknown key name";
 					return false;
@@ -484,19 +456,19 @@ namespace wbsh {
 
 		// `set keymap NAME` turns the lines after it to that keymap.
 		static bool applySet(const std::string& line, Keymap*& keymap) {
-			const std::string rest = trimmed(line.substr(4));
+			const std::string rest = trimText(line.substr(4), " \t\r\n");
 			const std::size_t space = rest.find_first_of(" \t");
 			const std::string name = rest.substr(0, space);
 			const std::string value = space == std::string::npos
-				? "on" : trimmed(rest.substr(space));
+				? "on" : trimText(rest.substr(space), " \t\r\n");
 			if (name == "keymap") {
-				Keymap* named = keymapNamed(lowered(value));
+				Keymap* named = keymapNamed(lowerAscii(value));
 				if (named != nullptr) keymap = named;
 				return true;
 			}
 
 			const bool mode = name == "editing-mode";
-			shellKeymap().setVariable(name, mode ? lowered(value) : value);
+			shellKeymap().setVariable(name, mode ? lowerAscii(value) : value);
 			if (mode) keymap = &editingKeymap();
 			return true;
 		}
@@ -514,7 +486,7 @@ namespace wbsh {
 			std::size_t colon = 0;
 			if (!readKeyPart(line, keys, colon, error)) return false;
 
-			const KeyBinding binding = bindingFrom(trimmed(line.substr(colon + 1)));
+			const KeyBinding binding = bindingFrom(trimText(line.substr(colon + 1), " \t\r\n"));
 			if (binding.kind == KeyBinding::Kind::kCommand && !isCommandName(binding.value)) {
 				return true;
 			}
@@ -531,11 +503,11 @@ namespace wbsh {
 		// What a `$if` asks about: the editing mode, the terminal, or the
 		// application, which wbsh answers to as both Bash and wbsh.
 		static bool conditionHolds(const std::string& condition, Executor& exec) {
-			const std::string lower = lowered(trimmed(condition));
+			const std::string lower = lowerAscii(trimText(condition, " \t\r\n"));
 			const std::string mode = viEditing() ? "vi" : "emacs";
 			if (lower.compare(0, 5, "mode=") == 0) return lower.substr(5) == mode;
 			if (lower.compare(0, 5, "term=") == 0) {
-				const std::string term = lowered(exec.env().get("TERM"));
+				const std::string term = lowerAscii(exec.env().get("TERM"));
 				return !term.empty() && term.compare(0, lower.size() - 5, lower.substr(5)) == 0;
 			}
 
@@ -549,7 +521,7 @@ namespace wbsh {
 		static void readInitFile(const std::string& path, Executor& exec, int depth);
 
 		static bool applyInitLine(const std::string& raw, Keymap*& keymap, std::string& error) {
-			const std::string line = trimmed(raw);
+			const std::string line = trimText(raw, " \t\r\n");
 			if (line.empty() || line[0] == '#') return true;
 			if (startsWithSet(line)) return applySet(line, keymap);
 
@@ -560,7 +532,7 @@ namespace wbsh {
 		                           Executor& exec, int depth) {
 			const std::size_t space = line.find_first_of(" \t");
 			const std::string word = line.substr(0, space);
-			const std::string rest = space == std::string::npos ? "" : trimmed(line.substr(space));
+			const std::string rest = space == std::string::npos ? "" : trimText(line.substr(space), " \t\r\n");
 			if (word == "$if") {
 				stack.push_back({ active(stack), conditionHolds(rest, exec) });
 			} else if (word == "$else" && !stack.empty()) {
@@ -580,7 +552,7 @@ namespace wbsh {
 			std::vector<Conditional> stack;
 			Keymap* keymap = &editingKeymap();
 			while (std::getline(file, raw)) {
-				const std::string line = trimmed(raw);
+				const std::string line = trimText(raw, " \t\r\n");
 				if (line.empty() || line[0] == '#') continue;
 				if (line[0] == '$') {
 					applyDirective(line, stack, exec, depth);
@@ -597,10 +569,6 @@ namespace wbsh {
 	bool applyInputrcLine(const std::string& line, Keymap& keymap, std::string& error) {
 		Keymap* target = &keymap;
 		return keymap_detail::applyInitLine(line, target, error);
-	}
-
-	bool applyInputrcLine(const std::string& line, std::string& error) {
-		return applyInputrcLine(line, editingKeymap(), error);
 	}
 
 	void loadInputrc(Executor& exec) {
@@ -736,13 +704,13 @@ namespace wbsh {
 			std::string keys;
 			std::size_t colon = 0;
 			std::string error;
-			const std::string line = keymap_detail::trimmed(spec);
+			const std::string line = trimText(spec, " \t\r\n");
 			if (line.empty() || !keymap_detail::readKeyPart(line, keys, colon, error)) {
 				printErr(error.empty() ? "`" + spec + "': missing colon separator" : error);
 				return 1;
 			}
 
-			std::string command = keymap_detail::trimmed(line.substr(colon + 1));
+			std::string command = trimText(line.substr(colon + 1), " \t\r\n");
 			const bool quotes = command.size() >= 2 && command.back() == command.front();
 			if (quotes && (command.front() == '"' || command.front() == '\'')) {
 				command = command.substr(1, command.size() - 2);
@@ -754,7 +722,7 @@ namespace wbsh {
 		}
 
 		static int applyLine(const BindRequest& request, const std::string& line) {
-			std::string adjusted = keymap_detail::trimmed(line);
+			std::string adjusted = trimText(line, " \t\r\n");
 			const bool quoted_keys = !adjusted.empty() && adjusted[0] == '"';
 			if (!request.keymap_prefix.empty() && quoted_keys) {
 				adjusted.insert(1, keymap_detail::describeKeys(request.keymap_prefix));
@@ -850,19 +818,6 @@ namespace wbsh {
 
 	namespace bind_detail {
 
-		static std::string shellQuoted(const std::string& text) {
-			std::string quoted = "'";
-			for (const char letter : text) {
-				if (letter == '\'') {
-					quoted += "'\\''";
-				} else {
-					quoted.push_back(letter);
-				}
-			}
-
-			return quoted + "'";
-		}
-
 		static bool sameBinding(const KeyBinding& left, const KeyBinding& right) {
 			return left.kind == right.kind && left.value == right.value;
 		}
@@ -871,12 +826,12 @@ namespace wbsh {
 			const std::string quoted_keys = "\"" + keymap_detail::describeKeys(keys) + "\": ";
 			switch (binding.kind) {
 			case KeyBinding::Kind::kMacro:
-				return "bind " + shellQuoted(quoted_keys + "\""
+				return "bind " + shellQuoteSingle(quoted_keys + "\""
 					+ keymap_detail::describeMacro(binding.value) + "\"");
 			case KeyBinding::Kind::kShellCommand:
-				return "bind -x " + shellQuoted(quoted_keys + "\"" + binding.value + "\"");
+				return "bind -x " + shellQuoteSingle(quoted_keys + "\"" + binding.value + "\"");
 			default:
-				return "bind " + shellQuoted(quoted_keys + binding.value);
+				return "bind " + shellQuoteSingle(quoted_keys + binding.value);
 			}
 		}
 
@@ -886,7 +841,7 @@ namespace wbsh {
 				if (shellKeymap().bindings().count(entry.first) != 0) continue;
 
 				const std::string keys = "\"" + keymap_detail::describeKeys(entry.first) + "\"";
-				text += "bind -r " + shellQuoted(keys) + "\n";
+				text += "bind -r " + shellQuoteSingle(keys) + "\n";
 			}
 
 			return text;
@@ -909,7 +864,7 @@ namespace wbsh {
 			for (const auto& entry : shellKeymap().variables()) {
 				if (defaults.variable(entry.first) == entry.second) continue;
 
-				text += "bind " + shellQuoted("set " + entry.first + " " + entry.second) + "\n";
+				text += "bind " + shellQuoteSingle("set " + entry.first + " " + entry.second) + "\n";
 			}
 
 			return text;

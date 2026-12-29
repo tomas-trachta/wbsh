@@ -5,10 +5,8 @@
 
 #include "lineedit.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <cctype>
 #include <cstdio>
@@ -20,6 +18,8 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
+#include "coreutils_internal.h"
 #include "history.h"
 #include "keymap.h"
 #include "numparse.h"
@@ -52,30 +52,14 @@ namespace wbsh {
 			return byte >= 0x80 || std::isalnum(byte) != 0;
 		}
 
-		static bool isSpaceByte(char letter) {
-			return std::isspace(static_cast<unsigned char>(letter)) != 0;
-		}
-
-		static bool isBlank(char letter) {
-			return letter == ' ' || letter == '\t';
-		}
-
-		static bool isOneOf(const std::string& name, std::initializer_list<const char*> names) {
-			for (const char* candidate : names) {
-				if (name == candidate) return true;
-			}
-
-			return false;
-		}
-
 		static bool isKillCommand(const std::string& name) {
-			return isOneOf(name, { "kill-line", "unix-line-discard", "unix-word-rubout",
+			return isAnyOf(name, { "kill-line", "unix-line-discard", "unix-word-rubout",
 				"backward-kill-word", "kill-word", "kill-whole-line", "backward-kill-line",
 				"unix-filename-rubout", "kill-region" });
 		}
 
 		static bool movesThroughHistory(const std::string& name) {
-			return isOneOf(name, { "previous-history", "next-history", "previous-matching-history",
+			return isAnyOf(name, { "previous-history", "next-history", "previous-matching-history",
 				"next-matching-history", "beginning-of-history",
 				"end-of-history", "reverse-search-history", "forward-search-history",
 				"history-search-backward", "history-search-forward",
@@ -105,7 +89,6 @@ namespace wbsh {
 			return out;
 		}
 
-#ifdef _WIN32
 		// Unicode-aware, so `žluť` upcases to `ŽLUŤ`.
 		static std::string cased(const std::string& text, bool upper) {
 			std::wstring wide = utf8ToWide(text);
@@ -120,11 +103,6 @@ namespace wbsh {
 
 			return wideToUtf8(wide);
 		}
-#else
-		static std::string cased(const std::string& text, bool upper) {
-			return casedAscii(text, upper);
-		}
-#endif /* _WIN32 */
 
 		static std::string capitalized(const std::string& text) {
 			std::size_t first = 0;
@@ -137,27 +115,10 @@ namespace wbsh {
 		}
 
 		static std::string temporaryEditFile() {
-#ifdef _WIN32
 			wchar_t dir[MAX_PATH + 1] = {};
 			if (::GetTempPathW(MAX_PATH + 1, dir) == 0) return {};
 
 			return wideToUtf8(dir) + "wbsh-edit-" + std::to_string(::GetCurrentProcessId()) + ".sh";
-#else
-			return "/tmp/wbsh-edit.sh";
-#endif /* _WIN32 */
-		}
-
-		static std::string fileText(const std::string& path) {
-			std::ifstream file(utf8ToPath(path), std::ios::binary);
-			std::stringstream text;
-			text << file.rdbuf();
-
-			std::string content = text.str();
-			while (!content.empty() && (content.back() == '\n' || content.back() == '\r')) {
-				content.pop_back();
-			}
-
-			return content;
 		}
 
 		static std::string withCrLf(const std::string& text) {
@@ -168,19 +129,6 @@ namespace wbsh {
 			}
 
 			return out;
-		}
-
-		static std::string singleQuoted(const std::string& text) {
-			std::string quoted = "'";
-			for (const char letter : text) {
-				if (letter == '\'') {
-					quoted += "'\\''";
-				} else {
-					quoted.push_back(letter);
-				}
-			}
-
-			return quoted + "'";
 		}
 
 	}  // namespace commands_detail
@@ -568,8 +516,8 @@ namespace wbsh {
 
 	void LineEditor::unixWordRubout() {
 		std::size_t start = cursor_;
-		while (start > 0 && commands_detail::isSpaceByte(buffer_[start - 1])) --start;
-		while (start > 0 && !commands_detail::isSpaceByte(buffer_[start - 1])) --start;
+		while (start > 0 && isSpaceChar(buffer_[start - 1])) --start;
+		while (start > 0 && !isSpaceChar(buffer_[start - 1])) --start;
 		killRange(start, cursor_, true);
 	}
 
@@ -715,8 +663,8 @@ namespace wbsh {
 	void LineEditor::deleteHorizontalSpace() {
 		std::size_t start = cursor_;
 		std::size_t end = cursor_;
-		while (start > 0 && commands_detail::isBlank(buffer_[start - 1])) --start;
-		while (end < buffer_.size() && commands_detail::isBlank(buffer_[end])) ++end;
+		while (start > 0 && isBlankChar(buffer_[start - 1])) --start;
+		while (end < buffer_.size() && isBlankChar(buffer_[end])) ++end;
 
 		buffer_.erase(start, end - start);
 		cursor_ = start;
@@ -838,12 +786,14 @@ namespace wbsh {
 		leaveRawMode();
 		const int status = exec_.lastStatus();
 		const std::string posix_path = exec_.pathConv().toPosix(path);
-		exec_.executeText(editor + " " + commands_detail::singleQuoted(posix_path), "C-x C-e");
+		exec_.executeText(editor + " " + shellQuoteSingle(posix_path), "C-x C-e");
 		exec_.clearFlow();
 		exec_.setLastStatus(status);
 		enterRawMode();
 
-		accepted_ = commands_detail::fileText(path);
+		accepted_.clear();
+		appendFileText(path, accepted_);
+		stripLineEnding(accepted_);
 		std::error_code ec;
 		std::filesystem::remove(utf8ToPath(path), ec);
 

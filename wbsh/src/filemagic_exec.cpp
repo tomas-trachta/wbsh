@@ -111,15 +111,6 @@ namespace wbsh {
 	static const std::uint32_t kMaxFatArchitectures = 20;
 	static const std::uint32_t kFirstJavaMajor = 45;
 
-	template <std::size_t N>
-	static const char* nameFor(const CodeName (&table)[N], std::uint32_t code) {
-		for (const CodeName& entry : table) {
-			if (entry.code == code) return entry.name;
-		}
-
-		return nullptr;
-	}
-
 	static std::string hexText(std::uint32_t value) {
 		static const char kDigits[] = "0123456789abcdef";
 		std::string text;

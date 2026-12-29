@@ -12,6 +12,7 @@
 #include <ctime>
 #include <utility>
 
+#include "asciitext.h"
 #include "civiltime.h"
 #include "timefmt.h"
 
@@ -179,21 +180,13 @@ namespace wbsh::jq_detail {
 		"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 	};
 
-	static bool isBlank(char c) {
-		return std::isspace(static_cast<unsigned char>(c)) != 0;
-	}
-
-	static bool isDigit(char c) {
-		return c >= '0' && c <= '9';
-	}
-
 	void TimeReader::skipSpace() {
-		while (at_ < text_.size() && isBlank(text_[at_])) ++at_;
+		while (at_ < text_.size() && isSpaceChar(text_[at_])) ++at_;
 	}
 
 	void TimeReader::skipWord() {
 		skipSpace();
-		while (at_ < text_.size() && !isBlank(text_[at_])) ++at_;
+		while (at_ < text_.size() && !isSpaceChar(text_[at_])) ++at_;
 	}
 
 	bool TimeReader::readLiteral(char c) {
@@ -205,10 +198,10 @@ namespace wbsh::jq_detail {
 
 	bool TimeReader::readNumber(int lowest, int highest, int digits, int& value) {
 		while (at_ < text_.size() && text_[at_] == ' ') ++at_;
-		if (at_ >= text_.size() || !isDigit(text_[at_])) return false;
+		if (at_ >= text_.size() || !isDigitChar(text_[at_])) return false;
 
 		int number = 0;
-		for (int i = 0; i < digits && at_ < text_.size() && isDigit(text_[at_]); ++i) {
+		for (int i = 0; i < digits && at_ < text_.size() && isDigitChar(text_[at_]); ++i) {
 			number = number * 10 + (text_[at_++] - '0');
 		}
 
@@ -264,15 +257,15 @@ namespace wbsh::jq_detail {
 
 		const bool colon = readLiteral(':');
 		int minutes = 0;
-		if (at_ < text_.size() && isDigit(text_[at_])) return readNumber(0, 59, 2, minutes);
+		if (at_ < text_.size() && isDigitChar(text_[at_])) return readNumber(0, 59, 2, minutes);
 		return !colon;
 	}
 
 	bool TimeReader::readEpoch() {
-		if (at_ >= text_.size() || !isDigit(text_[at_])) return false;
+		if (at_ >= text_.size() || !isDigitChar(text_[at_])) return false;
 
 		long long seconds = 0;
-		while (at_ < text_.size() && isDigit(text_[at_])) {
+		while (at_ < text_.size() && isDigitChar(text_[at_])) {
 			seconds = seconds * 10 + (text_[at_++] - '0');
 			if (static_cast<double>(seconds) > kLatestSecond) return false;
 		}
@@ -406,7 +399,7 @@ namespace wbsh::jq_detail {
 	bool TimeReader::read(const std::string& format) {
 		static const char kFlagsAndModifiers[] = "-_0^#EO";
 		for (std::size_t i = 0; i < format.size(); ++i) {
-			if (isBlank(format[i])) {
+			if (isSpaceChar(format[i])) {
 				skipSpace();
 				continue;
 			}
@@ -473,7 +466,7 @@ namespace wbsh::jq_detail {
 		TimeReader reader(args[0].text(), parts);
 		const bool matches = reader.read(args[1].text());
 		const std::string rest = matches ? reader.rest() : "";
-		if (!matches || (!rest.empty() && !isBlank(rest[0]))) {
+		if (!matches || (!rest.empty() && !isSpaceChar(rest[0]))) {
 			return Value::error("date \"" + args[0].text() + "\" does not match format \""
 				+ args[1].text() + "\"");
 		}

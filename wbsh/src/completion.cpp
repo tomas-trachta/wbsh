@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "assocmap.h"
 #include "commandio.h"
 #include "diagnostics.h"
@@ -425,36 +426,6 @@ namespace wbsh {
 			return lines;
 		}
 
-		static std::vector<std::string> splitBlanks(const std::string& text) {
-			std::vector<std::string> words;
-			std::string current;
-			for (const char letter : text) {
-				if (letter != ' ' && letter != '\t' && letter != '\n') {
-					current.push_back(letter);
-					continue;
-				}
-
-				if (!current.empty()) words.push_back(current);
-				current.clear();
-			}
-
-			if (!current.empty()) words.push_back(current);
-			return words;
-		}
-
-		static std::string singleQuoted(const std::string& text) {
-			std::string quoted = "'";
-			for (const char letter : text) {
-				if (letter == '\'') {
-					quoted += "'\\''";
-				} else {
-					quoted.push_back(letter);
-				}
-			}
-
-			return quoted + "'";
-		}
-
 		static bool isPlainNameByte(char letter) {
 			return std::isalnum(static_cast<unsigned char>(letter)) != 0
 				|| std::strchr("_-+.,/:@%^", letter) != nullptr;
@@ -465,13 +436,13 @@ namespace wbsh {
 		static std::string nameAsWord(const std::string& name) {
 			const bool plain = !name.empty()
 				&& std::all_of(name.begin(), name.end(), isPlainNameByte);
-			return plain ? name : singleQuoted(name);
+			return plain ? name : shellQuoteSingle(name);
 		}
 
 		// The word list is expanded as bash does -- parameters, command
 		// substitution, arithmetic, but no file names -- and split into words.
 		static std::vector<std::string> wordList(Executor& exec, const std::string& words) {
-			if (words.find_first_of("$`~{\\\"'") == std::string::npos) return splitBlanks(words);
+			if (words.find_first_of("$`~{\\\"'") == std::string::npos) return splitWords(words, " \t\n");
 
 			return splitLines(exec.runRaw("set -f; printf '%s\\n' " + words));
 		}
@@ -523,8 +494,8 @@ namespace wbsh {
 		                                              const std::string& command) {
 			if (command.empty()) return {};
 
-			const std::string line = command + " " + singleQuoted(request.command) + " "
-				+ singleQuoted(request.word) + " " + singleQuoted(request.previous);
+			const std::string line = command + " " + shellQuoteSingle(request.command) + " "
+				+ shellQuoteSingle(request.word) + " " + shellQuoteSingle(request.previous);
 			return splitLines(exec.runRaw(line));
 		}
 
@@ -566,11 +537,6 @@ namespace wbsh {
 			if (spec.prefix.empty() && spec.suffix.empty()) return;
 
 			for (std::string& match : matches) match = spec.prefix + match + spec.suffix;
-		}
-
-		static void sortUnique(std::vector<std::string>& names) {
-			std::sort(names.begin(), names.end());
-			names.erase(std::unique(names.begin(), names.end()), names.end());
 		}
 
 	}  // namespace completion_detail
@@ -631,7 +597,7 @@ namespace wbsh {
 		completion_detail::applyFallbacks(exec, request.word, result);
 		if (result.hasOption("filenames")) result.file_names = true;
 		if (!request.keep_order && !result.hasOption("nosort")) {
-			completion_detail::sortUnique(result.matches);
+			sortUnique(result.matches);
 		}
 
 		return result;
@@ -659,7 +625,7 @@ namespace wbsh {
 		for (const auto& entry : quoted) {
 			if (entry.second->empty()) continue;
 
-			text += entry.first + completion_detail::singleQuoted(*entry.second);
+			text += entry.first + shellQuoteSingle(*entry.second);
 		}
 
 		if (!spec.function.empty()) text += " -F " + spec.function;
@@ -937,16 +903,6 @@ namespace wbsh {
 
 			for (const std::string& name : names) exec.setCompletionSpec(name, parsed.spec);
 			return 0;
-		}
-
-		static bool isShellName(const std::string& name) {
-			if (name.empty() || std::isdigit(static_cast<unsigned char>(name[0]))) return false;
-
-			for (const char c : name) {
-				if (c != '_' && !std::isalnum(static_cast<unsigned char>(c))) return false;
-			}
-
-			return true;
 		}
 
 		static int compgenBuiltin(Executor& exec, const std::vector<std::string>& args) {

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "optscan.h"
@@ -108,31 +109,6 @@ namespace wbsh {
 		return chars;
 	}
 
-	static char trEscapeLetter(char letter) {
-		switch (letter) {
-		case 'a':
-			return '\a';
-		case 'b':
-			return '\b';
-		case 'f':
-			return '\f';
-		case 'n':
-			return '\n';
-		case 'r':
-			return '\r';
-		case 't':
-			return '\t';
-		case 'v':
-			return '\v';
-		default:
-			return letter;
-		}
-	}
-
-	static bool isOctalDigit(char c) {
-		return c >= '0' && c <= '7';
-	}
-
 	// GNU stops an octal escape before a digit that would push it past 0377.
 	static unsigned char readTrOctal(const std::string& text, std::size_t& i) {
 		int value = 0;
@@ -154,7 +130,7 @@ namespace wbsh {
 
 		++i;
 		if (isOctalDigit(text[i])) return readTrOctal(text, i);
-		return static_cast<unsigned char>(trEscapeLetter(text[i++]));
+		return static_cast<unsigned char>(backslashLetter(text[i++]));
 	}
 
 	static void appendTrChars(Set& set, const std::string& chars) {

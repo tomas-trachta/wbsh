@@ -109,11 +109,6 @@ namespace wbsh {
 		return reinterpret_cast<HANDLE>(_get_osfhandle(fd));
 	}
 
-	static bool isConsoleHandle(HANDLE handle) {
-		DWORD mode = 0;
-		return handle != INVALID_HANDLE_VALUE && ::GetConsoleMode(handle, &mode) != 0;
-	}
-
 	static void writeLog(std::FILE* log, const char* data, std::size_t size, bool flush) {
 		if (log == nullptr) return;
 

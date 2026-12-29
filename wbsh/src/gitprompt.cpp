@@ -5,10 +5,8 @@
 
 #include "gitprompt.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <cctype>
 #include <chrono>
@@ -24,6 +22,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "executor.h"
 #include "lineedit.h"
 #include "numparse.h"
@@ -50,11 +49,6 @@ namespace wbsh {
 		// One line of git's output; false stops reading and ends git.
 		using LineHandler = std::function<bool(const std::string& line)>;
 
-		static void stripLineEnding(std::string& line) {
-			while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
-		}
-
-#ifdef _WIN32
 		static HANDLE openNul() {
 			SECURITY_ATTRIBUTES inheritable{ sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
 			return ::CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE,
@@ -154,13 +148,6 @@ namespace wbsh {
 			std::error_code ec;
 			return fs::current_path(ec).wstring();
 		}
-#else
-		static void runGit(const GitCommand&, const LineHandler&) {}
-
-		static std::wstring currentDirectory() {
-			return {};
-		}
-#endif /* _WIN32 */
 
 		// Git for Windows puts launchers in cmd\ and bin\ that only start
 		// mingw64\bin\git.exe; starting that one directly saves a process.
@@ -269,24 +256,14 @@ namespace wbsh {
 			return !off.empty() && off != "0";
 		}
 
-		static bool sectionStarts(const std::string& line, std::size_t at, const char* name) {
-			for (std::size_t i = 0; name[i] != '\0'; ++i) {
-				if (at + i >= line.size()) return false;
-				const auto c = static_cast<unsigned char>(line[at + i]);
-				if (std::tolower(c) != name[i]) return false;
-			}
-
-			return true;
-		}
-
 		static bool configDefinesCommands(const fs::path& config) {
 			std::ifstream file(config);
 			std::string line;
 			while (std::getline(file, line)) {
 				const std::size_t start = line.find_first_not_of(" \t");
 				if (start == std::string::npos || line[start] != '[') continue;
-				if (sectionStarts(line, start + 1, "filter")) return true;
-				if (sectionStarts(line, start + 1, "include")) return true;
+				if (matchesAnyCase(line, start + 1, "filter")) return true;
+				if (matchesAnyCase(line, start + 1, "include")) return true;
 			}
 
 			return false;

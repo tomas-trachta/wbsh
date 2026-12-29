@@ -15,14 +15,12 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <tlhelp32.h>
-#  include <wtsapi32.h>
-#  pragma comment(lib, "wtsapi32.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <tlhelp32.h>
+#include <wtsapi32.h>
+#pragma comment(lib, "wtsapi32.lib")
 
 #include <algorithm>
 #include <cctype>
@@ -34,6 +32,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
@@ -41,9 +40,6 @@
 #include "pathconv.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace ps_detail {
 
 		static const ULONG          kProcessCommandLineInformation = 60;
@@ -117,11 +113,6 @@ namespace wbsh {
 		};
 
 		using QueryInformationFn = LONG (NTAPI*)(HANDLE, ULONG, PVOID, ULONG, PULONG);
-
-		static std::string lowerAscii(std::string text) {
-			for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-			return text;
-		}
 
 		static std::string nameStem(const std::string& name) {
 			const std::string lower = lowerAscii(name);
@@ -593,25 +584,8 @@ namespace wbsh {
 			return false;
 		}
 
-		static std::vector<std::string> splitList(const std::string& text) {
-			std::vector<std::string> items;
-			std::string current;
-			for (char c : text) {
-				if (c != ',' && c != ' ' && c != '\t') {
-					current.push_back(c);
-					continue;
-				}
-
-				if (!current.empty()) items.push_back(current);
-				current.clear();
-			}
-
-			if (!current.empty()) items.push_back(current);
-			return items;
-		}
-
 		static bool parseIdList(const std::string& text, std::vector<unsigned long>& ids) {
-			const std::vector<std::string> items = splitList(text);
+			const std::vector<std::string> items = splitWords(text, ", \t");
 			for (const std::string& item : items) {
 				unsigned long id = 0;
 				std::size_t used = 0;
@@ -658,7 +632,7 @@ namespace wbsh {
 		}
 
 		static void addSortKeys(const std::string& text, PsOptions& options) {
-			for (const std::string& key : splitList(text)) options.sort_keys.push_back(key);
+			for (const std::string& key : splitWords(text, ", \t")) options.sort_keys.push_back(key);
 		}
 
 		static const std::vector<OptDef>& psOptionDefs() {
@@ -702,8 +676,8 @@ namespace wbsh {
 				case kOptFormat:    return parseFormat(hit.value, options);
 				case kOptPid:       return parseIdList(hit.value, options.pids);
 				case kOptPpid:      return parseIdList(hit.value, options.ppids);
-				case kOptCommand:   options.commands = splitList(hit.value);    return true;
-				case kOptUser:      options.users = splitList(hit.value);       return true;
+				case kOptCommand:   options.commands = splitWords(hit.value, ", \t");    return true;
+				case kOptUser:      options.users = splitWords(hit.value, ", \t");       return true;
 				case kOptDeselect:  options.deselect = true;                    return true;
 				case kOptNoHeaders: options.headers = false;                    return true;
 				case kOptSort:      addSortKeys(hit.value, options);            return true;
@@ -720,7 +694,7 @@ namespace wbsh {
 				case 'o': return parseFormat(value, options);
 				case 'O': return parseFormat("pid," + value, options);
 				case 'p': return parseIdList(value, options.pids);
-				case 'U': options.users = splitList(value);  return true;
+				case 'U': options.users = splitWords(value, ", \t");  return true;
 				case 'k': addSortKeys(value, options);       return true;
 				default:  return true;
 			}
@@ -1060,11 +1034,5 @@ namespace wbsh {
 	void registerPsBuiltin(Executor& exec) {
 		exec.registerBuiltin("ps", ps_detail::builtin_ps);
 	}
-
-#else
-
-	void registerPsBuiltin(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

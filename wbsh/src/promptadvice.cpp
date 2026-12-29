@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "pathconv.h"
 
 namespace wbsh {
@@ -25,14 +26,6 @@ namespace wbsh {
 		static const int kSwapCost = 9;
 		static const int kSlipCost = 10;
 		static const std::size_t kLongWord = 6;
-
-		static std::string folded(std::string text) {
-			for (char& letter : text) {
-				letter = static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
-			}
-
-			return text;
-		}
 
 		static int costLimit(std::size_t length) {
 			if (length < 2) return 0;
@@ -71,7 +64,7 @@ namespace wbsh {
 
 		static std::string nearestWithin(const std::string& typed,
 		                                 const std::vector<std::string>& names, int limit) {
-			const std::string wanted = folded(typed);
+			const std::string wanted = lowerAscii(typed);
 			const std::size_t most_letters = static_cast<std::size_t>(limit / kSwapCost);
 			std::string nearest;
 			int best = INT_MAX;
@@ -80,7 +73,7 @@ namespace wbsh {
 				const std::size_t shorter = (std::min)(name.size(), wanted.size());
 				if (shorter == 0 || longer - shorter > most_letters) continue;
 
-				const std::string candidate = folded(name);
+				const std::string candidate = lowerAscii(name);
 				const int first_letter = candidate[0] == wanted[0] ? 0 : 1;
 				const int cost = slipCost(wanted, candidate);
 				if (cost > limit || cost * 2 + first_letter >= best) continue;

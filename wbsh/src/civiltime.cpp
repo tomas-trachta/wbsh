@@ -5,10 +5,8 @@
 
 #include "civiltime.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <climits>
 #include <cstdio>
@@ -111,21 +109,12 @@ namespace wbsh::civiltime_detail {
 	}
 
 	static bool runtimeLocalTime(long long epoch, std::tm& parts) {
-#ifdef _WIN32
 		const __time64_t value = epoch;
 		return ::_localtime64_s(&parts, &value) == 0;
-#else
-		const std::time_t value = static_cast<std::time_t>(epoch);
-		return localtime_r(&value, &parts) != nullptr;
-#endif
 	}
 
 	static long long runtimeMakeTime(std::tm& parts) {
-#ifdef _WIN32
 		return ::_mktime64(&parts);
-#else
-		return std::mktime(&parts);
-#endif
 	}
 
 	struct ZoneName {
@@ -182,7 +171,6 @@ namespace wbsh::civiltime_detail {
 	};
 
 	static std::string systemZoneAbbreviation(bool daylight) {
-#ifdef _WIN32
 		DYNAMIC_TIME_ZONE_INFORMATION info{};
 		if (::GetDynamicTimeZoneInformation(&info) == TIME_ZONE_ID_INVALID) return {};
 
@@ -191,19 +179,14 @@ namespace wbsh::civiltime_detail {
 				return daylight ? zone.daylight : zone.standard;
 			}
 		}
-#endif
 		return {};
 	}
 
 	static std::string environmentZoneAbbreviation(bool daylight) {
-#ifdef _WIN32
 		char text[64] = "";
 		std::size_t length = 0;
 		if (::_get_tzname(&length, text, sizeof(text), daylight ? 1 : 0) != 0) return {};
 		return text;
-#else
-		return ::tzname[daylight ? 1 : 0];
-#endif
 	}
 
 	static bool environmentNamesZone() {

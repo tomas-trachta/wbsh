@@ -15,6 +15,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 
 namespace wbsh {
@@ -27,17 +28,6 @@ namespace wbsh {
 
 		static std::string quotedName(const std::string& name) {
 			return "\"" + name + "\"";
-		}
-
-		static bool everyNewlineHasReturn(const std::string& text) {
-			std::size_t newlines = 0;
-			std::size_t at = text.find('\n');
-			for (; at != std::string::npos; at = text.find('\n', at + 1)) {
-				if (at == 0 || text[at - 1] != '\r') return false;
-				++newlines;
-			}
-
-			return newlines > 0;
 		}
 
 		std::vector<std::string> splitLines(const std::string& text, bool& crlf) {

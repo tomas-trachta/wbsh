@@ -5,16 +5,10 @@
 
 #include "parentpid.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#else
-#  include <unistd.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 namespace wbsh {
-
-#ifdef _WIN32
 	namespace parentpid_detail {
 
 		struct BasicInformation {
@@ -54,10 +48,5 @@ namespace wbsh {
 
 		return static_cast<long long>(info.parent_process_id);
 	}
-#else
-	long long parentProcessId() {
-		return static_cast<long long>(::getppid());
-	}
-#endif /* _WIN32 */
 
 }  // namespace wbsh

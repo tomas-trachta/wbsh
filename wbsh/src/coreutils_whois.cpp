@@ -12,16 +12,15 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 
 #include <cctype>
 #include <cstdio>
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
@@ -30,9 +29,6 @@
 #include "sockets.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace whois_detail {
 
 		enum OptionId { kHost = 1, kPort, kIana };
@@ -79,19 +75,6 @@ namespace wbsh {
 			return false;
 		}
 
-		static std::string trim(const std::string& text) {
-			std::size_t start = 0;
-			std::size_t end = text.size();
-			while (start < end && std::isspace(static_cast<unsigned char>(text[start])) != 0) ++start;
-			while (end > start && std::isspace(static_cast<unsigned char>(text[end - 1])) != 0) --end;
-			return text.substr(start, end - start);
-		}
-
-		static std::string lowerAscii(std::string text) {
-			for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-			return text;
-		}
-
 		static bool drain(NetReader& reader, std::string& response) {
 			while (response.size() < kReadLimit) {
 				std::string chunk;
@@ -126,13 +109,13 @@ namespace wbsh {
 		}
 
 		static bool lineHasKey(const std::string& line, const char* key) {
-			const std::string lower = lowerAscii(trim(line));
+			const std::string lower = lowerAscii(trimText(line));
 			return lower.compare(0, std::char_traits<char>::length(key), key) == 0;
 		}
 
 		static std::string valueAfterColon(const std::string& line) {
 			const std::size_t colon = line.find(':');
-			return colon == std::string::npos ? std::string() : trim(line.substr(colon + 1));
+			return colon == std::string::npos ? std::string() : trimText(line.substr(colon + 1));
 		}
 
 		static std::string findReferral(const std::string& response, bool registrar) {
@@ -247,11 +230,5 @@ namespace wbsh {
 	void registerWhoisBuiltin(Executor& exec) {
 		exec.registerBuiltin("whois", builtin_whois);
 	}
-
-#else
-
-	void registerWhoisBuiltin(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

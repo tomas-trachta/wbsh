@@ -12,11 +12,9 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cctype>
 #include <cstdio>
@@ -27,6 +25,7 @@
 #include <thread>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "filetimes.h"
@@ -37,9 +36,6 @@
 #include "sockets.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace httpd_detail {
 
 		namespace fs = std::filesystem;
@@ -121,7 +117,6 @@ namespace wbsh {
 			options.port = value.substr(colon + 1);
 		}
 
-		static std::string lowerAscii(std::string text);
 		static void loadConfig(Executor& exec, const fs::path& path, HttpdConfig& config);
 
 		static void chooseConfig(Executor& exec, const std::string& config_arg, HttpdOptions& options) {
@@ -156,14 +151,6 @@ namespace wbsh {
 			return true;
 		}
 
-		static std::string trimAscii(const std::string& text) {
-			std::size_t start = 0;
-			std::size_t end = text.size();
-			while (start < end && std::isspace(static_cast<unsigned char>(text[start])) != 0) ++start;
-			while (end > start && std::isspace(static_cast<unsigned char>(text[end - 1])) != 0) --end;
-			return text.substr(start, end - start);
-		}
-
 		static void applyAccessLine(bool allow, const std::string& value, HttpdConfig& config) {
 			AccessRule rule;
 			rule.allow = allow;
@@ -184,7 +171,7 @@ namespace wbsh {
 		}
 
 		static void applyConfigLine(const std::string& raw, HttpdConfig& config) {
-			const std::string line = trimAscii(raw);
+			const std::string line = trimText(raw);
 			if (line.empty() || line[0] == '#') return;
 
 			const std::size_t colon = line.find(':');
@@ -224,11 +211,6 @@ namespace wbsh {
 				if (newline == std::string::npos) break;
 				start = newline + 1;
 			}
-		}
-
-		static std::string lowerAscii(std::string text) {
-			for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-			return text;
 		}
 
 		static std::string mimeType(const fs::path& path) {
@@ -1346,11 +1328,5 @@ namespace wbsh {
 	void registerHttpdBuiltin(Executor& exec) {
 		exec.registerBuiltin("httpd", builtin_httpd);
 	}
-
-#else
-
-	void registerHttpdBuiltin(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

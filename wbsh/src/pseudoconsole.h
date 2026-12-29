@@ -62,9 +62,6 @@ namespace wbsh {
 
 		void close();
 
-		/** True when the conpty.dll beside wbsh.exe serves, not Windows' own. */
-		static bool usesBundledConsole();
-
 	private:
 		HPCON  console_      = nullptr;
 		HANDLE input_write_  = INVALID_HANDLE_VALUE;

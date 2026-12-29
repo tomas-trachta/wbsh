@@ -6,6 +6,8 @@
 
 #include "search.h"
 
+#include "utf8.h"
+
 #include <algorithm>
 #include <limits>
 
@@ -71,17 +73,6 @@ namespace wbshterm {
 	void SearchBox::toggleRegex() {
 		options_.regex = !options_.regex;
 		queryChanged();
-	}
-
-	static void appendUtf16(std::wstring& text, char32_t code) {
-		if (code < 0x10000) {
-			text.push_back(static_cast<wchar_t>(code));
-			return;
-		}
-
-		const char32_t offset = code - 0x10000;
-		text.push_back(static_cast<wchar_t>(0xD800 + (offset >> 10)));
-		text.push_back(static_cast<wchar_t>(0xDC00 + (offset & 0x3FF)));
 	}
 
 	std::wstring SearchBox::shownQuery(std::size_t cells) const {

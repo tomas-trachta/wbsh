@@ -28,7 +28,6 @@ namespace wbshterm {
 		char              final_byte   = 0;
 
 		int param(std::size_t index, int fallback) const;
-		int paramCount() const { return static_cast<int>(params.size()); }
 		bool isSubParam(std::size_t index) const;
 
 		/** One past the last sub-parameter of the parameter at @p index. */

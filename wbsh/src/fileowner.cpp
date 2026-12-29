@@ -10,14 +10,12 @@
 
 #include "fileowner.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <aclapi.h>
-#  include <sddl.h>
-#  pragma comment(lib, "advapi32.lib")
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <aclapi.h>
+#include <sddl.h>
+#pragma comment(lib, "advapi32.lib")
 
 #include <cstddef>
 #include <string>
@@ -30,8 +28,6 @@
 namespace wbsh {
 
 	namespace fs = std::filesystem;
-
-#ifdef _WIN32
 
 	namespace fileowner_detail {
 
@@ -305,29 +301,5 @@ namespace wbsh {
 			reinterpret_cast<TOKEN_PRIVILEGES*>(previous_.data()), 0, nullptr, nullptr);
 		::CloseHandle(static_cast<HANDLE>(token_));
 	}
-
-#else
-
-	bool resolveAccount(const std::string&, Account&) { return false; }
-
-	bool currentAccount(Account&) { return false; }
-
-	bool sameAccount(const Account& a, const Account& b) { return a.sid == b.sid; }
-
-	bool readOwnership(const fs::path&, bool, Ownership&, std::error_code& ec) {
-		ec = std::make_error_code(std::errc::not_supported);
-		return false;
-	}
-
-	bool writeOwnership(const fs::path&, const OwnershipChange&, std::error_code& ec) {
-		ec = std::make_error_code(std::errc::operation_not_permitted);
-		return false;
-	}
-
-	OwnershipPrivileges::OwnershipPrivileges() {}
-
-	OwnershipPrivileges::~OwnershipPrivileges() {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

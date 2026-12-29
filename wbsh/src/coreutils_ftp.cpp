@@ -8,16 +8,15 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 
 #include <cctype>
 #include <cstdio>
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "curl_internal.h"
 #include "commandio.h"
 #include "executor.h"
@@ -28,31 +27,10 @@
 #include "sockets.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace ftp_detail {
 
 		static const char* kAnonymousUser = "anonymous";
 		static const char* kAnonymousPass = "anonymous@";
-
-		static std::vector<std::string> splitWords(const std::string& line) {
-			std::vector<std::string> words;
-			std::size_t i = 0;
-			while (i < line.size()) {
-				while (i < line.size() && std::isspace(static_cast<unsigned char>(line[i])) != 0) ++i;
-				const std::size_t start = i;
-				while (i < line.size() && std::isspace(static_cast<unsigned char>(line[i])) == 0) ++i;
-				if (i > start) words.push_back(line.substr(start, i - start));
-			}
-
-			return words;
-		}
-
-		static std::string baseName(const std::string& path) {
-			const std::size_t slash = path.find_last_of("/\\");
-			return slash == std::string::npos ? path : path.substr(slash + 1);
-		}
 
 		struct FtpUrl {
 			std::string host;
@@ -87,19 +65,6 @@ namespace wbsh {
 			std::string account;
 			bool found = false;
 		};
-
-		static std::vector<std::string> tokenizeNetrc(const std::string& text) {
-			std::vector<std::string> tokens;
-			std::size_t i = 0;
-			while (i < text.size()) {
-				while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i])) != 0) ++i;
-				const std::size_t start = i;
-				while (i < text.size() && std::isspace(static_cast<unsigned char>(text[i])) == 0) ++i;
-				if (i > start) tokens.push_back(text.substr(start, i - start));
-			}
-
-			return tokens;
-		}
 
 		static void applyNetrcToken(const std::string& key, const std::string& value, NetrcEntry& entry) {
 			if (key == "login") entry.login = value;
@@ -136,7 +101,7 @@ namespace wbsh {
 			std::size_t got = 0;
 			while ((got = std::fread(buffer, 1, sizeof(buffer), file)) > 0) text.append(buffer, got);
 			std::fclose(file);
-			return matchNetrc(tokenizeNetrc(text), host);
+			return matchNetrc(splitWords(text), host);
 		}
 
 		struct Login {
@@ -259,7 +224,7 @@ namespace wbsh {
 			}
 
 			const std::string local = options.operands.size() >= 2 ? options.operands[1]
-				: baseName(url.path);
+				: textAfterLastSlash(url.path);
 			Login login = options.login;
 			if (!url.user.empty()) { login.user = url.user; login.password = url.password;
 				login.explicit_user = true; }
@@ -290,7 +255,7 @@ namespace wbsh {
 			const std::string host = options.operands[0];
 			const std::string local = options.operands[1];
 			const std::string remote = options.operands.size() >= 3 ? options.operands[2]
-				: baseName(local);
+				: textAfterLastSlash(local);
 			FtpSession session;
 			session.verbose = options.verbose;
 			if (!connectAndLogin(exec, session, host, options.port, options.login)) return 1;
@@ -311,7 +276,7 @@ namespace wbsh {
 			const std::string host = options.operands[0];
 			const std::string remote = options.operands[1];
 			const std::string local = options.operands.size() >= 3 ? options.operands[2]
-				: baseName(remote);
+				: textAfterLastSlash(remote);
 			FtpSession session;
 			session.verbose = options.verbose;
 			if (!connectAndLogin(exec, session, host, options.port, options.login)) return 1;
@@ -361,13 +326,13 @@ namespace wbsh {
 
 		static void doGet(Client& client, const std::vector<std::string>& words) {
 			if (!requireConnection(client) || words.size() < 2) return;
-			const std::string local = words.size() >= 3 ? words[2] : baseName(words[1]);
+			const std::string local = words.size() >= 3 ? words[2] : textAfterLastSlash(words[1]);
 			downloadTo(client.exec, client.session, words[1], local, false);
 		}
 
 		static void doPut(Client& client, const std::vector<std::string>& words) {
 			if (!requireConnection(client) || words.size() < 2) return;
-			const std::string remote = words.size() >= 3 ? words[2] : baseName(words[1]);
+			const std::string remote = words.size() >= 3 ? words[2] : textAfterLastSlash(words[1]);
 			uploadFrom(client.exec, client.session, words[1], remote);
 		}
 
@@ -385,7 +350,7 @@ namespace wbsh {
 			if (!requireConnection(client)) return;
 			for (std::size_t i = 1; i < words.size(); ++i) {
 				if (confirmTransfer(client, words[i])) {
-					downloadTo(client.exec, client.session, words[i], baseName(words[i]), false);
+					downloadTo(client.exec, client.session, words[i], textAfterLastSlash(words[i]), false);
 				}
 			}
 		}
@@ -394,7 +359,7 @@ namespace wbsh {
 			if (!requireConnection(client)) return;
 			for (std::size_t i = 1; i < words.size(); ++i) {
 				if (confirmTransfer(client, words[i])) {
-					uploadFrom(client.exec, client.session, words[i], baseName(words[i]));
+					uploadFrom(client.exec, client.session, words[i], textAfterLastSlash(words[i]));
 				}
 			}
 		}
@@ -551,7 +516,7 @@ namespace wbsh {
 			if (!connectAndLogin(exec, session, url.host, url.port, login)) return 1;
 
 			ftpSetType(session, true);
-			const bool ok = downloadTo(exec, session, url.path, baseName(url.path), false);
+			const bool ok = downloadTo(exec, session, url.path, textAfterLastSlash(url.path), false);
 			ftpClose(session);
 			return ok ? 0 : 1;
 		}
@@ -591,11 +556,5 @@ namespace wbsh {
 		exec.registerBuiltin("ftpget", ftp_detail::ftpGet);
 		exec.registerBuiltin("ftpput", ftp_detail::ftpPut);
 	}
-
-#else
-
-	void registerFtpBuiltins(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

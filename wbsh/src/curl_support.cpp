@@ -1,10 +1,8 @@
 #include "curl_internal.h"
 
-#ifdef _WIN32
-#  include <winsock2.h>
-#  include <ws2tcpip.h>
-#  pragma comment(lib, "ws2_32.lib")
-#endif /* _WIN32 */
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#pragma comment(lib, "ws2_32.lib")
 
 #include <algorithm>
 #include <cctype>
@@ -14,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "commandio.h"
 #include "executor.h"
@@ -22,14 +21,8 @@
 namespace wbsh {
 
 	namespace curl_detail {
-
-		static std::string lowercase(std::string text) {
-			for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-			return text;
-		}
-
 		static bool equalsIgnoreCase(const std::string& a, const std::string& b) {
-			return lowercase(a) == lowercase(b);
+			return lowerAscii(a) == lowerAscii(b);
 		}
 
 		static std::string percentDecode(const std::string& text) {
@@ -91,7 +84,7 @@ namespace wbsh {
 			if (scheme_end == std::string::npos) return false;
 
 			parts = UrlParts();
-			parts.scheme = lowercase(url.substr(0, scheme_end));
+			parts.scheme = lowerAscii(url.substr(0, scheme_end));
 			const std::size_t authority_start = scheme_end + 3;
 			const std::size_t authority_end = (std::min)(url.find_first_of("/?#", authority_start), url.size());
 			std::string authority = url.substr(authority_start, authority_end - authority_start);
@@ -222,24 +215,13 @@ namespace wbsh {
 			return ok;
 		}
 
-		static std::vector<std::string> splitTabs(const std::string& line) {
-			std::vector<std::string> fields;
-			std::size_t start = 0;
-			for (;;) {
-				const std::size_t tab = line.find('\t', start);
-				fields.push_back(line.substr(start, tab == std::string::npos ? std::string::npos : tab - start));
-				if (tab == std::string::npos) return fields;
-				start = tab + 1;
-			}
-		}
-
 		static bool parseCookieLine(std::string line, Cookie& cookie) {
 			static const std::string kHttpOnly = "#HttpOnly_";
 			cookie.http_only = line.rfind(kHttpOnly, 0) == 0;
 			if (cookie.http_only) line = line.substr(kHttpOnly.size());
 			if (line.empty() || line[0] == '#') return false;
 
-			const std::vector<std::string> fields = splitTabs(line);
+			const std::vector<std::string> fields = splitAtChar(line, '\t');
 			if (fields.size() < 7) return false;
 
 			cookie.domain = fields[0][0] == '.' ? fields[0].substr(1) : fields[0];
@@ -293,7 +275,7 @@ namespace wbsh {
 				"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
 			};
 			for (int i = 0; i < 12; ++i) {
-				if (lowercase(name) == kMonths[i]) return i;
+				if (lowerAscii(name) == kMonths[i]) return i;
 			}
 
 			return -1;
@@ -317,21 +299,15 @@ namespace wbsh {
 			return static_cast<long long>(_mkgmtime(&tm));
 		}
 
-		static std::string trimmed(const std::string& text) {
-			const std::size_t first = text.find_first_not_of(" \t");
-			if (first == std::string::npos) return std::string();
-			return text.substr(first, text.find_last_not_of(" \t") - first + 1);
-		}
-
 		static void applyCookieAttribute(Cookie& cookie, const std::string& attribute, bool& expired) {
 			const std::size_t equals = attribute.find('=');
-			const std::string name = lowercase(trimmed(attribute.substr(0, equals)));
+			const std::string name = lowerAscii(trimText(attribute.substr(0, equals), " \t"));
 			const std::string value = equals == std::string::npos ? std::string()
-				: trimmed(attribute.substr(equals + 1));
+				: trimText(attribute.substr(equals + 1), " \t");
 			long long seconds = 0;
 
 			if (name == "domain" && !value.empty()) {
-				cookie.domain = lowercase(value[0] == '.' ? value.substr(1) : value);
+				cookie.domain = lowerAscii(value[0] == '.' ? value.substr(1) : value);
 				cookie.subdomains = true;
 			} else if (name == "path" && !value.empty()) {
 				cookie.path = value;
@@ -363,9 +339,9 @@ namespace wbsh {
 			if (equals == std::string::npos) return;
 
 			Cookie cookie;
-			cookie.name = trimmed(parts[0].substr(0, equals));
-			cookie.value = trimmed(parts[0].substr(equals + 1));
-			cookie.domain = lowercase(host);
+			cookie.name = trimText(parts[0].substr(0, equals), " \t");
+			cookie.value = trimText(parts[0].substr(equals + 1), " \t");
+			cookie.domain = lowerAscii(host);
 			bool expired = false;
 			for (std::size_t i = 1; i < parts.size(); ++i) applyCookieAttribute(cookie, parts[i], expired);
 
@@ -377,7 +353,7 @@ namespace wbsh {
 		}
 
 		static bool domainMatches(const Cookie& cookie, const std::string& host) {
-			const std::string name = lowercase(host);
+			const std::string name = lowerAscii(host);
 			if (name == cookie.domain) return true;
 			if (!cookie.subdomains || name.size() <= cookie.domain.size()) return false;
 			return name.compare(name.size() - cookie.domain.size() - 1, std::string::npos, "." + cookie.domain) == 0;
@@ -454,7 +430,7 @@ namespace wbsh {
 			const bool bracketed = host.size() > 2 && host.front() == '[' && host.back() == ']';
 			if (bracketed) host = host.substr(1, host.size() - 2);
 			while (!host.empty() && host.back() == '.') host.pop_back();
-			return lowercase(host);
+			return lowerAscii(host);
 		}
 
 		static std::vector<std::string> noProxyEntries(const std::string& list) {

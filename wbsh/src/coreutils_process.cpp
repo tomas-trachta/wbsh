@@ -11,14 +11,12 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <psapi.h>
-#  pragma comment(lib, "psapi.lib")
-#  include <tlhelp32.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <psapi.h>
+#pragma comment(lib, "psapi.lib")
+#include <tlhelp32.h>
 
 #include <algorithm>
 #include <cctype>
@@ -29,6 +27,7 @@
 #include <thread>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
@@ -42,9 +41,6 @@
 #include "termreq.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace process_detail {
 
 		struct MatchOptions {
@@ -103,16 +99,6 @@ namespace wbsh {
 	static const DWORD  kWatchPollMs          = 50;
 	static const double kBytesPerKibibyte     = 1024.0;
 	static const unsigned long long kMsPerSecond = 1000ULL;
-
-	static std::string upperAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-		return text;
-	}
-
-	static std::string lowerAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
 
 	bool parseSignalName(const std::string& text, int& signum) {
 		return parseSignalSpec(text, signum);
@@ -363,15 +349,10 @@ namespace wbsh {
 		return lowerAscii(processNameStem(process_name)) == lower_wanted;
 	}
 
-	static std::string trailingName(const std::string& path) {
-		const std::size_t slash = path.find_last_of("/\\");
-		return slash == std::string::npos ? path : path.substr(slash + 1);
-	}
-
 	static std::vector<ProcessInfo> processesNamed(const std::string& wanted) {
 		std::vector<ProcessInfo> found;
 		const DWORD self = ::GetCurrentProcessId();
-		const std::string name = trailingName(wanted);
+		const std::string name = textAfterLastSlash(wanted);
 		for (const ProcessInfo& process : listProcesses()) {
 			if (process.pid == self) continue;
 			if (sameProcessName(process.name, name)) found.push_back(process);
@@ -522,12 +503,6 @@ namespace wbsh {
 		return static_cast<DWORD>(ms);
 	}
 
-	static int processExitCode(HANDLE process) {
-		DWORD exit_code = 0;
-		::GetExitCodeProcess(process, &exit_code);
-		return shellStatusFromExitCode(exit_code);
-	}
-
 	static std::string signalLabel(int signum) {
 		const char* name = signalName(signum);
 		return name != nullptr ? std::string(name) : std::to_string(signum);
@@ -560,7 +535,7 @@ namespace wbsh {
 	static int expireTimedOutChild(HANDLE job, HANDLE process, const TimeoutOptions& options) {
 		announceSignal(options, options.signal);
 		terminateChild(job, process, options.signal);
-		if (options.preserve_status) return processExitCode(process);
+		if (options.preserve_status) return processExitStatus(process);
 		return options.signal == kSignalKill ? 128 + kSignalKill : kStatusTimedOut;
 	}
 
@@ -585,7 +560,7 @@ namespace wbsh {
 		announceSignal(options, options.signal);
 		const DWORD grace = timeoutMilliseconds(options.kill_after);
 		if (::WaitForSingleObject(process, grace) == WAIT_OBJECT_0) {
-			return options.preserve_status ? processExitCode(process) : kStatusTimedOut;
+			return options.preserve_status ? processExitStatus(process) : kStatusTimedOut;
 		}
 
 		announceSignal(options, kSignalKill);
@@ -615,7 +590,7 @@ namespace wbsh {
 		const DWORD timeout_ms = timeoutMilliseconds(options.seconds);
 		if (!hasGracePeriod(options)) {
 			const DWORD waited = ::WaitForSingleObject(process, timeout_ms);
-			if (waited != WAIT_TIMEOUT) return processExitCode(process);
+			if (waited != WAIT_TIMEOUT) return processExitStatus(process);
 			return expireTimedOutChild(job, process, options);
 		}
 
@@ -627,7 +602,7 @@ namespace wbsh {
 			return 128 + kSignalInterrupt;
 		}
 
-		if (waited != WAIT_TIMEOUT) return processExitCode(process);
+		if (waited != WAIT_TIMEOUT) return processExitStatus(process);
 		return expireGracefully(job, process, options);
 	}
 
@@ -939,11 +914,5 @@ namespace wbsh {
 		exec.registerBuiltin("uptime",  builtin_uptime);
 		exec.registerBuiltin("free",    builtin_free);
 	}
-
-#else
-
-	void registerProcessBuiltins(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

@@ -12,11 +12,9 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <algorithm>
 #include <cctype>
@@ -33,9 +31,6 @@
 #include "pager_feed.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace pager_detail {
 
 		struct PagerOptions {
@@ -830,11 +825,5 @@ namespace wbsh {
 		exec.registerBuiltin("less", builtin_less);
 		exec.registerBuiltin("more", builtin_more);
 	}
-
-#else
-
-	void registerPagerBuiltins(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

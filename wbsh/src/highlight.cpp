@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "lexer.h"
 
 namespace wbsh {
@@ -99,14 +100,6 @@ namespace wbsh {
 			std::vector<std::pair<std::size_t, std::size_t>> literal;   // where its role colours
 		};
 
-		static bool isOneOf(const std::string& word, const char* const* names) {
-			for (int i = 0; names[i] != nullptr; ++i) {
-				if (word == names[i]) return true;
-			}
-
-			return false;
-		}
-
 		static bool isNameStart(char letter) {
 			return std::isalpha(static_cast<unsigned char>(letter)) != 0 || letter == '_';
 		}
@@ -139,15 +132,11 @@ namespace wbsh {
 			return !value.empty() && value.find_first_of("*?[") == std::string::npos;
 		}
 
-		static bool isDigit(char letter) {
-			return std::isdigit(static_cast<unsigned char>(letter)) != 0;
-		}
-
 		static bool isDescriptorWord(const std::string& value) {
 			if (value == "-") return true;
 
 			std::size_t digits = 0;
-			while (digits < value.size() && isDigit(value[digits])) ++digits;
+			while (digits < value.size() && isDigitChar(value[digits])) ++digits;
 
 			const bool moved = digits + 1 == value.size() && value.back() == '-';
 			return digits > 0 && (digits == value.size() || moved);
@@ -313,7 +302,7 @@ namespace wbsh {
 		// The digits of `2>` or `10<&`: the descriptor a redirection is for.
 		std::size_t Scanner::ioNumberEnd(std::size_t at, std::size_t to) const {
 			std::size_t i = at;
-			while (i < to && isDigit(text_[i])) ++i;
+			while (i < to && isDigitChar(text_[i])) ++i;
 			if (i == at || i >= to || (text_[i] != '<' && text_[i] != '>')) return at;
 			if (i + 1 < to && text_[i + 1] == '(') return at;
 
@@ -531,7 +520,7 @@ namespace wbsh {
 		}
 
 		static bool isSpecialParameter(char letter) {
-			return isDigit(letter) || std::strchr("?$!#@*-", letter) != nullptr;
+			return isDigitChar(letter) || std::strchr("?$!#@*-", letter) != nullptr;
 		}
 
 		// The end of the expansion at text[at] == '$', or `at` itself when
@@ -661,7 +650,7 @@ namespace wbsh {
 				return;
 			}
 
-			if (isBare(word) && isOneOf(word.value, kKeywords)) {
+			if (isBare(word) && isAnyOf(word.value, kKeywords)) {
 				classifyKeyword(state, word);
 				return;
 			}
@@ -677,7 +666,7 @@ namespace wbsh {
 
 			const bool defined = definesFunction(word.end);
 			colourWord(word, defined ? HighlightRole::kCommand : lookup_.command(word.value));
-			if (!defined && isOneOf(word.value, kPrecommands)) {
+			if (!defined && isAnyOf(word.value, kPrecommands)) {
 				state.next = Next::kCommand;
 				state.after_precommand = true;
 			}

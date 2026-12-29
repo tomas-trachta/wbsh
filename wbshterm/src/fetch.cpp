@@ -6,6 +6,9 @@
 #include "fetch.h"
 
 #include "sysinfo.h"
+#include "utf8.h"
+
+#include "../../wbsh/src/hostfiles.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #  define WIN32_LEAN_AND_MEAN
@@ -31,17 +34,6 @@ namespace wbshterm {
 
 	static const std::size_t kLogoWidth = 36;
 
-	static std::string narrowText(const std::wstring& text) {
-		if (text.empty()) return std::string();
-
-		const int needed = ::WideCharToMultiByte(CP_UTF8, 0, text.c_str(),
-			static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);
-		std::string out(static_cast<std::size_t>(needed), '\0');
-		::WideCharToMultiByte(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()),
-			out.data(), needed, nullptr, nullptr);
-		return out;
-	}
-
 	static std::string registryText(HKEY root, const wchar_t* path, const wchar_t* name) {
 		wchar_t value[256] = {};
 		DWORD size = sizeof(value);
@@ -51,7 +43,7 @@ namespace wbshterm {
 			return std::string();
 		}
 
-		std::string text = narrowText(value);
+		std::string text = narrowUtf16(value);
 		while (!text.empty() && text.back() == ' ') text.pop_back();
 		return text;
 	}
@@ -105,19 +97,10 @@ namespace wbshterm {
 		return std::to_string(width) + "x" + std::to_string(height);
 	}
 
-	static std::wstring executableDirectory() {
-		wchar_t path[MAX_PATH] = {};
-		const DWORD length = ::GetModuleFileNameW(nullptr, path, MAX_PATH);
-		const std::wstring full(path, length);
-
-		const std::size_t cut = full.find_last_of(L'\\');
-		return cut == std::wstring::npos ? std::wstring() : full.substr(0, cut + 1);
-	}
-
 	// The shell's version lives in its own file resource, so the terminal can
 	// report it without running it.
 	static std::wstring locateShellBinary() {
-		const std::wstring here = executableDirectory();
+		const std::wstring here = wbsh::executableFolder();
 		const std::wstring candidates[] = {
 			here + L"wbsh.exe",
 			here + L"..\\..\\x64\\Release\\wbsh.exe",
@@ -162,7 +145,7 @@ namespace wbshterm {
 	}
 
 	static std::string fontText(const Config& config) {
-		return narrowText(config.font.family) + " "
+		return narrowUtf16(config.font.family) + " "
 			+ std::to_string(static_cast<int>(config.font.size)) + "pt";
 	}
 

@@ -28,10 +28,8 @@
 #include "pathconv.h"
 #include "procsubst.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <chrono>
 #include <filesystem>
@@ -140,7 +138,6 @@ namespace wbsh {
 	/// since `/` means another place once the drive has changed.
 	std::string returnDirectory(Executor& exec);
 
-#ifdef _WIN32
 	/// The files a command's three standard streams are.
 	struct StdioHandles {
 		HANDLE in = INVALID_HANDLE_VALUE;
@@ -176,8 +173,6 @@ namespace wbsh {
 	/// group of its own, out of the shell's job, and on a hidden console of
 	/// its own unless @p keep_console.
 	SpawnPlacement detachedPlacement(bool keep_console);
-
-#endif
 
 	/// After `exec` ran a program: the process ends with that program's own
 	/// exit code (an NTSTATUS, or a code past 255) rather than the shell
@@ -351,11 +346,7 @@ namespace wbsh {
 
 		struct Job {
 			int  id = 0;                ///< Job ID (`%N`).
-#ifdef _WIN32
 			HANDLE handle = nullptr;    ///< Win32 process handle.
-#else
-			void* handle = nullptr;     ///< Opaque process handle (POSIX placeholder).
-#endif
 			long long pid = 0;          ///< OS process id.
 			std::string cmd_text;       ///< Original command text for `jobs` output.
 			bool running = true;        ///< False once the process has exited.
@@ -364,10 +355,8 @@ namespace wbsh {
 			unsigned long long recency = 0; ///< When last started or stopped: the latest is %+.
 			bool with_job_control = true;   ///< Started while set -m or interactive.
 			bool inherited = false;         ///< The parent shell's, listed but not ours to run.
-#ifdef _WIN32
 			HANDLE group = nullptr;     ///< Job object holding every process of the job.
 			std::vector<HANDLE> stages; ///< A pipeline's other processes.
-#endif
 		};
 		/// Add a launched background process.  @return the assigned job id.
 		int  registerJob(void* handle, long long pid, std::string cmd_text);
@@ -547,12 +536,6 @@ namespace wbsh {
 			auto it = plugin_commands_.find(name);
 			return it == plugin_commands_.end() ? nullptr : &it->second;
 		}
-		std::vector<std::string> pluginCommandNames() const {
-			std::vector<std::string> v;
-			v.reserve(plugin_commands_.size());
-			for (const auto& kv : plugin_commands_) v.push_back(kv.first);
-			return v;
-		}
 		/// A builtin `enable -n` turned off is not a builtin for the shell.
 		bool isBuiltin(const std::string& name) const;
 		/// Registered as a builtin, enabled or not (what `enable` accepts).
@@ -625,7 +608,6 @@ namespace wbsh {
 		// The original source the AST was parsed from. Used by the pipeline
 		// executor to spawn child wbsh processes for non-external elements.
 		void setSourceText(std::string s) { source_text_ = std::move(s); }
-		const std::string& sourceText() const { return source_text_; }
 
 		// Concatenated `name() <body>` definitions for every currently-
 		// registered function. Used to populate WBSH_FUNCTIONS for child
@@ -663,10 +645,6 @@ namespace wbsh {
 		/// (a missing file, a syntax error), as bash's special_builtin_failed.
 		void markSpecialBuiltinFailure() { special_builtin_failed_ = true; }
 
-		// errexit suppression — incremented while we're inside a context
-		// where `set -e` should NOT trigger (if/while conditions, left
-		// side of && / ||, bang-prefixed pipelines).
-		int  errexitSuppress() const { return errexit_suppress_; }
 		void pushErrexitSuppress() { ++errexit_suppress_; }
 		void popErrexitSuppress()  { --errexit_suppress_; }
 
@@ -842,7 +820,6 @@ namespace wbsh {
 		int  runExternal(const std::vector<std::string>& argv,
 		                 const std::vector<std::pair<std::string, std::string>>& temp_env);
 
-#ifdef _WIN32
 		// Start argv as its own process on the current stdio without waiting:
 		// an external directly, a builtin, function or alias through a child
 		// wbsh that inherits this shell's state. The caller owns the returned
@@ -856,7 +833,6 @@ namespace wbsh {
 		// INVALID_HANDLE_VALUE (already reported) when nothing started.
 		HANDLE spawnWithEnvironment(const std::string& exe_path, const std::string& command_line,
 		                            const std::vector<std::pair<std::string, std::string>>& environment);
-#endif
 
 		// Walk PATH for an executable named `name`. Returns the resolved
 		// path (UTF-8) or empty if not found. Honours Windows PATHEXT-style
@@ -1051,9 +1027,7 @@ namespace wbsh {
 		bool trapActionFor(const char* name, std::string& action) const;
 		int  runTrapKeepingStatus(const std::string& action, int trap_number);
 		void actOnSignal(int signum);
-#ifdef _WIN32
 		void endForegroundOnFatalSignal(const std::vector<HANDLE>& processes);
-#endif
 		bool handling_signals_ = false;
 		int exited_children_ = 0;
 		long long open_file_limit_ = -1;
@@ -1094,10 +1068,9 @@ namespace wbsh {
 		int execBraceGroup(const BraceGroup& bg);
 		int execSubshell(const Subshell& ss);
 		int execIf(const IfClause& ic);
-		int execWhile(const WhileClause& wc);
+		template <typename Clause>
+		int execLoop(const Clause& clause, int (Executor::*run)(const Clause&));
 		int execFor(const ForClause& fc);
-		int execForArith(const ForClause& fc);
-		int execSelect(const ForClause& fc);
 		bool expandForWordList(const ForClause& fc, std::vector<std::string>& values,
 		                       int* out_status);
 		bool loopVariableIsValid(const ForClause& fc);
@@ -1109,10 +1082,8 @@ namespace wbsh {
 		int execDBracket(const DBracketCond& dc);
 		int execArithCommand(const ArithCommand& ac);
 		int execCoproc(const CoprocCommand& coproc);
-#ifdef _WIN32
 		void publishCoproc(const std::string& name, const CoprocPipes& pipes,
 		                   HANDLE process);
-#endif
 
 		// Loop-body epilogue: consume a Break / Continue signal aimed at
 		// the current loop and report what the loop should do next.
@@ -1309,7 +1280,6 @@ namespace wbsh {
 		std::string captureSubstitution(const std::string& body, int& status,
 			bool in_current_shell = false);
 
-#ifdef _WIN32
 		// Build the argv passed to CreateProcess: replaces argv[0] with the
 		// resolved exec_path and POSIX-to-Win32-translates each arg unless
 		// the callee is an MSYS binary, or WBSH_NO_PATHCONV / MSYS_NO_PATHCONV
@@ -1335,7 +1305,6 @@ namespace wbsh {
 		                          std::wstring& envblock,
 		                          int* exit_status,
 		                          const std::string& job_text);
-#endif
 
 		// Heuristic: does the file at `path` look like a shell script we
 		// should interpret in-process rather than handing to CreateProcess?
@@ -1368,7 +1337,6 @@ namespace wbsh {
 		                   const std::vector<std::pair<std::string, std::string>>& temp_env);
 		std::string scriptName(const std::string& typed, const std::string& path) const;
 
-#ifdef _WIN32
 		// Multi-command branch of execPipeline (the n>=2 case). Sets up the
 		// inter-stage pipes, launches each element, and waits for completion.
 		// Returns the resolved pipeline status (pipefail-aware) BEFORE any
@@ -1492,11 +1460,6 @@ namespace wbsh {
 		std::vector<ProcSubstRelay> proc_substs_;
 		std::vector<ProcSubstRelay> kept_proc_substs_;
 		std::vector<HANDLE> proc_subst_children_;
-#else
-		std::size_t procSubstWatermark() const { return 0; }
-		void releaseProcessSubstitutionsSince(std::size_t) {}
-		void keepProcessSubstitutionsSince(std::size_t) {}
-#endif
 		bool isAbsoluteOrRelativePath(const std::string& name) const;
 		bool patternMatches(const std::string& pat, const std::string& s);
 		// Pop the top frame off `scope_stack_` and restore each entry's prior
@@ -1574,9 +1537,7 @@ namespace wbsh {
 		std::unordered_map<long long, int> finished_job_statuses_;
 		// Set while a `&` command is being started: it gets its own
 		// process group, so the console's Ctrl+C does not reach it.
-#ifdef _WIN32
 		SpawnPlacement spawn_placement_;
-#endif
 		int getopts_subindex_ = 1;
 		unsigned long long getopts_seen_writes_ = 0;
 		// Arenas of parsed text that defined functions (`source`, `eval`,

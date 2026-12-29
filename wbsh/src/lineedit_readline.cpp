@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "keymap.h"
 #include "textcells.h"
 
@@ -24,21 +25,13 @@ namespace wbsh {
 		static const std::size_t kNoEntry = static_cast<std::size_t>(-1);
 		static const std::size_t kKillRingSize = 10;
 
-		static bool isOneOf(const std::string& name, std::initializer_list<const char*> names) {
-			for (const char* candidate : names) {
-				if (name == candidate) return true;
-			}
-
-			return false;
-		}
-
 		static bool isHistorySearch(const std::string& name) {
-			return isOneOf(name, { "history-search-backward", "history-search-forward",
+			return isAnyOf(name, { "history-search-backward", "history-search-forward",
 				"history-substring-search-backward", "history-substring-search-forward" });
 		}
 
 		static bool isMenuComplete(const std::string& name) {
-			return isOneOf(name, { "menu-complete", "menu-complete-backward" });
+			return isAnyOf(name, { "menu-complete", "menu-complete-backward" });
 		}
 
 		static bool isFilenameBoundary(char letter) {

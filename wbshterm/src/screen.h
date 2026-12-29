@@ -476,9 +476,6 @@ namespace wbshterm {
 		void answerDeviceAttributes(bool secondary);
 		void answerStatusReport(const VtSequence& sequence);
 
-		int  scrollTop() const { return scroll_top_; }
-		int  scrollBottom() const { return scroll_bottom_; }
-
 		int  columns_ = 0;
 		int  rows_    = 0;
 		std::vector<Cell> cells_;

@@ -7,14 +7,12 @@
 
 #include "make_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#include <fcntl.h>
+#include <io.h>
 
 #include <algorithm>
 #include <cctype>
@@ -22,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "commandio.h"
 #include "executor.h"
@@ -85,7 +84,7 @@ namespace wbsh::make_detail {
 	}
 
 	ShellProgram resolveShell(Make& make, const ExpandContext& ctx) {
-		const std::string program = trimBlanks(expandVariable(make, "SHELL", ctx));
+		const std::string program = trimText(expandVariable(make, "SHELL", ctx));
 		ShellProgram shell;
 		shell.flags = splitWords(shellFlags(make, ctx));
 		if (meansThisShell(make, program)) {

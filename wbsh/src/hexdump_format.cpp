@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "numparse.h"
 
 namespace wbsh {
@@ -48,14 +49,6 @@ namespace wbsh {
 		"can", "em",  "sub", "esc", "fs",  "gs",  "rs",  "us",
 	};
 
-	static bool isBlank(char c) {
-		return std::isspace(static_cast<unsigned char>(c)) != 0;
-	}
-
-	static bool isDigit(char c) {
-		return c >= '0' && c <= '9';
-	}
-
 	static bool isFlag(char c) {
 		return c == '#' || c == '-' || c == '+' || c == ' ' || c == '0';
 	}
@@ -71,31 +64,18 @@ namespace wbsh {
 	}
 
 	static void skipBlanks(const std::string& text, std::size_t& at) {
-		while (at < text.size() && isBlank(text[at])) ++at;
+		while (at < text.size() && isSpaceChar(text[at])) ++at;
 	}
 
 	static bool readCount(const std::string& text, std::size_t& at, std::size_t& count) {
-		if (at >= text.size() || !isDigit(text[at])) return false;
+		if (at >= text.size() || !isDigitChar(text[at])) return false;
 
 		count = 0;
-		while (at < text.size() && isDigit(text[at])) {
+		while (at < text.size() && isDigitChar(text[at])) {
 			count = count * 10 + static_cast<std::size_t>(text[at++] - '0');
 		}
 
 		return true;
-	}
-
-	static char escapedChar(char letter) {
-		switch (letter) {
-		case 'a': return '\a';
-		case 'b': return '\b';
-		case 'f': return '\f';
-		case 'n': return '\n';
-		case 'r': return '\r';
-		case 't': return '\t';
-		case 'v': return '\v';
-		default:  return letter;
-		}
 	}
 
 	static std::string unescape(const std::string& raw) {
@@ -106,7 +86,7 @@ namespace wbsh {
 				continue;
 			}
 
-			text.push_back(escapedChar(raw[++k]));
+			text.push_back(backslashLetter(raw[++k]));
 		}
 
 		return text;
@@ -115,7 +95,7 @@ namespace wbsh {
 	static bool parseUnitCounts(const std::string& text, std::size_t& at, HexdumpUnit& unit) {
 		if (readCount(text, at, unit.repeat)) {
 			unit.repeat_given = true;
-			if (at < text.size() && text[at] != '/' && !isBlank(text[at])) return false;
+			if (at < text.size() && text[at] != '/' && !isSpaceChar(text[at])) return false;
 			skipBlanks(text, at);
 		}
 
@@ -162,7 +142,7 @@ namespace wbsh {
 	}
 
 	static void readDigits(UnitParse& parse, std::string& digits) {
-		while (parse.at < parse.body.size() && isDigit(parse.body[parse.at])) {
+		while (parse.at < parse.body.size() && isDigitChar(parse.body[parse.at])) {
 			digits.push_back(parse.body[parse.at++]);
 		}
 	}
@@ -383,7 +363,7 @@ namespace wbsh {
 
 		const HexdumpPrint& last = unit.prints.back();
 		unit.trims_last_round = last.conversion == HexdumpConversion::Text
-			&& !last.text.empty() && isBlank(last.text.back());
+			&& !last.text.empty() && isSpaceChar(last.text.back());
 	}
 
 	void finishHexdumpProgram(HexdumpProgram& program) {
@@ -413,14 +393,14 @@ namespace wbsh {
 		return text;
 	}
 
-	static unsigned long long loadValue(const unsigned char* bytes, std::size_t size) {
+	unsigned long long loadLittleEndian(const unsigned char* bytes, std::size_t size) {
 		unsigned long long value = 0;
 		for (std::size_t k = size; k > 0; --k) value = (value << 8) | bytes[k - 1];
 		return value;
 	}
 
 	static long long loadSigned(const unsigned char* bytes, std::size_t size) {
-		const unsigned long long value = loadValue(bytes, size);
+		const unsigned long long value = loadLittleEndian(bytes, size);
 		if (size >= 8) return static_cast<long long>(value);
 
 		const unsigned long long sign = 1ULL << (size * 8 - 1);
@@ -428,7 +408,7 @@ namespace wbsh {
 		return static_cast<long long>(value | ~((sign << 1) - 1));
 	}
 
-	static double loadFloat(const unsigned char* bytes, std::size_t size) {
+	double loadFloat(const unsigned char* bytes, std::size_t size) {
 		if (size == 4) {
 			float value = 0.0f;
 			std::memcpy(&value, bytes, sizeof(value));
@@ -482,7 +462,7 @@ namespace wbsh {
 		}
 
 		const std::string format = print.spec + "ll" + print.letter;
-		return formatted(format.c_str(), loadValue(bytes, print.byte_count));
+		return formatted(format.c_str(), loadLittleEndian(bytes, print.byte_count));
 	}
 
 	static std::string floatCell(const HexdumpPrint& print, const unsigned char* bytes) {

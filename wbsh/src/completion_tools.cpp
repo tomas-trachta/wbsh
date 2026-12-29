@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "coreutils_internal.h"
 #include "environment.h"
 #include "executor.h"
@@ -35,10 +36,6 @@ namespace wbsh {
 		static bool isFile(const fs::path& path) {
 			std::error_code ec;
 			return fs::is_regular_file(path, ec);
-		}
-
-		static bool startsWith(const std::string& text, const char* prefix) {
-			return text.rfind(prefix, 0) == 0;
 		}
 
 		static std::vector<std::string> sortedNames(const std::set<std::string>& names) {
@@ -138,14 +135,6 @@ namespace wbsh {
 			}
 		}
 
-		static std::string lowerCase(std::string text) {
-			for (char& letter : text) {
-				letter = static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
-			}
-
-			return text;
-		}
-
 		static bool isHostPattern(const std::string& word) {
 			return word.find_first_of("*?!") != std::string::npos;
 		}
@@ -159,7 +148,7 @@ namespace wbsh {
 				std::vector<std::string> words = wordsOf(line);
 				if (words.size() < 2) continue;
 
-				const std::string keyword = lowerCase(words[0]);
+				const std::string keyword = lowerAscii(words[0]);
 				words.erase(words.begin());
 				for (const std::string& word : words) {
 					if (keyword == "include") {

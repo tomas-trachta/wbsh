@@ -8,11 +8,9 @@
 
 #include "awk.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cstdio>
 #include <fstream>
@@ -205,7 +203,6 @@ namespace wbsh {
 			int status = 0;
 		};
 
-#ifdef _WIN32
 		// Reserved, not committed: deep awk recursion needs far more than the
 		// default 1 MB stack of the shell's own thread.
 		static const SIZE_T kInterpreterStackBytes = 512u * 1024u * 1024u;
@@ -226,11 +223,6 @@ namespace wbsh {
 			::CloseHandle(thread);
 			return run.status;
 		}
-#else
-		static int runOnLargeStack(ProgramRun& run) {
-			return runProgram(run.exec, run.invocation, run.program);
-		}
-#endif
 
 	}  // namespace awk_detail
 

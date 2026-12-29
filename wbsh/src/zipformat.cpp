@@ -5,10 +5,8 @@
 
 #include "zipformat.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -187,7 +185,6 @@ namespace wbsh::zipformat_detail {
 	}
 
 	static std::string fromOemCodePage(const std::string& bytes) {
-#ifdef _WIN32
 		const int size = static_cast<int>(bytes.size());
 		const int length = ::MultiByteToWideChar(CP_OEMCP, 0, bytes.data(), size, nullptr, 0);
 		if (length <= 0) return bytes;
@@ -195,9 +192,6 @@ namespace wbsh::zipformat_detail {
 		std::wstring wide(static_cast<std::size_t>(length), L'\0');
 		::MultiByteToWideChar(CP_OEMCP, 0, bytes.data(), size, &wide[0], length);
 		return wideToUtf8(wide);
-#else
-		return bytes;
-#endif
 	}
 
 	// Many tools, older versions of wbsh among them, store UTF-8 without saying
@@ -327,11 +321,7 @@ namespace wbsh::zipformat_detail {
 	}
 
 	static bool localParts(std::time_t when, std::tm& parts) {
-#ifdef _WIN32
 		return localtime_s(&parts, &when) == 0;
-#else
-		return localtime_r(&when, &parts) != nullptr;
-#endif
 	}
 
 	static std::time_t dosTimeToEpoch(std::uint16_t date, std::uint16_t time) {

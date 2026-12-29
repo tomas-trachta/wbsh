@@ -10,6 +10,8 @@
 
 #include "wbshsdk.h"
 
+#include "../../wbsh/src/hostfiles.h"
+
 #ifndef WIN32_LEAN_AND_MEAN
 #  define WIN32_LEAN_AND_MEAN
 #endif /* WIN32_LEAN_AND_MEAN */
@@ -30,7 +32,6 @@ namespace wbshterm {
 
 		static std::vector<Segment> g_segments;
 		static std::string          g_scratch;
-		static int                  g_loaded = 0;
 
 		static int registerSegment(void*, const char* name, WbshSegmentFn fn, void* user) {
 			for (const Segment& segment : g_segments) {
@@ -76,63 +77,9 @@ namespace wbshterm {
 		static void complain(void*, const char*) {
 		}
 
-		static std::wstring directoryOfThisExe() {
-			wchar_t path[MAX_PATH] = {};
-			const DWORD length = ::GetModuleFileNameW(nullptr, path, MAX_PATH);
-			const std::wstring full(path, length);
-
-			const std::size_t cut = full.find_last_of(L'\\');
-			return cut == std::wstring::npos ? std::wstring() : full.substr(0, cut + 1);
-		}
-
-		static std::wstring environmentValue(const wchar_t* name) {
-			wchar_t* value = nullptr;
-			std::size_t length = 0;
-			if (_wdupenv_s(&value, &length, name) != 0 || value == nullptr) {
-				return std::wstring();
-			}
-
-			const std::wstring copy(value);
-			std::free(value);
-			return copy;
-		}
-
-		static std::wstring userPluginDirectory() {
-			const std::wstring roaming = environmentValue(L"APPDATA");
-			return roaming.empty() ? std::wstring() : roaming + L"\\wbsh\\plugins";
-		}
-
-		// The same folder list the shell reads, so a util under development
-		// shows up in both hosts from one setting.
-		static void appendExtraDirectories(std::vector<std::wstring>& folders) {
-			const std::wstring extra = environmentValue(L"WBSH_PLUGINS");
-
-			std::size_t start = 0;
-			while (start <= extra.size()) {
-				std::size_t stop = extra.find(L';', start);
-				if (stop == std::wstring::npos) stop = extra.size();
-
-				const std::wstring folder = extra.substr(start, stop - start);
-				if (!folder.empty()) folders.push_back(folder);
-				start = stop + 1;
-			}
-		}
-
-		static std::vector<std::wstring> pluginDirectories() {
-			std::vector<std::wstring> folders;
-			folders.push_back(directoryOfThisExe() + L"plugins");
-
-			const std::wstring mine = userPluginDirectory();
-			if (!mine.empty()) folders.push_back(mine);
-
-			appendExtraDirectories(folders);
-			return folders;
-		}
-
 		struct SdkEntries {
 			int (*bind)(const WbshHostApi*) = nullptr;
 			int (*load)(const wchar_t*, WbshLogFn, void*) = nullptr;
-			int (*count)(void) = nullptr;
 		};
 
 		static bool findSdk(HMODULE sdk, SdkEntries& out_entries) {
@@ -140,11 +87,8 @@ namespace wbshterm {
 				reinterpret_cast<void*>(::GetProcAddress(sdk, "wbshSdkBindHost")));
 			out_entries.load = reinterpret_cast<int (*)(const wchar_t*, WbshLogFn, void*)>(
 				reinterpret_cast<void*>(::GetProcAddress(sdk, "wbshSdkLoadDirectory")));
-			out_entries.count = reinterpret_cast<int (*)(void)>(
-				reinterpret_cast<void*>(::GetProcAddress(sdk, "wbshSdkCount")));
 
-			return out_entries.bind != nullptr && out_entries.load != nullptr
-				&& out_entries.count != nullptr;
+			return out_entries.bind != nullptr && out_entries.load != nullptr;
 		}
 
 		static WbshHostApi terminalApi() {
@@ -168,12 +112,8 @@ namespace wbshterm {
 
 	}  /* namespace utils_detail */
 
-	int loadedUtilCount() {
-		return utils_detail::g_loaded;
-	}
-
 	void loadUtils() {
-		const std::wstring here = utils_detail::directoryOfThisExe();
+		const std::wstring here = wbsh::executableFolder();
 		const HMODULE sdk = ::LoadLibraryW((here + L"wbshsdk.dll").c_str());
 		if (sdk == nullptr) return;
 
@@ -183,11 +123,9 @@ namespace wbshterm {
 		const WbshHostApi api = utils_detail::terminalApi();
 		if (entries.bind(&api) != WBSH_OK) return;
 
-		for (const std::wstring& folder : utils_detail::pluginDirectories()) {
+		for (const std::wstring& folder : wbsh::utilFolders()) {
 			entries.load(folder.c_str(), utils_detail::complain, nullptr);
 		}
-
-		utils_detail::g_loaded = entries.count();
 	}
 
 	// A segment that answers nothing is left out rather than shown as a

@@ -1,11 +1,9 @@
 #include "pager_feed.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <io.h>
 
 #include <algorithm>
 #include <condition_variable>
@@ -14,9 +12,6 @@
 #include "commandio.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	static const unsigned kReadChunk = 64 * 1024;
 
 	struct PagerFeed::Shared {
@@ -142,7 +137,5 @@ namespace wbsh {
 
 		return std::fflush(cmdOut()) == 0;
 	}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

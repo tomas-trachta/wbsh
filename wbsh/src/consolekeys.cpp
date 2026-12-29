@@ -5,16 +5,11 @@
 
 #include "consolekeys.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace consolekeys_detail {
 
 		// The low half is normally queued before the high half is read; the
@@ -133,7 +128,5 @@ namespace wbsh {
 
 		return consolekeys_detail::utf8Of(units, count);
 	}
-
-#endif /* _WIN32 */
 
 } /* namespace wbsh */

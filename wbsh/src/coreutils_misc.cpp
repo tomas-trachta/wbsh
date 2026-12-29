@@ -9,11 +9,9 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <chrono>
 #include <cctype>
@@ -36,9 +34,6 @@
 #include "pathconv.h"
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	namespace fs = std::filesystem;
 
 	namespace misc_detail {
@@ -890,11 +885,5 @@ namespace wbsh {
 		exec.registerBuiltin("flock",  builtin_flock);
 		exec.registerBuiltin("dc",     builtin_dc);
 	}
-
-#else
-
-	void registerMiscBuiltins(Executor&) {}
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

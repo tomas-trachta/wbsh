@@ -87,11 +87,6 @@ namespace wbsh {
 		return std::to_string(width) + glue + std::to_string(height);
 	}
 
-	static void setResult(MagicResult& result, const std::string& description, const char* mime) {
-		result.description = description;
-		result.mime_type = mime;
-	}
-
 	static bool identifyPng(const FileSample& sample, MagicResult& result) {
 		if (!matches(sample, 0, "\x89PNG\r\n\x1a\n", 8)) return false;
 		if (!has(sample, 16, 13) || !matches(sample, 12, "IHDR", 4)) {

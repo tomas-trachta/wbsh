@@ -5,14 +5,12 @@
 
 #include "interrupt.h"
 
-#ifdef _WIN32
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif /* WIN32_LEAN_AND_MEAN */
-#  include <windows.h>
-#  include <fcntl.h>
-#  include <io.h>
-#endif /* _WIN32 */
+#include <windows.h>
+#include <fcntl.h>
+#include <io.h>
 
 #include <atomic>
 #include <chrono>
@@ -33,7 +31,6 @@ namespace wbsh {
 		// may change where stdout goes: this is unset on every other.
 		static thread_local InterruptibleCommand* t_running = nullptr;
 
-#ifdef _WIN32
 		// Signalled with the flag, so a sleep can wake on the press.
 		static HANDLE pressedEvent() {
 			static const HANDLE event = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -58,11 +55,6 @@ namespace wbsh {
 			::SetConsoleCtrlHandler(ctrlCHandler, FALSE);
 			g_installed = false;
 		}
-#else
-		static void removeCtrlCHandler() {
-			g_installed = false;
-		}
-#endif /* _WIN32 */
 
 	}  // namespace interrupt_detail
 
@@ -72,33 +64,24 @@ namespace wbsh {
 	void installCtrlCHandler() {
 		if (interrupt_detail::g_installed) return;
 
-#ifdef _WIN32
 		::SetConsoleCtrlHandler(nullptr, FALSE);
 		::SetConsoleCtrlHandler(interrupt_detail::ctrlCHandler, TRUE);
-#endif /* _WIN32 */
 		interrupt_detail::g_installed = true;
 	}
 
 	bool takeCtrlC() {
-#ifdef _WIN32
 		::ResetEvent(interrupt_detail::pressedEvent());
-#endif /* _WIN32 */
 		return interrupt_detail::g_pending.exchange(false);
 	}
 
 	void* ctrlCEvent() {
-#ifdef _WIN32
 		return interrupt_detail::pressedEvent();
-#else
-		return nullptr;
-#endif /* _WIN32 */
 	}
 
 	void interrupt_detail::silenceRunningCommand() {
 		if (t_running != nullptr) t_running->silence();
 	}
 
-#ifdef _WIN32
 	namespace interrupt_detail {
 
 		static int pointAtNul(int fd) {
@@ -119,17 +102,12 @@ namespace wbsh {
 			_close(saved);
 		}
 
-		static void flushOutput() {
-			std::fflush(cmdOut());
-			std::fflush(cmdErr());
-		}
-
 	}  // namespace interrupt_detail
 
 	void InterruptibleCommand::silence() {
 		if (saved_out_ >= 0 || saved_err_ >= 0) return;
 
-		interrupt_detail::flushOutput();
+		flushCommandOutput();
 		saved_out_ = interrupt_detail::pointAtNul(_fileno(cmdOut()));
 		saved_err_ = interrupt_detail::pointAtNul(_fileno(cmdErr()));
 	}
@@ -138,24 +116,16 @@ namespace wbsh {
 		interrupt_detail::t_running = outer_;
 		if (saved_out_ < 0 && saved_err_ < 0) return;
 
-		interrupt_detail::flushOutput();
+		flushCommandOutput();
 		interrupt_detail::restoreFd(saved_out_, _fileno(cmdOut()));
 		interrupt_detail::restoreFd(saved_err_, _fileno(cmdErr()));
 	}
-#else
-	void InterruptibleCommand::silence() {}
-
-	InterruptibleCommand::~InterruptibleCommand() {
-		interrupt_detail::t_running = outer_;
-	}
-#endif /* _WIN32 */
 
 	InterruptibleCommand::InterruptibleCommand() : outer_(interrupt_detail::t_running) {
 		interrupt_detail::t_running = this;
 	}
 
 	bool sleepUnlessCtrlC(unsigned long milliseconds) {
-#ifdef _WIN32
 		if (!interrupt_detail::g_installed) {
 			::Sleep(milliseconds);
 			return true;
@@ -165,22 +135,14 @@ namespace wbsh {
 
 		const DWORD woke = ::WaitForSingleObject(interrupt_detail::pressedEvent(), milliseconds);
 		return woke != WAIT_OBJECT_0;
-#else
-		std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
-		return true;
-#endif /* _WIN32 */
 	}
 
 	void pressCtrlCAfter(unsigned long milliseconds) {
 		installCtrlCHandler();
-#ifdef _WIN32
 		std::thread([milliseconds] {
 			::Sleep(milliseconds);
 			interrupt_detail::notePress();
 		}).detach();
-#else
-		(void)milliseconds;
-#endif /* _WIN32 */
 	}
 
 	ScopedCtrlCCapture::ScopedCtrlCCapture() {

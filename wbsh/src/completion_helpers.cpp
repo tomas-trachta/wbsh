@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "environment.h"
 #include "executor.h"
@@ -243,14 +244,6 @@ namespace wbsh {
 			return text;
 		}
 
-		static std::string upperCase(std::string text) {
-			for (char& letter : text) {
-				letter = static_cast<char>(std::toupper(static_cast<unsigned char>(letter)));
-			}
-
-			return text;
-		}
-
 		static std::vector<std::string> filesFor(Executor& exec, const std::string& word,
 		                                         const char* action) {
 			CompletionSpec spec;
@@ -269,7 +262,7 @@ namespace wbsh {
 			const std::vector<std::string> directories = filesFor(exec, word, "directory");
 			reply.insert(reply.end(), directories.begin(), directories.end());
 
-			const std::string pattern = "*.@(" + filter + "|" + upperCase(filter) + ")";
+			const std::string pattern = "*.@(" + filter + "|" + upperAscii(filter) + ")";
 			const std::vector<std::string> files =
 				directories_only ? std::vector<std::string>() : filesFor(exec, word, "file");
 			for (const std::string& name : files) {

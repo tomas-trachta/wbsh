@@ -14,6 +14,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "fifo.h"
@@ -64,16 +65,6 @@ namespace wbsh {
 		"TYPE p makes a FIFO, as mkfifo does. Windows has no device nodes, so\n"
 		"b, c and u are refused.\n";
 
-	static int showText(const char* text) {
-		std::fputs(text, cmdOut());
-		std::fflush(cmdOut());
-		return 0;
-	}
-
-	static std::string quoted(const std::string& text) {
-		return "'" + text + "'";
-	}
-
 	static bool parseFifoArgs(const char* cmd, const std::vector<std::string>& args,
 	                          FifoOptions& options) {
 		static const std::vector<OptDef> defs = {
@@ -102,7 +93,7 @@ namespace wbsh {
 
 		unsigned mode = 0;
 		if (!parseFileMode(text, mode)) {
-			perr(cmd, "invalid mode " + quoted(text));
+			perr(cmd, "invalid mode " + inQuotes(text));
 			return false;
 		}
 
@@ -122,7 +113,7 @@ namespace wbsh {
 		const std::filesystem::path native = toNative(exec, name);
 		std::error_code ec;
 		if (!createFifoFile(native, ec)) {
-			perr(cmd, "cannot create fifo " + quoted(name) + ": " + posixErrorText(ec));
+			perr(cmd, "cannot create fifo " + inQuotes(name) + ": " + posixErrorText(ec));
 			return false;
 		}
 
@@ -159,13 +150,13 @@ namespace wbsh {
 	static bool checkMknodOperands(const std::vector<std::string>& operands) {
 		if (operands.size() < 2) {
 			perr("mknod", operands.empty() ? "missing operand"
-				: "missing operand after " + quoted(operands[0]));
+				: "missing operand after " + inQuotes(operands[0]));
 			return false;
 		}
 
 		const std::string& type = operands[1];
 		if (type != "p" && !isDeviceType(type)) {
-			perr("mknod", "invalid device type " + quoted(type));
+			perr("mknod", "invalid device type " + inQuotes(type));
 			return false;
 		}
 
@@ -195,7 +186,7 @@ namespace wbsh {
 		const std::string& name = options.operands[0];
 		if (options.operands[1] == "p") return makeFifo(exec, "mknod", name, read_only) ? 0 : 1;
 
-		perr("mknod", quoted(name) + ": Operation not permitted");
+		perr("mknod", inQuotes(name) + ": Operation not permitted");
 		return 1;
 	}
 

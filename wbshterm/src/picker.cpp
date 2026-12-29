@@ -182,11 +182,6 @@ namespace wbshterm {
 		refilter(false);
 	}
 
-	void Picker::clearQuery() {
-		query_.clear();
-		refilter(false);
-	}
-
 	void Picker::moveSelection(int delta) {
 		if (matches_.empty()) return;
 

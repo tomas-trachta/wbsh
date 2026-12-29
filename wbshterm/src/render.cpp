@@ -49,17 +49,6 @@ namespace wbshterm {
 		return D2D1::ColorF(red, green, blue, alpha);
 	}
 
-	static void appendUtf16(std::wstring& text, char32_t code) {
-		if (code < 0x10000) {
-			text.push_back(static_cast<wchar_t>(code));
-			return;
-		}
-
-		const char32_t offset = code - 0x10000;
-		text.push_back(static_cast<wchar_t>(0xD800 + (offset >> 10)));
-		text.push_back(static_cast<wchar_t>(0xDC00 + (offset & 0x3FF)));
-	}
-
 	static void appendCellText(std::wstring& text, const Screen& screen, const Cell& cell) {
 		const std::u32string* cluster = screen.clusterOf(cell);
 		if (cluster == nullptr) {

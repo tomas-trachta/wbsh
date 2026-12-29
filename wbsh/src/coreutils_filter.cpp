@@ -16,6 +16,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
@@ -87,26 +88,8 @@ namespace wbsh {
 	using filter_detail::StringsOptions;
 	using filter_detail::TsortGraph;
 
-	static std::string lowerAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-		return text;
-	}
-
-	static std::vector<std::string> splitOnSeparator(const std::string& line, char separator) {
-		std::vector<std::string> fields;
-		std::size_t start = 0;
-		for (std::size_t at = line.find(separator); at != std::string::npos;
-		     at = line.find(separator, start)) {
-			fields.push_back(line.substr(start, at - start));
-			start = at + 1;
-		}
-
-		fields.push_back(line.substr(start));
-		return fields;
-	}
-
 	static std::vector<std::string> splitJoinFields(const std::string& line, char separator) {
-		if (separator != '\0') return splitOnSeparator(line, separator);
+		if (separator != '\0') return splitAtChar(line, separator);
 
 		std::vector<std::string> fields;
 		std::size_t at = 0;
@@ -147,19 +130,6 @@ namespace wbsh {
 		return true;
 	}
 
-	static bool takeJoinValue(const std::vector<std::string>& args, std::size_t& i,
-	                          const char* flag, std::string& value) {
-		const std::string& arg = args[i];
-		if (arg.size() > 2 && arg.compare(0, 2, flag) == 0) {
-			value = arg.substr(2);
-			return true;
-		}
-
-		if (arg != flag || i + 1 >= args.size()) return false;
-		value = args[++i];
-		return true;
-	}
-
 	static bool parseFieldNumber(const std::string& text, std::size_t& field) {
 		int number = 0;
 		if (!parseInt(text, number) || number < 1) return false;
@@ -174,17 +144,17 @@ namespace wbsh {
 	static bool applyJoinFieldOption(const std::vector<std::string>& args, std::size_t& i,
 	                                 JoinOptions& options, bool& valid) {
 		std::string value;
-		if (takeJoinValue(args, i, "-1", value)) {
+		if (takeOptionValue(args, i, "-1", value)) {
 			valid = parseFieldNumber(value, options.field1);
 			return true;
 		}
 
-		if (takeJoinValue(args, i, "-2", value)) {
+		if (takeOptionValue(args, i, "-2", value)) {
 			valid = parseFieldNumber(value, options.field2);
 			return true;
 		}
 
-		if (!takeJoinValue(args, i, "-j", value)) return false;
+		if (!takeOptionValue(args, i, "-j", value)) return false;
 		valid = parseFieldNumber(value, options.field1);
 		options.field2 = options.field1;
 		return true;
@@ -194,7 +164,7 @@ namespace wbsh {
 	                                    JoinOptions& options, bool& valid) {
 		std::string value;
 		const bool only = args[i].compare(0, 2, "-v") == 0;
-		if (!takeJoinValue(args, i, "-a", value) && !takeJoinValue(args, i, "-v", value)) {
+		if (!takeOptionValue(args, i, "-a", value) && !takeOptionValue(args, i, "-v", value)) {
 			return false;
 		}
 
@@ -208,17 +178,17 @@ namespace wbsh {
 	static bool applyJoinValue(const std::vector<std::string>& args, std::size_t& i,
 	                           JoinOptions& options, bool& valid) {
 		std::string value;
-		if (takeJoinValue(args, i, "-t", value)) {
+		if (takeOptionValue(args, i, "-t", value)) {
 			options.separator = value.empty() ? '\0' : value[0];
 			return true;
 		}
 
-		if (takeJoinValue(args, i, "-e", value)) {
+		if (takeOptionValue(args, i, "-e", value)) {
 			options.empty = value;
 			return true;
 		}
 
-		if (takeJoinValue(args, i, "-o", value)) {
+		if (takeOptionValue(args, i, "-o", value)) {
 			valid = parseOutputFields(value, options.format);
 			return true;
 		}
@@ -404,9 +374,9 @@ namespace wbsh {
 	                            ShufOptions& options) {
 		const std::string& arg = args[i];
 		std::string value;
-		if (takeJoinValue(args, i, "-n", value)) return parseULL(value, options.count);
-		if (takeJoinValue(args, i, "-i", value)) return parseShufRange(value, options);
-		if (takeJoinValue(args, i, "-o", value)) {
+		if (takeOptionValue(args, i, "-n", value)) return parseULL(value, options.count);
+		if (takeOptionValue(args, i, "-i", value)) return parseShufRange(value, options);
+		if (takeOptionValue(args, i, "-o", value)) {
 			options.output = value;
 			return true;
 		}

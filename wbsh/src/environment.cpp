@@ -5,15 +5,10 @@
 
 #include "environment.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
-#  include <process.h>
-#else
-#  include <unistd.h>
-extern char** environ;
-#endif /* _WIN32 */
+#include <process.h>
 
 #include <algorithm>
 #include <cctype>
@@ -49,11 +44,7 @@ namespace wbsh {
 	}
 
 	Environment::Environment() {
-#ifdef _WIN32
 		shell_pid_ = static_cast<long long>(::GetCurrentProcessId());
-#else
-		shell_pid_ = static_cast<long long>(::getpid());
-#endif
 		bash_pid_ = shell_pid_;
 		vars_["IFS"] = kDefaultIfs;
 		const auto ticks = std::chrono::steady_clock::now().time_since_epoch().count();
@@ -1080,11 +1071,7 @@ namespace wbsh {
 
 	void Environment::enterSubshellPid() {
 		static long long serial = 0;
-#ifdef _WIN32
 		const long long pid = static_cast<long long>(::GetCurrentProcessId());
-#else
-		const long long pid = static_cast<long long>(::getpid());
-#endif
 		bash_pid_ = ((++serial) << 32) | pid;
 		++subshell_level_;
 	}
@@ -1152,7 +1139,6 @@ namespace wbsh {
 		if (posixly_correct) notePosixlyCorrect();
 	}
 
-#ifdef _WIN32
 	static std::string wideToUtf8(const std::wstring& wide) {
 		if (wide.empty()) return {};
 
@@ -1193,17 +1179,6 @@ namespace wbsh {
 
 		::FreeEnvironmentStringsW(block);
 	}
-#else
-	void Environment::loadFromProcessEnv() {
-		for (char** cursor = environ; *cursor != nullptr; ++cursor) {
-			const std::string entry = *cursor;
-			const std::size_t eq = entry.find('=');
-			if (eq == std::string::npos || eq == 0) continue;
-
-			importProcessVariable(entry.substr(0, eq), entry.substr(eq + 1));
-		}
-	}
-#endif /* _WIN32 */
 
 	static std::size_t closingQuote(const std::string& text, std::size_t open) {
 		const std::size_t close = text.find(text[open], open + 1);

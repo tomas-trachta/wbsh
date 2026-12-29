@@ -39,7 +39,6 @@ namespace wbsh {
 		BigNat natSqrt(const BigNat& a);
 		std::int64_t natDigitCount(const BigNat& a);
 		std::string natToDecimal(const BigNat& a);
-		BigNat natFromDecimal(const std::string& digits);
 
 		struct BcNum {
 			BigNat mag;

@@ -152,14 +152,6 @@ namespace wbsh {
 		return true;
 	}
 
-	static bool skipBytes(InputBuffer& in, std::uint64_t count) {
-		for (; count > 0; --count) {
-			if (in.get() < 0) return false;
-		}
-
-		return true;
-	}
-
 	static bool skipToMultiple(InputBuffer& in, std::uint64_t multiple) {
 		return skipBytes(in, (multiple - in.consumed() % multiple) % multiple);
 	}

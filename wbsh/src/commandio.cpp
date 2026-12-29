@@ -5,6 +5,11 @@
 
 #include "commandio.h"
 
+#include <io.h>
+
+#define NOMINMAX
+#include <windows.h>
+
 namespace wbsh {
 
 	static thread_local StandardStreams t_streams{ nullptr, nullptr, nullptr };
@@ -19,6 +24,28 @@ namespace wbsh {
 
 	std::FILE* cmdErr() {
 		return t_streams.err != nullptr ? t_streams.err : stderr;
+	}
+
+	bool stdinIsTty() {
+		return _isatty(_fileno(cmdIn())) != 0;
+	}
+
+	bool stdoutIsTty() {
+		return _isatty(_fileno(cmdOut())) != 0;
+	}
+
+	bool stderrIsTty() {
+		return _isatty(_fileno(cmdErr())) != 0;
+	}
+
+	bool isConsoleHandle(void* handle) {
+		DWORD mode = 0;
+		return ::GetConsoleMode(handle, &mode) != 0;
+	}
+
+	void flushCommandOutput() {
+		std::fflush(cmdOut());
+		std::fflush(cmdErr());
 	}
 
 	StandardStreams commandStreams() {

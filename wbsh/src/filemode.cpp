@@ -10,11 +10,9 @@
 
 #include "filemode.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cctype>
 #include <cstdio>
@@ -83,7 +81,6 @@ namespace wbsh {
 		return true;
 	}
 
-#ifdef _WIN32
 	static const DWORD kShareAll = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
 
 	// Absolute, so `.` and `..` name a directory a stream can hang on.
@@ -146,15 +143,6 @@ namespace wbsh {
 		::SetFileTime(file, nullptr, nullptr, &when);
 		::CloseHandle(file);
 	}
-#else
-	static bool startsWithProgramMagic(const fs::path&) {
-		return false;
-	}
-
-	static bool readStoredMode(const fs::path&, unsigned&) {
-		return false;
-	}
-#endif /* _WIN32 */
 
 	static bool executableByDefault(const fs::path& native) {
 		return hasProgramExtension(native) || startsWithProgramMagic(native);
@@ -187,7 +175,6 @@ namespace wbsh {
 		return start.size() >= kMagicLength && isProgramMagic(start.data());
 	}
 
-#ifdef _WIN32
 	// True when the stream was written or removed.
 	static bool storeMode(const fs::path& native, unsigned mode, bool is_directory) {
 		const unsigned wanted = (mode & kPermissionBits) | kOwnerWrite;
@@ -226,14 +213,8 @@ namespace wbsh {
 		if ((mode & kOwnerWrite) != 0) return true;
 		return setAttributes(native, writable | FILE_ATTRIBUTE_READONLY, ec);
 	}
-#else
-	bool setFilePermissions(const fs::path& native, unsigned mode, std::error_code& ec) {
-		fs::permissions(native, static_cast<fs::perms>(mode & kModeBits), ec);
-		return !ec;
-	}
-#endif /* _WIN32 */
 
-	static unsigned whoBits(char c) {
+	unsigned whoModeBits(char c) {
 		switch (c) {
 			case 'u':
 				return 04700;
@@ -292,7 +273,7 @@ namespace wbsh {
 	static bool readClauseBits(const std::string& text, std::size_t& at, unsigned mode,
 	                           unsigned& bits) {
 		bits = 0;
-		const bool copies = at < text.size() && whoBits(text[at]) != 0 && text[at] != 'a';
+		const bool copies = at < text.size() && whoModeBits(text[at]) != 0 && text[at] != 'a';
 		if (copies) {
 			bits = copiedBits(text[at++], mode);
 			return true;
@@ -310,7 +291,7 @@ namespace wbsh {
 	static bool applySymbolicPart(const std::string& text, std::size_t& at, unsigned umask,
 	                              unsigned& mode) {
 		ModeClause clause;
-		for (; at < text.size() && whoBits(text[at]) != 0; ++at) clause.who |= whoBits(text[at]);
+		for (; at < text.size() && whoModeBits(text[at]) != 0; ++at) clause.who |= whoModeBits(text[at]);
 		if (at >= text.size() || !isOperator(text[at])) return false;
 
 		while (at < text.size() && isOperator(text[at])) {

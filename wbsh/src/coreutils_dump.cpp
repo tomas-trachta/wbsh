@@ -344,12 +344,6 @@ namespace wbsh {
 		return text;
 	}
 
-	static unsigned long long loadLittleEndian(const unsigned char* bytes, std::size_t size) {
-		unsigned long long value = 0;
-		for (std::size_t k = size; k > 0; --k) value = (value << 8) | bytes[k - 1];
-		return value;
-	}
-
 	static long long signExtend(unsigned long long value, std::size_t size) {
 		if (size >= 8) return static_cast<long long>(value);
 		const unsigned long long sign = 1ULL << (size * 8 - 1);
@@ -382,18 +376,6 @@ namespace wbsh {
 		if (low == 32)  return "sp";
 		if (low == 127) return "del";
 		return std::string(1, static_cast<char>(low));
-	}
-
-	static double loadFloat(const unsigned char* bytes, std::size_t size) {
-		if (size == 4) {
-			float value = 0.0f;
-			std::memcpy(&value, bytes, sizeof(value));
-			return value;
-		}
-
-		double value = 0.0;
-		std::memcpy(&value, bytes, sizeof(value));
-		return value;
 	}
 
 	static std::string odNumberCell(const OdType& type, const unsigned char* bytes) {

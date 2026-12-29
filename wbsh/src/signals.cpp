@@ -8,6 +8,7 @@
 #include <cctype>
 #include <string>
 
+#include "asciitext.h"
 #include "numparse.h"
 
 namespace wbsh {
@@ -29,11 +30,6 @@ namespace wbsh {
 	const char* signalName(int number) {
 		if (number < 1 || number > kSignalCount) return nullptr;
 		return kSignalNames[number - 1];
-	}
-
-	static std::string upperAscii(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-		return text;
 	}
 
 	bool parseSignalSpec(const std::string& text, int& number) {

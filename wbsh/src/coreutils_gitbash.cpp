@@ -25,6 +25,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "exitstatus.h"
@@ -152,12 +153,6 @@ namespace wbsh {
 		"with its exit status. winpty's own options (-Xallow-non-tty, -Xplain,\n"
 		"-Xcolor, --mouse, --showkey) are accepted and ignored.\n";
 
-	static int showText(const char* text) {
-		std::fputs(text, cmdOut());
-		std::fflush(cmdOut());
-		return 0;
-	}
-
 	static void printVersionLine(const char* cmd) {
 		std::fprintf(cmdOut(), "%s (wbsh) %d.%d.%d\n", cmd, WBSH_VERSION_MAJOR, WBSH_VERSION_MINOR,
 			WBSH_VERSION_PATCH);
@@ -183,10 +178,6 @@ namespace wbsh {
 		return path;
 	}
 
-	static bool isSeparator(char c) {
-		return c == '/' || c == '\\';
-	}
-
 	static bool isDriveLetter(char c) {
 		return std::isalpha(static_cast<unsigned char>(c)) != 0;
 	}
@@ -196,7 +187,7 @@ namespace wbsh {
 	}
 
 	static bool isDriveRelative(const std::string& name) {
-		return name.size() > 2 && isDriveLetter(name[0]) && name[1] == ':' && !isSeparator(name[2]);
+		return name.size() > 2 && isDriveLetter(name[0]) && name[1] == ':' && !isPathSeparator(name[2]);
 	}
 
 	static std::string fullPathName(const std::string& path) {
@@ -230,7 +221,7 @@ namespace wbsh {
 		std::vector<std::string> parts;
 		std::string current;
 		for (char c : path) {
-			if (!isSeparator(c)) {
+			if (!isPathSeparator(c)) {
 				current.push_back(c);
 				continue;
 			}
@@ -258,7 +249,7 @@ namespace wbsh {
 			out += part;
 		}
 
-		if (!out.empty() && isSeparator(path.back())) out.push_back('\\');
+		if (!out.empty() && isPathSeparator(path.back())) out.push_back('\\');
 		return out.empty() ? "." : out;
 	}
 
@@ -328,7 +319,7 @@ namespace wbsh {
 
 	static bool isDriveColon(const std::string& list, std::size_t i, const std::string& current) {
 		const bool lone_letter = current.size() == 1 && isDriveLetter(current[0]);
-		return lone_letter && i + 1 < list.size() && isSeparator(list[i + 1]);
+		return lone_letter && i + 1 < list.size() && isPathSeparator(list[i + 1]);
 	}
 
 	// A list with a ';' is a Windows list; otherwise ':' separates entries,

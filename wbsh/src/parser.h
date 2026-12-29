@@ -84,7 +84,6 @@ namespace wbsh {
 		bool checkReserved(const char* word) const;
 		bool matchReserved(const char* word);
 		bool isReserved(const Token& t, const char* word) const;
-		bool checkAnyReserved(std::initializer_list<const char*> words) const;
 
 		void error(const Token& at, std::string msg);
 		void expect(TokKind k, const char* msg);
@@ -191,7 +190,6 @@ namespace wbsh {
 		bool tryParseDBracketUnary(DBracketCond::Expr& e);
 		bool atDBracketUnaryTest() const;
 		bool atDBracketEnd() const;
-		NodePtr parseCompoundListUntilReserved(std::initializer_list<const char*> stops);
 
 		// Redirections are syntactically interleaved through compound commands.
 		bool tryParseRedirection(Redirection& out);

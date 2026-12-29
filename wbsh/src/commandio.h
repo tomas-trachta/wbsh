@@ -18,6 +18,16 @@ namespace wbsh {
 	std::FILE* cmdOut();
 	std::FILE* cmdErr();
 
+	bool stdinIsTty();
+	bool stdoutIsTty();
+	bool stderrIsTty();
+
+	/// Whether @p handle, a HANDLE, is a real console; NUL is not.
+	bool isConsoleHandle(void* handle);
+
+	/// Flushes the command's stdout and stderr.
+	void flushCommandOutput();
+
 	struct StandardStreams {
 		std::FILE* in;
 		std::FILE* out;

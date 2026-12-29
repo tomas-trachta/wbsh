@@ -212,14 +212,6 @@ namespace wbsh::identity_detail {
 		{ 'o', 'o', "operating-system",  OptArg::None },
 	};
 
-	static std::string machineName() {
-#if defined(_M_ARM64) || defined(__aarch64__)
-		return "aarch64";
-#else
-		return "x86_64";
-#endif
-	}
-
 	static std::string unameField(Executor& exec, int field) {
 		const Environment& env = exec.env();
 		const WindowsVersion os = windowsVersion();

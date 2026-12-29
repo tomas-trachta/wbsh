@@ -8,11 +8,9 @@
 
 #include "coreutils_internal.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cstdio>
 #include <filesystem>
@@ -20,6 +18,7 @@
 #include <system_error>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
@@ -190,21 +189,8 @@ namespace wbsh {
 		return Outcome::Failed;
 	}
 
-	static bool isSeparator(char c) {
-		return c == '/' || c == '\\';
-	}
-
-	static std::string lastComponent(const std::string& path) {
-		std::size_t end = path.size();
-		while (end > 0 && isSeparator(path[end - 1])) --end;
-
-		std::size_t begin = end;
-		while (begin > 0 && !isSeparator(path[begin - 1])) --begin;
-		return path.substr(begin, end - begin);
-	}
-
 	static bool namesDotOrDotDot(const std::string& path) {
-		const std::string last = lastComponent(path);
+		const std::string last = lastPathComponent(path);
 		return last == "." || last == "..";
 	}
 
@@ -247,26 +233,11 @@ namespace wbsh {
 		return true;
 	}
 
-	static bool hasReadOnlyAttribute(const fs::path& native) {
-#ifdef _WIN32
-		const DWORD attributes = ::GetFileAttributesW(native.c_str());
-		return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_READONLY) != 0;
-#else
-		(void)native;
-		return false;
-#endif /* _WIN32 */
-	}
-
 	static bool clearReadOnly(const fs::path& native) {
-#ifdef _WIN32
 		if (!hasReadOnlyAttribute(native)) return false;
 
 		const DWORD attributes = ::GetFileAttributesW(native.c_str());
 		return ::SetFileAttributesW(native.c_str(), attributes & ~FILE_ATTRIBUTE_READONLY) != 0;
-#else
-		(void)native;
-		return false;
-#endif /* _WIN32 */
 	}
 
 	static bool isRealDirectory(const fs::file_status& status) {
@@ -343,7 +314,7 @@ namespace wbsh {
 
 	static std::string childShownName(const std::string& shown, const fs::path& child) {
 		const std::string name = pathToUtf8(child.filename());
-		if (!shown.empty() && isSeparator(shown.back())) return shown + name;
+		if (!shown.empty() && isPathSeparator(shown.back())) return shown + name;
 		return shown + "/" + name;
 	}
 

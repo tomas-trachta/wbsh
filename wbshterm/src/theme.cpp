@@ -8,6 +8,8 @@
 #include <cstring>
 #include <algorithm>
 
+#include "../../wbsh/src/asciitext.h"
+
 namespace wbshterm {
 
 	struct NamedTheme {
@@ -62,22 +64,14 @@ namespace wbshterm {
 			0x666666, 0xF14C4C, 0x23D18B, 0xF5F543, 0x3B8EEA, 0xD670D6, 0x29B8DB, 0xFFFFFF } } },
 	};
 
-	static std::string lowered(const std::string& text) {
-		std::string out = text;
-		std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) {
-			return static_cast<char>(std::tolower(c));
-		});
-		return out;
-	}
-
 	bool samePalette(const Palette& left, const Palette& right) {
 		return std::memcmp(&left, &right, sizeof(Palette)) == 0;
 	}
 
 	bool findBuiltInTheme(const std::string& name, Palette& out_palette) {
-		const std::string wanted = lowered(name);
+		const std::string wanted = wbsh::lowerAscii(name);
 		for (const NamedTheme& theme : kThemes) {
-			if (lowered(theme.name) == wanted) {
+			if (wbsh::lowerAscii(theme.name) == wanted) {
 				out_palette = theme.palette;
 				return true;
 			}

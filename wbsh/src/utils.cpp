@@ -12,6 +12,7 @@
 #include "coreutils_internal.h"
 #include "commandio.h"
 #include "executor.h"
+#include "hostfiles.h"
 #include "interrupt.h"
 #include "pathconv.h"
 #include "setup.h"
@@ -161,64 +162,12 @@ namespace wbsh {
 				&& out_entries.path_at != nullptr;
 		}
 
-		static std::wstring directoryOfThisExe() {
-			const std::wstring full = utf8ToWide(selfExecutablePath());
-			const std::size_t cut = full.find_last_of(L'\\');
-			return cut == std::wstring::npos ? std::wstring() : full.substr(0, cut + 1);
-		}
-
-		static std::wstring environmentValue(const wchar_t* name) {
-			wchar_t* value = nullptr;
-			std::size_t length = 0;
-			if (_wdupenv_s(&value, &length, name) != 0 || value == nullptr) {
-				return std::wstring();
-			}
-
-			const std::wstring copy(value);
-			std::free(value);
-			return copy;
-		}
-
-		// A user's own utils live beside their config rather than inside
-		// Program Files, so installing one needs no administrator.
-		static std::wstring userPluginDirectory() {
-			const std::wstring roaming = environmentValue(L"APPDATA");
-			return roaming.empty() ? std::wstring() : roaming + L"\\wbsh\\plugins";
-		}
-
-		// WBSH_PLUGINS is for the developer's own build output: a folder
-		// list like PATH, scanned after the two folders an install owns.
-		static void appendExtraDirectories(std::vector<std::wstring>& folders) {
-			const std::wstring extra = environmentValue(L"WBSH_PLUGINS");
-
-			std::size_t start = 0;
-			while (start <= extra.size()) {
-				std::size_t stop = extra.find(L';', start);
-				if (stop == std::wstring::npos) stop = extra.size();
-
-				const std::wstring folder = extra.substr(start, stop - start);
-				if (!folder.empty()) folders.push_back(folder);
-				start = stop + 1;
-			}
-		}
-
-		static std::vector<std::wstring> pluginDirectories() {
-			std::vector<std::wstring> folders;
-			folders.push_back(directoryOfThisExe() + L"plugins");
-
-			const std::wstring mine = userPluginDirectory();
-			if (!mine.empty()) folders.push_back(mine);
-
-			appendExtraDirectories(folders);
-			return folders;
-		}
-
 		/* ---- loading ------------------------------------------------------ */
 
 		static bool bindSdk(Executor& exec) {
 			if (g_bound) return true;
 
-			const HMODULE sdk = ::LoadLibraryW((directoryOfThisExe() + L"wbshsdk.dll").c_str());
+			const HMODULE sdk = ::LoadLibraryW((executableFolder() + L"wbshsdk.dll").c_str());
 			if (sdk == nullptr) return false;
 			if (!findSdk(sdk, g_sdk)) return false;
 
@@ -283,7 +232,7 @@ namespace wbsh {
 		}
 
 		static void loadEverything() {
-			loadFolders(pluginDirectories());
+			loadFolders(utilFolders());
 
 			for (const std::wstring& file : g_loaded_by_hand) {
 				g_sdk.load_file(file.c_str(), complain, nullptr);
@@ -401,17 +350,13 @@ namespace wbsh {
 		return utils_detail::g_loaded;
 	}
 
-	const std::vector<std::string>& utilLoadFailures() {
-		return utils_detail::g_failures;
-	}
-
 	void loadUtils(Executor& exec) {
 		if (isChildShell(exec.env())) {
 			utils_detail::loadInherited(exec, exec.env().get("WBSH_UTIL_FILES"));
 			return;
 		}
 
-		if (!utils_detail::anyUtilToLoad(utils_detail::pluginDirectories())) return;
+		if (!utils_detail::anyUtilToLoad(utilFolders())) return;
 		if (!utils_detail::bindSdk(exec)) return;
 
 		utils_detail::loadEverything();

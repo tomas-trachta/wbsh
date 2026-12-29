@@ -49,11 +49,6 @@ namespace wbsh::ln_detail {
 		{ 'v', 'v', "verbose",             OptArg::None },
 	};
 
-	static bool isDirectory(Executor& exec, const std::string& path) {
-		std::error_code ec;
-		return fs::is_directory(toNative(exec, path), ec);
-	}
-
 	static bool isLink(const fs::path& native) {
 		std::error_code ec;
 		return isLinkStatus(fs::symlink_status(native, ec));
@@ -66,7 +61,7 @@ namespace wbsh::ln_detail {
 
 	static bool entersDirectory(Executor& exec, const Options& options) {
 		const std::string& last = options.operands.back();
-		if (options.never_directory || !isDirectory(exec, last)) return false;
+		if (options.never_directory || !isDirectoryOperand(exec, last)) return false;
 		return !options.no_dereference || !isLink(toNative(exec, last));
 	}
 
@@ -79,7 +74,7 @@ namespace wbsh::ln_detail {
 				return usageError("cannot combine --target-directory and --no-target-directory");
 			}
 
-			if (isDirectory(exec, options.directory)) return true;
+			if (isDirectoryOperand(exec, options.directory)) return true;
 			return usageError("target directory '" + options.directory + "': Not a directory");
 		}
 
@@ -171,13 +166,12 @@ namespace wbsh::ln_detail {
 		return usageError("failed to create " + kind + " link '" + link + "': " + problem);
 	}
 
-	static std::string lastErrorText() {
-		const DWORD code = ::GetLastError();
-		if (code == ERROR_PRIVILEGE_NOT_HELD) {
+	static std::string linkErrorText() {
+		if (::GetLastError() == ERROR_PRIVILEGE_NOT_HELD) {
 			return "Windows allows symbolic links only in Developer Mode or to an administrator";
 		}
 
-		return posixErrorText(std::error_code(static_cast<int>(code), std::system_category()));
+		return lastErrorText();
 	}
 
 	static bool checkHardTarget(const std::string& target, const fs::path& native) {
@@ -226,7 +220,7 @@ namespace wbsh::ln_detail {
 			? symlinkText(exec, options, target, native_link) : std::string();
 		const bool made = options.symbolic ? createSymlink(text, native_link)
 			: ::CreateHardLinkW(native_link.c_str(), native_target.c_str(), nullptr) != 0;
-		if (!made) return linkError(options, link, lastErrorText());
+		if (!made) return linkError(options, link, linkErrorText());
 
 		if (options.verbose) {
 			std::fprintf(cmdOut(), "'%s' %s '%s'\n", link.c_str(), options.symbolic ? "->" : "=>",

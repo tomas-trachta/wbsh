@@ -7,6 +7,7 @@
  */
 
 #include "lzo.h"
+#include "bytestream.h"
 
 #include <algorithm>
 #include <cstring>
@@ -67,12 +68,6 @@ namespace wbsh {
 	static const std::size_t kAfterRun         = 4;
 	static const std::size_t kSkipShift        = 5;
 	static const std::uint32_t kHashMultiplier = 0x1824429D;
-
-	static std::uint32_t loadLe32(const std::uint8_t* bytes) {
-		return static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8)
-			| (static_cast<std::uint32_t>(bytes[2]) << 16)
-			| (static_cast<std::uint32_t>(bytes[3]) << 24);
-	}
 
 	static void putByte(Encoder& encoder, std::size_t value) {
 		encoder.out->push_back(static_cast<std::uint8_t>(value & 0xFF));
@@ -163,13 +158,13 @@ namespace wbsh {
 	}
 
 	static std::size_t hashAt(const Encoder& encoder, std::size_t at) {
-		const std::uint32_t mixed = loadLe32(encoder.data + at) * kHashMultiplier;
+		const std::uint32_t mixed = readLe32(encoder.data + at) * kHashMultiplier;
 		return static_cast<std::size_t>(mixed >> (32 - encoder.hash_bits));
 	}
 
 	static std::uint64_t loadLe64(const std::uint8_t* bytes) {
-		const std::uint64_t high = loadLe32(bytes + 4);
-		return static_cast<std::uint64_t>(loadLe32(bytes)) | (high << 32);
+		const std::uint64_t high = readLe32(bytes + 4);
+		return static_cast<std::uint64_t>(readLe32(bytes)) | (high << 32);
 	}
 
 	static std::uint64_t groupDifference(const Encoder& encoder, std::size_t at,
@@ -220,7 +215,7 @@ namespace wbsh {
 			const std::size_t slot = hashAt(encoder, at);
 			const std::size_t candidate = base + encoder.table[slot];
 			encoder.table[slot] = static_cast<std::uint16_t>(at - base);
-			if (loadLe32(encoder.data + candidate) != loadLe32(encoder.data + at)) {
+			if (readLe32(encoder.data + candidate) != readLe32(encoder.data + at)) {
 				at = skipAfterMiss(at, (std::max)(literal_start, base));
 				continue;
 			}

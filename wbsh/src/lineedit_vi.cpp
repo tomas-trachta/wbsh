@@ -14,10 +14,8 @@
 
 #include "lineedit.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
 #include <algorithm>
 #include <cctype>
@@ -25,6 +23,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "history.h"
 #include "keymap.h"
 #include "pathconv.h"
@@ -39,44 +38,32 @@ namespace wbsh {
 			void (LineEditor::*run)();
 		};
 
-		static bool isOneOf(const std::string& name, std::initializer_list<const char*> names) {
-			for (const char* candidate : names) {
-				if (name == candidate) return true;
-			}
-
-			return false;
-		}
-
 		// Commands a count simply repeats.
 		static bool repeatsWithCount(const std::string& name) {
-			return isOneOf(name, { "backward-char", "forward-char", "vi-next-word", "vi-prev-word",
+			return isAnyOf(name, { "backward-char", "forward-char", "vi-next-word", "vi-prev-word",
 				"vi-end-word", "vi-forward-bigword", "vi-backward-bigword", "vi-end-bigword",
 				"previous-history", "next-history", "vi-search-again" });
 		}
 
 		static bool isMotion(const std::string& name) {
-			return isOneOf(name, { "backward-char", "forward-char", "vi-next-word", "vi-prev-word",
+			return isAnyOf(name, { "backward-char", "forward-char", "vi-next-word", "vi-prev-word",
 				"vi-end-word", "vi-forward-bigword", "vi-backward-bigword", "vi-end-bigword",
 				"beginning-of-line", "end-of-line", "vi-first-print", "vi-column", "vi-match" });
 		}
 
 		static bool endsOnLastCharacter(const std::string& name) {
-			return isOneOf(name, { "vi-end-word", "vi-end-bigword", "vi-match" });
+			return isAnyOf(name, { "vi-end-word", "vi-end-bigword", "vi-match" });
 		}
 
 		static bool startsOperator(const std::string& name) {
-			return isOneOf(name, { "vi-delete-to", "vi-change-to", "vi-yank-to" });
-		}
-
-		static bool isBlank(char letter) {
-			return letter == ' ' || letter == '\t';
+			return isAnyOf(name, { "vi-delete-to", "vi-change-to", "vi-yank-to" });
 		}
 
 		// vi's words: runs of letters, digits and `_` (every byte of a
 		// non-ASCII character counts as a letter), or runs of the other
 		// characters that are not blank. A big word is any run of non-blanks.
 		static int wordClass(char letter, bool big) {
-			if (isBlank(letter)) return 0;
+			if (isBlankChar(letter)) return 0;
 			if (big) return 1;
 
 			const auto byte = static_cast<unsigned char>(letter);
@@ -89,12 +76,12 @@ namespace wbsh {
 			const int word = wordClass(text[pos], big);
 			while (pos < text.size() && word != 0 && wordClass(text[pos], big) == word) ++pos;
 
-			while (pos < text.size() && isBlank(text[pos])) ++pos;
+			while (pos < text.size() && isBlankChar(text[pos])) ++pos;
 			return pos;
 		}
 
 		static std::size_t previousWordStart(const std::string& text, std::size_t pos, bool big) {
-			while (pos > 0 && isBlank(text[pos - 1])) --pos;
+			while (pos > 0 && isBlankChar(text[pos - 1])) --pos;
 			if (pos == 0) return 0;
 
 			const int word = wordClass(text[pos - 1], big);
@@ -106,7 +93,7 @@ namespace wbsh {
 		// the one following `pos`.
 		static std::size_t wordEnd(const std::string& text, std::size_t pos, bool big) {
 			if (pos < text.size()) pos = nextClusterEnd(text, pos);
-			while (pos < text.size() && isBlank(text[pos])) ++pos;
+			while (pos < text.size() && isBlankChar(text[pos])) ++pos;
 			if (pos >= text.size()) return text.size();
 
 			const int word = wordClass(text[pos], big);
@@ -146,7 +133,6 @@ namespace wbsh {
 			}
 		}
 
-#ifdef _WIN32
 		static std::string otherCase(const std::string& text) {
 			std::wstring wide = utf8ToWide(text);
 			if (wide.empty()) return text;
@@ -156,18 +142,6 @@ namespace wbsh {
 			if (wide == original) ::CharLowerBuffW(wide.data(), static_cast<DWORD>(wide.size()));
 			return wideToUtf8(wide);
 		}
-#else
-		static std::string otherCase(const std::string& text) {
-			std::string out = text;
-			for (char& letter : out) {
-				const auto byte = static_cast<unsigned char>(letter);
-				const int changed = std::isupper(byte) ? std::tolower(byte) : std::toupper(byte);
-				letter = static_cast<char>(changed);
-			}
-
-			return out;
-		}
-#endif /* _WIN32 */
 
 	}  // namespace vi_detail
 
@@ -299,7 +273,7 @@ namespace wbsh {
 		const std::size_t times = (std::max)(std::size_t(1), vi_operator_count_)
 			* (std::max)(std::size_t(1), takeCount());
 		const bool change_word = vi_operator_ == "c" && cursor_ < buffer_.size()
-			&& !vi_detail::isBlank(buffer_[cursor_])
+			&& !isBlankChar(buffer_[cursor_])
 			&& (name == "vi-next-word" || name == "vi-forward-bigword");
 		if (change_word) {
 			viChangeWords(name == "vi-forward-bigword", times);
@@ -537,7 +511,7 @@ namespace wbsh {
 
 	void LineEditor::viFirstPrint() {
 		cursor_ = 0;
-		while (cursor_ < buffer_.size() && vi_detail::isBlank(buffer_[cursor_])) ++cursor_;
+		while (cursor_ < buffer_.size() && isBlankChar(buffer_[cursor_])) ++cursor_;
 	}
 
 	void LineEditor::viColumn() {

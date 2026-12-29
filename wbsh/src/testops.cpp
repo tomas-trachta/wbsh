@@ -6,12 +6,10 @@
 
 #include "testops.h"
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  include <windows.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 
-#  include <io.h>
-#endif /* _WIN32 */
+#include <io.h>
 
 #include <algorithm>
 #include <cctype>
@@ -228,7 +226,6 @@ namespace wbsh::testops_detail {
 			default:  return false;
 		}
 	}
-
 
 	static bool evalFileOperator(Executor& exec, char op, const std::string& operand);
 

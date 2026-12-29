@@ -9,11 +9,9 @@
  * start-up, each job started and its output, and every error.
  */
 
-#ifdef _WIN32
-#  define WIN32_LEAN_AND_MEAN
-#  define NOMINMAX
-#  include <windows.h>
-#endif /* _WIN32 */
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <filesystem>
 #include <string>
@@ -25,8 +23,6 @@
 namespace wbsh {
 
 	class Executor;
-
-#ifdef _WIN32
 
 	constexpr int kCrondLogDebug = 5;
 	constexpr int kCrondLogInfo = 7;
@@ -107,7 +103,5 @@ namespace wbsh {
 
 	/// Let the jobs run on unwatched.
 	void releaseJobs(std::vector<RunningJob>& jobs);
-
-#endif /* _WIN32 */
 
 }  // namespace wbsh

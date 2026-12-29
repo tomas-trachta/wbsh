@@ -11,12 +11,10 @@
  * user and SYSTEM open the pipe.
  */
 
-#ifdef _WIN32
-
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
-#  include <windows.h>
+#include <windows.h>
 
 namespace wbsh {
 
@@ -25,5 +23,3 @@ namespace wbsh {
 	SECURITY_ATTRIBUTES* currentUserPipeSecurity();
 
 }  // namespace wbsh
-
-#endif  // _WIN32

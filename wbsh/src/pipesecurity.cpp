@@ -5,8 +5,6 @@
 
 #include "pipesecurity.h"
 
-#ifdef _WIN32
-
 #include <sddl.h>
 
 #include <string>
@@ -61,5 +59,3 @@ namespace wbsh {
 	}
 
 }  // namespace wbsh
-
-#endif  // _WIN32

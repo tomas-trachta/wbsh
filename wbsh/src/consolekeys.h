@@ -11,9 +11,6 @@
 struct _INPUT_RECORD;
 
 namespace wbsh {
-
-#ifdef _WIN32
-
 	/**
 	 * @brief @p first as UTF-8; a high surrogate takes its low half from @p input.
 	 *
@@ -30,7 +27,5 @@ namespace wbsh {
 
 	/** The same for a caller that reads ahead: @p taken holds what comes before the queue. */
 	std::string readConsoleCharacter(void* input, std::deque<_INPUT_RECORD>& taken, wchar_t first);
-
-#endif /* _WIN32 */
 
 } /* namespace wbsh */

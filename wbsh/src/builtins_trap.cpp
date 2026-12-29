@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "commandio.h"
 #include "diagnostics.h"
 #include "executor.h"
@@ -22,11 +23,6 @@ namespace wbsh::trap_detail {
 
 	static const char* const kPseudoSignals[] = { "DEBUG", "ERR", "RETURN" };
 	static const int kSignalsPerListLine = 5;
-
-	static std::string upper(std::string text) {
-		for (char& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-		return text;
-	}
 
 	static bool isPseudoSignal(const std::string& name) {
 		if (name == "EXIT") return true;
@@ -40,7 +36,7 @@ namespace wbsh::trap_detail {
 	// `INT`, `SIGINT`, `sigint` and `2` all name the same trap; empty when
 	// @p spec names none.
 	static std::string conditionName(const std::string& spec) {
-		const std::string name = upper(spec);
+		const std::string name = upperAscii(spec);
 		if (isPseudoSignal(name)) return name;
 
 		int number = 0;
@@ -57,16 +53,6 @@ namespace wbsh::trap_detail {
 		return "SIG" + name;
 	}
 
-	static std::string quoted(const std::string& action) {
-		std::string out = "'";
-		for (const char c : action) {
-			if (c == '\'') out += "'\\''";
-			else out.push_back(c);
-		}
-
-		return out + "'";
-	}
-
 	// `-P` prints the action alone, `-p` the command that would set it.
 	static void printTrap(const Executor& exec, const std::string& name, bool action_only) {
 		const auto& traps = exec.listedTraps();
@@ -78,7 +64,7 @@ namespace wbsh::trap_detail {
 			return;
 		}
 
-		std::fprintf(cmdOut(), "trap -- %s %s\n", quoted(found->second).c_str(),
+		std::fprintf(cmdOut(), "trap -- %s %s\n", shellQuoteSingle(found->second).c_str(),
 			displayName(name).c_str());
 	}
 
@@ -144,16 +130,6 @@ namespace wbsh::trap_detail {
 		return status;
 	}
 
-	static bool isUnsignedNumber(const std::string& text) {
-		if (text.empty()) return false;
-
-		for (const char c : text) {
-			if (std::isdigit(static_cast<unsigned char>(c)) == 0) return false;
-		}
-
-		return true;
-	}
-
 	static void printUsage() {
 		std::fprintf(cmdErr(), "trap: usage: trap [-Plp] [[action] signal_spec ...]\n");
 	}
@@ -165,7 +141,7 @@ namespace wbsh::trap_detail {
 	static bool resetsAll(Executor& exec, const std::vector<std::string>& operands) {
 		const std::string& first = operands[0];
 		const bool is_signal = !conditionName(first).empty();
-		if (isUnsignedNumber(first) && is_signal) return true;
+		if (isAllDigits(first) && is_signal) return true;
 
 		return !exec.env().options().posix && operands.size() == 1 && first != "-" && is_signal;
 	}
@@ -255,7 +231,7 @@ namespace wbsh {
 			const auto found = listedTraps().find(name);
 			if (found == listedTraps().end()) continue;
 
-			text += "trap -- " + trap_detail::quoted(found->second) + " " + name + "\n";
+			text += "trap -- " + shellQuoteSingle(found->second) + " " + name + "\n";
 		}
 
 		return text;

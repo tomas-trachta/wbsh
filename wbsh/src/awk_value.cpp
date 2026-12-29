@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "asciitext.h"
 #include "awk_internal.h"
 #include "numparse.h"
 
@@ -21,21 +22,13 @@ namespace wbsh {
 		// Below 2^53 every integral double converts to long long exactly.
 		static const double kExactIntegerLimit = 9007199254740992.0;
 
-		static bool isSpace(char c) {
-			return std::isspace(static_cast<unsigned char>(c)) != 0;
-		}
-
-		static bool isDigit(char c) {
-			return std::isdigit(static_cast<unsigned char>(c)) != 0;
-		}
-
 		static std::size_t skipSpaces(const std::string& text, std::size_t i) {
-			while (i < text.size() && isSpace(text[i])) ++i;
+			while (i < text.size() && isSpaceChar(text[i])) ++i;
 			return i;
 		}
 
 		static std::size_t skipDigitsFrom(const std::string& text, std::size_t i) {
-			while (i < text.size() && isDigit(text[i])) ++i;
+			while (i < text.size() && isDigitChar(text[i])) ++i;
 			return i;
 		}
 
@@ -68,22 +61,11 @@ namespace wbsh {
 			return skipExponent(text, i) - start;
 		}
 
-		static bool equalsIgnoringCase(const std::string& text, std::size_t pos, const char* word) {
-			for (std::size_t i = 0; word[i] != '\0'; ++i) {
-				if (pos + i >= text.size()) return false;
-
-				const auto c = static_cast<unsigned char>(text[pos + i]);
-				if (std::tolower(c) != word[i]) return false;
-			}
-
-			return true;
-		}
-
 		// gawk reads "+inf" / "-nan" but, without the sign, "inf" is just a word.
 		static std::size_t scanSignedSpecial(const std::string& text, std::size_t start) {
 			if (!isSign(text, start)) return 0;
-			if (equalsIgnoringCase(text, start + 1, "inf")) return 4;
-			if (equalsIgnoringCase(text, start + 1, "nan")) return 4;
+			if (matchesAnyCase(text, start + 1, "inf")) return 4;
+			if (matchesAnyCase(text, start + 1, "nan")) return 4;
 			return 0;
 		}
 
@@ -151,12 +133,8 @@ namespace wbsh {
 			return formatPrintf(args, kDefaultNumberFormat);
 		}
 
-		static bool isOctalDigit(char c) {
-			return c >= '0' && c <= '7';
-		}
-
 		static int hexDigitValue(char c) {
-			if (isDigit(c)) return c - '0';
+			if (isDigitChar(c)) return c - '0';
 
 			const int lower = std::tolower(static_cast<unsigned char>(c));
 			if (lower >= 'a' && lower <= 'f') return lower - 'a' + 10;
@@ -323,7 +301,7 @@ namespace wbsh {
 				return;
 			}
 
-			while (i < fmt.size() && isDigit(fmt[i])) spec.push_back(fmt[i++]);
+			while (i < fmt.size() && isDigitChar(fmt[i])) spec.push_back(fmt[i++]);
 		}
 
 		// Reads the directive at fmt[i] == '%' up to its conversion character;
