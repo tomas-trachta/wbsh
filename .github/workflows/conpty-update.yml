@@ -1,0 +1,28 @@
+name: ConPTY update
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: conpty-update
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compare the bundled ConPTY with NuGet
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./wbshterm/conpty/check-update.ps1 -Issue
