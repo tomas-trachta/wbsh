@@ -132,6 +132,7 @@
     <ClInclude Include="src\timefmt.h" />
     <ClInclude Include="src\civiltime.h" />
     <ClInclude Include="src\commandio.h" />
+    <ClInclude Include="src\blockwriter.h" />
     <ClInclude Include="src\recordreader.h" />
     <ClInclude Include="src\pipefilter.h" />
     <ClInclude Include="src\executor_internal.h" />
@@ -271,6 +272,7 @@
     <ClCompile Include="src\timefmt.cpp" />
     <ClCompile Include="src\civiltime.cpp" />
     <ClCompile Include="src\commandio.cpp" />
+    <ClCompile Include="src\blockwriter.cpp" />
     <ClCompile Include="src\recordreader.cpp" />
     <ClCompile Include="src\pipefilter.cpp" />
     <ClCompile Include="src\executor_stages.cpp" />

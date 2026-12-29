@@ -7,45 +7,59 @@
 
 #include <cstring>
 
+#include "blockwriter.h"
 #include "coreutils_internal.h"
 
 namespace wbsh {
 
 	static const std::size_t kRecordBlock = 64 * 1024;
 
-	RecordReader::RecordReader(std::FILE* stream, char terminator)
-		: stream_(stream), terminator_(terminator), block_(kRecordBlock) {
+	RecordReader::RecordReader(std::FILE* stream, char terminator, BlockWriter* output)
+		: stream_(stream), terminator_(terminator), output_(output), block_(kRecordBlock) {
 	}
 
+	// Moves the record that has begun to the front and reads on behind it.
 	bool RecordReader::refill() {
 		if (ended_) return false;
+		if (output_ != nullptr) output_->flush();
 
+		length_ -= position_;
+		std::memmove(block_.data(), block_.data() + position_, length_);
 		position_ = 0;
-		length_ = readAvailable(stream_, block_.data(), block_.size());
-		ended_ = length_ == 0;
+		if (length_ > block_.size() / 2) block_.resize(block_.size() * 2);
+
+		const std::size_t got = readAvailable(stream_, block_.data() + length_,
+			block_.size() - length_);
+		length_ += got;
+		ended_ = got == 0;
 		return !ended_;
 	}
 
-	bool RecordReader::next(std::string& record) {
-		record.clear();
+	bool RecordReader::next(std::string_view& record) {
+		std::size_t searched = 0;
+		const void* found = nullptr;
 		for (;;) {
-			if (position_ == length_ && !refill()) return !record.empty();
-
-			const char* start = block_.data() + position_;
 			const std::size_t available = length_ - position_;
-			const void* found = std::memchr(start, terminator_, available);
-			if (found == nullptr) {
-				record.append(start, available);
-				position_ = length_;
-				continue;
-			}
-
-			const std::size_t size =
-				static_cast<std::size_t>(static_cast<const char*>(found) - start);
-			record.append(start, size);
-			position_ += size + 1;
-			return true;
+			found = std::memchr(block_.data() + position_ + searched, terminator_,
+				available - searched);
+			searched = available;
+			if (found != nullptr || !refill()) break;
 		}
+
+		const char* start = block_.data() + position_;
+		const std::size_t size = found == nullptr ? length_ - position_
+			: static_cast<std::size_t>(static_cast<const char*>(found) - start);
+		record = std::string_view(start, size);
+		terminated_ = found != nullptr;
+		position_ += size + (terminated_ ? 1 : 0);
+		return terminated_ || size > 0;
+	}
+
+	bool RecordReader::next(std::string& record) {
+		std::string_view found;
+		const bool any = next(found);
+		record.assign(found);
+		return any;
 	}
 
 }  // namespace wbsh

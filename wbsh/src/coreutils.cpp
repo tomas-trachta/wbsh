@@ -24,6 +24,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <sys/stat.h>
 #include <thread>
 #include <unordered_map>
@@ -31,6 +32,7 @@
 
 #include "asciitext.h"
 #include "awk.h"
+#include "blockwriter.h"
 #include "coreutils_internal.h"
 #include "commandio.h"
 #include "diagnostics.h"
@@ -59,7 +61,7 @@ namespace wbsh {
 
 	static const int         kFallbackConsoleColumns = 80;
 	static const int         kFallbackConsoleRows    = 24;
-	static const std::size_t kStreamChunk            = 4096;
+	static const std::size_t kReadBlock              = 64 * 1024;
 	static const int kStatusInterruptedSleep         = 130;
 	static const int kSignalContinue                 = 18;
 	static const int kSignalStop                     = 19;
@@ -395,6 +397,24 @@ namespace wbsh {
 		return commandInterrupted() ? 0 : got;
 	}
 
+	static void reserveForRest(std::FILE* stream, std::string& text) {
+		if (!isDiskStream(stream)) return;
+
+		const long long rest = _filelengthi64(_fileno(stream)) - _ftelli64(stream);
+		if (rest > 0) text.reserve(text.size() + static_cast<std::size_t>(rest));
+	}
+
+	bool appendStreamText(std::FILE* stream, std::string& text) {
+		reserveForRest(stream, text);
+
+		std::vector<char> chunk(kReadBlock);
+		for (;;) {
+			const std::size_t got = readBlock(chunk.data(), chunk.size(), stream);
+			if (got == 0) return std::ferror(stream) == 0 && !commandInterrupted();
+			text.append(chunk.data(), got);
+		}
+	}
+
 	int stdoutFailureStatus() {
 		return isPipeStream(cmdOut()) ? kSigPipeStatus : 1;
 	}
@@ -468,8 +488,8 @@ namespace wbsh {
 		return opts.long_fmt || opts.use_color || opts.indicator == LsOpts::ClassifyIndicator;
 	}
 
-	static void readEntryPermissions(LsEntry& entry) {
-		entry.permissions = filePermissions(entry.full, entry.is_dir, windowsReadOnly(entry.full));
+	static void readEntryPermissions(LsEntry& entry, bool read_only) {
+		entry.permissions = filePermissions(entry.full, entry.is_dir, read_only);
 		entry.is_executable = !entry.is_dir && (entry.permissions & 0100) != 0;
 	}
 
@@ -497,7 +517,7 @@ namespace wbsh {
 		entry.mtime = fs::last_write_time(entry.full, mtime_ec);
 		if (entry.is_socket) entryWriteTime(entry.full, entry.mtime);
 		entry.is_hidden = (!name.empty() && name[0] == '.') || windowsHidden(entry.full);
-		if (lsNeedsPermissions(opts)) readEntryPermissions(entry);
+		if (lsNeedsPermissions(opts)) readEntryPermissions(entry, windowsReadOnly(entry.full));
 		entry.valid = true;
 		return entry;
 	}
@@ -925,7 +945,8 @@ namespace wbsh {
 		entry.mtime = fs::file_time_type(fs::file_time_type::duration(ticks));
 		const bool hidden_attribute = (data.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) != 0;
 		entry.is_hidden = data.cFileName[0] == L'.' || hidden_attribute;
-		if (lsNeedsPermissions(opts)) readEntryPermissions(entry);
+		const bool read_only = (data.dwFileAttributes & FILE_ATTRIBUTE_READONLY) != 0;
+		if (lsNeedsPermissions(opts)) readEntryPermissions(entry, read_only);
 		entry.valid = true;
 		return true;
 	}
@@ -1316,9 +1337,8 @@ namespace wbsh {
 	}
 
 	static void appendCatLineNumber(std::string& out, std::size_t lineno) {
-		char label[32];
-		std::snprintf(label, sizeof(label), "%6zu\t", lineno);
-		out += label;
+		appendInBase(out, lineno, 10, 6, ' ');
+		out.push_back('\t');
 	}
 
 	// False for a blank line that -s squeezes away.
@@ -1333,6 +1353,42 @@ namespace wbsh {
 		return true;
 	}
 
+	static bool isCatByteShownAsIs(unsigned char c, const CatOptions& opts) {
+		if (c == '\t') return !opts.show_tabs;
+		return !opts.show_nonprinting || (c >= 0x20 && c < 0x7f);
+	}
+
+	// How many bytes from @p text on go out as they are, up to the line's end.
+	static std::size_t catPlainRun(std::string_view text, const CatOptions& opts) {
+		const std::size_t line = (std::min)(text.find('\n'), text.size());
+		if (!opts.show_nonprinting && !opts.show_tabs) return line;
+
+		std::size_t length = 0;
+		while (length < line
+			&& isCatByteShownAsIs(static_cast<unsigned char>(text[length]), opts)) ++length;
+		return length;
+	}
+
+	static void appendCatText(std::string& out, std::string_view text, const CatOptions& opts,
+	                          CatEmitState& state) {
+		while (!text.empty()) {
+			const bool blank = text[0] == '\n';
+			const bool shown = !state.at_line_start || startCatLine(blank, opts, state, out);
+			const std::size_t run = shown ? catPlainRun(text, opts) : 0;
+			out.append(text.substr(0, run));
+			text.remove_prefix(run);
+			if (text.empty()) return;
+
+			const char stop = text[0];
+			text.remove_prefix(1);
+			if (!shown) continue;
+
+			state.at_line_start = stop == '\n';
+			if (stop != '\n') appendCatByte(out, static_cast<unsigned char>(stop), opts);
+			else               out += opts.show_ends ? "$\n" : "\n";
+		}
+	}
+
 	static void catEmitChunk(const char* data, std::size_t length,
 	                         const CatOptions& opts, CatEmitState& state) {
 		if (catPassesThrough(opts)) {
@@ -1342,20 +1398,7 @@ namespace wbsh {
 
 		std::string out;
 		out.reserve(length * 2);
-		for (std::size_t i = 0; i < length; ++i) {
-			const unsigned char c = static_cast<unsigned char>(data[i]);
-			if (state.at_line_start && !startCatLine(c == '\n', opts, state, out)) continue;
-
-			if (c == '\n') {
-				if (opts.show_ends) out.push_back('$');
-				out.push_back('\n');
-				state.at_line_start = true;
-				continue;
-			}
-
-			appendCatByte(out, c, opts);
-		}
-
+		appendCatText(out, std::string_view(data, length), opts, state);
 		std::fwrite(out.data(), 1, out.size(), cmdOut());
 	}
 
@@ -1373,12 +1416,12 @@ namespace wbsh {
 	}
 
 	static void catStream(std::FILE* stream, const CatOptions& opts, CatEmitState& state) {
-		char chunk[kStreamChunk];
+		std::vector<char> chunk(kReadBlock);
 		while (!stdoutFailed()) {
-			const std::size_t got = readAvailable(stream, chunk, sizeof(chunk));
+			const std::size_t got = readAvailable(stream, chunk.data(), chunk.size());
 			if (got == 0) break;
 
-			catEmitChunk(chunk, got, opts, state);
+			catEmitChunk(chunk.data(), got, opts, state);
 			std::fflush(cmdOut());
 		}
 	}

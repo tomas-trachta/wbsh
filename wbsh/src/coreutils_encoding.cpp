@@ -6,6 +6,7 @@
 #include "coreutils_internal.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "base64.h"
+#include "blockwriter.h"
 #include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
@@ -286,43 +288,48 @@ namespace wbsh {
 	static int xxdEmitPlain(const std::vector<unsigned char>& bytes, int cols) {
 		const int per_line = (cols > 0) ? cols * 2 : kXxdPlainLineHexDigits;
 		int written = 0;
+		BlockWriter writer(cmdOut());
 		for (unsigned char c : bytes) {
-			std::fprintf(cmdOut(), "%02x", c);
+			appendInBase(writer.text(), c, 16, 2);
 			written += 2;
-			if (written >= per_line) {
-				std::fprintf(cmdOut(), "\n");
-				written = 0;
-			}
+			if (written < per_line) continue;
+
+			writer.text().push_back('\n');
+			written = 0;
+			if (!writer.drain()) return stdoutFailureStatus();
 		}
 
-		if (written != 0) std::fprintf(cmdOut(), "\n");
+		if (written != 0) writer.text().push_back('\n');
 		return 0;
 	}
 
-	static void xxdEmitRow(const std::vector<unsigned char>& bytes, std::size_t addr,
-			std::size_t end, std::size_t cols) {
-		std::fprintf(cmdOut(), "%08zx:", addr);
+	static void appendXxdRow(std::string& out, const std::vector<unsigned char>& bytes,
+			std::size_t addr, std::size_t end, std::size_t cols) {
+		appendInBase(out, addr, 16, 8);
+		out.push_back(':');
 		for (std::size_t i = addr; i < addr + cols; ++i) {
-			if ((i - addr) % 2 == 0) std::fprintf(cmdOut(), " ");
-			if (i < end) std::fprintf(cmdOut(), "%02x", bytes[i]);
-			else         std::fprintf(cmdOut(), "  ");
+			if ((i - addr) % 2 == 0) out.push_back(' ');
+			if (i < end) appendInBase(out, bytes[i], 16, 2);
+			else         out += "  ";
 		}
 
-		std::fprintf(cmdOut(), "  ");
+		out += "  ";
 		for (std::size_t i = addr; i < end; ++i) {
 			const unsigned char c = bytes[i];
-			std::fputc((c >= 32 && c < 127) ? c : '.', cmdOut());
+			out.push_back((c >= 32 && c < 127) ? static_cast<char>(c) : '.');
 		}
 
-		std::fprintf(cmdOut(), "\n");
+		out.push_back('\n');
 	}
 
 	static int xxdEmitDefault(const std::vector<unsigned char>& bytes, int cols) {
 		const std::size_t row_width = static_cast<std::size_t>(cols);
+		BlockWriter writer(cmdOut());
 		std::size_t addr = 0;
 		while (addr < bytes.size()) {
 			const std::size_t end = (std::min)(bytes.size(), addr + row_width);
-			xxdEmitRow(bytes, addr, end, row_width);
+			appendXxdRow(writer.text(), bytes, addr, end, row_width);
+			if (!writer.drain()) return stdoutFailureStatus();
 			addr = end;
 		}
 
@@ -345,30 +352,44 @@ namespace wbsh {
 	static const std::size_t kUuLineBytes = 45;
 	static const std::size_t kUuBase64Wrap = 60;
 
-	static std::string base32Encode(const std::vector<unsigned char>& in) {
-		std::string out;
-		for (std::size_t i = 0; i < in.size(); i += 5) {
-			const std::size_t take = (std::min)(static_cast<std::size_t>(5), in.size() - i);
-			unsigned long long group = 0;
-			for (std::size_t k = 0; k < 5; ++k) {
-				group = (group << 8) | (k < take ? in[i + k] : 0);
-			}
+	static void encodeBase32Group(const unsigned char* bytes, std::size_t count, char* text) {
+		unsigned long long group = 0;
+		for (std::size_t k = 0; k < 5; ++k) group = (group << 8) | (k < count ? bytes[k] : 0);
 
-			const std::size_t significant = (take * 8 + 4) / 5;
-			for (std::size_t k = 0; k < 8; ++k) {
-				const unsigned index = static_cast<unsigned>((group >> (35 - 5 * k)) & 0x1F);
-				out.push_back(k < significant ? kBase32Alphabet[index] : '=');
-			}
+		const std::size_t significant = (count * 8 + 4) / 5;
+		for (std::size_t k = 0; k < 8; ++k) {
+			const std::size_t index = static_cast<std::size_t>((group >> (35 - 5 * k)) & 0x1F);
+			text[k] = k < significant ? kBase32Alphabet[index] : '=';
+		}
+	}
+
+	static std::string base32Encode(const std::vector<unsigned char>& in) {
+		std::string out((in.size() + 4) / 5 * 8, '\0');
+		char* text = out.data();
+		for (std::size_t i = 0; i < in.size(); i += 5, text += 8) {
+			const std::size_t left = in.size() - i;
+			if (left >= 5) encodeBase32Group(in.data() + i, 5, text);
+			else           encodeBase32Group(in.data() + i, left, text);
 		}
 
 		return out;
 	}
 
+	static std::array<signed char, 256> buildBase32Values() {
+		std::array<signed char, 256> values{};
+		values.fill(-1);
+		for (int k = 0; k < 32; ++k) {
+			const int upper = kBase32Alphabet[k];
+			values[upper] = static_cast<signed char>(k);
+			values[std::tolower(upper)] = static_cast<signed char>(k);
+		}
+
+		return values;
+	}
+
 	static int base32Value(char c) {
-		const int upper = std::toupper(static_cast<unsigned char>(c));
-		const char* found = std::strchr(kBase32Alphabet, upper);
-		if (found == nullptr || c == '\0') return -1;
-		return static_cast<int>(found - kBase32Alphabet);
+		static const std::array<signed char, 256> values = buildBase32Values();
+		return values[static_cast<unsigned char>(c)];
 	}
 
 	static bool base32Decode(const std::string& in, bool ignore_garbage,
@@ -416,9 +437,9 @@ namespace wbsh {
 		return value == 0 ? '`' : static_cast<char>(' ' + value);
 	}
 
-	static void uuEncodeLine(const std::vector<unsigned char>& bytes, std::size_t at,
-	                         std::size_t take) {
-		std::string line(1, uuChar(static_cast<unsigned>(take)));
+	static void appendUuLine(std::string& line, const std::vector<unsigned char>& bytes,
+	                         std::size_t at, std::size_t take) {
+		line.push_back(uuChar(static_cast<unsigned>(take)));
 		for (std::size_t k = 0; k < take; k += 3) {
 			const unsigned b0 = bytes[at + k];
 			const unsigned b1 = k + 1 < take ? bytes[at + k + 1] : 0;
@@ -429,7 +450,14 @@ namespace wbsh {
 			line.push_back(uuChar(b2 & 0x3F));
 		}
 
-		std::fprintf(cmdOut(), "%s\n", line.c_str());
+		line.push_back('\n');
+	}
+
+	static void uuEncodeBytes(const std::vector<unsigned char>& bytes) {
+		BlockWriter writer(cmdOut());
+		for (std::size_t at = 0; at < bytes.size() && writer.drain(); at += kUuLineBytes) {
+			appendUuLine(writer.text(), bytes, at, (std::min)(kUuLineBytes, bytes.size() - at));
+		}
 	}
 
 	static const std::vector<OptDef> kUuencodeOptions = {
@@ -460,10 +488,7 @@ namespace wbsh {
 			return 0;
 		}
 
-		for (std::size_t at = 0; at < bytes.size(); at += kUuLineBytes) {
-			uuEncodeLine(bytes, at, (std::min)(kUuLineBytes, bytes.size() - at));
-		}
-
+		uuEncodeBytes(bytes);
 		std::fprintf(cmdOut(), "`\nend\n");
 		std::fflush(cmdOut());
 		return 0;

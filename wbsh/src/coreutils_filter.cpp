@@ -8,15 +8,20 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <numeric>
 #include <random>
 #include <string>
+#include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "asciitext.h"
+#include "blockwriter.h"
 #include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
@@ -42,9 +47,24 @@ namespace wbsh {
 			std::vector<std::string> files;
 		};
 
+		/// Both point into the file's text; the other fields are found when
+		/// the line is printed.
 		struct JoinLine {
-			std::vector<std::string> fields;
-			std::string key;
+			std::string_view text;
+			std::string_view key;
+		};
+
+		struct JoinFile {
+			std::string text;
+			std::vector<JoinLine> lines;
+			std::size_t key_field = 1;
+		};
+
+		/// A line about to be printed, or the side that found no partner.
+		struct JoinSide {
+			bool present = false;
+			std::size_t key_field = 1;
+			std::vector<std::string_view> fields;
 		};
 
 		struct GroupRange {
@@ -64,6 +84,15 @@ namespace wbsh {
 			std::vector<std::string> operands;
 		};
 
+		/// What shuf picks from: lines, or with -i the numbers from low on.
+		struct ShufSource {
+			std::string text;
+			std::vector<std::string_view> lines;
+			bool numbers = false;
+			long long low = 0;
+			std::uint64_t size = 0;
+		};
+
 		struct StringsOptions {
 			std::size_t min_length = 4;
 			char radix = '\0';
@@ -72,35 +101,80 @@ namespace wbsh {
 		};
 
 		struct TsortGraph {
-			std::vector<std::string> names;
-			std::unordered_map<std::string, std::size_t> index;
-			std::vector<std::vector<std::size_t>> edges;
+			std::string text;
+			std::vector<std::string_view> names;
+			std::unordered_map<std::string_view, std::size_t> index;
+			std::vector<std::pair<std::size_t, std::size_t>> pairs;
+			/// The successors of node N are targets[starts[N]] up to
+			/// targets[starts[N + 1]], in input order.
+			std::vector<std::size_t> starts;
+			std::vector<std::size_t> targets;
 			std::vector<std::size_t> indegree;
 		};
 
 	}  // namespace filter_detail
 
+	static const std::size_t kStringsBlock = 64 * 1024;
+
 	using filter_detail::GroupRange;
+	using filter_detail::JoinFile;
 	using filter_detail::JoinLine;
 	using filter_detail::JoinOptions;
+	using filter_detail::JoinSide;
 	using filter_detail::OutputField;
 	using filter_detail::ShufOptions;
+	using filter_detail::ShufSource;
 	using filter_detail::StringsOptions;
 	using filter_detail::TsortGraph;
 
-	static std::vector<std::string> splitJoinFields(const std::string& line, char separator) {
-		if (separator != '\0') return splitAtChar(line, separator);
+	static bool isFieldBlank(char c) {
+		return c == ' ' || c == '\t';
+	}
 
-		std::vector<std::string> fields;
+	static void appendWords(std::string_view line, std::vector<std::string_view>& words) {
 		std::size_t at = 0;
 		while (at < line.size()) {
-			while (at < line.size() && (line[at] == ' ' || line[at] == '\t')) ++at;
+			while (at < line.size() && isFieldBlank(line[at])) ++at;
 			const std::size_t start = at;
-			while (at < line.size() && line[at] != ' ' && line[at] != '\t') ++at;
-			if (at > start) fields.push_back(line.substr(start, at - start));
+			while (at < line.size() && !isFieldBlank(line[at])) ++at;
+			if (at > start) words.push_back(line.substr(start, at - start));
+		}
+	}
+
+	static void splitJoinFields(std::string_view line, char separator,
+	                            std::vector<std::string_view>& fields) {
+		fields.clear();
+		if (separator == '\0') {
+			appendWords(line, fields);
+			return;
 		}
 
-		return fields;
+		std::size_t end = line.find(separator);
+		for (; end != std::string_view::npos; end = line.find(separator)) {
+			fields.push_back(line.substr(0, end));
+			line.remove_prefix(end + 1);
+		}
+
+		fields.push_back(line);
+	}
+
+	/// Calls @p on_line with each line of @p text, the last one with or without its end.
+	template <typename Fn>
+	static void forEachTextLine(std::string_view text, char terminator, Fn on_line) {
+		while (!text.empty()) {
+			const std::size_t end = (std::min)(text.find(terminator), text.size());
+			on_line(text.substr(0, end));
+			text.remove_prefix((std::min)(end + 1, text.size()));
+		}
+	}
+
+	static bool readText(Executor& exec, const std::string& file, std::string& text) {
+		std::FILE* stream = openInputOrStdin(exec, file);
+		if (stream == nullptr) return false;
+
+		appendStreamText(stream, text);
+		closeUnlessStdin(stream);
+		return !commandInterrupted();
 	}
 
 	static bool parseOutputFields(const std::string& spec, std::vector<OutputField>& format) {
@@ -224,137 +298,174 @@ namespace wbsh {
 		return false;
 	}
 
-	static bool readJoinFile(Executor& exec, const std::string& file, std::size_t field,
-	                         const JoinOptions& options, std::vector<JoinLine>& out) {
-		std::vector<std::string> lines;
-		if (!readAllLines(exec, file, lines)) {
-			perr("join", file + ": " + std::strerror(errno));
+	static bool readJoinFile(Executor& exec, const std::string& name, const JoinOptions& options,
+	                         JoinFile& file) {
+		if (!readText(exec, name, file.text)) {
+			perr("join", name + ": " + std::strerror(errno));
 			return false;
 		}
 
-		for (const std::string& line : lines) {
-			JoinLine entry;
-			entry.fields = splitJoinFields(line, options.separator);
-			entry.key = field <= entry.fields.size() ? entry.fields[field - 1] : "";
-			if (options.ignore_case) entry.key = lowerAscii(entry.key);
-			out.push_back(entry);
-		}
-
+		std::vector<std::string_view> fields;
+		forEachTextLine(file.text, '\n', [&](std::string_view text) {
+			splitJoinFields(text, options.separator, fields);
+			const bool has_key = file.key_field <= fields.size();
+			file.lines.push_back({ text, has_key ? fields[file.key_field - 1]
+				: std::string_view() });
+		});
 		return true;
 	}
 
-	static std::string joinFieldOr(const JoinLine* line, std::size_t field,
-	                               const std::string& fill) {
-		if (line == nullptr || field > line->fields.size()) return fill;
-		return line->fields[field - 1];
+	static std::string_view joinFieldOr(const JoinSide& side, std::size_t field,
+	                                    std::string_view fill) {
+		return side.present && field <= side.fields.size() ? side.fields[field - 1] : fill;
 	}
 
-	static std::string formattedJoinLine(const JoinLine* left, const JoinLine* right,
-	                                     const JoinOptions& options) {
-		const JoinLine* keyed = left != nullptr ? left : right;
-		const std::size_t key_field = left != nullptr ? options.field1 : options.field2;
-		std::string out;
-		bool first = true;
-		for (const OutputField& field : options.format) {
-			std::string text = options.empty;
-			if (field.file == 0) text = joinFieldOr(keyed, key_field, options.empty);
-			if (field.file == 1) text = joinFieldOr(left, field.field, options.empty);
-			if (field.file == 2) text = joinFieldOr(right, field.field, options.empty);
-			if (!first) out.push_back(options.separator == '\0' ? ' ' : options.separator);
-			out += text;
-			first = false;
-		}
+	static void appendOtherFields(std::string& out, const JoinSide& side, char separator) {
+		if (!side.present) return;
 
-		return out;
-	}
-
-	static void appendOtherFields(std::string& out, const JoinLine* line, std::size_t key_field,
-	                              char separator) {
-		if (line == nullptr) return;
-		for (std::size_t k = 0; k < line->fields.size(); ++k) {
-			if (k + 1 == key_field) continue;
-			out.push_back(separator == '\0' ? ' ' : separator);
-			out += line->fields[k];
+		for (std::size_t field = 1; field <= side.fields.size(); ++field) {
+			if (field == side.key_field) continue;
+			out.push_back(separator);
+			out += side.fields[field - 1];
 		}
 	}
 
-	static void printJoinLine(const JoinLine* left, const JoinLine* right,
-	                          const JoinOptions& options) {
-		if (!options.format.empty()) {
-			std::fprintf(cmdOut(), "%s\n", formattedJoinLine(left, right, options).c_str());
-			return;
+	/// Puts joined lines together and writes them.
+	class JoinPrinter {
+	public:
+		JoinPrinter(const JoinOptions& options) : options_(options), writer_(cmdOut()) {
+			left_.key_field = options.field1;
+			right_.key_field = options.field2;
 		}
 
-		const JoinLine* keyed = left != nullptr ? left : right;
-		const std::size_t key_field = left != nullptr ? options.field1 : options.field2;
-		std::string out = joinFieldOr(keyed, key_field, "");
-		appendOtherFields(out, left, options.field1, options.separator);
-		appendOtherFields(out, right, options.field2, options.separator);
-		std::fprintf(cmdOut(), "%s\n", out.c_str());
+		/// False once the output is gone or Ctrl+C was pressed.
+		bool print(const JoinLine* left, const JoinLine* right) {
+			loadSide(left_, left);
+			loadSide(right_, right);
+			if (options_.format.empty()) appendWholeLines();
+			else                         appendChosenFields();
+
+			writer_.text().push_back('\n');
+			return writer_.drain() && !commandInterrupted();
+		}
+
+	private:
+		void loadSide(JoinSide& side, const JoinLine* line) {
+			side.present = line != nullptr;
+			if (side.present) splitJoinFields(line->text, options_.separator, side.fields);
+		}
+
+		std::string_view keyOr(std::string_view fill) const {
+			const JoinSide& keyed = left_.present ? left_ : right_;
+			return joinFieldOr(keyed, keyed.key_field, fill);
+		}
+
+		void appendWholeLines() {
+			writer_.text() += keyOr("");
+			appendOtherFields(writer_.text(), left_, separator_);
+			appendOtherFields(writer_.text(), right_, separator_);
+		}
+
+		void appendChosenFields() {
+			bool first = true;
+			for (const OutputField& field : options_.format) {
+				const JoinSide& side = field.file == 1 ? left_ : right_;
+				if (!first) writer_.text().push_back(separator_);
+				first = false;
+				writer_.text() += field.file == 0 ? keyOr(options_.empty)
+					: joinFieldOr(side, field.field, options_.empty);
+			}
+		}
+
+		const JoinOptions& options_;
+		const char separator_ = options_.separator == '\0' ? ' ' : options_.separator;
+		BlockWriter writer_;
+		JoinSide left_;
+		JoinSide right_;
+	};
+
+	static int compareJoinKeys(std::string_view a, std::string_view b, const JoinOptions& options) {
+		if (!options.ignore_case) return a.compare(b);
+
+		const std::size_t common = (std::min)(a.size(), b.size());
+		for (std::size_t k = 0; k < common; ++k) {
+			const int ca = std::tolower(static_cast<unsigned char>(a[k]));
+			const int cb = std::tolower(static_cast<unsigned char>(b[k]));
+			if (ca != cb) return ca - cb;
+		}
+
+		return a.size() == b.size() ? 0 : a.size() < b.size() ? -1 : 1;
 	}
 
-	static std::size_t groupEnd(const std::vector<JoinLine>& lines, std::size_t start) {
+	static std::size_t groupEnd(const std::vector<JoinLine>& lines, std::size_t start,
+	                            const JoinOptions& options) {
 		std::size_t end = start + 1;
-		while (end < lines.size() && lines[end].key == lines[start].key) ++end;
+		while (end < lines.size()
+			&& compareJoinKeys(lines[end].key, lines[start].key, options) == 0) ++end;
 		return end;
 	}
 
-	static void printUnpaired(const std::vector<JoinLine>& lines, std::size_t from,
-	                          std::size_t to, int file, const JoinOptions& options) {
-		if (!options.unpaired[file]) return;
-		for (std::size_t k = from; k < to; ++k) {
-			if (file == 1) printJoinLine(&lines[k], nullptr, options);
-			else           printJoinLine(nullptr, &lines[k], options);
+	static void printUnpaired(JoinPrinter& printer, const JoinFile& file, GroupRange range,
+	                          int number, const JoinOptions& options) {
+		if (!options.unpaired[number]) return;
+
+		for (std::size_t k = range.begin; k < range.end; ++k) {
+			const JoinLine* line = &file.lines[k];
+			const bool more = number == 1 ? printer.print(line, nullptr)
+				: printer.print(nullptr, line);
+			if (!more) return;
 		}
 	}
 
-	static void printPairs(const std::vector<JoinLine>& left, GroupRange left_group,
-	                       const std::vector<JoinLine>& right, GroupRange right_group,
-	                       const JoinOptions& options) {
+	static void printPairs(JoinPrinter& printer, const JoinFile& left, GroupRange left_group,
+	                       const JoinFile& right, GroupRange right_group) {
 		for (std::size_t a = left_group.begin; a < left_group.end; ++a) {
 			for (std::size_t b = right_group.begin; b < right_group.end; ++b) {
-				printJoinLine(&left[a], &right[b], options);
+				if (!printer.print(&left.lines[a], &right.lines[b])) return;
 			}
 		}
 	}
 
-	static void mergeJoin(const std::vector<JoinLine>& left, const std::vector<JoinLine>& right,
+	static void mergeJoin(const JoinFile& left, const JoinFile& right,
 	                      const JoinOptions& options) {
+		JoinPrinter printer(options);
 		std::size_t i = 0;
 		std::size_t j = 0;
-		while (i < left.size() && j < right.size()) {
-			const int order = left[i].key.compare(right[j].key);
+		while (i < left.lines.size() && j < right.lines.size()) {
+			const int order = compareJoinKeys(left.lines[i].key, right.lines[j].key, options);
 			if (order < 0) {
-				printUnpaired(left, i, i + 1, 1, options);
+				printUnpaired(printer, left, { i, i + 1 }, 1, options);
 				++i;
 				continue;
 			}
 
 			if (order > 0) {
-				printUnpaired(right, j, j + 1, 2, options);
+				printUnpaired(printer, right, { j, j + 1 }, 2, options);
 				++j;
 				continue;
 			}
 
-			const GroupRange left_group = { i, groupEnd(left, i) };
-			const GroupRange right_group = { j, groupEnd(right, j) };
-			if (!options.only_unpaired) printPairs(left, left_group, right, right_group, options);
+			const GroupRange left_group = { i, groupEnd(left.lines, i, options) };
+			const GroupRange right_group = { j, groupEnd(right.lines, j, options) };
+			if (!options.only_unpaired) printPairs(printer, left, left_group, right, right_group);
 			i = left_group.end;
 			j = right_group.end;
 		}
 
-		printUnpaired(left, i, left.size(), 1, options);
-		printUnpaired(right, j, right.size(), 2, options);
+		printUnpaired(printer, left, { i, left.lines.size() }, 1, options);
+		printUnpaired(printer, right, { j, right.lines.size() }, 2, options);
 	}
 
 	static int builtin_join(Executor& exec, const std::vector<std::string>& args) {
 		JoinOptions options;
 		if (!parseJoinArgs(args, options)) return 1;
 
-		std::vector<JoinLine> left;
-		std::vector<JoinLine> right;
-		if (!readJoinFile(exec, options.files[0], options.field1, options, left)) return 1;
-		if (!readJoinFile(exec, options.files[1], options.field2, options, right)) return 1;
+		JoinFile left;
+		JoinFile right;
+		left.key_field = options.field1;
+		right.key_field = options.field2;
+		if (!readJoinFile(exec, options.files[0], options, left)) return 1;
+		if (!readJoinFile(exec, options.files[1], options, right)) return 1;
 
 		mergeJoin(left, right, options);
 		std::fflush(cmdOut());
@@ -405,64 +516,104 @@ namespace wbsh {
 		return true;
 	}
 
-	static bool shufInputLines(Executor& exec, const ShufOptions& options,
-	                           std::vector<std::string>& lines) {
-		if (options.echo_args) {
-			lines = options.operands;
+	static bool openShufSource(Executor& exec, const ShufOptions& options, ShufSource& source) {
+		if (options.have_range) {
+			source.numbers = true;
+			source.low = options.low;
+			source.size = static_cast<std::uint64_t>(options.high)
+				- static_cast<std::uint64_t>(options.low) + 1;
 			return true;
 		}
 
-		if (options.have_range) {
-			for (long long value = options.low; value <= options.high; ++value) {
-				if (commandInterrupted()) return false;
-
-				lines.push_back(std::to_string(value));
-			}
-
+		if (options.echo_args) {
+			source.lines.assign(options.operands.begin(), options.operands.end());
+			source.size = source.lines.size();
 			return true;
 		}
 
 		const std::string file = options.operands.empty() ? "-" : options.operands[0];
-		if (readAllLines(exec, file, lines)) return true;
+		if (!readText(exec, file, source.text)) {
+			perr("shuf", file + ": " + std::strerror(errno));
+			return false;
+		}
 
-		perr("shuf", file + ": " + std::strerror(errno));
-		return false;
+		forEachTextLine(source.text, options.zero_terminated ? '\0' : '\n',
+			[&](std::string_view line) { source.lines.push_back(line); });
+		source.size = source.lines.size();
+		return true;
 	}
 
-	static bool writeShufLine(std::FILE* out, const std::string& line, char terminator) {
-		if (std::fwrite(line.data(), 1, line.size(), out) != line.size()) return false;
-		return std::fputc(terminator, out) != EOF;
+	static bool writeShufItem(BlockWriter& writer, const ShufSource& source, std::uint64_t index,
+	                          char terminator) {
+		if (source.numbers) appendDecimal(writer.text(), source.low + static_cast<long long>(index));
+		else                writer.text() += source.lines[static_cast<std::size_t>(index)];
+
+		writer.text().push_back(terminator);
+		return writer.drain() && !commandInterrupted();
 	}
 
-	static void emitShuffled(std::FILE* out, std::vector<std::string>& lines,
-	                         const ShufOptions& options) {
+	static std::uint64_t pickUpTo(std::uint64_t highest, std::mt19937_64& generator) {
+		return std::uniform_int_distribution<std::uint64_t>(0, highest)(generator);
+	}
+
+	// Fisher-Yates over all the places, stopped after @p count.
+	template <typename Fn>
+	static void drawFromAll(std::uint64_t size, std::uint64_t count, std::mt19937_64& generator,
+	                        Fn on_index) {
+		std::vector<std::uint64_t> places(static_cast<std::size_t>(size));
+		std::iota(places.begin(), places.end(), std::uint64_t{ 0 });
+		for (std::uint64_t k = 0; k < count; ++k) {
+			const std::uint64_t other = k + pickUpTo(size - k - 1, generator);
+			std::swap(places[static_cast<std::size_t>(k)], places[static_cast<std::size_t>(other)]);
+			if (!on_index(places[static_cast<std::size_t>(k)])) return;
+		}
+	}
+
+	// The same, remembering only the places that changed: a few numbers out
+	// of a billion need no list of them all.
+	template <typename Fn>
+	static void drawFew(std::uint64_t size, std::uint64_t count, std::mt19937_64& generator,
+	                    Fn on_index) {
+		std::unordered_map<std::uint64_t, std::uint64_t> moved;
+		for (std::uint64_t k = 0; k < count; ++k) {
+			const std::uint64_t other = k + pickUpTo(size - k - 1, generator);
+			const std::uint64_t here = moved.emplace(k, k).first->second;
+			const std::uint64_t picked = moved.emplace(other, other).first->second;
+			moved[other] = here;
+			moved.erase(k);
+			if (!on_index(picked)) return;
+		}
+	}
+
+	static void emitShuffled(std::FILE* out, const ShufSource& source, const ShufOptions& options) {
+		constexpr std::uint64_t kFewOf = 16;
+		if (source.size == 0) return;
+
 		std::random_device seed;
 		std::mt19937_64 generator((static_cast<unsigned long long>(seed()) << 32) ^ seed());
-		const char terminator = options.zero_terminated ? '\0' : '\n';
+		BlockWriter writer(out);
+		const auto write = [&](std::uint64_t index) {
+			return writeShufItem(writer, source, index, options.zero_terminated ? '\0' : '\n');
+		};
 		if (options.repeat) {
-			if (lines.empty()) return;
-			std::uniform_int_distribution<std::size_t> pick(0, lines.size() - 1);
 			for (unsigned long long k = 0; k < options.count; ++k) {
-				if (!writeShufLine(out, lines[pick(generator)], terminator)) return;
+				if (!write(pickUpTo(source.size - 1, generator))) return;
 			}
 
 			return;
 		}
 
-		std::shuffle(lines.begin(), lines.end(), generator);
-		const std::size_t shown = static_cast<std::size_t>(
-			(std::min)(static_cast<unsigned long long>(lines.size()), options.count));
-		for (std::size_t k = 0; k < shown; ++k) {
-			if (!writeShufLine(out, lines[k], terminator)) return;
-		}
+		const std::uint64_t count = (std::min)(source.size, std::uint64_t{ options.count });
+		if (count < source.size / kFewOf) drawFew(source.size, count, generator, write);
+		else                              drawFromAll(source.size, count, generator, write);
 	}
 
 	static int builtin_shuf(Executor& exec, const std::vector<std::string>& args) {
 		ShufOptions options;
 		if (!parseShufArgs(args, options)) return 1;
 
-		std::vector<std::string> lines;
-		if (!shufInputLines(exec, options, lines)) return 1;
+		ShufSource source;
+		if (!openShufSource(exec, options, source)) return 1;
 
 		std::FILE* out = options.output.empty() ? cmdOut() : fopenNative(exec, options.output,
 			"wb");
@@ -471,37 +622,42 @@ namespace wbsh {
 			return 1;
 		}
 
-		emitShuffled(out, lines, options);
+		emitShuffled(out, source, options);
 		if (out != cmdOut()) std::fclose(out);
 		std::fflush(cmdOut());
 		return 0;
 	}
 
-	static std::size_t tsortNode(TsortGraph& graph, const std::string& name) {
-		const auto found = graph.index.find(name);
-		if (found != graph.index.end()) return found->second;
+	static std::size_t tsortNode(TsortGraph& graph, std::string_view name) {
+		const auto [found, added] = graph.index.emplace(name, graph.names.size());
+		if (added) graph.names.push_back(name);
+		return found->second;
+	}
 
-		const std::size_t id = graph.names.size();
-		graph.index.emplace(name, id);
-		graph.names.push_back(name);
-		graph.edges.emplace_back();
-		graph.indegree.push_back(0);
-		return id;
+	// Counts the successors of each node, then puts them in place.
+	static void linkTsortNodes(TsortGraph& graph) {
+		graph.starts.assign(graph.names.size() + 1, 0);
+		graph.indegree.assign(graph.names.size(), 0);
+		graph.targets.resize(graph.pairs.size());
+		for (const auto& [from, to] : graph.pairs) {
+			++graph.starts[from + 1];
+			++graph.indegree[to];
+		}
+
+		std::partial_sum(graph.starts.begin(), graph.starts.end(), graph.starts.begin());
+		std::vector<std::size_t> next = graph.starts;
+		for (const auto& [from, to] : graph.pairs) graph.targets[next[from]++] = to;
 	}
 
 	static bool readTsortGraph(Executor& exec, const std::string& file, TsortGraph& graph) {
-		std::vector<std::string> lines;
-		if (!readAllLines(exec, file, lines)) {
+		if (!readText(exec, file, graph.text)) {
 			perr("tsort", file + ": " + std::strerror(errno));
 			return false;
 		}
 
-		std::vector<std::string> tokens;
-		for (const std::string& line : lines) {
-			const std::vector<std::string> words = splitJoinFields(line, '\0');
-			tokens.insert(tokens.end(), words.begin(), words.end());
-		}
-
+		std::vector<std::string_view> tokens;
+		forEachTextLine(graph.text, '\n',
+			[&](std::string_view line) { appendWords(line, tokens); });
 		if (tokens.size() % 2 != 0) {
 			perr("tsort", file + ": input contains an odd number of tokens");
 			return false;
@@ -510,20 +666,11 @@ namespace wbsh {
 		for (std::size_t k = 0; k < tokens.size(); k += 2) {
 			const std::size_t from = tsortNode(graph, tokens[k]);
 			const std::size_t to = tsortNode(graph, tokens[k + 1]);
-			if (from == to) continue;
-			graph.edges[from].push_back(to);
-			++graph.indegree[to];
+			if (from != to) graph.pairs.emplace_back(from, to);
 		}
 
+		linkTsortNodes(graph);
 		return true;
-	}
-
-	static std::size_t firstRemaining(const TsortGraph& graph, const std::vector<bool>& done) {
-		for (std::size_t k = 0; k < graph.names.size(); ++k) {
-			if (!done[k]) return k;
-		}
-
-		return graph.names.size();
 	}
 
 	static void reportTsortLoop(const TsortGraph& graph, const std::vector<bool>& done,
@@ -532,11 +679,11 @@ namespace wbsh {
 		std::vector<bool> seen(graph.names.size(), false);
 		for (std::size_t node = start; !seen[node];) {
 			seen[node] = true;
-			std::fprintf(cmdErr(), "tsort: %s\n", graph.names[node].c_str());
+			std::fprintf(cmdErr(), "tsort: %s\n", std::string(graph.names[node]).c_str());
 			std::size_t next = node;
-			for (const std::size_t to : graph.edges[node]) {
-				if (done[to]) continue;
-				next = to;
+			for (std::size_t k = graph.starts[node]; k < graph.starts[node + 1]; ++k) {
+				if (done[graph.targets[k]]) continue;
+				next = graph.targets[k];
 				break;
 			}
 
@@ -546,32 +693,38 @@ namespace wbsh {
 	}
 
 	static void releaseNode(TsortGraph& graph, std::size_t node, std::vector<std::size_t>& ready) {
-		for (const std::size_t to : graph.edges[node]) {
-			if (--graph.indegree[to] == 0) ready.push_back(to);
+		for (std::size_t k = graph.starts[node]; k < graph.starts[node + 1]; ++k) {
+			if (--graph.indegree[graph.targets[k]] == 0) ready.push_back(graph.targets[k]);
 		}
 	}
 
+	// @c ready keeps the nodes already printed in front of those waiting, and
+	// @c first_left only moves on, so each node is looked at once.
 	static bool printTopologicalOrder(TsortGraph& graph, const std::string& file) {
 		std::vector<std::size_t> ready;
 		for (std::size_t k = 0; k < graph.names.size(); ++k) {
 			if (graph.indegree[k] == 0) ready.push_back(k);
 		}
 
+		BlockWriter writer(cmdOut());
 		std::vector<bool> done(graph.names.size(), false);
+		std::size_t first_left = 0;
 		bool acyclic = true;
 		for (std::size_t emitted = 0; emitted < graph.names.size(); ++emitted) {
-			if (ready.empty()) {
-				const std::size_t stuck = firstRemaining(graph, done);
-				reportTsortLoop(graph, done, stuck, file);
+			if (emitted == ready.size()) {
+				while (done[first_left]) ++first_left;
+				writer.flush();
+				reportTsortLoop(graph, done, first_left, file);
 				acyclic = false;
-				graph.indegree[stuck] = 0;
-				ready.push_back(stuck);
+				graph.indegree[first_left] = 0;
+				ready.push_back(first_left);
 			}
 
-			const std::size_t node = ready.front();
-			ready.erase(ready.begin());
+			const std::size_t node = ready[emitted];
 			done[node] = true;
-			std::fprintf(cmdOut(), "%s\n", graph.names[node].c_str());
+			writer.text().append(graph.names[node]).push_back('\n');
+			if (!writer.drain() || commandInterrupted()) break;
+
 			releaseNode(graph, node, ready);
 		}
 
@@ -615,13 +768,16 @@ namespace wbsh {
 		return true;
 	}
 
-	static void printStringRun(const std::string& run, unsigned long long offset,
-	                           const StringsOptions& options, const std::string& name) {
-		if (options.show_name) std::fprintf(cmdOut(), "%s: ", name.c_str());
-		if (options.radix == 'o') std::fprintf(cmdOut(), "%7llo ", offset);
-		if (options.radix == 'd') std::fprintf(cmdOut(), "%7llu ", offset);
-		if (options.radix == 'x') std::fprintf(cmdOut(), "%7llx ", offset);
-		std::fprintf(cmdOut(), "%s\n", run.c_str());
+	static void appendStringRun(std::string& out, const std::string& run,
+	                            unsigned long long offset, const StringsOptions& options,
+	                            const std::string& name) {
+		if (options.show_name) out.append(name).append(": ");
+
+		char place[32] = "";
+		if (options.radix == 'o') std::snprintf(place, sizeof(place), "%7llo ", offset);
+		if (options.radix == 'd') std::snprintf(place, sizeof(place), "%7llu ", offset);
+		if (options.radix == 'x') std::snprintf(place, sizeof(place), "%7llx ", offset);
+		out.append(place).append(run).push_back('\n');
 	}
 
 	static bool isStringByte(int byte) {
@@ -630,22 +786,30 @@ namespace wbsh {
 
 	static void scanStrings(std::FILE* stream, const StringsOptions& options,
 	                        const std::string& name) {
+		std::vector<char> block(kStringsBlock);
 		std::string run;
 		unsigned long long offset = 0;
-		unsigned long long run_start = 0;
-		for (int byte = readByte(stream); byte != EOF; byte = readByte(stream), ++offset) {
-			if (isStringByte(byte)) {
-				if (run.empty()) run_start = offset;
-				run.push_back(static_cast<char>(byte));
-				continue;
+		BlockWriter writer(cmdOut());
+		const auto end_run = [&](unsigned long long end) {
+			if (run.size() >= options.min_length) {
+				appendStringRun(writer.text(), run, end - run.size(), options, name);
 			}
 
-			if (run.size() >= options.min_length) printStringRun(run, run_start, options, name);
 			run.clear();
-			if (stdoutFailed()) return;
+		};
+		while (writer.flush()) {
+			const std::size_t got = readAvailable(stream, block.data(), block.size());
+			if (got == 0) break;
+
+			for (std::size_t k = 0; k < got; ++k) {
+				if (isStringByte(static_cast<unsigned char>(block[k]))) run.push_back(block[k]);
+				else if (!run.empty())                                  end_run(offset + k);
+			}
+
+			offset += got;
 		}
 
-		if (run.size() >= options.min_length) printStringRun(run, run_start, options, name);
+		end_run(offset);
 	}
 
 	static int builtin_strings(Executor& exec, const std::vector<std::string>& args) {

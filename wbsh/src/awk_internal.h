@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -65,10 +66,13 @@ namespace wbsh {
 				return result;
 			}
 
-			static AwkValue pendingInput(std::string value) {
-				AwkValue result = str(std::move(value));
-				result.strnum_pending = true;
-				return result;
+			/// Becomes a freshly split field.
+			void setPending(std::string_view value) {
+				text.assign(value);
+				number = 0.0;
+				is_number = false;
+				is_string = true;
+				strnum_pending = true;
 			}
 
 			void resolvePending() {

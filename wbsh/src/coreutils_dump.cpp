@@ -10,13 +10,16 @@
 #include "coreutils_internal.h"
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include "blockwriter.h"
 #include "commandio.h"
 #include "executor.h"
 #include "hexdump_format.h"
@@ -61,8 +64,12 @@ namespace wbsh {
 			std::vector<std::string> files;
 			std::size_t next_file = 0;
 			std::FILE* current = nullptr;
+			/// A read may have to wait for a writer.
+			bool stalls = true;
 			unsigned long long remaining = ~0ULL;
 			bool failed = false;
+			/// Written out before an error is reported.
+			BlockWriter* output = nullptr;
 		};
 
 		struct FormatRun {
@@ -91,15 +98,21 @@ namespace wbsh {
 	static void closeCurrent(DumpInput& input) {
 		if (input.current != nullptr && input.current != cmdIn()) std::fclose(input.current);
 		input.current = nullptr;
+		input.stalls = true;
 	}
 
 	static bool openNextFile(DumpInput& input, const char* cmd) {
 		while (input.next_file < input.files.size()) {
 			const std::string& name = input.files[input.next_file++];
 			input.current = name == "-" ? cmdIn() : fopenNative(*input.exec, name, "rb");
-			if (input.current != nullptr) return true;
+			if (input.current != nullptr) {
+				input.stalls = !isDiskStream(input.current);
+				return true;
+			}
 
-			perr(cmd, name + ": " + std::strerror(errno));
+			const std::string reason = std::strerror(errno);
+			if (input.output != nullptr) input.output->flush();
+			perr(cmd, name + ": " + reason);
 			input.failed = true;
 		}
 
@@ -333,12 +346,12 @@ namespace wbsh {
 	}
 
 	static std::string odAddress(unsigned long long offset, char radix) {
-		char text[32];
+		std::string text;
 		switch (radix) {
-		case 'd': std::snprintf(text, sizeof(text), "%07llu", offset); break;
-		case 'x': std::snprintf(text, sizeof(text), "%06llx", offset); break;
-		case 'n': text[0] = '\0';                                       break;
-		default:  std::snprintf(text, sizeof(text), "%07llo", offset); break;
+		case 'd': appendInBase(text, offset, 10, 7); break;
+		case 'x': appendInBase(text, offset, 16, 6); break;
+		case 'n': break;
+		default:  appendInBase(text, offset, 8, 7);  break;
 		}
 
 		return text;
@@ -378,38 +391,65 @@ namespace wbsh {
 		return std::string(1, static_cast<char>(low));
 	}
 
-	static std::string odNumberCell(const OdType& type, const unsigned char* bytes) {
-		const unsigned long long value = loadLittleEndian(bytes, type.size);
-		char text[64];
-		switch (type.kind) {
-		case OdKind::Octal:
-			std::snprintf(text, sizeof(text), "%0*llo", type.width, value);
-			break;
-		case OdKind::Hex:
-			std::snprintf(text, sizeof(text), "%0*llx", type.width, value);
-			break;
-		case OdKind::Unsigned:
-			std::snprintf(text, sizeof(text), "%llu", value);
-			break;
-		case OdKind::Signed:
-			std::snprintf(text, sizeof(text), "%lld", signExtend(value, type.size));
-			break;
-		case OdKind::Float:
-			std::snprintf(text, sizeof(text), type.size == 4 ? "%.7e" : "%.16e",
-				loadFloat(bytes, type.size));
-			break;
-		default:
-			text[0] = '\0';
-			break;
-		}
+	typedef std::array<std::string, 256> ByteCells;
 
+	static ByteCells buildByteCells(std::string (*cell)(unsigned char)) {
+		ByteCells cells;
+		for (int byte = 0; byte < 256; ++byte) cells[byte] = cell(static_cast<unsigned char>(byte));
+		return cells;
+	}
+
+	static const std::string& cachedCharCell(unsigned char byte) {
+		static const ByteCells cells = buildByteCells(odCharCell);
+		return cells[byte];
+	}
+
+	static const std::string& cachedNamedCell(unsigned char byte) {
+		static const ByteCells cells = buildByteCells(odNamedCell);
+		return cells[byte];
+	}
+
+	static std::string odFloatCell(const OdType& type, const unsigned char* bytes) {
+		char text[64];
+		std::snprintf(text, sizeof(text), type.size == 4 ? "%.7e" : "%.16e",
+			loadFloat(bytes, type.size));
 		return text;
 	}
 
-	static std::string odCell(const OdType& type, const unsigned char* bytes) {
-		if (type.kind == OdKind::Char)  return odCharCell(bytes[0]);
-		if (type.kind == OdKind::Named) return odNamedCell(bytes[0]);
-		return odNumberCell(type, bytes);
+	static std::string odSignedCell(const OdType& type, const unsigned char* bytes) {
+		std::string text;
+		appendDecimal(text, signExtend(loadLittleEndian(bytes, type.size), type.size));
+		return text;
+	}
+
+	static void appendOdCell(std::string& out, const OdType& type, const unsigned char* bytes,
+	                         std::size_t width) {
+		const std::size_t natural = static_cast<std::size_t>(type.width);
+		switch (type.kind) {
+		case OdKind::Char:
+			appendPadded(out, cachedCharCell(bytes[0]), width);
+			break;
+		case OdKind::Named:
+			appendPadded(out, cachedNamedCell(bytes[0]), width);
+			break;
+		case OdKind::Octal:
+		case OdKind::Hex:
+			if (width > natural) out.append(width - natural, ' ');
+			appendInBase(out, loadLittleEndian(bytes, type.size),
+				type.kind == OdKind::Hex ? 16 : 8, natural);
+			break;
+		case OdKind::Unsigned:
+			appendInBase(out, loadLittleEndian(bytes, type.size), 10, width, ' ');
+			break;
+		case OdKind::Signed:
+			appendPadded(out, odSignedCell(type, bytes), width);
+			break;
+		case OdKind::Float:
+			appendPadded(out, odFloatCell(type, bytes), width);
+			break;
+		default:
+			break;
+		}
 	}
 
 	static int odFieldWidth(const OdType& type, const std::vector<OdType>& types) {
@@ -434,35 +474,31 @@ namespace wbsh {
 		return text + "<";
 	}
 
-	static void printOdTypeLine(const OdType& type, const DumpOptions& options,
-	                            std::vector<unsigned char>& row, std::size_t got) {
-		const int width = odFieldWidth(type, options.types);
-		std::string line;
-		std::size_t at = 0;
-		for (; at < got; at += type.size) {
-			const std::string cell = odCell(type, row.data() + at);
+	static void appendOdTypeLine(std::string& line, const OdType& type, const DumpOptions& options,
+	                             const std::vector<unsigned char>& row, std::size_t got) {
+		const std::size_t width = static_cast<std::size_t>(odFieldWidth(type, options.types));
+		for (std::size_t at = 0; at < got; at += type.size) {
 			line.push_back(' ');
-			if (static_cast<int>(cell.size()) < width) line.append(width - cell.size(), ' ');
-			line += cell;
+			appendOdCell(line, type, row.data() + at, width);
 		}
 
 		if (type.show_text) {
 			const std::size_t full = options.row_bytes / type.size;
 			const std::size_t shown = (got + type.size - 1) / type.size;
-			line.append((full - shown) * static_cast<std::size_t>(width + 1), ' ');
+			line.append((full - shown) * (width + 1), ' ');
 			line += odTextColumn(row.data(), got);
 		}
 
-		std::fprintf(cmdOut(), "%s\n", line.c_str());
+		line.push_back('\n');
 	}
 
-	static void printOdRow(const DumpOptions& options, unsigned long long offset,
-	                       std::vector<unsigned char>& row, std::size_t got) {
+	static void appendOdRow(std::string& out, const DumpOptions& options, unsigned long long offset,
+	                        const std::vector<unsigned char>& row, std::size_t got) {
 		const std::string address = odAddress(offset, options.radix);
-		const std::string blank(address.size(), ' ');
 		for (std::size_t k = 0; k < options.types.size(); ++k) {
-			std::fputs(k == 0 ? address.c_str() : blank.c_str(), cmdOut());
-			printOdTypeLine(options.types[k], options, row, got);
+			if (k == 0) out += address;
+			else        out.append(address.size(), ' ');
+			appendOdTypeLine(out, options.types[k], options, row, got);
 		}
 	}
 
@@ -487,53 +523,43 @@ namespace wbsh {
 		std::vector<unsigned char> previous;
 		unsigned long long offset = options.skip;
 		bool squeezing = false;
+		BlockWriter writer(cmdOut());
+		input.output = &writer;
 		for (;;) {
+			if (input.stalls) writer.flush();
 			std::fill(row.begin(), row.end(), 0);
 			const std::size_t got = readInput(input, row.data(), options.row_bytes, "od");
 			if (got == 0 || stdoutFailed()) break;
 
-			const std::vector<unsigned char> current(row.begin(), row.begin() + got);
+			const auto end = row.begin() + static_cast<std::ptrdiff_t>(got);
 			const bool full_row = got == options.row_bytes;
-			const bool repeat = !options.all_rows && full_row && current == previous;
-			if (repeat && !squeezing) std::fprintf(cmdOut(), "*\n");
+			const bool repeat = !options.all_rows && full_row
+				&& std::equal(row.begin(), end, previous.begin(), previous.end());
+			if (repeat && !squeezing) writer.text() += "*\n";
 			squeezing = repeat;
-			if (!repeat) printOdRow(options, offset, row, got);
+			if (!repeat) appendOdRow(writer.text(), options, offset, row, got);
 
-			previous = current;
+			previous.assign(row.begin(), end);
 			offset += got;
+			writer.drain();
 		}
 
 		closeCurrent(input);
-		if (options.radix != 'n') std::fprintf(cmdOut(), "%s\n", odAddress(offset,
-			options.radix).c_str());
+		if (options.radix != 'n') writer.text() += odAddress(offset, options.radix) + "\n";
+		writer.flush();
 		std::fflush(cmdOut());
 		return input.failed ? 1 : 0;
 	}
 
-	static std::string rightTrimmed(std::string text) {
-		while (!text.empty() && text.back() == ' ') text.pop_back();
-		return text;
-	}
-
-	static std::string hexdumpCharCell(unsigned char byte) {
-		const std::string cell = odCharCell(byte);
-		return std::string(cell.size() < 3 ? 3 - cell.size() : 0, ' ') + cell;
-	}
-
-	static std::string hexdumpCanonicalLine(const unsigned char* row, std::size_t got,
-	                                        unsigned long long offset) {
-		char text[16];
-		std::snprintf(text, sizeof(text), "%08llx ", offset);
-		std::string line = text;
+	static void appendCanonicalLine(std::string& line, const unsigned char* row, std::size_t got,
+	                                unsigned long long offset) {
+		appendInBase(line, offset, 16, 8);
+		line.push_back(' ');
 		for (std::size_t k = 0; k < 16; ++k) {
 			if (k == 8) line.push_back(' ');
-			if (k >= got) {
-				line += "   ";
-				continue;
-			}
-
-			std::snprintf(text, sizeof(text), " %02x", row[k]);
-			line += text;
+			line.push_back(' ');
+			if (k < got) appendInBase(line, row[k], 16, 2);
+			else         line += "  ";
 		}
 
 		line += "  |";
@@ -541,58 +567,60 @@ namespace wbsh {
 			line.push_back(row[k] >= 32 && row[k] < 127 ? static_cast<char>(row[k]) : '.');
 		}
 
-		return line + "|";
+		line.push_back('|');
 	}
 
-	static std::string hexdumpWordCell(char format, const unsigned char* row, std::size_t at,
-	                                   std::size_t got) {
-		const unsigned low = row[at];
-		const unsigned high = at + 1 < got ? row[at + 1] : 0;
-		const unsigned word = low | (high << 8);
-		char text[16];
+	static void appendWordCell(std::string& line, char format, unsigned word) {
 		switch (format) {
-		case 'd': std::snprintf(text, sizeof(text), "  %05u ", word);  break;
-		case 'o': std::snprintf(text, sizeof(text), " %06o ", word);   break;
-		case 'x': std::snprintf(text, sizeof(text), "   %04x ", word); break;
-		default:  std::snprintf(text, sizeof(text), "%04x ", word);    break;
+		case 'd':
+			line += "  ";
+			appendInBase(line, word, 10, 5);
+			break;
+		case 'o':
+			line.push_back(' ');
+			appendInBase(line, word, 8, 6);
+			break;
+		case 'x':
+			line += "   ";
+			appendInBase(line, word, 16, 4);
+			break;
+		default:
+			appendInBase(line, word, 16, 4);
+			break;
 		}
 
-		return text;
+		line.push_back(' ');
 	}
 
-	static std::string hexdumpByteCell(char format, unsigned char byte) {
-		if (format == 'c') return hexdumpCharCell(byte) + " ";
-
-		char text[8];
-		std::snprintf(text, sizeof(text), "%03o ", byte);
-		return text;
-	}
-
-	static std::string hexdumpCells(char format, const unsigned char* row, std::size_t got,
-	                                unsigned long long offset) {
-		char text[16];
-		std::snprintf(text, sizeof(text), "%07llx ", offset);
-		std::string line = text;
-		const bool bytewise = format == 'b' || format == 'c';
-		for (std::size_t at = 0; at < got; at += bytewise ? 1 : 2) {
-			if (bytewise) line += hexdumpByteCell(format, row[at]);
-			else          line += hexdumpWordCell(format, row, at, got);
-		}
-
-		return rightTrimmed(line);
+	static void appendByteCell(std::string& line, char format, unsigned char byte) {
+		if (format == 'c') appendPadded(line, cachedCharCell(byte), 3);
+		else               appendInBase(line, byte, 8, 3);
+		line.push_back(' ');
 	}
 
 	// As util-linux does, a short last line is padded out to the width of a
-	// full one.
-	static std::string hexdumpLine(char format, const unsigned char* row, std::size_t got,
-	                               unsigned long long offset) {
-		if (format == 'C') return hexdumpCanonicalLine(row, got, offset);
+	// full one, which ends without the blank behind its last cell.
+	static void appendHexdumpLine(std::string& line, char format, const unsigned char* row,
+	                              std::size_t got, unsigned long long offset) {
+		if (format == 'C') {
+			appendCanonicalLine(line, row, got, offset);
+			return;
+		}
 
-		static const unsigned char kFullRow[16] = {};
-		std::string line = hexdumpCells(format, row, got, offset);
-		const std::size_t full = hexdumpCells(format, kFullRow, sizeof(kFullRow), offset).size();
-		if (line.size() < full) line.append(full - line.size(), ' ');
-		return line;
+		appendInBase(line, offset, 16, 7);
+		line.push_back(' ');
+		const std::size_t start = line.size();
+		const bool bytewise = format == 'b' || format == 'c';
+		const std::size_t cell_bytes = bytewise ? 1 : 2;
+		std::size_t cell_width = 0;
+		for (std::size_t at = 0; at < got; at += cell_bytes) {
+			const unsigned high = at + 1 < got ? row[at + 1] : 0;
+			if (bytewise) appendByteCell(line, format, row[at]);
+			else          appendWordCell(line, format, row[at] | (high << 8));
+			if (at == 0) cell_width = line.size() - start;
+		}
+
+		line.resize(start + 16 / cell_bytes * cell_width - 1, ' ');
 	}
 
 	static const std::vector<OptDef> kHexdumpOptionDefs = {
@@ -697,26 +725,31 @@ namespace wbsh {
 		std::vector<unsigned char> previous;
 		unsigned long long offset = options.skip;
 		bool squeezing = false;
+		BlockWriter writer(cmdOut());
+		input.output = &writer;
 		for (;;) {
+			if (input.stalls) writer.flush();
 			const std::size_t got = readInput(input, row.data(), row.size(), "hexdump");
 			if (got == 0 || stdoutFailed()) break;
 
-			const std::vector<unsigned char> current(row.begin(), row.begin() + got);
-			const bool repeat = !options.all_rows && got == row.size() && current == previous;
-			if (repeat && !squeezing) std::fprintf(cmdOut(), "*\n");
+			const bool repeat = !options.all_rows && got == row.size() && row == previous;
+			if (repeat && !squeezing) writer.text() += "*\n";
 			squeezing = repeat;
 			for (const char format : options.hex_formats) {
 				if (repeat) break;
-				std::fprintf(cmdOut(), "%s\n", hexdumpLine(format, row.data(), got,
-					offset).c_str());
+				appendHexdumpLine(writer.text(), format, row.data(), got, offset);
+				writer.text().push_back('\n');
 			}
 
-			previous = current;
+			previous.assign(row.begin(), row.begin() + static_cast<std::ptrdiff_t>(got));
 			offset += got;
+			writer.drain();
 		}
 
 		closeCurrent(input);
-		std::fprintf(cmdOut(), options.hex_formats[0] == 'C' ? "%08llx\n" : "%07llx\n", offset);
+		appendInBase(writer.text(), offset, 16, options.hex_formats[0] == 'C' ? 8 : 7);
+		writer.text().push_back('\n');
+		writer.flush();
 		std::fflush(cmdOut());
 		return input.failed ? 1 : 0;
 	}

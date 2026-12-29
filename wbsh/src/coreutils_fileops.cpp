@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <random>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -31,6 +32,7 @@
 #include "numparse.h"
 #include "optscan.h"
 #include "pathconv.h"
+#include "recordreader.h"
 
 namespace wbsh {
 
@@ -427,15 +429,6 @@ namespace wbsh {
 		return runDd(exec, options);
 	}
 
-	static bool readWholeStream(std::FILE* stream, std::string& text) {
-		std::vector<char> chunk(kCopyChunk);
-		for (;;) {
-			const std::size_t got = readBlock(chunk.data(), chunk.size(), stream);
-			if (got == 0) return std::ferror(stream) == 0 && !commandInterrupted();
-			text.append(chunk.data(), got);
-		}
-	}
-
 	static bool parseSplitAmount(const std::string& value, SplitMode mode, SplitOptions& options) {
 		options.mode = mode;
 		return parseByteSize(value, options.amount) && options.amount > 0;
@@ -563,14 +556,12 @@ namespace wbsh {
 		}
 	}
 
-	static bool readSplitLine(std::FILE* in, std::string& line) {
-		line.clear();
-		for (int c = readByte(in); c != EOF; c = readByte(in)) {
-			line.push_back(static_cast<char>(c));
-			if (c == '\n') return true;
-		}
+	// The line with its '\n', which only the last one may lack.
+	static bool readSplitLine(RecordReader& reader, std::string_view& line) {
+		if (!reader.next(line)) return false;
 
-		return !line.empty();
+		line = std::string_view(line.data(), line.size() + (reader.terminated() ? 1 : 0));
+		return true;
 	}
 
 	static void closePiece(SplitWriter& writer) {
@@ -581,9 +572,10 @@ namespace wbsh {
 
 	static void splitByLines(Executor& exec, std::FILE* in, const SplitOptions& options,
 	                         SplitWriter& writer) {
-		std::string line;
+		RecordReader reader(in);
+		std::string_view line;
 		unsigned long long lines = 0;
-		while (readSplitLine(in, line)) {
+		while (readSplitLine(reader, line)) {
 			if (!writePiece(exec, options, writer, line.data(), line.size())) return;
 			if (++lines < options.amount) continue;
 			closePiece(writer);
@@ -593,8 +585,9 @@ namespace wbsh {
 
 	static void splitByLineBytes(Executor& exec, std::FILE* in, const SplitOptions& options,
 	                             SplitWriter& writer) {
-		std::string line;
-		while (readSplitLine(in, line)) {
+		RecordReader reader(in);
+		std::string_view line;
+		while (readSplitLine(reader, line)) {
 			const bool overflows = writer.used + line.size() > options.amount;
 			if (writer.file != nullptr && overflows) closePiece(writer);
 
@@ -614,7 +607,7 @@ namespace wbsh {
 	static void splitIntoChunks(Executor& exec, std::FILE* in, const SplitOptions& options,
 	                            SplitWriter& writer) {
 		std::string all;
-		readWholeStream(in, all);
+		appendStreamText(in, all);
 		if (commandInterrupted()) return;
 
 		const unsigned long long pieces = options.amount;
@@ -951,7 +944,7 @@ namespace wbsh {
 	                               const char* cmd) {
 		std::FILE* in = fopenNative(exec, name, "rb");
 		std::string text;
-		if (in == nullptr || !readWholeStream(in, text)) {
+		if (in == nullptr || !appendStreamText(in, text)) {
 			perr(cmd, name + ": " + errnoText());
 			if (in != nullptr) std::fclose(in);
 			return false;
@@ -983,7 +976,7 @@ namespace wbsh {
 
 		if (files.empty()) {
 			std::string text;
-			readWholeStream(cmdIn(), text);
+			appendStreamText(cmdIn(), text);
 			const std::string converted = to_dos ? toDosLineEnds(text) : toUnixLineEnds(text);
 			std::fwrite(converted.data(), 1, converted.size(), cmdOut());
 			std::fflush(cmdOut());

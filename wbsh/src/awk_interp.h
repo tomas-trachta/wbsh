@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "awk_internal.h"
@@ -65,8 +66,11 @@ namespace wbsh {
 			std::shared_ptr<const AwkRegex> regex;
 		};
 
-		std::vector<std::string> splitOnBlanks(const std::string& text);
-		std::vector<std::string> splitByRegex(const std::string& text, const AwkRegex& re);
+		/// The pieces of a text, pointing into it.
+		typedef std::vector<std::string_view> TextParts;
+
+		/// Appends the pieces of @p text to @p parts.
+		void splitByRegex(const std::string& text, const AwkRegex& re, TextParts& parts);
 
 		struct Interpreter {
 			enum class Flow { None, Break, Continue, Next, Return };
@@ -77,6 +81,7 @@ namespace wbsh {
 			// frames[0, call_depth) are the running calls; the rest are kept for reuse.
 			std::vector<std::unique_ptr<Frame>> frames;
 			std::vector<AwkValue> fields;
+			TextParts record_parts;
 			std::string record;
 			// $0 is split into fields only when a field or NF is used.
 			bool fields_split = true;
@@ -140,8 +145,8 @@ namespace wbsh {
 			AwkValue getField(int index);
 			void setField(int index, AwkValue value);
 			void setFieldCount(int count);
-			std::vector<std::string> splitWithSeparator(const std::string& text,
-				const std::string& separator);
+			void splitWithSeparator(const std::string& text, const std::string& separator,
+				TextParts& parts);
 
 			// awk_builtins.cpp
 			AwkValue callBuiltin(Expr& call);
@@ -196,7 +201,7 @@ namespace wbsh {
 
 			// awk_fields.cpp
 			void splitRecord();
-			std::vector<std::string> recordParts();
+			void findRecordParts(TextParts& parts);
 			const AwkRegex* separatorRegex(SeparatorRegex& cache, const std::string& pattern);
 			std::string paragraphFieldPattern() const;
 			void rebuildRecord();
@@ -210,7 +215,7 @@ namespace wbsh {
 			AwkValue callSubstr(Expr& call);
 			AwkValue callIndex(Expr& call);
 			AwkValue callCaseConvert(Expr& call);
-			std::vector<std::string> splitArgument(Expr& call, const std::string& source);
+			void splitArgument(Expr& call, const std::string& source, TextParts& parts);
 			AwkValue callSplit(Expr& call);
 			AwkValue callSubOrGsub(Expr& call);
 			AwkValue callMatch(Expr& call);

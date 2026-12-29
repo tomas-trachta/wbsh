@@ -8,9 +8,12 @@
 #include <cstddef>
 #include <cstdio>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace wbsh {
+
+	class BlockWriter;
 
 	/**
 	 * @brief Splits a stream into terminated records.
@@ -21,18 +24,29 @@ namespace wbsh {
 	 */
 	class RecordReader {
 	public:
-		explicit RecordReader(std::FILE* stream, char terminator = '\n');
+		/// @p output, when given, is flushed before each wait for more input.
+		explicit RecordReader(std::FILE* stream, char terminator = '\n',
+		                      BlockWriter* output = nullptr);
 
-		/// Replaces @p record with the next one, without its terminator. The
-		/// last record may lack one, and counts unless it is empty.
+		/// Points @p record at the next one, without its terminator, until the
+		/// next call. The last record may lack one, and counts unless it is empty.
+		bool next(std::string_view& record);
+
+		/// The same, copied.
 		bool next(std::string& record);
+
+		/// Whether the last record given had its terminator, which then
+		/// follows it in memory.
+		bool terminated() const { return terminated_; }
 
 	private:
 		bool refill();
 
 		std::FILE* stream_;
 		char terminator_;
+		BlockWriter* output_;
 		bool ended_ = false;
+		bool terminated_ = false;
 		std::vector<char> block_;
 		std::size_t position_ = 0;
 		std::size_t length_ = 0;
