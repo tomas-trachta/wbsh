@@ -82,6 +82,7 @@
     </ClCompile>
     <Link>
       <AdditionalOptions Condition="'$(Configuration)'=='Release' and '$(Platform)'!='Win32' and '$(EnableASAN)'!='true'">/guard:cf %(AdditionalOptions)</AdditionalOptions>
+      <CETCompat Condition="'$(Configuration)'=='Release' and '$(Platform)'=='x64' and '$(EnableASAN)'!='true'">true</CETCompat>
       <SubSystem>Console</SubSystem>
       <StackReserveSize>16777216</StackReserveSize>
       <DelayLoadDLLs>shell32.dll;user32.dll;ws2_32.dll;winhttp.dll;wtsapi32.dll;dwmapi.dll;bcrypt.dll;userenv.dll;%(DelayLoadDLLs)</DelayLoadDLLs>

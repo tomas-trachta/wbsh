@@ -114,6 +114,7 @@
     </ClCompile>
     <Link>
       <AdditionalOptions Condition="'$(Configuration)'=='Release' and '$(Platform)'!='Win32' and '$(EnableASAN)'!='true'">/guard:cf %(AdditionalOptions)</AdditionalOptions>
+      <CETCompat Condition="'$(Configuration)'=='Release' and '$(Platform)'=='x64' and '$(EnableASAN)'!='true'">true</CETCompat>
       <SubSystem>Windows</SubSystem>
       <EntryPointSymbol>wWinMainCRTStartup</EntryPointSymbol>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -133,6 +134,7 @@
 
   <ItemGroup>
     <ResourceCompile Include="src\wbshterm.rc" />
+    <Manifest Include="src\wbshterm.manifest" />
   </ItemGroup>
 
   <ItemGroup>

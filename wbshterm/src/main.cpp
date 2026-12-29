@@ -526,7 +526,6 @@ namespace wbshterm {
 } /* namespace wbshterm */
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
-	::SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 	::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
 	int argc = 0;

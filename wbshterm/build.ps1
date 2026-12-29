@@ -68,7 +68,8 @@ function Invoke-ClBuild {
     ) + $optimization + $sources + $luaObjects + @(
         "/Fe:$(Join-Path $OutputDir 'wbshterm.exe')",
         "/Fo:$OutputDir\",
-        '/link', '/SUBSYSTEM:WINDOWS', '/ENTRY:wWinMainCRTStartup', '/guard:cf',
+        '/link', '/SUBSYSTEM:WINDOWS', '/ENTRY:wWinMainCRTStartup', '/guard:cf', '/CETCOMPAT',
+        '/MANIFEST:EMBED', "/MANIFESTINPUT:$(Join-Path $SourceDir 'wbshterm.manifest')",
         'kernel32.lib', 'user32.lib', 'gdi32.lib'
     )
 

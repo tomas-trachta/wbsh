@@ -69,6 +69,7 @@
       <Message>Running style checker (tools\check_style.py)...</Message>
     </PreBuildEvent>
     <Link>
+      <CETCompat Condition="'$(Configuration)'=='Release' and '$(Platform)'=='x64' and '$(EnableASAN)'!='true'">true</CETCompat>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>kernel32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>

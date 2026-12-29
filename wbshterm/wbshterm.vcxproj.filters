@@ -617,6 +617,9 @@
     <ClInclude Include="lua\lzio.h">
       <Filter>Lua</Filter>
     </ClInclude>
+    <Manifest Include="src\wbshterm.manifest">
+      <Filter>Source Files</Filter>
+    </Manifest>
     <ClCompile Include="src\script.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
