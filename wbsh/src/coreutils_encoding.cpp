@@ -21,32 +21,38 @@
 
 namespace wbsh {
 
+	static const std::size_t kEncodingBlock = 48 * 1024;
 	static const std::size_t kBase64DefaultWrap = 76;
 	static const int kXxdDefaultColumns = 16;
 	static const int kXxdPlainLineHexDigits = 60;
 
 	static std::vector<unsigned char> readAllBytes(FILE* stream) {
 		std::vector<unsigned char> bytes;
-		int c;
-		while ((c = readByte(stream)) != EOF) bytes.push_back(static_cast<unsigned char>(c));
+		std::size_t used = 0;
+		std::size_t got = 0;
+		do {
+			bytes.resize(used + kEncodingBlock);
+			got = readBlock(bytes.data() + used, kEncodingBlock, stream);
+			used += got;
+		} while (got == kEncodingBlock);
+
+		bytes.resize(used);
 		return bytes;
+	}
+
+	static FILE* openEncodingInput(Executor& exec, const char* tool, const std::string& path) {
+		FILE* stream = openInputOrStdin(exec, path.empty() ? "-" : path);
+		if (stream == nullptr) perr(tool, path + ": " + std::strerror(errno));
+		return stream;
 	}
 
 	static bool readInputBytes(Executor& exec, const char* tool, const std::string& path,
 			std::vector<unsigned char>& bytes) {
-		if (path.empty() || path == "-") {
-			bytes = readAllBytes(cmdIn());
-			return true;
-		}
+		FILE* stream = openEncodingInput(exec, tool, path);
+		if (stream == nullptr) return false;
 
-		FILE* file = fopenNative(exec, path, "rb");
-		if (file == nullptr) {
-			perr(tool, path + ": " + std::strerror(errno));
-			return false;
-		}
-
-		bytes = readAllBytes(file);
-		std::fclose(file);
+		bytes = readAllBytes(stream);
+		closeUnlessStdin(stream);
 		return true;
 	}
 
@@ -98,17 +104,62 @@ namespace wbsh {
 		return true;
 	}
 
-	static void writeWrapped(const std::string& encoded, std::size_t wrap) {
+	// Breaks lines at @p wrap columns, 0 for none; @p column carries the
+	// length of the unfinished line from one piece to the next.
+	static void appendWrapped(std::string& out, const std::string& encoded, std::size_t wrap,
+			std::size_t& column) {
 		if (wrap == 0) {
-			std::fwrite(encoded.data(), 1, encoded.size(), cmdOut());
+			out += encoded;
 			return;
 		}
 
-		for (std::size_t i = 0; i < encoded.size(); i += wrap) {
-			const std::size_t take = (std::min)(wrap, encoded.size() - i);
-			std::fwrite(encoded.data() + i, 1, take, cmdOut());
-			std::fputc('\n', cmdOut());
+		for (std::size_t at = 0; at < encoded.size();) {
+			const std::size_t take = (std::min)(wrap - column, encoded.size() - at);
+			out.append(encoded, at, take);
+			at += take;
+			column += take;
+			if (column < wrap) continue;
+
+			out.push_back('\n');
+			column = 0;
 		}
+	}
+
+	static void writeWrapped(const std::string& encoded, std::size_t wrap) {
+		std::string lines;
+		std::size_t column = 0;
+		appendWrapped(lines, encoded, wrap, column);
+		if (column > 0) lines.push_back('\n');
+		std::fwrite(lines.data(), 1, lines.size(), cmdOut());
+	}
+
+	static void encodeBase64Stream(FILE* stream, std::size_t wrap) {
+		static_assert(kEncodingBlock % 3 == 0, "only the last block may end inside a group");
+		std::vector<unsigned char> block(kEncodingBlock);
+		std::string encoded;
+		std::string lines;
+		std::size_t column = 0;
+		std::size_t got = 0;
+		do {
+			got = readBlock(block.data(), block.size(), stream);
+			encoded.clear();
+			lines.clear();
+			appendBase64(encoded, block.data(), got);
+			appendWrapped(lines, encoded, wrap, column);
+			std::fwrite(lines.data(), 1, lines.size(), cmdOut());
+		} while (got == block.size() && !stdoutFailed());
+
+		if (column > 0) std::fputc('\n', cmdOut());
+	}
+
+	static int encodeBase64File(Executor& exec, const Base64Options& options) {
+		FILE* stream = openEncodingInput(exec, "base64", options.file);
+		if (stream == nullptr) return 1;
+
+		encodeBase64Stream(stream, options.wrap);
+		closeUnlessStdin(stream);
+		std::fflush(cmdOut());
+		return stdoutFailed() ? stdoutFailureStatus() : 0;
 	}
 
 	static bool isBase64Character(char c) {
@@ -140,19 +191,14 @@ namespace wbsh {
 	static int builtin_base64(Executor& exec, const std::vector<std::string>& args) {
 		Base64Options options;
 		if (!parseBaseArgs("base64", args, options)) return 1;
+		if (!options.decode) return encodeBase64File(exec, options);
 
 		std::vector<unsigned char> bytes;
 		if (!readInputBytes(exec, "base64", options.file, bytes)) return 1;
 
-		if (options.decode) {
-			std::vector<unsigned char> decoded;
-			const bool ok = decodeBase64Input(bytes, options.ignore_garbage, decoded);
-			return writeDecoded("base64", decoded, ok);
-		}
-
-		writeWrapped(base64Encode(bytes), options.wrap);
-		std::fflush(cmdOut());
-		return 0;
+		std::vector<unsigned char> decoded;
+		const bool ok = decodeBase64Input(bytes, options.ignore_garbage, decoded);
+		return writeDecoded("base64", decoded, ok);
 	}
 
 	struct XxdOptions {

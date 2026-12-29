@@ -1,6 +1,6 @@
 /**
  * @file window_keys.cpp
- * @brief Keys as input records (win32-input-mode), focus reports, and where the IME opens.
+ * @brief Keys as input records or kitty sequences, focus reports, and where the IME opens.
  */
 
 #include "window.h"
@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -58,9 +59,19 @@ namespace wbshterm {
 
 	// The search box, the picker and a pane command after the prefix read
 	// characters themselves, so keys go to them the usual way meanwhile.
-	bool TerminalWindow::win32InputTakesKeys() const {
-		if (panes().focused() == nullptr || !focused().screen().win32InputMode()) return false;
+	bool TerminalWindow::programTakesKeys() const {
+		if (panes().focused() == nullptr) return false;
 		return !boxOpen() && !copy_mode_.active() && !tab_rename_.active() && !prefix_pending_;
+	}
+
+	bool TerminalWindow::kittyTakesKeys() const {
+		return programTakesKeys() && focused().screen().kittyFlags() != 0;
+	}
+
+	// The pseudoconsole asks for input records for good, so a program that
+	// wants the kitty protocol has to win over it to get it at all.
+	bool TerminalWindow::win32InputTakesKeys() const {
+		return programTakesKeys() && focused().screen().win32InputMode() && !kittyTakesKeys();
 	}
 
 	// TranslateMessage has already posted the character a key makes by
@@ -74,10 +85,8 @@ namespace wbshterm {
 
 	// A key that makes a character goes out with it, as one record, once
 	// the character arrives; what AltGr or a dead key produced is carried
-	// as the layout made it. Alt+F4 stays the window's.
+	// as the layout made it.
 	bool TerminalWindow::sendWin32KeyDown(const KeyPress& press, LPARAM lparam) {
-		if (press.virtual_key == VK_F4 && press.alt && !press.control) return false;
-
 		const Win32KeyEvent event = keyEventFor(press.virtual_key, lparam, true);
 		keys_down_sent_.set(keySlot(event.virtual_key));
 
@@ -144,6 +153,92 @@ namespace wbshterm {
 		focused().session().writeInput(bytes.data(), bytes.size());
 	}
 
+	// The characters a press makes are already queued behind it; taken from
+	// there they travel with the key instead of arriving as keys of their own.
+	std::u32string TerminalWindow::takeTypedText() {
+		std::u32string text;
+		SurrogateJoiner joiner;
+		MSG next{};
+		while (::PeekMessageW(&next, window_, WM_CHAR, WM_CHAR, PM_REMOVE) != 0
+				|| ::PeekMessageW(&next, window_, WM_SYSCHAR, WM_SYSCHAR, PM_REMOVE) != 0) {
+			char32_t code = 0;
+			if (joiner.take(static_cast<wchar_t>(next.wParam), code)) text.push_back(code);
+		}
+
+		return text;
+	}
+
+	// The character the layout has on a key, dead keys included, whatever
+	// is held or locked. The flag leaves the dead key state alone.
+	static char32_t layoutCharacter(unsigned int virtual_key, unsigned int scan_code,
+			bool shift) {
+		static const UINT kLeaveKeyboardState = 0x4;
+
+		BYTE state[256] = {};
+		if (shift) state[VK_SHIFT] = 0x80;
+
+		wchar_t text[8] = {};
+		const int count = ::ToUnicode(virtual_key, scan_code, state, text,
+			static_cast<int>(std::size(text)), kLeaveKeyboardState);
+		return count != 0 && text[0] >= L' ' ? static_cast<char32_t>(text[0]) : 0;
+	}
+
+	KittyKey TerminalWindow::kittyKeyFor(const KeyPress& press, LPARAM lparam) const {
+		KittyKey key;
+		key.press     = press;
+		key.scan_code = static_cast<unsigned int>((lparam >> 16) & 0xFF);
+		key.enhanced  = (lparam & kExtendedKeyBit) != 0;
+		key.super     = held(VK_LWIN) || held(VK_RWIN);
+		key.caps_lock = toggled(VK_CAPITAL);
+		key.num_lock  = toggled(VK_NUMLOCK);
+		key.plain     = layoutCharacter(press.virtual_key, key.scan_code, false);
+		key.shifted   = layoutCharacter(press.virtual_key, key.scan_code, true);
+		return key;
+	}
+
+	// Alt and keypad digits compose a character that arrives when Alt
+	// comes up, so the digits themselves are not keys.
+	static bool composesByNumber(const KeyPress& press) {
+		const bool digit = press.virtual_key >= VK_NUMPAD0 && press.virtual_key <= VK_NUMPAD9;
+		return digit && press.alt && !press.control && !press.shift;
+	}
+
+	void TerminalWindow::sendKittyKeyDown(const KeyPress& press, LPARAM lparam) {
+		const std::u32string text = takeTypedText();
+		if (composesByNumber(press)) return;
+
+		bool typed = true;
+		KittyKey key = kittyKeyFor(withoutAltGr(press, typed), lparam);
+		key.action = press.repeat ? KeyAction::Repeat : KeyAction::Press;
+		if (typed) key.text = text;
+
+		keys_down_sent_.set(keySlot(press.virtual_key));
+		const std::string bytes = encodeKittyKey(key, focused().screen().kittyFlags(),
+			currentModes());
+		if (isModifierKey(press.virtual_key)) {
+			focused().session().writeInput(bytes.data(), bytes.size());
+			return;
+		}
+
+		sendBytes(bytes.data(), bytes.size());
+	}
+
+	void TerminalWindow::sendKittyKeyUp(unsigned int virtual_key, LPARAM lparam) {
+		KeyPress press;
+		press.virtual_key = virtual_key;
+		press.control     = held(VK_CONTROL);
+		press.alt         = held(VK_MENU);
+		press.shift       = held(VK_SHIFT);
+
+		bool typed = true;
+		KittyKey key = kittyKeyFor(withoutAltGr(press, typed), lparam);
+		key.action = KeyAction::Release;
+
+		const std::string bytes = encodeKittyKey(key, focused().screen().kittyFlags(),
+			currentModes());
+		focused().session().writeInput(bytes.data(), bytes.size());
+	}
+
 	void TerminalWindow::flushPendingKey() {
 		if (!pending_key_waiting_) return;
 
@@ -162,6 +257,11 @@ namespace wbshterm {
 		if (!keys_down_sent_.test(keySlot(virtual_key))) return false;
 
 		keys_down_sent_.reset(keySlot(virtual_key));
+		if (kittyTakesKeys()) {
+			sendKittyKeyUp(virtual_key, lparam);
+			return true;
+		}
+
 		if (panes().focused() == nullptr || !focused().screen().win32InputMode()) return false;
 
 		writeWin32Key(keyEventFor(virtual_key, lparam, false), false);
@@ -172,7 +272,8 @@ namespace wbshterm {
 	// the program is told they did, or it would think them held forever.
 	void TerminalWindow::releaseHeldKeys() {
 		flushPendingKey();
-		if (panes().focused() == nullptr || !focused().screen().win32InputMode()) {
+		const bool kitty = kittyTakesKeys();
+		if (!kitty && (panes().focused() == nullptr || !focused().screen().win32InputMode())) {
 			keys_down_sent_.reset();
 			return;
 		}
@@ -181,7 +282,9 @@ namespace wbshterm {
 			if (!keys_down_sent_.test(slot)) continue;
 
 			const UINT scan = ::MapVirtualKeyW(slot, MAPVK_VK_TO_VSC);
-			writeWin32Key(keyEventFor(slot, static_cast<LPARAM>(scan) << 16, false), false);
+			const LPARAM lparam = static_cast<LPARAM>(scan) << 16;
+			if (kitty) sendKittyKeyUp(slot, lparam);
+			else writeWin32Key(keyEventFor(slot, lparam, false), false);
 		}
 
 		keys_down_sent_.reset();

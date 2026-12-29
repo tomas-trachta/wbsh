@@ -46,6 +46,7 @@
 #include "numparse.h"
 #include "optscan.h"
 #include "procfs.h"
+#include "recordreader.h"
 #include "signalbox.h"
 #include "signals.h"
 #include "stdinsync.h"
@@ -308,7 +309,7 @@ namespace wbsh {
 #endif
 	}
 
-	static void closeUnlessStdin(std::FILE* stream) {
+	void closeUnlessStdin(std::FILE* stream) {
 		if (stream != cmdIn()) std::fclose(stream);
 	}
 
@@ -1600,27 +1601,52 @@ namespace wbsh {
 	static const std::size_t kWcBlockSize = 64 * 1024;
 
 	struct WcScan {
+		WcScan() {
+			for (int byte = 0; byte < 256; ++byte) is_space[byte] = std::isspace(byte) != 0;
+		}
+
+		bool is_space[256];
 		bool in_word = false;
 		std::uintmax_t position = 0;
 	};
 
-	static void countWcByte(int ch, WcScan& scan, WcCounts& counts) {
-		if (isUtf8LeadByte(ch)) ++counts.chars;
-		if (ch == '\n') ++counts.lines;
-		advanceWcLinePosition(ch, scan.position, counts);
+	static std::uintmax_t countWcChars(const unsigned char* data, std::size_t size) {
+		std::uintmax_t chars = 0;
+		for (std::size_t i = 0; i < size; ++i) chars += isUtf8LeadByte(data[i]);
+		return chars;
+	}
 
-		if (std::isspace(ch) != 0) {
-			scan.in_word = false;
-		} else if (!scan.in_word) {
-			scan.in_word = true;
-			++counts.words;
+	// No branch on the bytes: where words start is anybody's guess to the CPU.
+	static std::uintmax_t countWcWords(const unsigned char* data, std::size_t size, WcScan& scan) {
+		std::uintmax_t words = 0;
+		unsigned in_word = scan.in_word;
+		for (std::size_t i = 0; i < size; ++i) {
+			const unsigned word_byte = !scan.is_space[data[i]];
+			words += word_byte & ~in_word;
+			in_word = word_byte;
+		}
+
+		scan.in_word = in_word != 0;
+		return words;
+	}
+
+	static void countWcBlock(const unsigned char* data, std::size_t size, const WcOptions& opts,
+			WcScan& scan, WcCounts& counts) {
+		counts.bytes += size;
+		if (opts.want_lines) {
+			counts.lines += static_cast<std::uintmax_t>(std::count(data, data + size, '\n'));
+		}
+
+		if (opts.want_words) counts.words += countWcWords(data, size, scan);
+		if (opts.want_chars) counts.chars += countWcChars(data, size);
+		if (!opts.want_max_line) return;
+
+		for (std::size_t i = 0; i < size; ++i) {
+			advanceWcLinePosition(data[i], scan.position, counts);
 		}
 	}
 
-	// Read a block at a time: fgetc takes the stream lock for every byte,
-	// which made `wc -c` of 100 MB take seconds. A byte count alone needs
-	// no look at the bytes.
-	static WcCounts wcCountStream(std::FILE* stream, bool bytes_only) {
+	static WcCounts wcCountStream(std::FILE* stream, const WcOptions& opts) {
 		WcCounts counts;
 		WcScan scan;
 		std::vector<unsigned char> block(kWcBlockSize);
@@ -1628,10 +1654,7 @@ namespace wbsh {
 			const std::size_t got = readBlock(block.data(), block.size(), stream);
 			if (got == 0) break;
 
-			counts.bytes += got;
-			if (bytes_only) continue;
-
-			for (std::size_t i = 0; i < got; ++i) countWcByte(block[i], scan, counts);
+			countWcBlock(block.data(), got, opts, scan, counts);
 		}
 
 		counts.max_line = (std::max)(counts.max_line, scan.position);
@@ -1677,9 +1700,7 @@ namespace wbsh {
 				continue;
 			}
 
-			const bool bytes_only = opts.want_bytes && !opts.want_lines && !opts.want_words
-				&& !opts.want_chars && !opts.want_max_line;
-			const WcCounts counts = wcCountStream(stream, bytes_only);
+			const WcCounts counts = wcCountStream(stream, opts);
 			closeUnlessStdin(stream);
 			std::fputs(formatWcLine(opts, counts, file == "-" ? "" : file).c_str(), cmdOut());
 			addWcCounts(totals, counts);
@@ -2101,13 +2122,9 @@ namespace wbsh {
 	}
 
 	static void appendLinesFromStream(std::FILE* stream, std::vector<std::string>& out) {
-		std::string current;
-		while (appendRecord(stream, '\n', current)) {
-			out.push_back(std::move(current));
-			current.clear();
-		}
-
-		if (!current.empty()) out.push_back(std::move(current));
+		RecordReader reader(stream);
+		std::string line;
+		while (reader.next(line)) out.push_back(std::move(line));
 	}
 
 	bool readAllLines(Executor& exec, const std::string& path,

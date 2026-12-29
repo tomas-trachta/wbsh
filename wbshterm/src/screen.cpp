@@ -962,6 +962,7 @@ namespace wbshterm {
 		if (!alt_screen_) return;
 
 		alt_screen_ = false;
+		kitty_alt_.clear();
 		primary_cells_.clear();
 		primary_breaks_.clear();
 	}
@@ -975,6 +976,7 @@ namespace wbshterm {
 		dropAltScreen();
 		resetModes();
 		resetVtExtras();
+		forgetKittyFlags();
 		bracketed_paste_     = false;
 		synchronized_output_ = false;
 		mouse_               = MouseModes();
@@ -1094,7 +1096,10 @@ namespace wbshterm {
 	// command line. A shell may send both kinds, so a second A on the same
 	// prompt is the same prompt.
 	// A prompt or a finished command means the program that opened a
-	// synchronized frame is gone, whether or not it closed the frame.
+	// synchronized frame is gone, whether or not it closed the frame. A
+	// finished one takes its kitty keyboard flags along: a crashed program's
+	// would leave the shell unable to read Ctrl+C. The prompt itself does not
+	// clear them, since fish asks for its own there.
 	void Screen::noteShellMark(const std::string& body) {
 		if (body.empty()) return;
 		if (body[0] == 'A' || body[0] == 'D') {
@@ -1104,6 +1109,7 @@ namespace wbshterm {
 			synchronized_output_ = false;
 			command_running_     = false;
 			endProgress();
+			if (body[0] == 'D') forgetKittyFlags();
 			if (ended) reportCommandEnd(body, ran_ms);
 		}
 
@@ -1368,7 +1374,41 @@ namespace wbshterm {
 		responder_->vtRespond(reply);
 	}
 
+	void Screen::forgetKittyFlags() {
+		kitty_main_.clear();
+		kitty_alt_.clear();
+	}
+
+	void Screen::applyKittyKeyboard(const VtSequence& sequence) {
+		if (!kitty_offered_ || !sequence.intermediates.empty()) return;
+
+		switch (sequence.private_byte) {
+		case '?':
+			if (responder_ != nullptr) {
+				responder_->vtRespond("\x1b[?" + std::to_string(kittyFlags()) + "u");
+			}
+			break;
+		case '>':
+			kittyStack().push(static_cast<unsigned int>(sequence.param(0, 0)));
+			break;
+		case '<':
+			kittyStack().pop(static_cast<std::size_t>(std::max(1, sequence.param(0, 1))));
+			break;
+		case '=':
+			kittyStack().change(static_cast<unsigned int>(sequence.param(0, 0)),
+				sequence.param(1, 1));
+			break;
+		default:
+			break;
+		}
+	}
+
 	void Screen::applyPrivateCsi(const VtSequence& sequence) {
+		if (sequence.final_byte == 'u') {
+			applyKittyKeyboard(sequence);
+			return;
+		}
+
 		if (sequence.private_byte != '?') {
 			if (sequence.final_byte == 'c') answerDeviceAttributes(true);
 			return;
@@ -1550,6 +1590,7 @@ namespace wbshterm {
 		if (!alt_screen_) return;
 
 		alt_screen_ = false;
+		kitty_alt_.clear();
 		if (primary_cells_.size() == cells_.size()) {
 			cells_      = primary_cells_;
 			row_breaks_ = primary_breaks_;

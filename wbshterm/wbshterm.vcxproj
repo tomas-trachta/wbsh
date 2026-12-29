@@ -114,6 +114,7 @@
     </ClCompile>
     <Link>
       <AdditionalOptions Condition="'$(Configuration)'=='Release' and '$(Platform)'!='Win32' and '$(EnableASAN)'!='true'">/guard:cf %(AdditionalOptions)</AdditionalOptions>
+      <CETCompat Condition="'$(Configuration)'=='Release' and '$(Platform)'=='x64' and '$(EnableASAN)'!='true'">true</CETCompat>
       <SubSystem>Windows</SubSystem>
       <EntryPointSymbol>wWinMainCRTStartup</EntryPointSymbol>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -133,6 +134,7 @@
 
   <ItemGroup>
     <ResourceCompile Include="src\wbshterm.rc" />
+    <Manifest Include="src\wbshterm.manifest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -160,6 +162,7 @@
     <ClInclude Include="src\charwidth.h" />
     <ClInclude Include="src\charwidth_ucd.h" />
     <ClInclude Include="src\keymap.h" />
+    <ClInclude Include="src\kitty_keys.h" />
     <ClInclude Include="src\listener.h" />
     <ClInclude Include="src\placement.h" />
     <ClInclude Include="src\copy_mode.h" />
@@ -214,6 +217,7 @@
     <ClCompile Include="src\charwidth.cpp" />
     <ClCompile Include="src\charwidth_ucd.cpp" />
     <ClCompile Include="src\keymap.cpp" />
+    <ClCompile Include="src\kitty_keys.cpp" />
     <ClCompile Include="src\keyboard_hook.cpp" />
     <ClCompile Include="src\listener.cpp" />
     <ClCompile Include="src\main.cpp" />
@@ -232,6 +236,7 @@
     <ClCompile Include="src\snapshot.cpp" />
     <ClCompile Include="src\vtparse.cpp" />
     <ClCompile Include="src\selftest_input.cpp" />
+    <ClCompile Include="src\selftest_kitty.cpp" />
     <ClCompile Include="src\utf8.cpp" />
     <ClCompile Include="src\mouse.cpp" />
     <ClCompile Include="src\view.cpp" />

@@ -66,6 +66,42 @@ it when the raw samples matter.
 baseline (regressions, memory, ratio limits), while this harness produces the
 cross-shell table for the README.
 
+## Against Microsoft's Coreutils
+
+`coreutils_bench.py` times wbsh's built-in commands against
+[Coreutils for Windows](https://github.com/microsoft/coreutils), Microsoft's
+build of the uutils commands:
+
+```sh
+winget install Microsoft.Coreutils
+python -I tools/bench/coreutils_bench.py --wbsh x64/Release/wbsh.exe
+```
+
+| option | effect |
+| --- | --- |
+| `--microsoft PATH` | the `coreutils.exe` to use, such as one from the release zip; otherwise it is looked up in Program Files and on PATH |
+| `--install` | run the winget install when there is none; it needs administrator rights and puts the commands on the system PATH |
+| `--runs N`, `--warmup N` | timed (default 5) and untimed (1) runs per case and tool |
+| `--fresh-process` | start wbsh anew for every command, see below |
+| `--filter GLOB` | only the matching cases, repeatable |
+| `--max-ratio N` | exit 1 when wbsh takes more than N times Microsoft's time in any case |
+| `--markdown FILE`, `--json FILE` | write the table, or every statistic |
+
+Both tools are called from a wbsh that is already running, the way a prompt or
+a script calls them, and that wbsh takes the times from `$EPOCHREALTIME`. Its
+own commands are built in and need no process; Microsoft's have to start one
+every time, and the `no-op` case shows what that costs. The two take turns at
+going first. Each case gets one wbsh for all its runs, and starting it is not
+timed. `small-files-loop` calls `wc` 40 times in a loop.
+
+`--fresh-process` times every command from process start to exit instead, with
+wbsh as `wbsh -c '<command>'`. That is what a program outside the shell sees,
+and it puts the start of a process on both sides.
+
+Before the timing, the output of both is compared without regard to line
+order, spacing and the direction of slashes. A case marked "output differs"
+did not do the same work, so its times say little.
+
 ## Perf gate
 
 The gate fails a run when any case got more than 20 % slower than a stored

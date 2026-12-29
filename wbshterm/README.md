@@ -115,6 +115,7 @@ apart from a parsing bug by replaying the same bytes.
 | `search.h/.cpp` | Search across the whole session, disk history included. |
 | `search_match.h/.cpp` | What a line holds of the query: text or an expression. The expressions are the shell's own (`wbsh/src/posixregex*.cpp`), compiled in. |
 | `search_count.h/.cpp` | How many matches there are and which one is shown, counted in the background. |
+| `kitty_keys.h/.cpp` | The kitty keyboard protocol: its flags, their stack, and keys as it spells them. |
 | `keymap.h/.cpp` | Key presses to bytes: modifiers, cursor-key modes, paste bracketing. |
 | `view.h/.cpp` | What the window looks at: scroll position and selection, in absolute rows. |
 | `scrollbar.h/.cpp` | The thumb in a pane's margin: rows to pixels, and back for a drag. |
@@ -212,6 +213,29 @@ Focus changes are reported too when asked for (`CSI ?1004h`): `CSI I`
 when the window gains the focus or a pane is focused, `CSI O` when either
 loses it. An IME opens its composition and candidate windows at the
 cursor, in the terminal's font.
+
+### The kitty keyboard protocol
+
+Programs can ask for the [kitty keyboard
+protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/) with
+`CSI > flags u`, `CSI = flags ; mode u` and `CSI < n u`, and find out about it
+with `CSI ? u`. All five flags work: disambiguated escape codes, event types,
+alternate keys, every key as an escape code, and the text with it. While a
+program has any flag set, its keys go out this way rather than as input
+records.
+
+- The window's own shortcuts still come first, and a character AltGr typed is
+  text, not Ctrl+Alt.
+- Caps Lock and Num Lock are reported only with the "every key" flag. The
+  protocol would have them on functional keys as well, but Windows Terminal
+  leaves them off the arrows, and a program that looks for `CSI A` would miss
+  it whenever Num Lock is on.
+- The main and the alternate screen each have a stack of 16 flag sets. RIS
+  clears both, leaving the alternate screen clears its own, and so does the
+  end of a command (`OSC 133;D`): a program that crashed would otherwise
+  leave a shell that can't read Ctrl+C.
+- It is offered only with the bundled pseudoconsole. The one built into
+  Windows 10 passes the request on but drops the keys that answer it.
 
 ### Screen readers
 
@@ -1212,6 +1236,13 @@ DECAWM toggle; none of them needs an answer beyond DA1, and plain VT input
 is still accepted, so the terminal ignores the rest. What follows is far
 closer to what the program wrote than the old console's regenerated
 stream: no clear, no cursor homing, no per-row erase.
+
+**It asks where the cursor went after a resize.** Since 1.25 the bundled
+console sends `CSI 6 n` after every width change and moves its own cursor to
+the answer. The window answers as soon as the bytes arrive; an answer that
+comes hundreds of milliseconds late lands after the shell has redrawn its
+prompt, and the next lines are written over old ones. A test that resizes a
+session has to keep draining it.
 
 **A frame arrives in pieces, and painting between them is the flicker.**
 A full-screen program such as Claude Code redraws its whole panel at once,

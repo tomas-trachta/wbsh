@@ -2458,9 +2458,17 @@ namespace wbshterm {
 				session.screen().toText());
 		}
 
+		// The console asks where the cursor went after a resize, so the
+		// answers have to go out as promptly as the window sends them.
 		static void resizeAndSettle(Session& session, int columns, int rows) {
 			session.resize(columns, rows);
-			std::this_thread::sleep_for(std::chrono::milliseconds(700));
+
+			const auto settled = std::chrono::steady_clock::now() + std::chrono::milliseconds(700);
+			while (std::chrono::steady_clock::now() < settled) {
+				session.drainOutput();
+				std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			}
+
 			session.drainOutput();
 		}
 
@@ -3485,6 +3493,7 @@ namespace wbshterm {
 		runScriptChecks(report, directory);
 		runKeyChecks(report);
 		runInputChecks(report);
+		runKittyChecks(report);
 		runAccessibilityChecks(report);
 		runLiveChecks(report, shell_command_line, directory);
 

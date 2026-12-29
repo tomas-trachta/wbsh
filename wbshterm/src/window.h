@@ -14,6 +14,7 @@
 #include "hotkey.h"
 #include "keyboard_hook.h"
 #include "keymap.h"
+#include "kitty_keys.h"
 #include "layout_store.h"
 #include "menu.h"
 #include "mouse.h"
@@ -207,7 +208,15 @@ namespace wbshterm {
 		bool onKeyMessage(UINT message, WPARAM wparam, LPARAM lparam);
 		bool onKeyDown(WPARAM key, LPARAM lparam);
 		bool onKeyUp(WPARAM key, LPARAM lparam);
+		bool sendKeyToProgram(const KeyPress& press, LPARAM lparam);
+		bool programTakesKeys() const;
 		bool win32InputTakesKeys() const;
+		bool kittyTakesKeys() const;
+		std::u32string takeTypedText();
+		KeyPress withoutAltGr(const KeyPress& press, bool& out_typed) const;
+		KittyKey kittyKeyFor(const KeyPress& press, LPARAM lparam) const;
+		void sendKittyKeyDown(const KeyPress& press, LPARAM lparam);
+		void sendKittyKeyUp(unsigned int virtual_key, LPARAM lparam);
 		bool characterFollows() const;
 		bool sendWin32KeyDown(const KeyPress& press, LPARAM lparam);
 		void sendWin32Character(wchar_t unit);

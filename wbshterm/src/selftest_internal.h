@@ -52,6 +52,9 @@ namespace wbshterm {
 	/** Input to the window and text out of it: typing, the wheel, copying, the picker. */
 	void runInputChecks(test::Report& report);
 
+	/** The kitty keyboard protocol: its flags and what keys become under them. */
+	void runKittyChecks(test::Report& report);
+
 	/** The text screen readers get: units, boundaries, line breaks. */
 	void runAccessibilityChecks(test::Report& report);
 

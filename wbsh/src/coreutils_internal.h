@@ -52,6 +52,8 @@ namespace wbsh {
 	/// The command's stdin for "-"; nullptr with errno set when the file cannot be opened.
 	std::FILE* openInputOrStdin(Executor& exec, const std::string& name);
 
+	void closeUnlessStdin(std::FILE* stream);
+
 	bool isDirectoryOperand(Executor& exec, const std::string& operand);
 
 	bool hasReadOnlyAttribute(const std::filesystem::path& native);

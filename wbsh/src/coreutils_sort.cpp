@@ -22,6 +22,7 @@
 #include "executor.h"
 #include "interrupt.h"
 #include "optscan.h"
+#include "recordreader.h"
 
 namespace wbsh {
 
@@ -792,21 +793,57 @@ namespace wbsh {
 		return compareWhole(a, b, options);
 	}
 
-	// A line with its first key found (and for -n parsed) once: the sort
+	// A number as one integer in the same order, so that most comparisons
+	// need not look at the text: how many digits stand before the point,
+	// then the first 17 digits. Longer numbers can share a rank and differ.
+	struct NumberRank {
+		std::int64_t value = 0;
+		bool exact = false;
+	};
+
+	static NumberRank rankSortNumber(const SortNumber& number) {
+		constexpr std::size_t kRankDigits = 17;
+		constexpr std::size_t kMostWholeDigits = 63;
+		constexpr int kDigitBits = 57;
+
+		const std::size_t whole = spanSize(number.whole);
+		const std::size_t fraction = spanSize(number.fraction);
+		std::int64_t digits = 0;
+		for (std::size_t k = 0; k < kRankDigits; ++k) {
+			char digit = '0';
+			if (k < whole)                 digit = number.whole.begin[k];
+			else if (k - whole < fraction) digit = number.fraction.begin[k - whole];
+			digits = digits * 10 + (digit - '0');
+		}
+
+		const auto magnitude = static_cast<std::int64_t>((std::min)(whole, kMostWholeDigits));
+		const std::int64_t rank = (magnitude << kDigitBits) | digits;
+		return { number.negative ? -rank : rank, whole + fraction <= kRankDigits };
+	}
+
+	// A line with its first key found (and for -n ranked) once: the sort
 	// compares each line many times, and finding a key far into the line
 	// each time was most of the cost of a keyed sort.
 	struct SortRecord {
 		std::string* line;
 		Span first_key;
-		SortNumber first_number;
+		NumberRank first_rank;
 	};
+
+	static int compareRankedNumbers(const SortRecord& a, const SortRecord& b) {
+		const NumberRank& ra = a.first_rank;
+		const NumberRank& rb = b.first_rank;
+		if (ra.value != rb.value) return ra.value < rb.value ? -1 : 1;
+		if (ra.exact && rb.exact) return 0;
+		return compareSortNumbers(parseSortNumber(a.first_key), parseSortNumber(b.first_key));
+	}
 
 	static int compareRecords(const SortRecord& a, const SortRecord& b,
 			const SortOptions& options) {
 		if (options.keys.empty()) return compareWhole(*a.line, *b.line, options);
 
 		const Key& key = options.keys[0];
-		int diff = key.numeric ? compareSortNumbers(a.first_number, b.first_number)
+		int diff = key.numeric ? compareRankedNumbers(a, b)
 			: compareKeySpans(a.first_key, b.first_key, key);
 		if (diff != 0) return key.reverse ? -diff : diff;
 
@@ -816,13 +853,9 @@ namespace wbsh {
 	}
 
 	static void readSortRecords(FILE* stream, char terminator, std::vector<std::string>& lines) {
+		RecordReader reader(stream, terminator);
 		std::string record;
-		while (appendRecord(stream, terminator, record)) {
-			lines.push_back(std::move(record));
-			record.clear();
-		}
-
-		if (!record.empty()) lines.push_back(std::move(record));
+		while (reader.next(record)) lines.push_back(std::move(record));
 	}
 
 	static bool readSortInput(Executor& exec, const std::string& path, char terminator,
@@ -857,14 +890,16 @@ namespace wbsh {
 
 	// Sorts small records, not the lines: a record moves for the price of
 	// two pointers, and it keeps the first key found.
-	static void sortAndUnique(std::vector<std::string>& lines, const SortOptions& options) {
+	static std::vector<SortRecord> sortAndUnique(std::vector<std::string>& lines,
+			const SortOptions& options) {
 		std::vector<SortRecord> records;
 		records.reserve(lines.size());
 		const bool numeric = !options.keys.empty() && options.keys[0].numeric;
 		for (std::string& line : lines) {
 			const Span first = options.keys.empty() ? Span{ nullptr, nullptr }
 				: keySpan(line, options.keys[0], options.tab);
-			records.push_back({ &line, first, numeric ? parseSortNumber(first) : SortNumber{} });
+			records.push_back({ &line, first,
+				numeric ? rankSortNumber(parseSortNumber(first)) : NumberRank{} });
 		}
 
 		auto before = [&](const SortRecord& a, const SortRecord& b) {
@@ -878,13 +913,10 @@ namespace wbsh {
 			records.erase(std::unique(records.begin(), records.end(), same), records.end());
 		}
 
-		std::vector<std::string> sorted;
-		sorted.reserve(records.size());
-		for (const SortRecord& record : records) sorted.push_back(std::move(*record.line));
-		lines.swap(sorted);
+		return records;
 	}
 
-	static bool writeSortOutput(Executor& exec, const std::vector<std::string>& lines,
+	static bool writeSortOutput(Executor& exec, const std::vector<SortRecord>& records,
 			const SortOptions& options) {
 		FILE* out = options.have_output ? fopenNative(exec, options.output, "wb") : cmdOut();
 		if (out == nullptr) {
@@ -896,8 +928,8 @@ namespace wbsh {
 		constexpr std::size_t kBlock = 64 * 1024;
 		std::string block;
 		block.reserve(kBlock + 256);
-		for (const std::string& line : lines) {
-			block.append(line);
+		for (const SortRecord& record : records) {
+			block.append(*record.line);
 			block.push_back(options.terminator);
 			if (block.size() < kBlock) continue;
 
@@ -937,9 +969,9 @@ namespace wbsh {
 		if (options.check) return checkSorted(lines, options);
 
 		seedRandomSort(options);
-		sortAndUnique(lines, options);
+		const std::vector<SortRecord> records = sortAndUnique(lines, options);
 		if (commandInterrupted()) return 2;
-		return writeSortOutput(exec, lines, options) ? 0 : 2;
+		return writeSortOutput(exec, records, options) ? 0 : 2;
 	}
 
 	void registerSortBuiltin(Executor& exec) {
