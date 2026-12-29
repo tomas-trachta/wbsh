@@ -140,6 +140,8 @@ namespace wbsh {
 			bool any_selected = false;
 			bool any_error = false;
 			bool printed_group = false;
+			/// The line being put together; written with one call.
+			std::string output;
 		};
 
 	}  // namespace grep_detail
@@ -861,23 +863,30 @@ namespace wbsh {
 		}
 	}
 
-	static void printPrefix(const GrepRun& run, const FileState& file, long line_number,
-	                        unsigned long long offset, char separator) {
+	static void appendPrefixPart(std::string& out, const GrepOptions& options, const char* color,
+	                             const std::string& part, char separator) {
+		if (!options.color) {
+			out.append(part).push_back(separator);
+			return;
+		}
+
+		out.append(color).append(part).append(kColorEnd);
+		out.append(kColorSep).append(1, separator).append(kColorEnd);
+	}
+
+	static void appendPrefix(std::string& out, const GrepRun& run, const FileState& file,
+	                         long line_number, unsigned long long offset, char separator) {
 		const GrepOptions& options = *run.options;
-		const char* sep_on = options.color ? kColorSep : "";
-		const char* sep_off = options.color ? kColorEnd : "";
-		if (run.show_names) {
-			std::fprintf(cmdOut(), "%s%s%s%s%c%s", options.color ? kColorName : "",
-				file.name.c_str(),
-				options.color ? kColorEnd : "", sep_on, separator, sep_off);
-		}
-
+		if (run.show_names) appendPrefixPart(out, options, kColorName, file.name, separator);
 		if (options.line_numbers) {
-			std::fprintf(cmdOut(), "%s%ld%s%s%c%s", options.color ? kColorLine : "", line_number,
-				options.color ? kColorEnd : "", sep_on, separator, sep_off);
+			appendPrefixPart(out, options, kColorLine, std::to_string(line_number), separator);
 		}
 
-		if (options.byte_offset) std::fprintf(cmdOut(), "%llu%c", offset, separator);
+		if (options.byte_offset) out.append(std::to_string(offset)).push_back(separator);
+	}
+
+	static void writeOutput(const GrepRun& run) {
+		std::fwrite(run.output.data(), 1, run.output.size(), cmdOut());
 	}
 
 	static std::string colored(const GrepRun& run, const std::string& line) {
@@ -916,10 +925,12 @@ namespace wbsh {
 	static void printLine(GrepRun& run, FileState& file, const GrepLine& line, bool selected) {
 		const char terminator = run.options->null_data ? '\0' : '\n';
 		printSeparatorIfNeeded(run, file, line.number);
-		printPrefix(run, file, line.number, line.offset, selected ? ':' : '-');
-		const std::string text = selected ? colored(run, *line.text) : *line.text;
-		std::fwrite(text.data(), 1, text.size(), cmdOut());
-		std::fputc(terminator, cmdOut());
+		run.output.clear();
+		appendPrefix(run.output, run, file, line.number, line.offset, selected ? ':' : '-');
+		if (selected && run.options->color) run.output += colored(run, *line.text);
+		else                                run.output += *line.text;
+		run.output.push_back(terminator);
+		writeOutput(run);
 		file.last_printed = line.number;
 	}
 
@@ -938,11 +949,13 @@ namespace wbsh {
 		std::size_t length = 0;
 		while (from <= line.size() && firstMatch(run.matcher, line, from, start, length)) {
 			if (length > 0) {
-				printPrefix(run, file, line_number, offset + start, ':');
-				const std::string piece = line.substr(start, length);
-				const char* on = run.options->color ? kColorMatch : "";
-				const char* off = run.options->color ? kColorEnd : "";
-				std::fprintf(cmdOut(), "%s%s%s\n", on, piece.c_str(), off);
+				run.output.clear();
+				appendPrefix(run.output, run, file, line_number, offset + start, ':');
+				if (run.options->color) run.output += kColorMatch;
+				run.output.append(line, start, length);
+				if (run.options->color) run.output += kColorEnd;
+				run.output.push_back('\n');
+				writeOutput(run);
 			}
 
 			from = start + (length == 0 ? 1 : length);

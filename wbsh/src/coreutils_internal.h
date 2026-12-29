@@ -221,6 +221,9 @@ namespace wbsh {
 	/// commandInterrupted() first.
 	std::size_t readBlock(void* data, std::size_t size, std::FILE* stream);
 
+	/// Appends all that is left of @p stream; false on a read error or Ctrl+C.
+	bool appendStreamText(std::FILE* stream, std::string& text);
+
 	inline int readByte(std::FILE* stream) {
 		const int byte = commandInterrupted() ? EOF : std::fgetc(stream);
 		return byte == EOF && commandInterrupted() ? EOF : byte;

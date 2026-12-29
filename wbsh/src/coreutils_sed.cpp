@@ -27,6 +27,7 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -38,6 +39,7 @@
 #include "optscan.h"
 #include "pathconv.h"
 #include "posixregex.h"
+#include "recordreader.h"
 #include "utf8.h"
 
 namespace wbsh {
@@ -144,6 +146,8 @@ namespace wbsh {
 			std::vector<std::string> files;
 			std::size_t next_file = 0;
 			std::FILE* current = nullptr;
+			/// Reads ahead, so only for a file that is sed's own.
+			std::unique_ptr<RecordReader> reader;
 			char delimiter = '\n';
 			bool dash_is_stdin = true;
 			bool unbuffered = false;
@@ -661,7 +665,12 @@ namespace wbsh {
 			const std::string& name = source.files[source.next_file++];
 			const bool from_stdin = name == "-" && source.dash_is_stdin;
 			source.current = from_stdin ? cmdIn() : fopenNative(*source.exec, name, "rb");
-			if (source.current != nullptr) return true;
+			if (source.current != nullptr) {
+				const bool own_file = source.current != cmdIn() && isDiskStream(source.current);
+				source.reader = own_file
+					? std::make_unique<RecordReader>(source.current, source.delimiter) : nullptr;
+				return true;
+			}
 
 			std::fprintf(cmdErr(), "sed: can't read %s: %s\n", name.c_str(), std::strerror(errno));
 			source.failed = true;
@@ -670,13 +679,24 @@ namespace wbsh {
 		return false;
 	}
 
+	static bool readCurrentLine(LineSource& source, std::string& line, bool& terminated) {
+		if (source.reader == nullptr) {
+			line.clear();
+			terminated = appendRecord(source.current, source.delimiter, line);
+			return terminated || !line.empty();
+		}
+
+		const bool any = source.reader->next(line);
+		terminated = source.reader->terminated();
+		return any;
+	}
+
 	static bool readRawLine(LineSource& source, std::string& line, bool& terminated) {
 		line.clear();
 		for (;;) {
 			if (source.current == nullptr && !openNextFile(source)) return false;
 
-			terminated = appendRecord(source.current, source.delimiter, line);
-			if (terminated || !line.empty()) return true;
+			if (readCurrentLine(source, line, terminated)) return true;
 			if (source.current != cmdIn()) std::fclose(source.current);
 			source.current = nullptr;
 		}

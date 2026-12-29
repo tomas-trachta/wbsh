@@ -213,19 +213,23 @@ namespace wbsh {
 			return AwkValue::str(std::move(converted));
 		}
 
-		std::vector<std::string> Interpreter::splitArgument(Expr& call, const std::string& source) {
-			if (call.args.size() < 3) return splitWithSeparator(source, FS);
+		void Interpreter::splitArgument(Expr& call, const std::string& source, TextParts& parts) {
+			if (call.args.size() < 3) {
+				splitWithSeparator(source, FS, parts);
+				return;
+			}
 
 			Expr& separator = *call.args[2];
 			if (separator.kind != ExprKind::Regex) {
-				return splitWithSeparator(source, text(eval(separator)));
+				splitWithSeparator(source, text(eval(separator)), parts);
+				return;
 			}
 
-			if (source.empty()) return {};
+			if (source.empty()) return;
 
 			const AwkRegex* re = literalRegex(separator);
-			if (re == nullptr) return { source };
-			return splitByRegex(source, *re);
+			if (re != nullptr) splitByRegex(source, *re, parts);
+			else               parts.push_back(source);
 		}
 
 		AwkValue Interpreter::callSplit(Expr& call) {
@@ -235,11 +239,12 @@ namespace wbsh {
 			}
 
 			const std::string source = argText(call, 0);
-			std::vector<std::string> parts = splitArgument(call, source);
+			TextParts parts;
+			splitArgument(call, source, parts);
 			AwkArray& array = arrayFor(*call.args[1]);
 			array.clear();
 			for (std::size_t i = 0; i < parts.size(); ++i) {
-				array[std::to_string(i + 1)] = AwkValue::input(std::move(parts[i]));
+				array[std::to_string(i + 1)] = AwkValue::input(std::string(parts[i]));
 			}
 
 			return AwkValue::num(static_cast<double>(parts.size()));

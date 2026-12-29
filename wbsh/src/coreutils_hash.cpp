@@ -430,23 +430,55 @@ namespace wbsh {
 		return runHashCommand(exec, args, kSha3Command);
 	}
 
-	static std::array<std::uint32_t, 256> buildCksumTable() {
-		std::array<std::uint32_t, 256> table;
+	typedef std::array<std::array<std::uint32_t, 256>, 8> CksumTables;
+
+	// Table 0 takes one byte; table N takes a byte that N more follow, so
+	// that eight bytes are looked up at once.
+	static CksumTables buildCksumTables() {
+		CksumTables tables;
 		for (std::uint32_t i = 0; i < 256; ++i) {
 			std::uint32_t entry = i << 24;
 			for (int k = 0; k < 8; ++k) {
 				entry = (entry & 0x80000000u) != 0 ? (entry << 1) ^ kCksumPolynomial : entry << 1;
 			}
 
-			table[i] = entry;
+			tables[0][i] = entry;
 		}
 
-		return table;
+		for (std::size_t n = 1; n < tables.size(); ++n) {
+			for (std::size_t i = 0; i < 256; ++i) {
+				const std::uint32_t shorter = tables[n - 1][i];
+				tables[n][i] = (shorter << 8) ^ tables[0][shorter >> 24];
+			}
+		}
+
+		return tables;
+	}
+
+	static const CksumTables& cksumTables() {
+		static const CksumTables tables = buildCksumTables();
+		return tables;
 	}
 
 	static std::uint32_t cksumUpdate(std::uint32_t crc, unsigned char byte) {
-		static const std::array<std::uint32_t, 256> table = buildCksumTable();
-		return (crc << 8) ^ table[((crc >> 24) ^ byte) & 0xFF];
+		return (crc << 8) ^ cksumTables()[0][((crc >> 24) ^ byte) & 0xFF];
+	}
+
+	static std::uint32_t cksumUpdate(std::uint32_t crc, const unsigned char* data,
+	                                 std::size_t size) {
+		const CksumTables& tables = cksumTables();
+		for (; size >= 8; size -= 8, data += 8) {
+			crc ^= (static_cast<std::uint32_t>(data[0]) << 24)
+				| (static_cast<std::uint32_t>(data[1]) << 16)
+				| (static_cast<std::uint32_t>(data[2]) << 8) | data[3];
+			crc = tables[7][crc >> 24] ^ tables[6][(crc >> 16) & 0xFF]
+				^ tables[5][(crc >> 8) & 0xFF] ^ tables[4][crc & 0xFF]
+				^ tables[3][data[4]] ^ tables[2][data[5]]
+				^ tables[1][data[6]] ^ tables[0][data[7]];
+		}
+
+		for (std::size_t k = 0; k < size; ++k) crc = cksumUpdate(crc, data[k]);
+		return crc;
 	}
 
 	// POSIX cksum: the CRC runs over the data and then over the length,
@@ -457,7 +489,7 @@ namespace wbsh {
 		std::size_t got = 0;
 		length = 0;
 		while (readChunk(stream, chunk, got)) {
-			for (std::size_t i = 0; i < got; ++i) crc = cksumUpdate(crc, chunk[i]);
+			crc = cksumUpdate(crc, chunk.data(), got);
 			length += got;
 		}
 

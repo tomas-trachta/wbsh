@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "asciitext.h"
+#include "blockwriter.h"
 #include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
@@ -219,10 +220,14 @@ namespace wbsh::seq_detail {
 	public:
 		explicit Output(const std::string& separator) : separator_(separator) {}
 
-		bool add(const std::string& number) {
+		/// Where to append the next number; commit() follows.
+		std::string& next() {
 			if (!empty_) buffer_ += separator_;
-			buffer_ += number;
 			empty_ = false;
+			return buffer_;
+		}
+
+		bool commit() {
 			return buffer_.size() < kFlushBytes || flush();
 		}
 
@@ -286,18 +291,22 @@ namespace wbsh::seq_detail {
 		return (std::max)(shownWidth(request.first, places), shownWidth(request.last, places));
 	}
 
-	static std::string decimalText(long long scaled, const Scaled& range, int places,
+	static void appendScaled(std::string& out, long long scaled, const Scaled& range, int places,
 			std::size_t width) {
-		std::string digits = std::to_string(scaled < 0 ? -scaled : scaled);
+		std::string digits;
+		appendDecimal(digits, scaled < 0 ? -scaled : scaled);
 		const std::size_t shortest = static_cast<std::size_t>(range.places) + 1;
 		if (digits.size() < shortest) digits.insert(0, shortest - digits.size(), '0');
 
-		digits.resize(digits.size() - static_cast<std::size_t>(range.places - places));
-		if (places > 0) digits.insert(digits.size() - static_cast<std::size_t>(places), 1, '.');
-
 		const std::size_t sign = scaled < 0 ? 1 : 0;
-		if (digits.size() + sign < width) digits.insert(0, width - sign - digits.size(), '0');
-		return sign != 0 ? "-" + digits : digits;
+		const std::size_t dropped = static_cast<std::size_t>(range.places - places);
+		const std::size_t fraction = static_cast<std::size_t>(places);
+		const std::size_t whole = digits.size() - static_cast<std::size_t>(range.places);
+		const std::size_t length = sign + digits.size() - dropped + (places > 0 ? 1 : 0);
+		if (sign != 0) out.push_back('-');
+		if (length < width) out.append(width - length, '0');
+		out.append(digits, 0, whole);
+		if (places > 0) out.append(1, '.').append(digits, whole, fraction);
 	}
 
 	static std::string formatDouble(const std::string& format, double value) {
@@ -310,17 +319,41 @@ namespace wbsh::seq_detail {
 		return text;
 	}
 
+	// Counting by one in the text itself touches one digit most of the time.
+	static void incrementDigits(std::string& digits) {
+		std::size_t at = digits.size();
+		while (at > 0 && digits[at - 1] == '9') digits[--at] = '0';
+		if (at > 0) ++digits[at - 1];
+		else        digits.insert(0, 1, '1');
+	}
+
+	static void printCounting(long long first, long long last, Output& output) {
+		std::string digits = std::to_string(first);
+		for (long long at = first; at <= last; ++at) {
+			output.next() += digits;
+			if (!output.commit()) return;
+			incrementDigits(digits);
+		}
+	}
+
 	static void printScaled(const Request& request, const Scaled& range, Output& output) {
 		const int places = shownPlaces(request);
 		const std::size_t width = paddedWidth(request);
 		const std::string format = request.has_format ? crtFormat(request.format) : std::string();
 		const double unit = std::pow(10.0, range.places);
+		const bool plain = !request.has_format && range.places == 0 && width == 0;
+		if (plain && range.step == 1 && range.first >= 0) {
+			printCounting(range.first, range.last, output);
+			return;
+		}
+
 		for (long long at = range.first; range.step > 0 ? at <= range.last : at >= range.last;
 			at += range.step) {
-			const std::string text = request.has_format
-				? formatDouble(format, static_cast<double>(at) / unit)
-				: decimalText(at, range, places, width);
-			if (!output.add(text)) return;
+			std::string& out = output.next();
+			if (plain)                   appendDecimal(out, at);
+			else if (request.has_format) out += formatDouble(format, static_cast<double>(at) / unit);
+			else                         appendScaled(out, at, range, places, width);
+			if (!output.commit()) return;
 		}
 	}
 
@@ -342,7 +375,8 @@ namespace wbsh::seq_detail {
 			const bool past_end = step > 0 ? value > request.last.value
 				: value < request.last.value;
 			if (past_end || (index > 0 && value == previous)) return;
-			if (!output.add(formatDouble(format, value))) return;
+			output.next() += formatDouble(format, value);
+			if (!output.commit()) return;
 			previous = value;
 		}
 	}

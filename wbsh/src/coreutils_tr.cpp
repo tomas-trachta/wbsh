@@ -44,6 +44,8 @@ namespace wbsh {
 			bool remove[256] = {};
 			bool squeeze[256] = {};
 			unsigned char map[256] = {};
+			bool removes = false;
+			bool squeezes = false;
 		};
 
 		struct ClassDef {
@@ -393,6 +395,8 @@ namespace wbsh {
 		if (!translating) chars2 = flattenTrSet(set2);
 
 		fillTrMap(tables, translating ? chars1 : std::string(), chars2);
+		tables.removes = options.delete_mode;
+		tables.squeezes = options.squeeze;
 		if (options.delete_mode) fillTrMembership(tables.remove, chars1);
 		if (options.squeeze) {
 			fillTrMembership(tables.squeeze, options.sets.size() > 1 ? chars2 : chars1);
@@ -450,29 +454,9 @@ namespace wbsh {
 		return checkTrOperandCount(options);
 	}
 
-	// From a pipe or the console a chunk ends at a newline, so a line-fed
-	// producer sees each line translated as soon as it arrives; a file can
-	// never stall, so it is read in whole blocks.
-	static std::size_t readTrChunk(FILE* in, bool whole_blocks, char* buffer,
-			std::size_t capacity) {
-		if (whole_blocks) return readBlock(buffer, capacity, in);
-		if (commandInterrupted()) return 0;
-
-		std::size_t got = 0;
-		int c = EOF;
-		_lock_file(in);
-		while (got < capacity && (c = _fgetc_nolock(in)) != EOF) {
-			buffer[got++] = static_cast<char>(c);
-			if (c == '\n') break;
-		}
-
-		_unlock_file(in);
-		return got;
-	}
-
-	static void translateTrChunk(const Tables& tables, const char* data, std::size_t size,
-			int& last, std::string& out) {
-		out.clear();
+	static std::size_t squeezeTrChunk(const Tables& tables, char* data, std::size_t size,
+			int& last) {
+		std::size_t kept = 0;
 		for (std::size_t k = 0; k < size; ++k) {
 			const unsigned char byte = static_cast<unsigned char>(data[k]);
 			if (tables.remove[byte]) continue;
@@ -480,23 +464,47 @@ namespace wbsh {
 			const unsigned char mapped = tables.map[byte];
 			if (tables.squeeze[mapped] && last == mapped) continue;
 
-			out.push_back(static_cast<char>(mapped));
+			data[kept++] = static_cast<char>(mapped);
 			last = mapped;
 		}
+
+		return kept;
+	}
+
+	// Writes every byte and steps past the kept ones, which leaves the
+	// processor no branch to guess wrong.
+	static std::size_t removeFromTrChunk(const Tables& tables, char* data, std::size_t size) {
+		std::size_t kept = 0;
+		for (std::size_t k = 0; k < size; ++k) {
+			const unsigned char byte = static_cast<unsigned char>(data[k]);
+			data[kept] = static_cast<char>(tables.map[byte]);
+			kept += tables.remove[byte] ? 0 : 1;
+		}
+
+		return kept;
+	}
+
+	static std::size_t translateTrChunk(const Tables& tables, char* data, std::size_t size,
+			int& last) {
+		if (tables.squeezes) return squeezeTrChunk(tables, data, size, last);
+		if (tables.removes) return removeFromTrChunk(tables, data, size);
+
+		for (std::size_t k = 0; k < size; ++k) {
+			data[k] = static_cast<char>(tables.map[static_cast<unsigned char>(data[k])]);
+		}
+
+		return size;
 	}
 
 	static void trStream(const Tables& tables) {
 		std::vector<char> buffer(tr_detail::kChunk);
-		std::string out;
 		int last = -1;
-		const bool whole_blocks = isDiskStream(cmdIn());
 		for (;;) {
-			const std::size_t got = readTrChunk(cmdIn(), whole_blocks, buffer.data(),
-				buffer.size());
+			const std::size_t got = readAvailable(cmdIn(), buffer.data(), buffer.size());
 			if (got == 0) return;
 
-			translateTrChunk(tables, buffer.data(), got, last, out);
-			std::fwrite(out.data(), 1, out.size(), cmdOut());
+			const std::size_t kept = translateTrChunk(tables, buffer.data(), got, last);
+			std::fwrite(buffer.data(), 1, kept, cmdOut());
 			if (std::ferror(cmdOut()) != 0) return;
 		}
 	}

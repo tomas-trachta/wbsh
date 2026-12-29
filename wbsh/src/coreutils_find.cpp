@@ -97,6 +97,8 @@ namespace wbsh {
 			bool have_type = false;
 			char type = 'U';
 			bool have_stat = false;
+			FileStat basic_stat;
+			bool have_basic_stat = false;
 			FileStat stat;
 		};
 
@@ -263,6 +265,25 @@ namespace wbsh {
 			}
 
 			return entry.stat;
+		}
+
+		// Size and times come with one call instead of an open file, but the
+		// change time, the links and what a link leads to do not.
+		static const FileStat& entryBasicStat(Entry& entry) {
+			if (entry.have_stat || entry.have_basic_stat) {
+				return entry.have_stat ? entry.stat : entry.basic_stat;
+			}
+
+			const bool read = statByAttributes(entry.native, entry.basic_stat);
+			const DWORD attributes = entry.basic_stat.attributes;
+			if (!read || (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) return entryStat(entry);
+
+			entry.have_basic_stat = true;
+			return entry.basic_stat;
+		}
+
+		static const FileStat& entryStatWithTime(Entry& entry, TimeField field) {
+			return field == TimeField::Change ? entryStat(entry) : entryBasicStat(entry);
 		}
 
 		static std::int64_t statTime(const FileStat& stat, TimeField field) {
@@ -499,12 +520,12 @@ namespace wbsh {
 			if (type == 'd') return isEmptyDirectory(entry.native);
 			if (type != 'f') return false;
 
-			const FileStat& stat = entryStat(entry);
+			const FileStat& stat = entryBasicStat(entry);
 			return stat.ok && stat.size == 0;
 		}
 
 		static bool testSize(Run&, Node& node, Entry& entry) {
-			const FileStat& stat = entryStat(entry);
+			const FileStat& stat = entryBasicStat(entry);
 			if (!stat.ok) return false;
 
 			const double units = std::ceil(static_cast<double>(stat.size) / node.unit);
@@ -512,7 +533,7 @@ namespace wbsh {
 		}
 
 		static bool testAge(Run& run, Node& node, Entry& entry) {
-			const FileStat& stat = entryStat(entry);
+			const FileStat& stat = entryStatWithTime(entry, node.field);
 			if (!stat.ok) return false;
 
 			const std::int64_t ticks = run.now - statTime(stat, node.field);
@@ -521,7 +542,7 @@ namespace wbsh {
 		}
 
 		static bool testNewer(Run&, Node& node, Entry& entry) {
-			const FileStat& stat = entryStat(entry);
+			const FileStat& stat = entryStatWithTime(entry, node.field);
 			return stat.ok && statTime(stat, node.field) > node.reference;
 		}
 

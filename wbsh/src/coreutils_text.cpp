@@ -16,11 +16,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "asciitext.h"
 #include "awk.h"
+#include "blockwriter.h"
 #include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
@@ -32,7 +35,7 @@ namespace wbsh {
 
 	namespace fs = std::filesystem;
 
-	static const std::size_t kReadChunk = 4096;
+	static const std::size_t kReadBlock = 64 * 1024;
 	static const int kDefaultTabstop = 8;
 	static const int kFoldDefaultWidth = 80;
 	static const char* const kColumnDefaultSeparators = " \t";
@@ -59,35 +62,28 @@ namespace wbsh {
 		return files.empty() || files[0] == kStdinPath;
 	}
 
-	// Calls `on_record` for every `terminator`-terminated record and once
-	// more for a trailing unterminated one; an empty trailing buffer is not
-	// a record. A false return from `on_record` (output gone) stops the scan.
+	// Calls `on_record` with every `terminator`-terminated record, and with a
+	// trailing unterminated one unless it is empty, and the text to append
+	// the result to. False once the output is gone.
 	template <typename Fn>
-	static bool forEachRecord(FILE* stream, char terminator, Fn on_record) {
-		RecordReader reader(stream, terminator);
-		std::string record;
+	static bool filterRecords(FILE* stream, char terminator, FILE* out, Fn on_record) {
+		BlockWriter writer(out);
+		RecordReader reader(stream, terminator, &writer);
+		std::string_view record;
 		while (reader.next(record)) {
-			if (!on_record(record)) return false;
+			on_record(record, writer.text());
+			if (!writer.drain()) return false;
 		}
 
-		return true;
-	}
-
-	template <typename Fn>
-	static void forEachLine(FILE* stream, Fn on_line) {
-		forEachRecord(stream, '\n', [&](const std::string& line) {
-			on_line(line);
-			return !stdoutFailed();
-		});
+		return writer.flush();
 	}
 
 	static bool outputOk(FILE* out) {
 		return std::ferror(out) == 0;
 	}
 
-	static void writeRecord(FILE* out, const std::string& record, char terminator) {
-		std::fwrite(record.data(), 1, record.size(), out);
-		std::fputc(terminator, out);
+	static void appendTerminated(std::string& out, std::string_view record, char terminator) {
+		out.append(record).push_back(terminator);
 	}
 
 	static bool parseCountValue(const std::string& text, std::size_t& out) {
@@ -254,7 +250,7 @@ namespace wbsh {
 		return true;
 	}
 
-	static std::size_t uniqKeyStart(const std::string& line, const UniqOptions& options) {
+	static std::size_t uniqKeyStart(std::string_view line, const UniqOptions& options) {
 		std::size_t i = 0;
 		for (std::size_t field = 0; field < options.skip_fields && i < line.size(); ++field) {
 			while (i < line.size() && isBlankChar(line[i])) ++i;
@@ -264,7 +260,7 @@ namespace wbsh {
 		return i + (std::min)(options.skip_chars, line.size() - i);
 	}
 
-	static bool equalFoldRange(const std::string& a, std::size_t a_at, const std::string& b,
+	static bool equalFoldRange(std::string_view a, std::size_t a_at, std::string_view b,
 			std::size_t b_at, std::size_t length) {
 		for (std::size_t i = 0; i < length; ++i) {
 			if (std::tolower(static_cast<unsigned char>(a[a_at + i]))
@@ -274,7 +270,7 @@ namespace wbsh {
 		return true;
 	}
 
-	static bool uniqKeysMatch(const std::string& a, std::size_t a_at, const std::string& b,
+	static bool uniqKeysMatch(std::string_view a, std::size_t a_at, std::string_view b,
 			std::size_t b_at, const UniqOptions& options) {
 		const std::size_t a_length = (std::min)(a.size() - a_at, options.check_chars);
 		const std::size_t b_length = (std::min)(b.size() - b_at, options.check_chars);
@@ -285,7 +281,6 @@ namespace wbsh {
 	}
 
 	struct UniqRun {
-		FILE* out = nullptr;
 		std::string previous;
 		std::size_t previous_key = 0;
 		bool have_previous = false;
@@ -293,22 +288,27 @@ namespace wbsh {
 		bool first_delimiter = true;
 	};
 
-	static void uniqWriteLine(UniqRun& run, const UniqOptions& options, bool match) {
+	static void appendUniqCount(std::string& out, std::uintmax_t count) {
+		appendInBase(out, count, 10, 7, ' ');
+		out.push_back(' ');
+	}
+
+	static void uniqWriteLine(UniqRun& run, const UniqOptions& options, bool match,
+			std::string& out) {
 		const bool wanted = run.match_count == 0 ? options.output_unique
 			: !match ? options.output_first_repeated
 			: options.output_later_repeated;
 		if (!wanted) return;
 
-		if (options.count) {
-			std::fprintf(run.out, "%7llu ", static_cast<unsigned long long>(run.match_count + 1));
-		}
+		if (options.count) appendUniqCount(out, run.match_count + 1);
 
-		writeRecord(run.out, run.previous, options.terminator);
+		appendTerminated(out, run.previous, options.terminator);
 	}
 
 	// Mirrors GNU's group delimiting: a separator goes before the second line
 	// of every repeated group, except the first group in `separate` mode.
-	static void uniqDelimitGroup(UniqRun& run, const UniqOptions& options, bool match) {
+	static void uniqDelimitGroup(UniqRun& run, const UniqOptions& options, bool match,
+			std::string& out) {
 		if (options.delimit == UniqDelimit::None) return;
 
 		if (!match) {
@@ -318,11 +318,11 @@ namespace wbsh {
 
 		if (run.match_count != 1) return;
 		if (options.delimit == UniqDelimit::Prepend || !run.first_delimiter) {
-			std::fputc(options.terminator, run.out);
+			out.push_back(options.terminator);
 		}
 	}
 
-	static void uniqStartRun(UniqRun& run, const std::string& line, std::size_t key) {
+	static void uniqStartRun(UniqRun& run, std::string_view line, std::size_t key) {
 		run.previous = line;
 		run.previous_key = key;
 		run.have_previous = true;
@@ -331,33 +331,35 @@ namespace wbsh {
 	// Outside --all-repeated the comparison line stays the first of its
 	// group, as in GNU, which matters once -w / -s / -f / -i make
 	// non-identical lines compare equal.
-	static bool uniqFeedLine(UniqRun& run, const UniqOptions& options, const std::string& line) {
+	static void uniqFeedLine(UniqRun& run, const UniqOptions& options, std::string_view line,
+			std::string& out) {
 		const std::size_t key = uniqKeyStart(line, options);
 		if (!run.have_previous) {
 			uniqStartRun(run, line, key);
-			return true;
+			return;
 		}
 
 		const bool match = uniqKeysMatch(line, key, run.previous, run.previous_key, options);
 		if (match) ++run.match_count;
-		uniqDelimitGroup(run, options, match);
+		uniqDelimitGroup(run, options, match, out);
 
 		if (!match || options.output_later_repeated) {
-			uniqWriteLine(run, options, match);
+			uniqWriteLine(run, options, match, out);
 			uniqStartRun(run, line, key);
 			if (!match) run.match_count = 0;
 		}
-
-		return outputOk(run.out);
 	}
 
 	static void uniqRunStream(FILE* in, FILE* out, const UniqOptions& options) {
 		UniqRun run;
-		run.out = out;
-		const bool finished = forEachRecord(in, options.terminator,
-			[&](const std::string& line) { return uniqFeedLine(run, options, line); });
+		const bool finished = filterRecords(in, options.terminator, out,
+			[&](std::string_view line, std::string& text) {
+				uniqFeedLine(run, options, line, text);
+			});
+		if (!finished || !run.have_previous) return;
 
-		if (finished && run.have_previous) uniqWriteLine(run, options, false);
+		BlockWriter last(out);
+		uniqWriteLine(run, options, false, last.text());
 	}
 
 	static FILE* openUniqOutput(Executor& exec, const std::string& path) {
@@ -627,31 +629,23 @@ namespace wbsh {
 			return at < ranges.size() && ranges[at].lo <= n;
 		}
 
-		bool startsRange(std::size_t n) const {
-			return at < ranges.size() && ranges[at].lo == n;
-		}
-
 		bool exhausted() const {
 			return at >= ranges.size();
 		}
 	};
 
-	static void cutEmitBytes(const std::string& line, const CutOptions& options, std::string& out) {
-		CutCursor cursor{ options.ranges };
+	static void cutEmitBytes(std::string_view line, const CutOptions& options, std::string& out) {
 		bool printed = false;
-		for (std::size_t k = 0; k < line.size() && !cursor.exhausted(); ++k) {
-			if (!cursor.selects(k + 1)) continue;
+		for (const CutRange& range : options.ranges) {
+			if (range.lo > line.size()) return;
 
-			if (options.have_output_delim && printed && cursor.startsRange(k + 1)) {
-				out += options.output_delim;
-			}
-
-			out.push_back(line[k]);
+			if (options.have_output_delim && printed) out += options.output_delim;
+			out.append(line.substr(range.lo - 1, range.hi - range.lo + 1));
 			printed = true;
 		}
 	}
 
-	static void cutEmitFields(const std::string& line, const CutOptions& options,
+	static void cutEmitFields(std::string_view line, const CutOptions& options,
 			std::string& out) {
 		CutCursor cursor{ options.ranges };
 		bool printed = false;
@@ -659,11 +653,11 @@ namespace wbsh {
 		std::size_t start = 0;
 		while (start <= line.size() && !cursor.exhausted()) {
 			std::size_t end = line.find(options.delim, start);
-			if (end == std::string::npos) end = line.size();
+			if (end == std::string_view::npos) end = line.size();
 
 			if (cursor.selects(field)) {
 				if (printed) out += options.output_delim;
-				out.append(line, start, end - start);
+				out.append(line.substr(start, end - start));
 				printed = true;
 			}
 
@@ -672,19 +666,17 @@ namespace wbsh {
 		}
 	}
 
-	static bool cutEmitLine(const std::string& line, const CutOptions& options) {
-		std::string out;
+	static void cutEmitLine(std::string_view line, const CutOptions& options, std::string& out) {
 		if (options.mode == CutMode::Bytes) {
 			cutEmitBytes(line, options, out);
-		} else if (line.find(options.delim) == std::string::npos) {
-			if (options.only_delimited) return true;
-			out = line;
+		} else if (line.find(options.delim) == std::string_view::npos) {
+			if (options.only_delimited) return;
+			out.append(line);
 		} else {
 			cutEmitFields(line, options, out);
 		}
 
-		writeRecord(cmdOut(), out, options.terminator);
-		return outputOk(cmdOut());
+		out.push_back(options.terminator);
 	}
 
 	static int builtin_cut(Executor& exec, const std::vector<std::string>& args) {
@@ -699,8 +691,8 @@ namespace wbsh {
 				continue;
 			}
 
-			const bool finished = forEachRecord(stream, options.terminator,
-				[&](const std::string& line) { return cutEmitLine(line, options); });
+			const bool finished = filterRecords(stream, options.terminator, cmdOut(),
+				[&](std::string_view line, std::string& out) { cutEmitLine(line, options, out); });
 			closeInputStream(stream);
 			if (!finished) break;
 		}
@@ -802,10 +794,11 @@ namespace wbsh {
 
 	static bool teeCopy(const tee_detail::Options& options,
 			std::vector<tee_detail::Output>& outputs) {
-		char chunk[kReadChunk];
+		std::vector<char> block(kReadBlock);
+		char* const chunk = block.data();
 		bool written = true;
 		while (options.outlives_stdout || !stdoutFailed()) {
-			const std::size_t got = readAvailable(cmdIn(), chunk, sizeof(chunk));
+			const std::size_t got = readAvailable(cmdIn(), chunk, block.size());
 			if (got == 0) break;
 
 			if (!stdoutFailed()) teeWrite(cmdOut(), chunk, got);
@@ -830,12 +823,6 @@ namespace wbsh {
 
 		if (stdoutFailed() && !options.outlives_stdout) return stdoutFailureStatus();
 		return opened && written ? 0 : 1;
-	}
-
-	static bool readRecord(FILE* stream, char terminator, std::string& record, bool& terminated) {
-		record.clear();
-		terminated = appendRecord(stream, terminator, record);
-		return terminated || !record.empty();
 	}
 
 	static bool openAllInputs(Executor& exec, const char* tool,
@@ -945,18 +932,14 @@ namespace wbsh {
 		return options.delims[index % options.delims.size()];
 	}
 
-	static bool pasteSerialLine(const PasteOptions& options, std::size_t& count,
-			const std::string& line) {
-		if (count != 0) std::fputs(pasteDelimiter(options, count - 1).c_str(), cmdOut());
-		std::fwrite(line.data(), 1, line.size(), cmdOut());
-		++count;
-		return outputOk(cmdOut());
-	}
-
 	static bool pasteSerialStream(FILE* stream, const PasteOptions& options) {
 		std::size_t count = 0;
-		const bool finished = forEachRecord(stream, options.terminator,
-			[&](const std::string& line) { return pasteSerialLine(options, count, line); });
+		const bool finished = filterRecords(stream, options.terminator, cmdOut(),
+			[&](std::string_view line, std::string& out) {
+				if (count != 0) out += pasteDelimiter(options, count - 1);
+				out.append(line);
+				++count;
+			});
 
 		std::fputc(options.terminator, cmdOut());
 		return finished && outputOk(cmdOut());
@@ -970,33 +953,54 @@ namespace wbsh {
 		return 0;
 	}
 
-	static bool pasteBuildRow(const std::vector<FILE*>& streams, std::vector<bool>& live,
-			const PasteOptions& options, std::string& row) {
-		bool any = false;
-		bool terminated = false;
-		std::string record;
-		row.clear();
-		for (std::size_t col = 0; col < streams.size(); ++col) {
-			if (col != 0) row += pasteDelimiter(options, col - 1);
-			if (!live[col]) continue;
+	/// One operand of paste; a repeated "-" shares the reader of the first,
+	/// so the lines of stdin are dealt out in turn.
+	struct PasteColumn {
+		std::shared_ptr<RecordReader> reader;
+		bool live = true;
+	};
 
-			if (readRecord(streams[col], options.terminator, record, terminated)) {
-				row += record;
-				any = true;
-			} else {
-				live[col] = false;
-			}
+	static std::vector<PasteColumn> pasteColumns(const std::vector<FILE*>& streams,
+			char terminator, BlockWriter& output) {
+		std::vector<PasteColumn> columns;
+		for (std::size_t k = 0; k < streams.size(); ++k) {
+			const auto first = std::find(streams.begin(), streams.end(), streams[k]);
+			const std::size_t earlier = static_cast<std::size_t>(first - streams.begin());
+			PasteColumn column;
+			column.reader = earlier < k ? columns[earlier].reader
+				: std::make_shared<RecordReader>(streams[k], terminator, &output);
+			columns.push_back(std::move(column));
+		}
+
+		return columns;
+	}
+
+	static bool pasteBuildRow(std::vector<PasteColumn>& columns, const PasteOptions& options,
+			std::string& row) {
+		bool any = false;
+		std::string_view record;
+		row.clear();
+		for (std::size_t col = 0; col < columns.size(); ++col) {
+			if (col != 0) row += pasteDelimiter(options, col - 1);
+			if (!columns[col].live) continue;
+
+			columns[col].live = columns[col].reader->next(record);
+			if (!columns[col].live) continue;
+
+			row.append(record);
+			any = true;
 		}
 
 		return any;
 	}
 
 	static int pasteParallel(const std::vector<FILE*>& streams, const PasteOptions& options) {
-		std::vector<bool> live(streams.size(), true);
+		BlockWriter writer(cmdOut());
+		std::vector<PasteColumn> columns = pasteColumns(streams, options.terminator, writer);
 		std::string row;
-		while (pasteBuildRow(streams, live, options, row)) {
-			writeRecord(cmdOut(), row, options.terminator);
-			if (!outputOk(cmdOut())) break;
+		while (pasteBuildRow(columns, options, row)) {
+			appendTerminated(writer.text(), row, options.terminator);
+			if (!writer.drain()) break;
 		}
 
 		return 0;
@@ -1029,34 +1033,30 @@ namespace wbsh {
 			return false;
 		}
 
-		char chunk[kReadChunk];
-		for (;;) {
-			const std::size_t got = readBlock(chunk, sizeof(chunk), stream);
-			if (got == 0) break;
-			text.append(chunk, got);
-		}
-
+		appendStreamText(stream, text);
 		closeInputStream(stream);
 		return true;
 	}
 
 	// The records from the last to the first; a separator belongs to the
 	// record it ends, or with @p before to the one it starts.
-	static void writeReversed(const std::string& text, const std::string& separator, bool before) {
+	static void writeReversed(std::string_view text, const std::string& separator, bool before) {
+		BlockWriter writer(cmdOut());
 		std::size_t end = text.size();
 		std::size_t search = text.size();
-		while (search > 0 && !stdoutFailed()) {
-			const std::size_t found = search < separator.size() ? std::string::npos
-				: text.rfind(separator, search - separator.size());
-			if (found == std::string::npos) break;
+		while (search >= separator.size() && search > 0) {
+			const std::size_t found = text.rfind(separator, search - separator.size());
+			if (found == std::string_view::npos) break;
 
 			const std::size_t start = before ? found : found + separator.size();
-			std::fwrite(text.data() + start, 1, end - start, cmdOut());
+			writer.text().append(text.substr(start, end - start));
+			if (!writer.drain() || commandInterrupted()) return;
+
 			end = start;
 			search = found;
 		}
 
-		std::fwrite(text.data(), 1, end, cmdOut());
+		writer.text().append(text.substr(0, end));
 	}
 
 	static int builtin_tac(Executor& exec, const std::vector<std::string>& args) {
@@ -1080,7 +1080,7 @@ namespace wbsh {
 		return stdoutFailed() ? stdoutFailureStatus() : status;
 	}
 
-	static std::size_t utf8SequenceLength(const std::string& text, std::size_t at) {
+	static std::size_t utf8SequenceLength(std::string_view text, std::size_t at) {
 		const unsigned char lead = static_cast<unsigned char>(text[at]);
 		const std::size_t wanted = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1;
 
@@ -1090,18 +1090,15 @@ namespace wbsh {
 		return length;
 	}
 
-	static std::string reverseCharacters(const std::string& line) {
-		std::string out(line.size(), '\0');
-		std::size_t end = line.size();
-		std::size_t at = 0;
-		while (at < line.size()) {
+	static void appendReversed(std::string& out, std::string_view line) {
+		std::size_t end = out.size() + line.size();
+		out.resize(end);
+		for (std::size_t at = 0; at < line.size();) {
 			const std::size_t length = utf8SequenceLength(line, at);
 			end -= length;
-			out.replace(end, length, line, at, length);
+			for (std::size_t k = 0; k < length; ++k) out[end + k] = line[at + k];
 			at += length;
 		}
-
-		return out;
 	}
 
 	static const std::vector<OptDef> kRevOptionDefs = {
@@ -1109,13 +1106,13 @@ namespace wbsh {
 	};
 
 	static void revStream(FILE* stream, char terminator) {
-		std::string line;
-		bool terminated = false;
-		while (readRecord(stream, terminator, line, terminated)) {
-			const std::string reversed = reverseCharacters(line);
-			std::fwrite(reversed.data(), 1, reversed.size(), cmdOut());
-			if (terminated) std::fputc(terminator, cmdOut());
-			if (!outputOk(cmdOut())) return;
+		BlockWriter writer(cmdOut());
+		RecordReader reader(stream, terminator, &writer);
+		std::string_view line;
+		while (reader.next(line)) {
+			appendReversed(writer.text(), line);
+			if (reader.terminated()) writer.text().push_back(terminator);
+			if (!writer.drain()) return;
 		}
 	}
 
@@ -1173,7 +1170,6 @@ namespace wbsh {
 			const SectionStyle* current = nullptr;
 			long long line_no = 1;
 			long long blank_run = 0;
-			std::string output;
 		};
 
 		enum OptionId {
@@ -1311,7 +1307,7 @@ namespace wbsh {
 		return true;
 	}
 
-	static nl_detail::Section nlSectionOf(const std::string& line, const std::string& delimiter) {
+	static nl_detail::Section nlSectionOf(std::string_view line, const std::string& delimiter) {
 		using nl_detail::Section;
 		if (delimiter.empty() || line.empty() || line.size() % delimiter.size() != 0) {
 			return Section::Text;
@@ -1337,12 +1333,11 @@ namespace wbsh {
 		else                               state.current = &options.footer;
 
 		if (options.renumber) state.line_no = options.start;
-		std::fputc('\n', cmdOut());
 	}
 
 	// GNU's -l: under style `a`, only every Nth consecutive empty line is numbered.
 	static bool nlNumbersLine(nl_detail::State& state, const nl_detail::Options& options,
-			const std::string& line) {
+			std::string_view line) {
 		using nl_detail::Style;
 		switch (state.current->style) {
 		case Style::All:
@@ -1355,7 +1350,7 @@ namespace wbsh {
 		case Style::NonEmpty:
 			return !line.empty();
 		case Style::Regex:
-			return state.current->regex.test(line);
+			return state.current->regex.test(std::string(line));
 		case Style::None:
 			return false;
 		default:
@@ -1381,27 +1376,23 @@ namespace wbsh {
 		out += options.separator;
 	}
 
-	static bool nlProcessLine(nl_detail::State& state, const nl_detail::Options& options,
-			const std::string& line) {
+	static void nlProcessLine(nl_detail::State& state, const nl_detail::Options& options,
+			std::string_view line, std::string& out) {
 		const nl_detail::Section section = nlSectionOf(line, options.delimiter);
 		if (section != nl_detail::Section::Text) {
 			nlEnterSection(state, options, section);
-			return outputOk(cmdOut());
+			out.push_back('\n');
+			return;
 		}
 
-		state.output.clear();
 		if (nlNumbersLine(state, options, line)) {
-			nlAppendNumber(state.output, options, state.line_no);
+			nlAppendNumber(out, options, state.line_no);
 			state.line_no += options.increment;
 		} else {
-			const std::size_t pad =
-				static_cast<std::size_t>(options.width) + options.separator.size();
-			state.output.append(pad, ' ');
+			out.append(static_cast<std::size_t>(options.width) + options.separator.size(), ' ');
 		}
 
-		state.output.append(line).push_back('\n');
-		std::fwrite(state.output.data(), 1, state.output.size(), cmdOut());
-		return outputOk(cmdOut());
+		appendTerminated(out, line, '\n');
 	}
 
 	static int builtin_nl(Executor& exec, const std::vector<std::string>& args) {
@@ -1420,8 +1411,10 @@ namespace wbsh {
 				continue;
 			}
 
-			const bool finished = forEachRecord(stream, '\n',
-				[&](const std::string& line) { return nlProcessLine(state, options, line); });
+			const bool finished = filterRecords(stream, '\n', cmdOut(),
+				[&](std::string_view line, std::string& out) {
+					nlProcessLine(state, options, line, out);
+				});
 			closeInputStream(stream);
 			if (!finished) break;
 		}
@@ -1467,27 +1460,20 @@ namespace wbsh {
 		return true;
 	}
 
-	static void foldEmitLine(const std::string& line, int width, bool wrap_spaces) {
-		std::size_t pos = 0;
-		while (pos < line.size()) {
-			std::size_t take = (std::min<std::size_t>)(width, line.size() - pos);
-			if (wrap_spaces && take < line.size() - pos) {
-				const std::size_t space = line.rfind(' ', pos + take - 1);
-				if (space != std::string::npos && space >= pos) take = space - pos + 1;
+	static void foldEmitLine(std::string_view line, const FoldOptions& options, std::string& out) {
+		const std::size_t width = static_cast<std::size_t>(options.width);
+		while (line.size() > width) {
+			std::size_t take = width;
+			if (options.wrap_spaces) {
+				const std::size_t space = line.rfind(' ', width - 1);
+				if (space != std::string_view::npos) take = space + 1;
 			}
 
-			std::fwrite(line.data() + pos, 1, take, cmdOut());
-			std::fputc('\n', cmdOut());
-			pos += take;
+			appendTerminated(out, line.substr(0, take), '\n');
+			line.remove_prefix(take);
 		}
 
-		if (line.empty()) std::fputc('\n', cmdOut());
-	}
-
-	static void foldRunOnStream(FILE* stream, const FoldOptions& options) {
-		forEachLine(stream, [&](const std::string& line) {
-			foldEmitLine(line, options.width, options.wrap_spaces);
-		});
+		appendTerminated(out, line, '\n');
 	}
 
 	static int builtin_fold(Executor& exec, const std::vector<std::string>& args) {
@@ -1495,7 +1481,11 @@ namespace wbsh {
 		if (!parseFoldArgs(args, options)) return 1;
 
 		return runOnInputs(exec, "fold", options.files,
-			[&](FILE* stream) { foldRunOnStream(stream, options); });
+			[&](FILE* stream) {
+				filterRecords(stream, '\n', cmdOut(), [&](std::string_view line, std::string& out) {
+					foldEmitLine(line, options, out);
+				});
+			});
 	}
 
 	struct ColumnOptions {
@@ -1529,7 +1519,7 @@ namespace wbsh {
 
 	// With the default separators a run of blanks counts as one
 	// separator, so the empty fields it would produce are dropped.
-	static std::vector<std::string> columnSplitLine(const std::string& line,
+	static std::vector<std::string> columnSplitLine(std::string_view line,
 			const std::string& sep) {
 		const bool collapse_runs = sep == kColumnDefaultSeparators;
 		std::vector<std::string> fields;
@@ -1553,19 +1543,21 @@ namespace wbsh {
 
 	static void columnReadStream(FILE* stream, const std::string& sep,
 			std::vector<std::vector<std::string>>& rows) {
-		forEachLine(stream, [&](const std::string& line) {
-			rows.push_back(columnSplitLine(line, sep));
-		});
+		RecordReader reader(stream);
+		std::string_view line;
+		while (reader.next(line) && !stdoutFailed()) rows.push_back(columnSplitLine(line, sep));
 	}
 
 	static void columnEmitPlain(const std::vector<std::vector<std::string>>& rows) {
+		BlockWriter writer(cmdOut());
 		for (const auto& row : rows) {
 			for (std::size_t i = 0; i < row.size(); ++i) {
-				if (i != 0) std::fputs(" ", cmdOut());
-				std::fputs(row[i].c_str(), cmdOut());
+				if (i != 0) writer.text().push_back(' ');
+				writer.text() += row[i];
 			}
 
-			std::fputc('\n', cmdOut());
+			writer.text().push_back('\n');
+			if (!writer.drain()) return;
 		}
 	}
 
@@ -1587,17 +1579,17 @@ namespace wbsh {
 	static void columnEmitTable(const std::vector<std::vector<std::string>>& rows,
 			const std::string& out_sep) {
 		const std::vector<std::size_t> widths = columnWidths(rows);
+		BlockWriter writer(cmdOut());
+		std::string& out = writer.text();
 		for (const auto& row : rows) {
 			for (std::size_t i = 0; i < row.size(); ++i) {
-				if (i != 0) std::fputs(out_sep.c_str(), cmdOut());
-				std::fputs(row[i].c_str(), cmdOut());
-				if (i + 1 < row.size()) {
-					for (std::size_t k = row[i].size(); k < widths[i]; ++k) std::fputc(' ',
-						cmdOut());
-				}
+				if (i != 0) out += out_sep;
+				out += row[i];
+				if (i + 1 < row.size()) out.append(widths[i] - row[i].size(), ' ');
 			}
 
-			std::fputc('\n', cmdOut());
+			out.push_back('\n');
+			if (!writer.drain()) return;
 		}
 	}
 
@@ -1641,21 +1633,31 @@ namespace wbsh {
 		return true;
 	}
 
-	static void expandStream(FILE* stream, int tabstop) {
-		int col = 0;
-		int c;
-		while (!stdoutFailed() && (c = readByte(stream)) != EOF) {
-			if (c == '\t') {
-				const int spaces = tabstop - (col % tabstop);
-				for (int i = 0; i < spaces; ++i) std::fputc(' ', cmdOut());
-				col += spaces;
-			} else if (c == '\n') {
-				std::fputc('\n', cmdOut());
-				col = 0;
-			} else {
-				std::fputc(c, cmdOut());
-				++col;
-			}
+	static void expandLine(std::string_view line, std::size_t tabstop, std::string& out) {
+		std::size_t column = 0;
+		for (;;) {
+			const std::size_t tab = line.find('\t');
+			out.append(line.substr(0, tab));
+			if (tab == std::string_view::npos) return;
+
+			column += tab;
+			const std::size_t spaces = tabstop - column % tabstop;
+			out.append(spaces, ' ');
+			column += spaces;
+			line.remove_prefix(tab + 1);
+		}
+	}
+
+	// For tools that leave a last line without a newline as it is.
+	template <typename Fn>
+	static void rewriteLines(FILE* stream, Fn append_line) {
+		BlockWriter writer(cmdOut());
+		RecordReader reader(stream, '\n', &writer);
+		std::string_view line;
+		while (reader.next(line)) {
+			append_line(line, writer.text());
+			if (reader.terminated()) writer.text().push_back('\n');
+			if (!writer.drain()) return;
 		}
 	}
 
@@ -1664,7 +1666,11 @@ namespace wbsh {
 		if (!parseExpandArgs(args, options)) return 1;
 
 		return runOnInputs(exec, "expand", options.files,
-			[&](FILE* stream) { expandStream(stream, options.tabstop); });
+			[&](FILE* stream) {
+				rewriteLines(stream, [&](std::string_view line, std::string& out) {
+					expandLine(line, static_cast<std::size_t>(options.tabstop), out);
+				});
+			});
 	}
 
 	struct UnexpandOptions {
@@ -1694,66 +1700,48 @@ namespace wbsh {
 		return true;
 	}
 
-	static int nextTabStop(int col, int tabstop) {
-		return ((col / tabstop) + 1) * tabstop;
+	static void appendBlanksAsTabs(std::string& out, std::size_t from, std::size_t to,
+			std::size_t tabstop) {
+		const std::size_t tabs = to / tabstop - from / tabstop;
+		out.append(tabs, '\t');
+		out.append(tabs == 0 ? to - from : to % tabstop, ' ');
 	}
 
-	static void emitSpacesAsTabs(int from_col, int to_col, int tabstop) {
-		int col = from_col;
-		int next_tab = nextTabStop(from_col, tabstop);
-		while (next_tab <= to_col) {
-			std::fputc('\t', cmdOut());
-			col = next_tab;
-			next_tab += tabstop;
-		}
-
-		while (col < to_col) {
-			std::fputc(' ', cmdOut());
-			++col;
-		}
+	static std::size_t wordLength(std::string_view text) {
+		std::size_t length = 0;
+		while (length < text.size() && !isBlankChar(text[length])) ++length;
+		return length;
 	}
 
-	static void unexpandEmitLine(const std::string& line, int tabstop, bool all) {
-		std::size_t i = 0;
-		int col = 0;
-		bool past_indent = false;
-		while (i < line.size()) {
-			if (!past_indent || all) {
-				const int run_start = col;
-				while (i < line.size() && line[i] == ' ') {
-					++i;
-					++col;
-				}
-
-				if (col > run_start) {
-					emitSpacesAsTabs(run_start, col, tabstop);
-					continue;
-				}
-			}
-
-			const char ch = line[i++];
-			if (ch != ' ' && ch != '\t') past_indent = true;
-			std::fputc(ch, cmdOut());
-			if (ch == '\t') col = nextTabStop(col, tabstop);
-			else ++col;
-		}
+	static std::size_t leadingSpaces(std::string_view text) {
+		std::size_t length = 0;
+		while (length < text.size() && text[length] == ' ') ++length;
+		return length;
 	}
 
-	static void unexpandRunOnStream(FILE* stream, const UnexpandOptions& options) {
-		std::string line;
-		int c;
-		while (!stdoutFailed() && (c = readByte(stream)) != EOF) {
-			if (c != '\n') {
-				line.push_back(static_cast<char>(c));
+	static void unexpandLine(std::string_view line, const UnexpandOptions& options,
+			std::string& out) {
+		const std::size_t tabstop = static_cast<std::size_t>(options.tabstop);
+		std::size_t column = 0;
+		for (;;) {
+			const std::size_t spaces = leadingSpaces(line);
+			appendBlanksAsTabs(out, column, column + spaces, tabstop);
+			column += spaces;
+			line.remove_prefix(spaces);
+			if (line.empty()) return;
+
+			if (line[0] == '\t') {
+				out.push_back('\t');
+				column = (column / tabstop + 1) * tabstop;
+				line.remove_prefix(1);
 				continue;
 			}
 
-			unexpandEmitLine(line, options.tabstop, options.all);
-			std::fputc('\n', cmdOut());
-			line.clear();
+			const std::size_t word = options.all ? wordLength(line) : line.size();
+			out.append(line.substr(0, word));
+			column += word;
+			line.remove_prefix(word);
 		}
-
-		if (!line.empty()) unexpandEmitLine(line, options.tabstop, options.all);
 	}
 
 	static int builtin_unexpand(Executor& exec, const std::vector<std::string>& args) {
@@ -1761,7 +1749,11 @@ namespace wbsh {
 		if (!parseUnexpandArgs(args, options)) return 1;
 
 		return runOnInputs(exec, "unexpand", options.files,
-			[&](FILE* stream) { unexpandRunOnStream(stream, options); });
+			[&](FILE* stream) {
+				rewriteLines(stream, [&](std::string_view line, std::string& out) {
+					unexpandLine(line, options, out);
+				});
+			});
 	}
 
 	static const char* const kCommSuppressOptions[] = {
@@ -1780,7 +1772,8 @@ namespace wbsh {
 	}
 
 	struct CommInput {
-		explicit CommInput(FILE* input) : stream(input), reader(input) {
+		CommInput(FILE* input, BlockWriter& output)
+			: stream(input), reader(input, '\n', &output) {
 			advance();
 		}
 
@@ -1790,7 +1783,7 @@ namespace wbsh {
 
 		FILE* stream;
 		RecordReader reader;
-		std::string line;
+		std::string_view line;
 		bool has_line = false;
 	};
 
@@ -1800,12 +1793,12 @@ namespace wbsh {
 		return stream;
 	}
 
-	static void commEmit(const bool (&suppress)[3], std::size_t column, std::string& line) {
+	static void commEmit(const bool (&suppress)[3], std::size_t column, std::string_view line,
+			std::string& out) {
 		if (suppress[column]) return;
 
-		line.insert(0, column, '\t');
-		line.push_back('\n');
-		std::fwrite(line.data(), 1, line.size(), cmdOut());
+		out.append(column, '\t');
+		appendTerminated(out, line, '\n');
 	}
 
 	static int commOrder(const CommInput& left, const CommInput& right) {
@@ -1813,16 +1806,19 @@ namespace wbsh {
 		return left.line.compare(right.line);
 	}
 
-	static void commMerge(const bool (&suppress)[3], CommInput& left, CommInput& right) {
-		while ((left.has_line || right.has_line) && !stdoutFailed()) {
+	static void commMerge(const bool (&suppress)[3], CommInput& left, CommInput& right,
+			BlockWriter& writer) {
+		while ((left.has_line || right.has_line) && writer.drain() && !commandInterrupted()) {
 			const int order = commOrder(left, right);
-			if (order == 0)     commEmit(suppress, 2, left.line);
-			else if (order < 0) commEmit(suppress, 0, left.line);
-			else                commEmit(suppress, 1, right.line);
+			if (order == 0)     commEmit(suppress, 2, left.line, writer.text());
+			else if (order < 0) commEmit(suppress, 0, left.line, writer.text());
+			else                commEmit(suppress, 1, right.line, writer.text());
 
 			if (order <= 0) left.advance();
 			if (order >= 0) right.advance();
 		}
+
+		writer.flush();
 	}
 
 	static int commFiles(Executor& exec, const bool (&suppress)[3],
@@ -1830,9 +1826,10 @@ namespace wbsh {
 		FILE* left_stream = openCommInput(exec, files[0]);
 		FILE* right_stream = openCommInput(exec, files[1]);
 
-		CommInput left(left_stream);
-		CommInput right(right_stream);
-		commMerge(suppress, left, right);
+		BlockWriter writer(cmdOut());
+		CommInput left(left_stream, writer);
+		CommInput right(right_stream, writer);
+		commMerge(suppress, left, right, writer);
 
 		closeInputStream(left_stream);
 		closeInputStream(right_stream);

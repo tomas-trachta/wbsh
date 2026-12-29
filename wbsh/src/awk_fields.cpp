@@ -4,11 +4,10 @@
  */
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "awk_interp.h"
-
-#include "asciitext.h"
 
 namespace wbsh {
 
@@ -24,8 +23,7 @@ namespace wbsh {
 			return c == ' ' || c == '\t' || c == '\n';
 		}
 
-		std::vector<std::string> splitOnBlanks(const std::string& text) {
-			std::vector<std::string> parts;
+		static void splitOnBlanks(std::string_view text, TextParts& parts) {
 			const std::size_t size = text.size();
 			std::size_t i = 0;
 			while (i < size) {
@@ -36,12 +34,20 @@ namespace wbsh {
 				while (i < size && !isFieldBlank(text[i])) ++i;
 				parts.push_back(text.substr(start, i - start));
 			}
-
-			return parts;
 		}
 
-		std::vector<std::string> splitByRegex(const std::string& text, const AwkRegex& re) {
-			std::vector<std::string> parts;
+		static void splitOnChar(std::string_view text, char separator, TextParts& parts) {
+			std::size_t end = text.find(separator);
+			for (; end != std::string_view::npos; end = text.find(separator)) {
+				parts.push_back(text.substr(0, end));
+				text.remove_prefix(end + 1);
+			}
+
+			parts.push_back(text);
+		}
+
+		void splitByRegex(const std::string& text, const AwkRegex& re, TextParts& parts) {
+			const std::string_view view = text;
 			std::size_t pos = 0;
 			std::size_t found = 0;
 			std::size_t length = 0;
@@ -50,31 +56,32 @@ namespace wbsh {
 				// let the tail below become the final field.
 				if (length == 0) break;
 
-				parts.push_back(text.substr(pos, found - pos));
+				parts.push_back(view.substr(pos, found - pos));
 				pos = found + length;
 			}
 
-			parts.push_back(text.substr(pos));
-			return parts;
+			parts.push_back(view.substr(pos));
 		}
 
-		static std::vector<std::string> splitIntoCharacters(const std::string& text) {
-			std::vector<std::string> parts;
-			parts.reserve(text.size());
-			for (char c : text) parts.emplace_back(1, c);
-			return parts;
+		static void splitIntoCharacters(std::string_view text, TextParts& parts) {
+			for (std::size_t i = 0; i < text.size(); ++i) parts.push_back(text.substr(i, 1));
 		}
 
-		std::vector<std::string> Interpreter::splitWithSeparator(const std::string& text,
-				const std::string& separator) {
-			if (text.empty()) return {};
-			if (isWhitespaceSeparator(separator)) return splitOnBlanks(text);
-			if (separator.empty()) return splitIntoCharacters(text);
-			if (separator.size() == 1) return splitAtChar(text, separator[0]);
+		void Interpreter::splitWithSeparator(const std::string& text, const std::string& separator,
+				TextParts& parts) {
+			if (text.empty()) return;
 
-			const std::shared_ptr<const AwkRegex> re = dynamicRegex(separator);
-			if (!re->ok) return { text };
-			return splitByRegex(text, *re);
+			if (isWhitespaceSeparator(separator)) {
+				splitOnBlanks(text, parts);
+			} else if (separator.empty()) {
+				splitIntoCharacters(text, parts);
+			} else if (separator.size() == 1) {
+				splitOnChar(text, separator[0], parts);
+			} else {
+				const std::shared_ptr<const AwkRegex> re = dynamicRegex(separator);
+				if (re->ok) splitByRegex(text, *re, parts);
+				else        parts.push_back(text);
+			}
 		}
 
 		const AwkRegex* Interpreter::separatorRegex(SeparatorRegex& cache,
@@ -99,22 +106,31 @@ namespace wbsh {
 			return "(?:" + FS + ")|\\n";
 		}
 
-		std::vector<std::string> Interpreter::recordParts() {
-			if (record.empty()) return {};
-			if (isWhitespaceSeparator(FS)) return splitOnBlanks(record);
-			if (FS.size() == 1 && !RS.empty()) return splitAtChar(record, FS[0]);
+		void Interpreter::findRecordParts(TextParts& parts) {
+			if (record.empty()) return;
+
+			if (isWhitespaceSeparator(FS)) {
+				splitOnBlanks(record, parts);
+				return;
+			}
+
+			if (FS.size() == 1 && !RS.empty()) {
+				splitOnChar(record, FS[0], parts);
+				return;
+			}
 
 			const std::string pattern = RS.empty() ? paragraphFieldPattern() : FS;
 			const AwkRegex* re = separatorRegex(fs_regex, pattern);
-			if (re == nullptr) return { record };
-			return splitByRegex(record, *re);
+			if (re != nullptr) splitByRegex(record, *re, parts);
+			else               parts.push_back(record);
 		}
 
+		// The fields of the last record keep their memory for this one's.
 		void Interpreter::splitRecord() {
-			std::vector<std::string> parts = recordParts();
-			fields.clear();
-			fields.reserve(parts.size());
-			for (auto& part : parts) fields.push_back(AwkValue::pendingInput(std::move(part)));
+			record_parts.clear();
+			findRecordParts(record_parts);
+			fields.resize(record_parts.size());
+			for (std::size_t i = 0; i < fields.size(); ++i) fields[i].setPending(record_parts[i]);
 			fields_split = true;
 		}
 

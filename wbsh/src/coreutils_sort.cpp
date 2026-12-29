@@ -8,21 +8,24 @@
 #include "coreutils_internal.h"
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <list>
 #include <random>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "asciitext.h"
+#include "blockwriter.h"
 #include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "optscan.h"
-#include "recordreader.h"
 
 namespace wbsh {
 
@@ -428,7 +431,7 @@ namespace wbsh {
 		return p;
 	}
 
-	static const char* keyBegin(const std::string& line, const Key& key, int tab) {
+	static const char* keyBegin(std::string_view line, const Key& key, int tab) {
 		const char* p = line.data();
 		const char* lim = p + line.size();
 		for (std::size_t word = key.sword; p < lim && word > 0; --word) {
@@ -440,7 +443,7 @@ namespace wbsh {
 		return p + (std::min)(key.schar, static_cast<std::size_t>(lim - p));
 	}
 
-	static const char* keyLimit(const std::string& line, const Key& key, int tab) {
+	static const char* keyLimit(std::string_view line, const Key& key, int tab) {
 		const char* p = line.data();
 		const char* lim = p + line.size();
 		if (key.eword == SIZE_MAX) return lim;
@@ -457,7 +460,7 @@ namespace wbsh {
 		return p + (std::min)(key.echar, static_cast<std::size_t>(lim - p));
 	}
 
-	static Span keySpan(const std::string& line, const Key& key, int tab) {
+	static Span keySpan(std::string_view line, const Key& key, int tab) {
 		const char* begin = keyBegin(line, key, tab);
 		const char* end = keyLimit(line, key, tab);
 		return Span{ begin, (std::max)(begin, end) };
@@ -588,22 +591,59 @@ namespace wbsh {
 		return compareSortNumbers(na, nb);
 	}
 
-	static int compareGeneral(Span a, Span b) {
-		const std::string sa(a.begin, a.end);
-		const std::string sb(b.begin, b.end);
-		char* ea = nullptr;
-		char* eb = nullptr;
-		const long double va = std::strtold(sa.c_str(), &ea);
-		const long double vb = std::strtold(sb.c_str(), &eb);
+	// Exact while the digits fit a double and the power of ten has no error:
+	// one division then rounds as strtold would.
+	static bool readPlainDecimal(Span span, double& value) {
+		constexpr std::int64_t kMostDigits = 100000000000000;
+		const char* p = skipSortBlanks(span.begin, span.end);
+		const bool negative = p < span.end && *p == '-';
+		if (negative) ++p;
 
-		const bool a_bad = ea == sa.c_str();
-		const bool b_bad = eb == sb.c_str();
-		if (a_bad || b_bad) return a_bad && b_bad ? 0 : a_bad ? -1 : 1;
+		const char* start = p;
+		std::int64_t digits = 0;
+		double scale = 1;
+		bool fraction = false;
+		for (; p < span.end && digits < kMostDigits && scale < 1e15; ++p) {
+			if (*p == '.' && !fraction) {
+				fraction = true;
+				continue;
+			}
 
-		const bool a_nan = va != va;
-		const bool b_nan = vb != vb;
-		if (a_nan || b_nan) return a_nan && b_nan ? 0 : a_nan ? -1 : 1;
-		return va < vb ? -1 : va > vb ? 1 : 0;
+			if (!isDigitChar(*p)) break;
+			digits = digits * 10 + (*p - '0');
+			if (fraction) scale *= 10;
+		}
+
+		const bool ended = p == span.end || isBlankChar(*p);
+		value = static_cast<double>(negative ? -digits : digits) / scale;
+		return ended && p > start && isDigitChar(*start);
+	}
+
+	static bool readGeneralNumber(Span span, double& value) {
+		if (readPlainDecimal(span, value)) return true;
+
+		const std::string text(span.begin, span.end);
+		char* end = nullptr;
+		value = std::strtod(text.c_str(), &end);
+		return end != text.c_str();
+	}
+
+	// The number as an integer in the same order: no number at all first,
+	// then NaN, then from minus to plus infinity.
+	static std::uint64_t generalOrder(Span span) {
+		constexpr std::uint64_t kSignBit = 1ULL << 63;
+		double value = 0;
+		if (!readGeneralNumber(span, value)) return 0;
+		if (value != value) return 1;
+		if (value == 0) return kSignBit;
+
+		std::uint64_t bits = 0;
+		std::memcpy(&bits, &value, sizeof(bits));
+		return (bits & kSignBit) != 0 ? ~bits : bits | kSignBit;
+	}
+
+	static int compareOrders(std::uint64_t a, std::uint64_t b) {
+		return a < b ? -1 : a > b ? 1 : 0;
 	}
 
 	static int sortMonth(Span span) {
@@ -624,63 +664,67 @@ namespace wbsh {
 		return 0;
 	}
 
-	static int versionOrder(const char* s, std::size_t pos, std::size_t len) {
-		if (pos == len) return -1;
+	static const char kVersionTextEnd = 2;
 
-		const unsigned char c = static_cast<unsigned char>(s[pos]);
-		if (isDigitChar(static_cast<char>(c))) return 0;
-		if (isSortAlpha(static_cast<char>(c))) return c;
-		if (c == '~') return -2;
-		return c + 256;
-	}
-
-	static bool versionDigitAt(const char* s, std::size_t pos, std::size_t len) {
-		return pos < len && isDigitChar(s[pos]);
-	}
-
-	static int versionCompareText(const char* a, std::size_t& ia, std::size_t la,
-			const char* b, std::size_t& ib, std::size_t lb) {
-		while ((ia < la && !isDigitChar(a[ia])) || (ib < lb && !isDigitChar(b[ib]))) {
-			const int oa = versionOrder(a, ia, la);
-			const int ob = versionOrder(b, ib, lb);
-			if (oa != ob) return oa - ob;
-			++ia;
-			++ib;
+	// '~' sorts before the end of the text, letters after it, the rest last.
+	static std::array<char, 256> buildVersionBytes() {
+		std::array<char, 256> bytes{};
+		int next = kVersionTextEnd + 1;
+		for (int c = 0; c < 256; ++c) {
+			if (isSortAlpha(static_cast<char>(c))) bytes[c] = static_cast<char>(next++);
 		}
 
-		return 0;
-	}
-
-	static int versionCompareDigits(const char* a, std::size_t& ia, std::size_t la,
-			const char* b, std::size_t& ib, std::size_t lb) {
-		while (ia < la && a[ia] == '0') ++ia;
-		while (ib < lb && b[ib] == '0') ++ib;
-
-		int first_diff = 0;
-		while (versionDigitAt(a, ia, la) && versionDigitAt(b, ib, lb)) {
-			if (first_diff == 0) first_diff = a[ia] - b[ib];
-			++ia;
-			++ib;
+		for (int c = 0; c < 256; ++c) {
+			if (bytes[c] == 0 && !isDigitChar(static_cast<char>(c))) {
+				bytes[c] = static_cast<char>(next++);
+			}
 		}
 
-		if (versionDigitAt(a, ia, la)) return 1;
-		if (versionDigitAt(b, ib, lb)) return -1;
-		return first_diff;
+		bytes['~'] = kVersionTextEnd - 1;
+		return bytes;
 	}
 
-	// Debian's verrevcmp, as used by gnulib's filevercmp.
-	static int versionRevCompare(const char* a, std::size_t la, const char* b, std::size_t lb) {
-		std::size_t ia = 0;
-		std::size_t ib = 0;
-		while (ia < la || ib < lb) {
-			const int text = versionCompareText(a, ia, la, b, ib, lb);
-			if (text != 0) return text;
-
-			const int digits = versionCompareDigits(a, ia, la, b, ib, lb);
-			if (digits != 0) return digits;
+	static const char* appendVersionText(std::string& out, const char* p, const char* end) {
+		static const std::array<char, 256> bytes = buildVersionBytes();
+		for (; p < end && !isDigitChar(*p); ++p) {
+			out.push_back(bytes[static_cast<unsigned char>(*p)]);
 		}
 
-		return 0;
+		out.push_back(kVersionTextEnd);
+		return p;
+	}
+
+	// How many digits there are, then the digits: the longer number is the
+	// larger one once its leading zeros are gone.
+	static const char* appendVersionNumber(std::string& out, const char* p, const char* end) {
+		constexpr std::size_t kLongCount = 255;
+		while (p < end && *p == '0') ++p;
+
+		const char* start = p;
+		while (p < end && isDigitChar(*p)) ++p;
+
+		const std::size_t count = static_cast<std::size_t>(p - start);
+		out.push_back(static_cast<char>((std::min)(count, kLongCount)));
+		if (count >= kLongCount) {
+			for (int shift = 56; shift >= 0; shift -= 8) {
+				out.push_back(static_cast<char>(static_cast<std::uint64_t>(count) >> shift));
+			}
+		}
+
+		out.append(start, p);
+		return p;
+	}
+
+	// Debian's verrevcmp order, as gnulib's filevercmp uses it, turned into
+	// bytes that memcmp puts in that order.
+	static void appendVersionParts(std::string& out, const char* p, std::size_t length) {
+		const char* end = p + length;
+		while (p < end) {
+			p = appendVersionText(out, p, end);
+			p = appendVersionNumber(out, p, end);
+		}
+
+		out.push_back(kVersionTextEnd);
 	}
 
 	static bool isVersionSuffixChar(char c) {
@@ -702,31 +746,31 @@ namespace wbsh {
 		return prefix;
 	}
 
-	static int versionDotRank(const char* s, std::size_t n) {
-		if (n == 1) return 0;
-		if (n == 2 && s[1] == '.') return 1;
-		return 2;
+	// Nothing, ".", "..", then the other names with a leading dot.
+	static char versionLeadByte(Span span) {
+		const std::size_t length = spanSize(span);
+		if (length == 0) return 0;
+		if (span.begin[0] != '.') return 4;
+		if (length == 1) return 1;
+		return length == 2 && span.begin[1] == '.' ? 2 : 3;
+	}
+
+	static void appendVersionKey(std::string& out, Span span) {
+		const char lead = versionLeadByte(span);
+		out.push_back(lead);
+		if (lead < 3) return;
+
+		appendVersionParts(out, span.begin, versionPrefixLength(span.begin, spanSize(span)));
+		appendVersionParts(out, span.begin, spanSize(span));
 	}
 
 	static int compareVersion(Span a, Span b) {
-		const std::size_t la = static_cast<std::size_t>(a.end - a.begin);
-		const std::size_t lb = static_cast<std::size_t>(b.end - b.begin);
-		if (la == 0 || lb == 0) return (lb == 0) - (la == 0);
-
-		const bool a_dot = a.begin[0] == '.';
-		const bool b_dot = b.begin[0] == '.';
-		if (a_dot != b_dot) return a_dot ? -1 : 1;
-		if (a_dot) {
-			const int ra = versionDotRank(a.begin, la);
-			const int rb = versionDotRank(b.begin, lb);
-			if ((ra < 2 || rb < 2) && ra != rb) return ra < rb ? -1 : 1;
-		}
-
-		const std::size_t pa = versionPrefixLength(a.begin, la);
-		const std::size_t pb = versionPrefixLength(b.begin, lb);
-		const int result = versionRevCompare(a.begin, pa, b.begin, pb);
-		if (result != 0 || (pa == la && pb == lb)) return result;
-		return versionRevCompare(a.begin, la, b.begin, lb);
+		std::string ka;
+		std::string kb;
+		appendVersionKey(ka, a);
+		appendVersionKey(kb, b);
+		return compareBytes({ ka.data(), ka.data() + ka.size() },
+			{ kb.data(), kb.data() + kb.size() });
 	}
 
 	int compareVersions(const std::string& a, const std::string& b) {
@@ -752,7 +796,7 @@ namespace wbsh {
 
 	static int compareKeySpans(Span a, Span b, const Key& key) {
 		if (key.numeric) return compareSortNumbers(parseSortNumber(a), parseSortNumber(b));
-		if (key.general) return compareGeneral(a, b);
+		if (key.general) return compareOrders(generalOrder(a), generalOrder(b));
 		if (key.human) return compareHuman(a, b);
 		if (key.month) return sortMonth(a) - sortMonth(b);
 		if (key.version) return compareVersion(a, b);
@@ -761,7 +805,7 @@ namespace wbsh {
 		return compareBytes(a, b);
 	}
 
-	static int compareKeysFrom(const std::string& a, const std::string& b,
+	static int compareKeysFrom(std::string_view a, std::string_view b,
 			const SortOptions& options, std::size_t first) {
 		for (std::size_t k = first; k < options.keys.size(); ++k) {
 			const Key& key = options.keys[k];
@@ -775,18 +819,15 @@ namespace wbsh {
 	}
 
 	// The last-resort comparison of the whole lines.
-	static int compareWhole(const std::string& a, const std::string& b,
-			const SortOptions& options) {
-		const Span sa{ a.data(), a.data() + a.size() };
-		const Span sb{ b.data(), b.data() + b.size() };
-		const int diff = compareBytes(sa, sb);
+	static int compareWhole(std::string_view a, std::string_view b, const SortOptions& options) {
+		const int diff = a.compare(b);
 		return options.global.reverse ? -diff : diff;
 	}
 
-	static int compareLines(const std::string& a, const std::string& b,
-			const SortOptions& options) {
+	static int compareFromKey(std::string_view a, std::string_view b, const SortOptions& options,
+			std::size_t first) {
 		if (!options.keys.empty()) {
-			const int diff = compareKeysFrom(a, b, options, 0);
+			const int diff = compareKeysFrom(a, b, options, first);
 			if (diff != 0 || options.unique || options.stable) return diff;
 		}
 
@@ -821,64 +862,375 @@ namespace wbsh {
 		return { number.negative ? -rank : rank, whole + fraction <= kRankDigits };
 	}
 
-	// A line with its first key found (and for -n ranked) once: the sort
-	// compares each line many times, and finding a key far into the line
-	// each time was most of the cost of a keyed sort.
-	struct SortRecord {
-		std::string* line;
-		Span first_key;
-		NumberRank first_rank;
+	static std::uint64_t unsignedOrder(std::int64_t rank) {
+		return static_cast<std::uint64_t>(rank) ^ (1ULL << 63);
+	}
+
+	// A line with its first key found once: the sort looks at each line many
+	// times, and finding a key far into the line each time was most of the
+	// cost of a keyed sort.
+	struct SortLine {
+		std::string_view text;
+		Span key;
+		/// Two such lines whose orders are equal have equal keys.
+		bool exact;
 	};
 
-	static int compareRankedNumbers(const SortRecord& a, const SortRecord& b) {
-		const NumberRank& ra = a.first_rank;
-		const NumberRank& rb = b.first_rank;
-		if (ra.value != rb.value) return ra.value < rb.value ? -1 : 1;
-		if (ra.exact && rb.exact) return 0;
-		return compareSortNumbers(parseSortNumber(a.first_key), parseSortNumber(b.first_key));
+	/// What is sorted: the order decides, and only among equals the line.
+	struct SortItem {
+		std::uint64_t order;
+		SortLine* line;
+	};
+
+	struct ComesBefore {
+		bool operator()(const SortItem& a, const SortItem& b) const {
+			return a.order != b.order ? a.order < b.order : a.line < b.line;
+		}
+	};
+
+	static bool isTextKey(const Key& key) {
+		return !(key.numeric || key.general || key.human || key.month || key.random);
 	}
 
-	static int compareRecords(const SortRecord& a, const SortRecord& b,
-			const SortOptions& options) {
-		if (options.keys.empty()) return compareWhole(*a.line, *b.line, options);
-
-		const Key& key = options.keys[0];
-		int diff = key.numeric ? compareRankedNumbers(a, b)
-			: compareKeySpans(a.first_key, b.first_key, key);
-		if (diff != 0) return key.reverse ? -diff : diff;
-
-		diff = compareKeysFrom(*a.line, *b.line, options, 1);
-		if (diff != 0 || options.unique || options.stable) return diff;
-		return compareWhole(*a.line, *b.line, options);
+	static bool isRewrittenKey(const Key& key) {
+		return isTextKey(key) && (key.version || key.dictionary || key.printable || key.fold);
 	}
 
-	static void readSortRecords(FILE* stream, char terminator, std::vector<std::string>& lines) {
-		RecordReader reader(stream, terminator);
-		std::string record;
-		while (reader.next(record)) lines.push_back(std::move(record));
+	static void appendRewrittenKey(std::string& out, Span span, const Key& key) {
+		if (key.version) {
+			appendVersionKey(out, span);
+			return;
+		}
+
+		for (const char* p = span.begin; p < span.end; ++p) {
+			const unsigned char byte = static_cast<unsigned char>(*p);
+			if (!sortIgnores(key, byte)) out.push_back(static_cast<char>(sortTranslate(key, byte)));
+		}
+	}
+
+	// The unit decides first; it takes the top bits, and the number's rank
+	// gives up its last digits for them.
+	static std::uint64_t humanOrder(Span span) {
+		constexpr int kUnitBits = 5;
+		constexpr int kLowestUnit = -10;
+		const SortNumber number = parseSortNumber(span);
+		const std::uint64_t unit = static_cast<std::uint64_t>(humanUnitOrder(number, span)
+			- kLowestUnit);
+		const std::uint64_t rank = unsignedOrder(rankSortNumber(number).value);
+		return (unit << (64 - kUnitBits)) | (rank >> kUnitBits);
+	}
+
+	static SortItem rankSortLine(SortLine& line, const Key& key) {
+		line.exact = key.general || key.month;
+		if (key.general) return { generalOrder(line.key), &line };
+		if (key.month)   return { static_cast<std::uint64_t>(sortMonth(line.key)), &line };
+		if (key.random)  return { randomKeyHash(line.key), &line };
+		if (key.human)   return { humanOrder(line.key), &line };
+
+		const NumberRank rank = rankSortNumber(parseSortNumber(line.key));
+		line.exact = rank.exact;
+		return { unsignedOrder(rank.value), &line };
+	}
+
+	static const std::size_t kTextOrderBytes = 7;
+
+	// Seven bytes of the text and how many of them there are, 8 for more.
+	static std::uint64_t textOrder(Span span, std::size_t depth) {
+		const std::size_t left = spanSize(span) - depth;
+		const char* p = span.begin + depth;
+		std::uint64_t order = 0;
+		if (left > kTextOrderBytes) {
+			std::memcpy(&order, p, sizeof(order));
+			return (_byteswap_uint64(order) | 0xFF) ^ (0xFF ^ (kTextOrderBytes + 1));
+		}
+
+		for (std::size_t k = 0; k < kTextOrderBytes; ++k) {
+			order = (order << 8) | (k < left ? static_cast<unsigned char>(p[k]) : 0);
+		}
+
+		return (order << 8) | left;
+	}
+
+	typedef std::array<std::size_t, 256> ByteCounts;
+
+	static std::array<ByteCounts, 8> countOrderBytes(const std::vector<SortItem>& items) {
+		std::array<ByteCounts, 8> counts{};
+		for (const SortItem& item : items) {
+			for (std::size_t byte = 0; byte < 8; ++byte) {
+				++counts[byte][(item.order >> (8 * byte)) & 0xFF];
+			}
+		}
+
+		return counts;
+	}
+
+	static void scatterByByte(std::vector<SortItem>& items, std::vector<SortItem>& spare,
+			const ByteCounts& counts, std::size_t byte) {
+		ByteCounts places{};
+		for (std::size_t k = 1; k < places.size(); ++k) places[k] = places[k - 1] + counts[k - 1];
+
+		for (const SortItem& item : items) {
+			spare[places[(item.order >> (8 * byte)) & 0xFF]++] = item;
+		}
+
+		items.swap(spare);
+	}
+
+	// A radix sort, least significant byte first: no comparison to guess
+	// wrong, and equal orders stay as they were. Bytes all items share cost
+	// nothing.
+	static void sortByOrder(std::vector<SortItem>& items) {
+		if (items.empty()) return;
+
+		const std::array<ByteCounts, 8> counts = countOrderBytes(items);
+		std::vector<SortItem> spare(items.size());
+		for (std::size_t byte = 0; byte < counts.size(); ++byte) {
+			const std::size_t shared = counts[byte][(items[0].order >> (8 * byte)) & 0xFF];
+			if (shared != items.size()) scatterByByte(items, spare, counts[byte], byte);
+		}
+	}
+
+	/**
+	 * Sorts integers made from the lines instead of comparing the lines: most
+	 * of them differ in the first bytes, or in the number itself. Lines that
+	 * share an integer are then told apart among themselves.
+	 */
+	class LineSorter {
+	public:
+		LineSorter(std::vector<SortLine>& lines, const SortOptions& options)
+			: lines_(lines), options_(options) {
+		}
+
+		std::vector<SortItem> run() {
+			findKeys();
+			items_.reserve(lines_.size());
+			if (options_.keys.empty() || isTextKey(options_.keys[0])) sortByTextKey();
+			else                                                      sortByRank();
+			if (options_.unique) dropRepeats();
+			return std::move(items_);
+		}
+
+	private:
+		/// Items that are equal in the first @c depth bytes of their keys.
+		struct Run {
+			std::size_t begin;
+			std::size_t end;
+			std::size_t depth;
+		};
+
+		void findKeys() {
+			for (SortLine& line : lines_) {
+				const char* begin = line.text.data();
+				line.key = options_.keys.empty() ? Span{ begin, begin + line.text.size() }
+					: keySpan(line.text, options_.keys[0], options_.tab);
+			}
+
+			if (!options_.keys.empty() && isRewrittenKey(options_.keys[0])) rewriteKeys();
+		}
+
+		void rewriteKeys() {
+			std::vector<std::size_t> ends;
+			ends.reserve(lines_.size());
+			for (const SortLine& line : lines_) {
+				appendRewrittenKey(rewritten_, line.key, options_.keys[0]);
+				ends.push_back(rewritten_.size());
+			}
+
+			const char* begin = rewritten_.data();
+			for (std::size_t k = 0; k < lines_.size(); ++k) {
+				const char* end = rewritten_.data() + ends[k];
+				lines_[k].key = { begin, end };
+				begin = end;
+			}
+		}
+
+		void sortByTextKey() {
+			for (SortLine& line : lines_) items_.push_back({ 0, &line });
+
+			const bool keyed = !options_.keys.empty();
+			sortByText({ 0, items_.size(), 0 },
+				keyed ? options_.keys[0].reverse : options_.global.reverse, keyed);
+		}
+
+		void sortByRank() {
+			const Key& key = options_.keys[0];
+			for (SortLine& line : lines_) {
+				SortItem item = rankSortLine(line, key);
+				if (key.reverse) item.order = ~item.order;
+				items_.push_back(item);
+			}
+
+			sortItems({ 0, items_.size(), 0 });
+			for (std::size_t begin = 0; begin < items_.size() && !commandInterrupted();) {
+				const std::size_t end = equalRunEnd(begin, items_.size());
+				if (end - begin > 1) settleRank({ begin, end, 0 });
+				begin = end;
+			}
+		}
+
+		std::size_t equalRunEnd(std::size_t begin, std::size_t limit) const {
+			std::size_t end = begin + 1;
+			while (end < limit && items_[end].order == items_[begin].order) ++end;
+			return end;
+		}
+
+		void settleRank(const Run& run) {
+			const auto inexact = [](const SortItem& item) { return !item.line->exact; };
+			if (std::none_of(at(run.begin), at(run.end), inexact)) {
+				settleTies(run);
+				return;
+			}
+
+			stableSort(run, [this](const SortLine& a, const SortLine& b) {
+				return compareFromKey(a.text, b.text, options_, 0);
+			});
+		}
+
+		// Seven bytes at a time, and only within the runs still equal.
+		// @p keyed: the text is the first key, so equal ones go on to the next.
+		void sortByText(const Run& whole, bool reverse, bool keyed) {
+			constexpr std::size_t kSmallRun = 12;
+			std::vector<Run> pending{ whole };
+			while (!pending.empty() && !commandInterrupted()) {
+				const Run run = pending.back();
+				pending.pop_back();
+				if (run.end - run.begin <= kSmallRun) {
+					sortSmallRun(run, reverse, keyed);
+					continue;
+				}
+
+				orderByText(run, reverse);
+				splitByText(run, reverse, keyed, pending);
+			}
+		}
+
+		void sortSmallRun(const Run& run, bool reverse, bool keyed) {
+			stableSort(run, [&](const SortLine& a, const SortLine& b) {
+				const int diff = compareBytes(a.key, b.key);
+				if (diff != 0) return reverse ? -diff : diff;
+				return keyed ? compareFromKey(a.text, b.text, options_, 1) : 0;
+			});
+		}
+
+		void orderByText(const Run& run, bool reverse) {
+			bool all_equal = true;
+			for (std::size_t k = run.begin; k < run.end; ++k) {
+				const std::uint64_t order = textOrder(items_[k].line->key, run.depth);
+				items_[k].order = reverse ? ~order : order;
+				all_equal = all_equal && items_[k].order == items_[run.begin].order;
+			}
+
+			if (!all_equal) sortItems(run);
+		}
+
+		void sortItems(const Run& run) {
+			constexpr std::size_t kWorthRadix = 2000;
+			const std::size_t count = run.end - run.begin;
+			if (count == items_.size() && count >= kWorthRadix) sortByOrder(items_);
+			else std::sort(at(run.begin), at(run.end), ComesBefore());
+		}
+
+		void splitByText(const Run& run, bool reverse, bool keyed, std::vector<Run>& pending) {
+			for (std::size_t begin = run.begin; begin < run.end;) {
+				const std::size_t end = equalRunEnd(begin, run.end);
+				const std::uint64_t order = reverse ? ~items_[begin].order : items_[begin].order;
+				const bool more = (order & 0xFF) > kTextOrderBytes;
+				const Run equal{ begin, end, run.depth + kTextOrderBytes };
+				begin = end;
+				if (equal.end - equal.begin == 1) continue;
+
+				if (more)       pending.push_back(equal);
+				else if (keyed) settleTies(equal);
+			}
+		}
+
+		// The first keys are equal; the lines are still in input order.
+		void settleTies(const Run& run) {
+			if (options_.keys.size() > 1) {
+				stableSort(run, [this](const SortLine& a, const SortLine& b) {
+					return compareFromKey(a.text, b.text, options_, 1);
+				});
+				return;
+			}
+
+			if (options_.unique || options_.stable) return;
+
+			for (std::size_t k = run.begin; k < run.end; ++k) {
+				SortLine& line = *items_[k].line;
+				line.key = { line.text.data(), line.text.data() + line.text.size() };
+			}
+
+			sortByText({ run.begin, run.end, 0 }, options_.global.reverse, false);
+		}
+
+		template <typename Compare>
+		void stableSort(const Run& run, Compare compare) {
+			std::stable_sort(at(run.begin), at(run.end),
+				[&](const SortItem& a, const SortItem& b) {
+					return !commandInterrupted() && compare(*a.line, *b.line) < 0;
+				});
+		}
+
+		void dropRepeats() {
+			const auto same = [this](const SortItem& a, const SortItem& b) {
+				return compareFromKey(a.line->text, b.line->text, options_, 0) == 0;
+			};
+			items_.erase(std::unique(items_.begin(), items_.end(), same), items_.end());
+		}
+
+		std::vector<SortItem>::iterator at(std::size_t index) {
+			return items_.begin() + static_cast<std::ptrdiff_t>(index);
+		}
+
+		std::vector<SortLine>& lines_;
+		const SortOptions& options_;
+		std::vector<SortItem> items_;
+		std::string rewritten_;
+	};
+
+	/// The input's texts, which the lines point into.
+	struct SortInput {
+		std::list<std::string> texts;
+		std::vector<SortLine> lines;
+	};
+
+	static void splitSortLines(const std::string& text, char terminator,
+			std::vector<SortLine>& lines) {
+		const char* p = text.data();
+		const char* end = p + text.size();
+		while (p < end) {
+			const void* found = std::memchr(p, terminator, static_cast<std::size_t>(end - p));
+			const char* stop = found == nullptr ? end : static_cast<const char*>(found);
+			const std::string_view line(p, static_cast<std::size_t>(stop - p));
+			lines.push_back({ line, Span{ nullptr, nullptr }, false });
+			p = stop + 1;
+		}
 	}
 
 	static bool readSortInput(Executor& exec, const std::string& path, char terminator,
-			std::vector<std::string>& lines) {
+			SortInput& input) {
 		FILE* stream = path == "-" ? cmdIn() : fopenNative(exec, path, "rb");
 		if (stream == nullptr) {
 			return sortFail("cannot read: " + path + ": " + std::strerror(errno));
 		}
 
-		readSortRecords(stream, terminator, lines);
+		input.texts.emplace_back();
+		appendStreamText(stream, input.texts.back());
 		if (stream != cmdIn()) std::fclose(stream);
+
+		splitSortLines(input.texts.back(), terminator, input.lines);
 		return true;
 	}
 
-	static int checkSorted(const std::vector<std::string>& lines, const SortOptions& options) {
+	static int checkSorted(const std::vector<SortLine>& lines, const SortOptions& options) {
 		for (std::size_t k = 1; k < lines.size(); ++k) {
-			const int diff = compareLines(lines[k - 1], lines[k], options);
+			const int diff = compareFromKey(lines[k - 1].text, lines[k].text, options, 0);
 			if (diff < 0 || (diff == 0 && !options.unique)) continue;
 
 			if (!options.check_quiet) {
 				std::fprintf(cmdErr(), "wbsh: sort: %s:%zu: disorder: ",
 					options.files[0].c_str(), k + 1);
-				std::fwrite(lines[k].data(), 1, lines[k].size(), cmdErr());
+				std::fwrite(lines[k].text.data(), 1, lines[k].text.size(), cmdErr());
 				std::fputc('\n', cmdErr());
 			}
 
@@ -888,60 +1240,22 @@ namespace wbsh {
 		return 0;
 	}
 
-	// Sorts small records, not the lines: a record moves for the price of
-	// two pointers, and it keeps the first key found.
-	static std::vector<SortRecord> sortAndUnique(std::vector<std::string>& lines,
-			const SortOptions& options) {
-		std::vector<SortRecord> records;
-		records.reserve(lines.size());
-		const bool numeric = !options.keys.empty() && options.keys[0].numeric;
-		for (std::string& line : lines) {
-			const Span first = options.keys.empty() ? Span{ nullptr, nullptr }
-				: keySpan(line, options.keys[0], options.tab);
-			records.push_back({ &line, first,
-				numeric ? rankSortNumber(parseSortNumber(first)) : NumberRank{} });
+	static void writeSortedLines(FILE* out, const std::vector<SortItem>& items, char terminator) {
+		BlockWriter writer(out);
+		for (const SortItem& item : items) {
+			writer.text().append(item.line->text).push_back(terminator);
+			if (!writer.drain()) return;
 		}
-
-		auto before = [&](const SortRecord& a, const SortRecord& b) {
-			return !commandInterrupted() && compareRecords(a, b, options) < 0;
-		};
-		std::stable_sort(records.begin(), records.end(), before);
-		if (options.unique) {
-			auto same = [&](const SortRecord& a, const SortRecord& b) {
-				return compareRecords(a, b, options) == 0;
-			};
-			records.erase(std::unique(records.begin(), records.end(), same), records.end());
-		}
-
-		return records;
 	}
 
-	static bool writeSortOutput(Executor& exec, const std::vector<SortRecord>& records,
+	static bool writeSortOutput(Executor& exec, const std::vector<SortItem>& items,
 			const SortOptions& options) {
 		FILE* out = options.have_output ? fopenNative(exec, options.output, "wb") : cmdOut();
 		if (out == nullptr) {
 			return sortFail("open failed: " + options.output + ": " + std::strerror(errno));
 		}
 
-		// Whole blocks, not one write per line: the CRT does not buffer a
-		// stream that points at NUL (it counts as a character device).
-		constexpr std::size_t kBlock = 64 * 1024;
-		std::string block;
-		block.reserve(kBlock + 256);
-		for (const SortRecord& record : records) {
-			block.append(*record.line);
-			block.push_back(options.terminator);
-			if (block.size() < kBlock) continue;
-
-			std::fwrite(block.data(), 1, block.size(), out);
-			block.clear();
-			if (std::ferror(out) != 0) break;
-		}
-
-		if (!block.empty() && std::ferror(out) == 0) {
-			std::fwrite(block.data(), 1, block.size(), out);
-		}
-
+		writeSortedLines(out, items, options.terminator);
 		if (out != cmdOut()) std::fclose(out);
 		std::fflush(cmdOut());
 		return true;
@@ -961,17 +1275,17 @@ namespace wbsh {
 		SortOptions options;
 		if (!parseSortArgs(args, options)) return 2;
 
-		std::vector<std::string> lines;
+		SortInput input;
 		for (const auto& file : options.files) {
-			if (!readSortInput(exec, file, options.terminator, lines)) return 2;
+			if (!readSortInput(exec, file, options.terminator, input)) return 2;
 		}
 
-		if (options.check) return checkSorted(lines, options);
+		if (options.check) return checkSorted(input.lines, options);
 
 		seedRandomSort(options);
-		const std::vector<SortRecord> records = sortAndUnique(lines, options);
+		const std::vector<SortItem> items = LineSorter(input.lines, options).run();
 		if (commandInterrupted()) return 2;
-		return writeSortOutput(exec, records, options) ? 0 : 2;
+		return writeSortOutput(exec, items, options) ? 0 : 2;
 	}
 
 	void registerSortBuiltin(Executor& exec) {
