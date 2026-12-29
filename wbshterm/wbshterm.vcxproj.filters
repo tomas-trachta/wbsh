@@ -71,6 +71,9 @@
     <ClInclude Include="src\charwidth_ucd.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\kitty_keys.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\keymap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -227,6 +230,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\charwidth_ucd.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\kitty_keys.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\selftest_kitty.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\keymap.cpp">

@@ -8,6 +8,7 @@
 #include "attention.h"
 #include "cell.h"
 #include "history.h"
+#include "kitty_keys.h"
 #include "mouse.h"
 #include "theme.h"
 #include "vtparse.h"
@@ -252,6 +253,9 @@ namespace wbshterm {
 		bool win32InputMode() const { return win32_input_; }
 		bool focusEvents() const { return focus_events_; }
 
+		/** The kitty keyboard flags in effect; each screen, main and alternate, has its own. */
+		unsigned int kittyFlags() const { return kittyStack().current(); }
+
 		/** True between DECSET 2026 and its reset: a frame is mid-update. */
 		bool synchronizedOutput() const { return synchronized_output_; }
 
@@ -303,6 +307,15 @@ namespace wbshterm {
 		 * current console treats them as xterm does, zero width.
 		 */
 		void setControlGlyphs(bool enabled) { control_glyphs_ = enabled; }
+
+		/**
+		 * @brief Offers programs the kitty keyboard protocol; off to begin with.
+		 *
+		 * The console built into Windows passes a program's request on but
+		 * drops the key sequences that answer it, so a program that got a
+		 * yes there would lose its keyboard.
+		 */
+		void setKittyKeyboard(bool offered) { kitty_offered_ = offered; }
 
 		/** Without one, pick requests from the shell are ignored. */
 		void setPickHandler(PickHandler* handler) { pick_handler_ = handler; }
@@ -452,6 +465,10 @@ namespace wbshterm {
 		void dropAltScreen();
 		void applyIntermediateCsi(const VtSequence& sequence);
 		void applyPrivateCsi(const VtSequence& sequence);
+		void applyKittyKeyboard(const VtSequence& sequence);
+		const KittyFlagStack& kittyStack() const { return alt_screen_ ? kitty_alt_ : kitty_main_; }
+		KittyFlagStack& kittyStack() { return alt_screen_ ? kitty_alt_ : kitty_main_; }
+		void forgetKittyFlags();
 		bool applyCursorMotion(const VtSequence& sequence);
 		void applyEditingCsi(const VtSequence& sequence);
 
@@ -516,6 +533,9 @@ namespace wbshterm {
 		MouseModes    mouse_;
 		bool          win32_input_  = false;
 		bool          focus_events_ = false;
+		bool          kitty_offered_ = false;
+		KittyFlagStack kitty_main_;
+		KittyFlagStack kitty_alt_;
 		bool          synchronized_output_ = false;
 		bool          control_glyphs_     = true;
 		VtResponder*  responder_ = nullptr;

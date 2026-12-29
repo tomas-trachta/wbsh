@@ -40,6 +40,7 @@ namespace wbshterm {
 		size.rows    = static_cast<SHORT>(rows);
 		if (!pty_.open(shell, size, out_error)) return false;
 		screen_.setControlGlyphs(!PtySession::usesBundledConsole());
+		screen_.setKittyKeyboard(PtySession::usesBundledConsole());
 
 		stop_signal_ = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
 		reader_ = std::thread(&Session::readLoop, this);

@@ -2240,6 +2240,30 @@ namespace wbshterm {
 		return true;
 	}
 
+	// What AltGr typed is text, so its Ctrl and Alt are not the program's to
+	// see; where it typed nothing it is Alt, as rightAltTakesKey has it.
+	KeyPress TerminalWindow::withoutAltGr(const KeyPress& press, bool& out_typed) const {
+		out_typed = true;
+		if (!press.control || !press.alt) return press;
+
+		const bool right = altGrIsDown();
+		const bool meta = right && config_.keyboard.right_alt != RightAltRole::AltGr;
+		const std::wstring typed = layoutTextFor(press.virtual_key, true);
+
+		KeyPress bare = press;
+		if (!meta && !typed.empty() && typed[0] >= L' ' && typed[0] != L'\x7f') {
+			bare.control = false;
+			bare.alt     = false;
+			return bare;
+		}
+
+		if (!right || !mayCarryCharacter(press.virtual_key)) return press;
+
+		out_typed    = false;
+		bare.control = false;
+		return bare;
+	}
+
 	// Enter finds the previous match, Shift+Enter the next. Escape stops
 	// a search still running, and closes the box when none is.
 	bool TerminalWindow::searchTakesKey(BoxKey key, bool shift) {
@@ -2444,7 +2468,7 @@ namespace wbshterm {
 			return true;
 		}
 
-		if (rightAltTakesKey(press)) return true;
+		if (!kittyTakesKeys() && rightAltTakesKey(press)) return true;
 
 		if (handleViewShortcut(press)) {
 			swallow_next_char_ = alsoProducesCharacter(press);
@@ -2454,6 +2478,18 @@ namespace wbshterm {
 		if (isPasteKey(press)) {
 			pasteFromClipboard();
 			swallow_next_char_ = alsoProducesCharacter(press);
+			return true;
+		}
+
+		return sendKeyToProgram(press, lparam);
+	}
+
+	bool TerminalWindow::sendKeyToProgram(const KeyPress& press, LPARAM lparam) {
+		const bool closes_window = press.virtual_key == VK_F4 && press.alt && !press.control;
+		if (closes_window && (kittyTakesKeys() || win32InputTakesKeys())) return false;
+
+		if (kittyTakesKeys()) {
+			sendKittyKeyDown(press, lparam);
 			return true;
 		}
 
