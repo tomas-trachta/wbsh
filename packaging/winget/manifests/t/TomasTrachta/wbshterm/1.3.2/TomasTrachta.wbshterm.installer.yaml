@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 PackageIdentifier: TomasTrachta.wbshterm
-PackageVersion: 1.3.1
+PackageVersion: 1.3.2
 InstallerType: inno
 Scope: user
 InstallModes:
@@ -11,10 +11,10 @@ UpgradeBehavior: install
 ProductCode: '{6E1C9D4A-2F83-4B77-9A16-58C0E7D3B441}_is1'
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/tomas-trachta/wbsh/releases/download/v1.3.1/wbshterm-setup-x64.exe
-    InstallerSha256: 09043C1BE6912FF385F333518AB47E277D3E406939571408696089BA8B326F5E
+    InstallerUrl: https://github.com/tomas-trachta/wbsh/releases/download/v1.3.2/wbshterm-setup-x64.exe
+    InstallerSha256: 465936D58942C514EE761A2BB59AB5AEFE2D54B057A8A6AF57A5D221360F6B0F
   - Architecture: arm64
-    InstallerUrl: https://github.com/tomas-trachta/wbsh/releases/download/v1.3.1/wbshterm-setup-arm64.exe
-    InstallerSha256: 77186A8E1D305DEDEB30C7DBF9C39CB1C1207AEE10D2E51E88CDBBC90801E94D
+    InstallerUrl: https://github.com/tomas-trachta/wbsh/releases/download/v1.3.2/wbshterm-setup-arm64.exe
+    InstallerSha256: 6C2CEE9D64D407D68CC61F9ADA19D3BD0ED39B71824C4B842083CA0553055BFC
 ManifestType: installer
 ManifestVersion: 1.6.0
