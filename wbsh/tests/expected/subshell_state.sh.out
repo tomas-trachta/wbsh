@@ -1,0 +1,12 @@
+=== completions
+complete -W 'x' inner
+complete -W 'a b' kept
+complete -W 'a b' kept
+complete -W 'a b' kept
+=== the name of the directory
+same
+same
+same
+same
+=== a PWD that names another place is not believed
+refused

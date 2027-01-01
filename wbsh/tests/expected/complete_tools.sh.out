@@ -19,6 +19,8 @@
 === options of the carried commands
 [ls --recursive ][]
 [grep --ignore-case ][]
+[df --portability ][]
+[basename --suffix ][]
 [find . -maxdepth ][]
 [grep --ignore-case ][]
 === aliases and commands that run a command

@@ -33,6 +33,7 @@
 #include <vector>
 
 #include "asciitext.h"
+#include "civiltime.h"
 #include "commandio.h"
 #include "executor.h"
 #include "numparse.h"
@@ -288,7 +289,7 @@ namespace wbsh {
 			const std::time_t seconds = static_cast<std::time_t>(
 				ticks / kTicksPerSecond - 11644473600LL);
 			std::tm local{};
-			localtime_s(&local, &seconds);
+			localTimeParts(seconds, local);
 			return local;
 		}
 

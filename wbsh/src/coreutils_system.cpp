@@ -23,6 +23,7 @@
 #include <thread>
 #include <vector>
 
+#include "civiltime.h"
 #include "commandio.h"
 #include "environment.h"
 #include "executor.h"
@@ -429,7 +430,7 @@ namespace wbsh {
 	static bool parseCalendarArgs(const std::vector<std::string>& args, CalendarRequest& request) {
 		const std::time_t now = std::time(nullptr);
 		std::tm local{};
-		localtime_s(&local, &now);
+		localTimeParts(now, local);
 		request.year = local.tm_year + 1900;
 		request.month = local.tm_mon + 1;
 

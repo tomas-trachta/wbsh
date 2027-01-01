@@ -7,6 +7,7 @@
 #include "executor.h"
 
 #include "asciitext.h"
+#include "civiltime.h"
 #include "interrupt.h"
 #include "utils.h"
 
@@ -987,6 +988,7 @@ namespace wbsh {
 		env_.setSubscriptEvaluator(evalElementSubscript);
 		env_.setCycleAssigner(assignThroughCycle, this);
 		env_.setLocalQueries(isFunctionLocal, readThroughCycle);
+		followTimeZoneOf(env_);
 	}
 
 	int Executor::execute(const Node& root) {
@@ -5508,6 +5510,7 @@ namespace wbsh {
 		snap.dir_stack = dir_stack_;
 		snap.scope_stack = scope_stack_;
 		snap.getopts_subindex = getopts_subindex_;
+		snap.completions = completions_;
 		snap.owned_jobs = lendJobsToSubshell();
 
 		std::error_code ec;
@@ -5566,6 +5569,7 @@ namespace wbsh {
 		dir_stack_ = std::move(snap.dir_stack);
 		scope_stack_ = std::move(snap.scope_stack);
 		getopts_subindex_ = snap.getopts_subindex;
+		completions_ = std::move(snap.completions);
 		takeBackJobs(snap.owned_jobs);
 
 		std::error_code ec;

@@ -2,11 +2,12 @@
  * @file coreutils_patch.cpp
  * @brief patch: apply unified diffs (plain and git-style), with offset
  *        search, up to two lines of fuzz, reverse mode, rejects and
- *        CRLF-tolerant matching.
+ *        matching that ignores line endings.
  */
 
 #include "coreutils_internal.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -93,6 +94,14 @@ namespace wbsh {
 		return line;
 	}
 
+	static bool hasCarriageReturn(const std::string& line) {
+		return !line.empty() && line.back() == '\r';
+	}
+
+	static std::string withEnding(const std::string& line, bool crlf) {
+		return withoutCarriageReturn(line) + (crlf ? "\r" : "");
+	}
+
 	static std::string headerName(const std::string& line) {
 		std::string name = line.substr(4);
 		const std::size_t tab = name.find('\t');
@@ -146,7 +155,7 @@ namespace wbsh {
 		long new_left = hunk.new_count;
 		while (at < lines.size() && (old_left > 0 || new_left > 0)) {
 			std::string line = lines[at];
-			if (line.empty() || line == "\r") line = " ";
+			if (line.empty() || line == "\r") line.insert(0, 1, ' ');
 			const char kind = line[0];
 			if (kind == '\\') {
 				markMissingNewline(hunk);
@@ -157,7 +166,7 @@ namespace wbsh {
 			if (kind != ' ' && kind != '-' && kind != '+') break;
 			if (kind != '+') --old_left;
 			if (kind != '-') --new_left;
-			hunk.lines.push_back(withoutCarriageReturn(line));
+			hunk.lines.push_back(line);
 			++at;
 		}
 
@@ -181,6 +190,12 @@ namespace wbsh {
 		return at;
 	}
 
+	static void stripCarriageReturns(FilePatch& patch) {
+		for (Hunk& hunk : patch.hunks) {
+			for (std::string& line : hunk.lines) line = withoutCarriageReturn(line);
+		}
+	}
+
 	static std::vector<FilePatch> parsePatch(const std::vector<std::string>& lines) {
 		std::vector<FilePatch> patches;
 		for (std::size_t at = 0; at < lines.size();) {
@@ -194,7 +209,12 @@ namespace wbsh {
 			FilePatch patch;
 			patch.old_name = headerName(lines[at]);
 			patch.new_name = headerName(lines[at + 1]);
+
+			// A header that ends in CR was saved with CRLF throughout, so
+			// the ones in the hunks say nothing about the file.
+			const bool saved_as_crlf = hasCarriageReturn(lines[at]);
 			at = readHunks(lines, at + 2, patch);
+			if (saved_as_crlf) stripCarriageReturns(patch);
 			patches.push_back(patch);
 		}
 
@@ -256,7 +276,7 @@ namespace wbsh {
 		while (start < content.size()) {
 			const std::size_t newline = content.find('\n', start);
 			const std::size_t end = newline == std::string::npos ? content.size() : newline;
-			file.lines.push_back(withoutCarriageReturn(content.substr(start, end - start)));
+			file.lines.push_back(content.substr(start, end - start));
 			start = end + 1;
 		}
 
@@ -265,10 +285,9 @@ namespace wbsh {
 
 	static bool writeTextFile(Executor& exec, const std::string& name, const TextFile& file) {
 		std::string content;
-		const char* newline = file.crlf ? "\r\n" : "\n";
 		for (std::size_t k = 0; k < file.lines.size(); ++k) {
 			content += file.lines[k];
-			if (k + 1 < file.lines.size() || file.final_newline) content += newline;
+			if (k + 1 < file.lines.size() || file.final_newline) content += '\n';
 		}
 
 		std::FILE* out = fopenNative(exec, name, "wb");
@@ -313,7 +332,8 @@ namespace wbsh {
 
 		for (long k = 0; k < needed; ++k) {
 			const std::string& wanted = before[skip_front + static_cast<std::size_t>(k)];
-			if (file.lines[static_cast<std::size_t>(line + k)] != wanted) return false;
+			const std::string& present = file.lines[static_cast<std::size_t>(line + k)];
+			if (withoutCarriageReturn(present) != withoutCarriageReturn(wanted)) return false;
 		}
 
 		return true;
@@ -359,16 +379,45 @@ namespace wbsh {
 		return false;
 	}
 
-	static void replaceLines(TextFile& file, const HunkSides& sides, long line,
-	                         std::size_t skip_front, std::size_t skip_back) {
-		const auto first = file.lines.begin() + line + static_cast<long>(skip_front);
-		const auto last = first + static_cast<long>(sides.before.size() - skip_front - skip_back);
-		const auto replacement_start = sides.after.begin() + static_cast<long>(skip_front);
-		const std::vector<std::string> replacement(replacement_start,
-			sides.after.end() - static_cast<long>(skip_back));
-		file.lines.erase(first, last);
-		file.lines.insert(file.lines.begin() + line + static_cast<long>(skip_front),
-			replacement.begin(), replacement.end());
+	// Where the patch and the file agree on every line ending, the endings of
+	// the added lines are meant too; otherwise the added ones follow the file.
+	static bool endingsAgree(const TextFile& file, const std::vector<std::string>& before,
+	                         std::size_t at) {
+		if (before.empty()) return file.lines.empty();
+		return std::equal(before.begin(), before.end(),
+			file.lines.begin() + static_cast<long>(at));
+	}
+
+	static void replaceLines(TextFile& file, const Hunk& hunk, const PatchOptions& options,
+	                         std::size_t at) {
+		const HunkSides sides = splitHunk(hunk, options.reverse);
+		const bool verbatim = endingsAgree(file, sides.before, at);
+		const char added = options.reverse ? '-' : '+';
+
+		std::vector<std::string> replacement;
+		std::size_t next = at;
+		for (const std::string& line : hunk.lines) {
+			const std::string text = line.substr(1);
+			if (line[0] == added) {
+				replacement.push_back(verbatim ? text : withEnding(text, file.crlf));
+				continue;
+			}
+
+			if (line[0] == ' ') replacement.push_back(file.lines[next]);
+			++next;
+		}
+
+		const auto first = file.lines.begin() + static_cast<long>(at);
+		file.lines.erase(first, first + static_cast<long>(sides.before.size()));
+		file.lines.insert(file.lines.begin() + static_cast<long>(at), replacement.begin(),
+			replacement.end());
+	}
+
+	static Hunk withoutOuterLines(const Hunk& hunk, std::size_t front, std::size_t back) {
+		Hunk inner = hunk;
+		inner.lines.assign(hunk.lines.begin() + static_cast<long>(front),
+			hunk.lines.end() - static_cast<long>(back));
+		return inner;
 	}
 
 	static std::string hunkText(const Hunk& hunk) {
@@ -408,7 +457,8 @@ namespace wbsh {
 			leadingContext(hunk));
 		const std::size_t skip_back = (std::min)(static_cast<std::size_t>(placement.fuzz),
 			trailingContext(hunk));
-		replaceLines(file, sides, placement.line, skip_front, skip_back);
+		replaceLines(file, withoutOuterLines(hunk, skip_front, skip_back), options,
+			static_cast<std::size_t>(placement.line) + skip_front);
 		reportPlacement(options, number, placement.line, expected, placement.fuzz);
 
 		offset += placement.line - expected + static_cast<long>(sides.after.size())

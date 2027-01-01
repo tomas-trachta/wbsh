@@ -1469,11 +1469,24 @@ namespace wbsh {
 				if (space != std::string_view::npos) take = space + 1;
 			}
 
-			appendTerminated(out, line.substr(0, take), '\n');
+			out.append(line.substr(0, take)).push_back('\n');
 			line.remove_prefix(take);
 		}
 
-		appendTerminated(out, line, '\n');
+		out.append(line);
+	}
+
+	static void foldRunOnStream(FILE* stream, const FoldOptions& options) {
+		BlockWriter writer(cmdOut());
+		RecordReader reader(stream, '\n', &writer);
+		std::string_view line;
+		while (reader.next(line)) {
+			foldEmitLine(line, options, writer.text());
+			if (reader.terminated()) writer.text().push_back('\n');
+			if (!writer.drain()) return;
+		}
+
+		writer.flush();
 	}
 
 	static int builtin_fold(Executor& exec, const std::vector<std::string>& args) {
@@ -1481,11 +1494,7 @@ namespace wbsh {
 		if (!parseFoldArgs(args, options)) return 1;
 
 		return runOnInputs(exec, "fold", options.files,
-			[&](FILE* stream) {
-				filterRecords(stream, '\n', cmdOut(), [&](std::string_view line, std::string& out) {
-					foldEmitLine(line, options, out);
-				});
-			});
+			[&](FILE* stream) { foldRunOnStream(stream, options); });
 	}
 
 	struct ColumnOptions {

@@ -14,6 +14,13 @@
 
 namespace wbsh {
 
+	class Environment;
+
+	/// From here on local time on this thread follows the exported TZ of
+	/// @p env, as a program bash starts would, and without one the zone
+	/// Windows is set to. @p env has to outlive the conversions.
+	void followTimeZoneOf(const Environment& env);
+
 	bool localTimeParts(long long epoch, std::tm& parts);
 	bool utcTimeParts(long long epoch, std::tm& parts);
 
@@ -26,5 +33,15 @@ namespace wbsh {
 	/// no customary abbreviation. Windows itself only knows long names in
 	/// the language of the system.
 	std::string timeZoneAbbreviation(bool daylight, long offset_seconds);
+
+	/// The abbreviation in force at @p epoch.
+	std::string timeZoneAbbreviationAt(long long epoch);
+
+	/// The offset alone: `+03`, `-0330`.
+	std::string offsetAbbreviation(long offset_seconds);
+
+	/// The abbreviation of a Windows time zone key such as
+	/// `Central Europe Standard Time`, empty when it has none.
+	std::string windowsZoneAbbreviation(const std::wstring& key, bool daylight);
 
 }  // namespace wbsh

@@ -1,0 +1,23 @@
+=== patterns
+aR
+aR
+x1y2z3
+123 e
+tabThere
+=== a number is a character, not an operator
+a1b2c3d4
+a1b2c3d4
+a1b2c3d4
+=== brackets
+x	x
+x
+x
+Db_DD_
+axxb
+axbxy
+aztby
+=== replacements, y and text
+   &  \t   A   B   C 001  \n
+aTb
+x
+one	two

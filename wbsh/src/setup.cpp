@@ -225,12 +225,27 @@ namespace wbsh {
 		env.exportVar("HOME");
 	}
 
+	// A shell started from another one keeps the name the directory was
+	// entered by, as long as it still names the same place.
+	static bool inheritsPwd(const std::string& pwd, const PathConv& path_conv,
+	                        const std::filesystem::path& cwd) {
+		const std::string closed = pwd + "/";
+		const bool plain = closed.find("/./") == std::string::npos
+			&& closed.find("/../") == std::string::npos;
+		if (pwd.empty() || pwd[0] != '/' || !plain) return false;
+
+		std::error_code ec;
+		return std::filesystem::equivalent(utf8ToPath(path_conv.toWin32(pwd)), cwd, ec) && !ec;
+	}
+
 	static void seedPwd(Environment& env, const PathConv& path_conv) {
 		std::error_code ec;
 		const std::filesystem::path cwd = std::filesystem::current_path(ec);
 		if (ec) return;
 
-		env.set("PWD", path_conv.toPosix(pathToUtf8(expandShortNames(cwd))));
+		const std::string inherited = env.get("PWD");
+		env.set("PWD", inheritsPwd(inherited, path_conv, cwd)
+			? inherited : path_conv.toPosix(pathToUtf8(expandShortNames(cwd))));
 		env.exportVar("PWD");
 	}
 

@@ -36,6 +36,8 @@ __lineedit 'cd subf' '<TAB>'
 echo "=== options of the carried commands"
 __lineedit 'ls --rec' '<TAB>'
 __lineedit 'grep --ignore' '<TAB>'
+__lineedit 'df --port' '<TAB>'
+__lineedit 'basename --suf' '<TAB>'
 __lineedit 'find . -maxd' '<TAB>'
 grep() { :; }
 __lineedit 'grep --ignore' '<TAB>'

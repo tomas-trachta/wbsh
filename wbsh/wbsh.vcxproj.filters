@@ -47,6 +47,8 @@
     <ClInclude Include="src\recordreader.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\pipefilter.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\executor_internal.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\sed_escapes.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\timezone.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\dateparse_lexer.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\diff_internal.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\timereport.h"><Filter>Header Files</Filter></ClInclude>
@@ -180,6 +182,8 @@
     <ClCompile Include="src\recordreader.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\pipefilter.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\executor_stages.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\sed_escapes.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\timezone.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\dateparse_lexer.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\coreutils_gitbash.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\timereport.cpp"><Filter>Source Files</Filter></ClCompile>

@@ -51,3 +51,8 @@ echo "=== rev"
 echo "abcdef" | rev
 
 echo "=== done"
+
+echo "=== a missing last newline stays missing"
+printf abcdef | fold -w 4 | od -An -c
+printf abcd | fold -w 4 | od -An -c
+printf "ab\n\ncd" | fold -w 1 | od -An -c

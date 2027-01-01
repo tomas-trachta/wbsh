@@ -66,3 +66,7 @@ a
 === rev
 fedcba
 === done
+=== a missing last newline stays missing
+   a   b   c   d  \n   e   f
+   a   b   c   d
+   a  \n   b  \n  \n   c  \n   d
