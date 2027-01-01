@@ -604,6 +604,17 @@ MK
 run d
 test -d d && echo directory kept
 run show
+printf 'all: x.out\n%%.out: made.mid ; @cat made.mid > $@\nmade.%%: ; @echo mid > $@\n' > Makefile
+run
+test -f made.mid && echo spelled-out prerequisite kept
+cat > Makefile <<'MK'
+all: ; @printenv SECRET CHANGED; echo '$(SECRET)'
+CHANGED = new$$$(OTHER)
+MK
+SECRET='pa$word$$x' CHANGED=old OTHER=value run
+SECRET='pa$word$$x' CHANGED='o$ld' OTHER=value run -e
+echo 'all: ; @echo no warnings' > Makefile
+PROMPT='$P$G' run --warn-undefined-variables
 
 cd "$TOP/.."
 rm -rf $D

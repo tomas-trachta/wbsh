@@ -101,6 +101,11 @@ namespace wbsh::make_detail {
 		return true;
 	}
 
+	static bool cameFromEnvironment(const Variable& variable) {
+		return variable.origin == Origin::Environment
+			|| variable.origin == Origin::EnvironmentOverride;
+	}
+
 	static bool isExported(const Make& make, const std::string& name, const Variable& variable) {
 		switch (variable.export_mode) {
 			case ExportMode::Export:
@@ -116,8 +121,7 @@ namespace wbsh::make_detail {
 		if (!isExportableName(name)) return false;
 
 		const bool from_outside = variable.origin == Origin::CommandLine
-			|| variable.origin == Origin::Environment
-			|| variable.origin == Origin::EnvironmentOverride;
+			|| cameFromEnvironment(variable);
 		return from_outside || make.special.export_all;
 	}
 
@@ -158,6 +162,11 @@ namespace wbsh::make_detail {
 		if (!shell.empty()) environment.emplace_back("SHELL", shell);
 	}
 
+	static std::string exportedValue(Make& make, const std::string& name, const Variable& variable,
+	                                 const ExpandContext& ctx) {
+		return cameFromEnvironment(variable) ? variable.value : expandVariable(make, name, ctx);
+	}
+
 	NameValueList childEnvironment(Make& make, const ExpandContext& ctx) {
 		NameValueList environment;
 		const bool was_computing = make.computing_environment;
@@ -170,7 +179,7 @@ namespace wbsh::make_detail {
 			if (!exportedInScope(make, name, found)) continue;
 
 			shell_exported = shell_exported || name == "SHELL";
-			environment.emplace_back(name, expandVariable(make, name, ctx));
+			environment.emplace_back(name, exportedValue(make, name, *found.variable, ctx));
 		}
 
 		make.computing_environment = was_computing;
