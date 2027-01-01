@@ -14,6 +14,7 @@ wbsh [options] -s [arg ...]            run stdin (also a lone -)
 wbsh [options] --ec <base64> [name [arg ...]]
 wbsh --json [options] -c <command>     one JSON line: status, stdout, stderr
 wbsh update [--check]                  install the latest release, or only look for one
+wbsh setup claude-code [--undo]        make wbsh the shell of Claude Code
 
   -c, -s, -i, -l                       as in bash
   -abefhkmnptuvxBCEHPT                 the `set` letters (+x turns one off)
@@ -34,8 +35,9 @@ first operand after the options (`wbsh -c -l 'cmd'`), and `-o NAME`,
 `--posix` mean what they mean to bash. A copy of `wbsh.exe` named `bash.exe`
 behaves the same; one named `sh.exe` starts in POSIX mode. Tools that run
 `$SHELL -c`, git hooks and Makefiles therefore work unchanged, and a coding
-agent that wants Git Bash can be pointed at it (for Claude Code:
-`CLAUDE_CODE_GIT_BASH_PATH=C:\path\to\bash.exe`).
+agent that wants Git Bash can be pointed at it. For Claude Code,
+`wbsh setup claude-code` does that ([details](claude-code.md#set-it-up)); where a
+script is called `setup`, write `wbsh --setup claude-code`.
 
 A login shell (`-l`) reads `~/.wbsh_profile`, never the `~/.profile` written
 for Git Bash or Linux; an interactive one then reads `~/.wbshrc` too.

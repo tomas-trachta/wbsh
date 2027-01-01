@@ -55,6 +55,7 @@ namespace wbsh {
 			Encoded,
 			Json,
 			Update,
+			Setup,
 		};
 
 		struct LongOption {
@@ -93,6 +94,7 @@ namespace wbsh {
 		{ "--encodedcommand", LongKind::Encoded     },
 		{ "--json",           LongKind::Json        },
 		{ "--update",         LongKind::Update      },
+		{ "--setup",          LongKind::Setup       },
 	};
 
 	static bool hasArg(const ArgCursor& cursor) {
@@ -190,8 +192,8 @@ namespace wbsh {
 		return true;
 	}
 
-	static void takeUpdateArgs(Invocation& out, ArgCursor& cursor) {
-		setAction(out, InvocationAction::Update);
+	static void takeCommandArgs(Invocation& out, InvocationAction action, ArgCursor& cursor) {
+		setAction(out, action);
 		while (hasArg(cursor)) out.operands.push_back(takeArg(cursor));
 	}
 
@@ -228,7 +230,10 @@ namespace wbsh {
 		case LongKind::Encoded:
 			return takeEncodedCommand(state, cursor, option.name);
 		case LongKind::Update:
-			takeUpdateArgs(state.out, cursor);
+			takeCommandArgs(state.out, InvocationAction::Update, cursor);
+			return true;
+		case LongKind::Setup:
+			takeCommandArgs(state.out, InvocationAction::Setup, cursor);
 			return true;
 		default:
 			applyModeLongOption(state.out, option.kind);
@@ -382,16 +387,21 @@ namespace wbsh {
 		if (isInvokedAsSh(out.shell_name)) addPosixMode(out.startup);
 
 		if (!parseOptions(state, cursor)) return false;
-		if (out.action == InvocationAction::Update) return true;
+		if (out.action == InvocationAction::Update || out.action == InvocationAction::Setup) {
+			return true;
+		}
 
 		return assignSource(state, cursor);
 	}
 
-	bool looksLikeUpdateCommand(const Invocation& invocation) {
-		return invocation.action == InvocationAction::RunScript
+	InvocationAction namedCommand(const Invocation& invocation) {
+		const bool names_file = invocation.action == InvocationAction::RunScript
 			&& invocation.source == InvocationSource::File
-			&& invocation.file_path == "update"
 			&& lowerAscii(invocation.shell_name) == "wbsh";
+		if (names_file && invocation.file_path == "update") return InvocationAction::Update;
+		if (names_file && invocation.file_path == "setup") return InvocationAction::Setup;
+
+		return InvocationAction::RunScript;
 	}
 
 	bool invocationExecutes(const Invocation& invocation) {

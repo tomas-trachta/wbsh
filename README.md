@@ -137,8 +137,8 @@ PS1='\[\e[35;1m\]\w\[\e[0m\]\g \$ '
 The command line is bash's (`-c`, `-l`, `-o`, `--norc`, `--posix`, clustered
 letters such as `-ec`). A copy of `wbsh.exe` named `bash.exe` behaves the
 same, and one named `sh.exe` starts in POSIX mode, so anything that runs
-`bash -c` works unchanged. For Claude Code, set
-`CLAUDE_CODE_GIT_BASH_PATH=C:\path\to\bash.exe`.
+`bash -c` works unchanged. For Claude Code, run `wbsh setup claude-code`
+([details](docs/claude-code.md)).
 
 Two options are there for programs that call wbsh: `--ec` takes the command
 as base64 so nothing needs escaping, and `--json` prints the status, stdout

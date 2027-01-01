@@ -25,6 +25,10 @@ namespace wbsh {
 	/// The version resource of @p program as `1.2.3`, empty without one.
 	std::string programVersion(const std::filesystem::path& program);
 
+	/// Copies the wbsh.exe @p self to @p bash, with the DLLs it needs. A copy that
+	/// is running is moved aside, and everything is put back when a file cannot be written.
+	bool copyAsBash(const std::filesystem::path& self, const std::filesystem::path& bash);
+
 	/// Runs @p setup without a window over @p product. Programs of the product
 	/// may be running: their files are moved aside first, and moved back when
 	/// the installer fails. False with the reason in @p out_error.

@@ -1,0 +1,100 @@
+== no settings yet
+Claude Code runs its commands in wbsh CURRENT from its next start.
+  shell:    WORK/agents/bash.exe
+  settings: WORK/config/settings.json
+To check, ask it to run: echo $WBSH_VERSION
+To go back: wbsh setup claude-code --undo
+No installer updates this copy: after replacing wbsh.exe, run this again.
+status 0
+{
+  "env": {
+    "CLAUDE_CODE_GIT_BASH_PATH": "WORK/agents/bash.exe"
+  }
+}
+bash is wbsh
+== going back
+Claude Code looks for Git Bash again from its next start.
+status 0
+{}
+Claude Code is not set to use wbsh.
+status 0
+== other settings stay
+Claude Code runs its commands in wbsh CURRENT from its next start.
+  shell:    WORK/agents/bash.exe
+  settings: WORK/config/settings.json
+  before:   C:/Git/bin/bash.exe
+To check, ask it to run: echo $WBSH_VERSION
+To go back: wbsh setup claude-code --undo
+No installer updates this copy: after replacing wbsh.exe, run this again.
+status 0
+{
+  "model": "opus",
+  "env": {
+    "FOO": "a/b",
+    "CLAUDE_CODE_GIT_BASH_PATH": "WORK/agents/bash.exe"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)"
+    ],
+    "deny": []
+  },
+  "ratio": 1.50,
+  "name": "Tomáš"
+}
+Claude Code looks for Git Bash again from its next start.
+status 0
+{
+  "model": "opus",
+  "env": {
+    "FOO": "a/b"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(ls:*)"
+    ],
+    "deny": []
+  },
+  "ratio": 1.50,
+  "name": "Tomáš"
+}
+== a shell somebody else chose
+wbsh: setup: Claude Code uses C:/Git/bin/bash.exe, not this wbsh; nothing was changed
+status 1
+{"env":{"CLAUDE_CODE_GIT_BASH_PATH":"C:\\Git\\bin\\bash.exe"}}
+== files it does not understand
+wbsh: setup: WORK/config/settings.json is not a valid settings file; nothing was changed
+status 1
+{"env":{}, // a comment
+wbsh: setup: WORK/config/settings.json is not a valid settings file; nothing was changed
+status 1
+[1]
+wbsh: setup: WORK/config/settings.json is not a valid settings file; nothing was changed
+status 1
+{"env":"text"}
+== an empty file
+status 0
+CLAUDE_CODE_GIT_BASH_PATH
+== the default folder
+  settings: WORK/profile/.claude/settings.json
+== a newer wbsh.exe while the copy runs
+status 0
+2001
+== nothing to refresh
+status 0
+== a script called setup wins
+my script: claude-code
+status 0
+Claude Code looks for Git Bash again from its next start.
+status 0
+== errors
+Usage: wbsh setup claude-code [--undo]
+status 2
+wbsh: setup: cannot set up 'emacs'
+Usage: wbsh setup claude-code [--undo]
+status 2
+wbsh: setup: extra operand 'now'
+Usage: wbsh setup claude-code [--undo]
+status 2
+wbsh: setup: unrecognized option '--bogus'
+status 2

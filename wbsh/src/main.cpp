@@ -23,6 +23,7 @@
 #  include "build_info.h"
 #endif
 
+#include "agent_setup.h"
 #include "coreutils_internal.h"
 #include "executor.h"
 #include "invocation.h"
@@ -93,6 +94,7 @@ static void printHelp() {
 		"\n"
 		"  update [--check]      install the latest release, or only look for one\n"
 		"                        (--update where a script is called `update`)\n"
+		"  setup claude-code     make wbsh the shell of Claude Code (--undo goes back)\n"
 		"  -h, --help            show this help\n"
 		"  --version             print version and build\n"
 		"  --agent-info          print a longer brief for scripts/tools/AI agents\n";
@@ -385,8 +387,12 @@ static int runScriptAction(const Invocation& invocation) {
 	return runCapturedAsJson([&invocation] { return loadAndRunScript(invocation); });
 }
 
-static bool meansUpdateCommand(const Invocation& invocation) {
-	return looksLikeUpdateCommand(invocation) && !isRegularFile(locateScript(invocation.file_path));
+static void preferNamedCommand(Invocation& invocation) {
+	const InvocationAction command = namedCommand(invocation);
+	if (command == InvocationAction::RunScript) return;
+	if (isRegularFile(locateScript(invocation.file_path))) return;
+
+	invocation.action = command;
 }
 
 static bool startsInteractive(const Invocation& invocation) {
@@ -474,7 +480,7 @@ static int runShell(int argc, char** argv) {
 		invocation.action = InvocationAction::RunInteractive;
 	}
 
-	if (meansUpdateCommand(invocation)) invocation.action = InvocationAction::Update;
+	preferNamedCommand(invocation);
 
 	invocation.startup.forced_interactive = invocation.interactive;
 	switch (invocation.action) {
@@ -489,6 +495,8 @@ static int runShell(int argc, char** argv) {
 		return 0;
 	case InvocationAction::Update:
 		return wbsh::runUpdate(invocation.operands);
+	case InvocationAction::Setup:
+		return wbsh::runSetup(invocation.operands);
 	case InvocationAction::RunInteractive:
 		return runInteractive(invocation.startup, invocation.shell_name);
 	case InvocationAction::RunScript:
