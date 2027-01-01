@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 PackageIdentifier: TomasTrachta.wbsh
-PackageVersion: 1.3.2
+PackageVersion: 1.3.3
 PackageLocale: en-US
 Publisher: Tomas Trachta
 PublisherUrl: https://github.com/tomas-trachta
@@ -18,6 +18,6 @@ Tags:
   - posix
   - coreutils
   - terminal
-ReleaseNotesUrl: https://github.com/tomas-trachta/wbsh/releases/tag/v1.3.2
+ReleaseNotesUrl: https://github.com/tomas-trachta/wbsh/releases/tag/v1.3.3
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

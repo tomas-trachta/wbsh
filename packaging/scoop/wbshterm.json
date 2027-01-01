@@ -1,16 +1,16 @@
 {
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "A terminal for wbsh with themes, panes, scrollback and Lua scripting.",
   "homepage": "https://github.com/tomas-trachta/wbsh",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/tomas-trachta/wbsh/releases/download/v1.3.2/wbshterm-1.3.2-portable-x64.zip",
-      "hash": "5c676a9ab9172635cf81eacf4239339fec5df8d90954b2b7083fcbce8989488a"
+      "url": "https://github.com/tomas-trachta/wbsh/releases/download/v1.3.3/wbshterm-1.3.3-portable-x64.zip",
+      "hash": "a59b245973d02e6d74c971a6e647395600bbfc17dc35ae624d7d25ebb73c5d1e"
     },
     "arm64": {
-      "url": "https://github.com/tomas-trachta/wbsh/releases/download/v1.3.2/wbshterm-1.3.2-portable-arm64.zip",
-      "hash": "a29c9c630ad6da7e289e882a7e895c5138d767df68229f679d27a9d5150c9a73"
+      "url": "https://github.com/tomas-trachta/wbsh/releases/download/v1.3.3/wbshterm-1.3.3-portable-arm64.zip",
+      "hash": "1a119c7b0a7a89dde71138ceb4d4c0b5591952d45a86bde1a0350ef436d6ba18"
     }
   },
   "bin": [
