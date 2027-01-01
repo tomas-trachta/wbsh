@@ -219,6 +219,7 @@
     <ClInclude Include="src\jq_value.h" />
     <ClInclude Include="src\update.h" />
     <ClInclude Include="src\update_install.h" />
+    <ClInclude Include="src\agent_setup.h" />
     <ClInclude Include="src\gitignore.h" />
     <ClInclude Include="src\grep_feed.h" />
     <ClInclude Include="src\history.h" />
@@ -526,6 +527,7 @@
     <ClCompile Include="src\gitprompt.cpp" />
     <ClCompile Include="src\update.cpp" />
     <ClCompile Include="src\update_install.cpp" />
+    <ClCompile Include="src\agent_setup.cpp" />
     <ClCompile Include="src\histexpand.cpp" />
     <ClCompile Include="src\history.cpp" />
     <ClCompile Include="src\historyfile.cpp" />

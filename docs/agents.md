@@ -128,15 +128,15 @@ console-less wbsh starts console programs without a window.
 what wbsh changes for its users.
 
 **Setup.** Claude Code on Windows runs its Bash tool through Git Bash and
-takes the path from `CLAUDE_CODE_GIT_BASH_PATH` (documented by Anthropic). Set
-it as a user environment variable and restart Claude Code:
+takes the path from `CLAUDE_CODE_GIT_BASH_PATH` (documented by Anthropic).
+`wbsh setup claude-code` sets it in the `env` block of `~/.claude/settings.json`;
+[claude-code.md](claude-code.md#set-it-up) says what else it does. A real
+environment variable works too, and the settings file wins over it.
 
-```
-setx CLAUDE_CODE_GIT_BASH_PATH "C:\Tools\wbsh\bash.exe"
-```
-
-The `env` block of `~/.claude/settings.json` may also work; whether it is
-applied before Claude Code looks for Git Bash is unverified.
+Tried with Claude Code 2.1.356 on 2027-01-01: the settings file chose the shell,
+and runs of backslashes, a `cd` kept for the next command, pipelines,
+here-documents, `[[ ]]`, functions, exit statuses and a git commit came out
+right. A path that does not exist made it fall back to Git Bash.
 
 **What it does** (reconstructed from Claude Code 1.x/2.x behaviour; details
 vary between versions):

@@ -148,7 +148,17 @@ Root: HKCU; Subkey: "Software\Classes\Directory\shell\wbsh\command"; \
   ValueType: string; ValueName: ""; ValueData: """{app}\wbsh-here.cmd"" ""%1"""; \
   Tasks: explorer; Flags: uninsdeletekey
 
+[Run]
+; The copy `wbsh setup claude-code` made, when there is one, moves to this version.
+Filename: "{app}\wbsh.exe"; Parameters: "--setup claude-code --refresh"; Flags: runhidden
+
+[UninstallRun]
+; Takes the copy below out of Claude Code's settings again.
+Filename: "{app}\wbsh.exe"; Parameters: "--setup claude-code --undo"; RunOnceId: "ClaudeCode"; \
+  Flags: runhidden
+
 [UninstallDelete]
+Type: filesandordirs; Name: "{app}\agents"
 ; Files of running copies that `wbsh update` moved aside.
 Type: files; Name: "{app}\*.old*"
 Type: files; Name: "{app}\bin\*.old*"

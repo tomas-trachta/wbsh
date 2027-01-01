@@ -92,6 +92,8 @@ Name: "{userprograms}\wbshterm"; Filename: "{app}\wbshterm.exe"; WorkingDir: "%U
 Name: "{userdesktop}\wbshterm";  Filename: "{app}\wbshterm.exe"; WorkingDir: "%USERPROFILE%"; Tasks: desktopicon
 
 [Run]
+; The copy `wbsh setup claude-code` made, when there is one, moves to this version.
+Filename: "{app}\wbsh.exe"; Parameters: "--setup claude-code --refresh"; Flags: runhidden
 Filename: "{app}\wbshterm.exe"; Parameters: "--listen"; Flags: nowait; Tasks: newwindowkey
 Filename: "{app}\wbshterm.exe"; Description: "Open wbshterm now"; \
   WorkingDir: "%USERPROFILE%"; Flags: nowait postinstall skipifsilent
@@ -130,7 +132,13 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
   ValueType: none; ValueName: "wbshterm"; Tasks: not newwindowkey; Flags: deletevalue
 
+[UninstallRun]
+; Takes the copy below out of Claude Code's settings again.
+Filename: "{app}\wbsh.exe"; Parameters: "--setup claude-code --undo"; RunOnceId: "ClaudeCode"; \
+  Flags: runhidden
+
 [UninstallDelete]
+Type: filesandordirs; Name: "{app}\agents"
 ; Files of running copies that `wbsh update` moved aside.
 Type: files; Name: "{app}\*.old*"
 ; The settings file and any themes the user made are theirs: only the

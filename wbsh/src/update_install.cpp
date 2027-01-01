@@ -27,14 +27,26 @@ namespace wbsh {
 			const wchar_t* uninstall_key;
 		};
 
+		struct ProductFile {
+			const wchar_t* name;
+			bool           needed_by_shell;
+		};
+
 		struct MovedFile {
 			fs::path original;
 			fs::path aside;
 		};
 
+		struct CopiedFile {
+			fs::path from;
+			fs::path to;
+		};
+
 	}  // namespace update_detail
 
+	using update_detail::CopiedFile;
 	using update_detail::MovedFile;
+	using update_detail::ProductFile;
 	using update_detail::ProductKey;
 
 	// The AppId of installer/wbsh.iss and installer/wbshterm.iss.
@@ -45,9 +57,17 @@ namespace wbsh {
 			L"{6E1C9D4A-2F83-4B77-9A16-58C0E7D3B441}_is1" },
 	};
 
-	static const wchar_t* const kReplacedFiles[] = {
-		L"wbsh.exe", L"bash.exe", L"sh.exe", L"wbshterm.exe", L"wbshsdk.dll", L"msvcp140.dll",
-		L"vcruntime140.dll", L"vcruntime140_1.dll", L"conpty.dll", L"OpenConsole.exe",
+	static const ProductFile kProductFiles[] = {
+		{ L"wbsh.exe", false },
+		{ L"bash.exe", false },
+		{ L"sh.exe", false },
+		{ L"wbshterm.exe", false },
+		{ L"wbshsdk.dll", true },
+		{ L"msvcp140.dll", true },
+		{ L"vcruntime140.dll", true },
+		{ L"vcruntime140_1.dll", true },
+		{ L"conpty.dll", true },
+		{ L"OpenConsole.exe", true },
 	};
 
 	static const wchar_t kSetupOptions[] =
@@ -137,9 +157,9 @@ namespace wbsh {
 
 	static bool moveProductAside(const fs::path& folder, std::vector<MovedFile>& moved) {
 		for (const fs::path& place : { folder, folder / L"bin" }) {
-			for (const wchar_t* name : kReplacedFiles) {
+			for (const ProductFile& product_file : kProductFiles) {
 				std::error_code ec;
-				const fs::path file = place / name;
+				const fs::path file = place / product_file.name;
 				if (fs::exists(file, ec) && !moveAside(file, moved)) return false;
 			}
 		}
@@ -169,7 +189,53 @@ namespace wbsh {
 		}
 	}
 
-	static bool runSetup(const fs::path& setup, DWORD& exit_code) {
+	static std::vector<CopiedFile> shellFiles(const fs::path& self, const fs::path& bash) {
+		std::vector<CopiedFile> files = { { self, bash } };
+		for (const ProductFile& file : kProductFiles) {
+			const fs::path library = self.parent_path() / file.name;
+			std::error_code ec;
+			if (!file.needed_by_shell || !fs::exists(library, ec)) continue;
+
+			files.push_back({ library, bash.parent_path() / file.name });
+		}
+
+		return files;
+	}
+
+	// Copying keeps the time of the last write.
+	static bool isUpToDate(const CopiedFile& file) {
+		std::error_code ec;
+		return fs::exists(file.to, ec)
+			&& fs::file_size(file.from, ec) == fs::file_size(file.to, ec)
+			&& fs::last_write_time(file.from, ec) == fs::last_write_time(file.to, ec);
+	}
+
+	static bool replaceCopy(const CopiedFile& file, std::vector<MovedFile>& moved) {
+		if (isUpToDate(file)) return true;
+
+		std::error_code ec;
+		if (fs::exists(file.to, ec) && !moveAside(file.to, moved)) return false;
+
+		return fs::copy_file(file.from, file.to, ec);
+	}
+
+	bool copyAsBash(const fs::path& self, const fs::path& bash) {
+		std::error_code ec;
+		fs::create_directories(bash.parent_path(), ec);
+
+		std::vector<MovedFile> moved;
+		for (const CopiedFile& file : shellFiles(self, bash)) {
+			if (replaceCopy(file, moved)) continue;
+
+			moveBack(moved);
+			return false;
+		}
+
+		removeAside(moved);
+		return true;
+	}
+
+	static bool runInstaller(const fs::path& setup, DWORD& exit_code) {
 		std::wstring command = L"\"" + setup.wstring() + L"\"" + kSetupOptions;
 		STARTUPINFOW startup = {};
 		startup.cb = sizeof(startup);
@@ -196,7 +262,7 @@ namespace wbsh {
 		}
 
 		DWORD exit_code = 1;
-		const bool ran = runSetup(setup, exit_code);
+		const bool ran = runInstaller(setup, exit_code);
 		if (!ran || exit_code != 0) {
 			moveBack(moved);
 			out_error = ran ? "the installer failed with status " + std::to_string(exit_code)

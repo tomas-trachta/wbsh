@@ -5,20 +5,27 @@ On Windows, Claude Code's Bash tool runs its commands through Git Bash's
 
 ## Set it up
 
-1. Install wbsh and tick **Install bash.exe and sh.exe shims**. With the
-   portable ZIP, copy `wbsh.exe` to a folder of its own under the name
-   `bash.exe`.
-2. Point Claude Code at the copy, in PowerShell:
+1. Install wbsh, and run:
 
-   ```powershell
-   setx CLAUDE_CODE_GIT_BASH_PATH "$env:LOCALAPPDATA\Programs\wbsh\bin\bash.exe"
+   ```sh
+   wbsh setup claude-code
    ```
 
-3. Close Claude Code and the terminal it ran in, and start both again. Then ask
-   it to run `echo $WBSH_VERSION`: a version number means it is on wbsh, an
-   empty line that it is still on Git Bash.
+2. Start Claude Code again, and ask it to run `echo $WBSH_VERSION`: a version
+   number means it is on wbsh, an empty line that it is still on Git Bash.
 
-To go back, delete the variable:
+To go back, run `wbsh setup claude-code --undo`.
+
+The command does two things. It copies `wbsh.exe` to `agents\bash.exe` beside
+it, because Claude Code accepts only a program called `bash` or `sh`, and it sets
+`CLAUDE_CODE_GIT_BASH_PATH` to that copy in the `env` block of
+`~/.claude/settings.json` (in `CLAUDE_CONFIG_DIR`, when that is set). Every other
+setting stays. `wbsh update` and the installers keep the copy current; with
+Scoop or the portable ZIP, run the command again after an update. If the copy is
+ever missing, Claude Code (2.1.219 or later) goes back to Git Bash by itself.
+
+An environment variable set earlier with `setx` may stay: the settings file wins.
+After `--undo` it counts again; this deletes it, in PowerShell:
 
 ```powershell
 [Environment]::SetEnvironmentVariable('CLAUDE_CODE_GIT_BASH_PATH', $null, 'User')

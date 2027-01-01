@@ -89,6 +89,7 @@
     <ClInclude Include="src\jq_value.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\update.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\update_install.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\agent_setup.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\gitignore.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\grep_feed.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="src\history.h"><Filter>Header Files</Filter></ClInclude>
@@ -421,6 +422,7 @@
     <ClCompile Include="src\gitprompt.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\update.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\update_install.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\agent_setup.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\histexpand.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\history.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="src\historyfile.cpp"><Filter>Source Files</Filter></ClCompile>
