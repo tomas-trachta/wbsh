@@ -151,6 +151,10 @@ namespace wbshterm {
 		"# next one interrupts as always.\n"
 		"ctrl_c_copies = false\n"
 		"\n"
+		"[links]\n"
+		"# Let Ctrl+click open printed paths on other computers (//server/share).\n"
+		"network_paths = false\n"
+		"\n"
 		"[attention]\n"
 		"# What happens when a command ends, or a program rings the bell or\n"
 		"# sends a notice, where you are not looking. A mark on its tab:\n"
@@ -297,6 +301,34 @@ namespace wbshterm {
 		return true;
 	}
 
+	static bool isBlank(char letter) {
+		return letter == ' ' || letter == '\t' || letter == '\r';
+	}
+
+	// Where the comment after a setting begins, with the blanks before it. A
+	// `#` counts only between blanks and outside quotes, so that colours and
+	// commands keep theirs.
+	static std::size_t trailingCommentAt(const std::string& line) {
+		bool quoted = false;
+		for (std::size_t at = 0; at < line.size(); ++at) {
+			if (line[at] == '"') quoted = !quoted;
+			if (line[at] != '#' || quoted) continue;
+
+			const bool opens = at == 0 || isBlank(line[at - 1]);
+			const bool closes = at + 1 == line.size() || isBlank(line[at + 1]);
+			if (!opens || !closes) continue;
+
+			while (at > 0 && isBlank(line[at - 1])) --at;
+			return at;
+		}
+
+		return line.size();
+	}
+
+	static std::string withoutComment(const std::string& line) {
+		return wbsh::trimText(line.substr(0, trailingCommentAt(line)), " \t\r\n");
+	}
+
 	static std::vector<Setting> parseSettings(const std::string& text) {
 		std::vector<Setting> settings;
 		std::string section;
@@ -304,8 +336,8 @@ namespace wbshterm {
 
 		while (at <= text.size()) {
 			const std::size_t end = text.find('\n', at);
-			const std::string line = wbsh::trimText(text.substr(at,
-				(end == std::string::npos ? text.size() : end) - at), " \t\r\n");
+			const std::string line = withoutComment(text.substr(at,
+				(end == std::string::npos ? text.size() : end) - at));
 			at = (end == std::string::npos) ? text.size() + 1 : end + 1;
 
 			if (line.empty() || line[0] == '#' || line[0] == ';') continue;
@@ -488,6 +520,10 @@ namespace wbshterm {
 		if (setting.key == "ctrl_c_copies")  selection.ctrl_c_copies  = parseBool(setting.value);
 	}
 
+	static void applyLinkSetting(const Setting& setting, Config& config) {
+		if (setting.key == "network_paths") config.links.network_paths = parseBool(setting.value);
+	}
+
 	static void applyAttentionSetting(const Setting& setting, Config& config) {
 		AttentionSettings& attention = config.attention;
 		const std::string& value = setting.value;
@@ -649,6 +685,7 @@ namespace wbshterm {
 		if (setting.section == "statusbar") applyStatusBarSetting(setting, config);
 		if (setting.section == "shell") applyShellSetting(setting, config);
 		if (setting.section == "selection") applySelectionSetting(setting, config);
+		if (setting.section == "links") applyLinkSetting(setting, config);
 		if (setting.section == "attention") applyAttentionSetting(setting, config);
 		if (setting.section == "theme")  applyThemeSetting(setting, config);
 		if (setting.section == "dropdown") applyDropDownSetting(setting, config);
@@ -804,7 +841,7 @@ namespace wbshterm {
 	}
 
 	static bool isSectionHeader(const std::string& line, const std::string& section) {
-		const std::string trimmed_line = wbsh::trimText(line, " \t\r\n");
+		const std::string trimmed_line = withoutComment(line);
 		if (trimmed_line.size() < 2 || trimmed_line.front() != '[') return false;
 		return wbsh::trimText(trimmed_line.substr(1, trimmed_line.size() - 2), " \t\r\n") == section;
 	}
@@ -872,7 +909,7 @@ namespace wbshterm {
 			}
 
 			if (lineSetsKey(lines[i], key)) {
-				lines[i] = setting;
+				lines[i] = setting + lines[i].substr(trailingCommentAt(lines[i]));
 				return writeFileText(path, joinLines(lines));
 			}
 		}

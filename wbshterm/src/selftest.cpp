@@ -1074,6 +1074,14 @@ namespace wbshterm {
 				all_on && all_off, "");
 		}
 
+		static void writeTestFile(const std::wstring& path, const std::string& text) {
+			FILE* file = nullptr;
+			if (_wfopen_s(&file, path.c_str(), L"wb") != 0 || file == nullptr) return;
+
+			std::fwrite(text.data(), 1, text.size(), file);
+			std::fclose(file);
+		}
+
 		static void checkConfigRoundTrip(Report& report, const std::wstring& directory) {
 			const std::wstring path = directory + L"wbshterm-test.conf";
 			if (!writeDefaultConfig(path)) {
@@ -1088,21 +1096,18 @@ namespace wbshterm {
 			const bool loaded = loadConfig(path, config, error);
 			report.check("the default file parses", loaded, error);
 
-			FILE* file = nullptr;
-			if (_wfopen_s(&file, path.c_str(), L"wb") == 0 && file != nullptr) {
-				const char* text =
-					"[font]\nfamily = Consolas\nsize = 14\nantialias = grayscale\n"
-					"[cursor]\nstyle = bar\nblink = false\n"
-					"[window]\npadding = 24\nopacity = 0.85\nremember = false\n"
-					"[keyboard]\nright_alt = meta\nnew_window = ctrl+shift+n\n"
-					"full_screen = ctrl+f11\n"
-					"[selection]\ncopy_on_select = true\nctrl_c_copies = true\n"
-					"[attention]\nmark_tabs = false\nflash_taskbar = false\n"
-					"taskbar_progress = false\nnotifications = false\nlong_command = 5\n"
-					"[theme]\nname = nord\nforeground = #ABCDEF\n";
-				std::fwrite(text, 1, std::strlen(text), file);
-				std::fclose(file);
-			}
+			writeTestFile(path,
+				"[font]\nfamily = Consolas\nsize = 14\nantialias = grayscale\n"
+				"[cursor]\nstyle = bar\nblink = false\n"
+				"[window]\npadding = 24\nopacity = 0.85\nremember = false\n"
+				"[keyboard]\nright_alt = meta\nnew_window = ctrl+shift+n\n"
+				"full_screen = ctrl+f11\n"
+				"[selection] # copying\ncopy_on_select = true   # at once\n"
+				"ctrl_c_copies = true\n"
+				"[links]\nnetwork_paths = true\n"
+				"[attention]\nmark_tabs = false\nflash_taskbar = false\n"
+				"taskbar_progress = false\nnotifications = false\nlong_command = 5\n"
+				"[theme]\nname = nord\t# a theme\nforeground = #ABCDEF # text\n");
 
 			Config edited;
 			loadConfig(path, edited, error);
@@ -1505,6 +1510,28 @@ namespace wbshterm {
 			report.check("a setting is written once, not appended twice",
 				countOccurrences(text, "padding = ") == 1,
 				std::to_string(countOccurrences(text, "padding = ")));
+
+			_wremove(path.c_str());
+		}
+
+		static std::string readTestFile(const std::wstring& path) {
+			FILE* file = nullptr;
+			if (_wfopen_s(&file, path.c_str(), L"rb") != 0 || file == nullptr) return std::string();
+
+			char buffer[4096];
+			const std::size_t got = std::fread(buffer, 1, sizeof(buffer), file);
+			std::fclose(file);
+			return std::string(buffer, got);
+		}
+
+		static void checkTrailingCommentsStay(Report& report, const std::wstring& directory) {
+			const std::wstring path = directory + L"wbshterm-comment.conf";
+			writeTestFile(path, "[window] # the frame\npadding = 8   # pixels\nopacity = 0.9\n");
+			updateConfigValue(path, "window", "padding", "24");
+
+			const std::string text = readTestFile(path);
+			report.check("writing a setting keeps the comment after it",
+				text == "[window] # the frame\npadding = 24   # pixels\nopacity = 0.9\n", text);
 
 			_wremove(path.c_str());
 		}
@@ -3434,6 +3461,7 @@ namespace wbshterm {
 
 		test::checkMenuChoicesApply(report);
 		test::checkMenuChoicesPersist(report, directory);
+		test::checkTrailingCommentsStay(report, directory);
 	}
 
 	static void runScriptChecks(test::Report& report, const std::wstring& directory) {

@@ -165,6 +165,12 @@ namespace wbshterm {
 			lua_setfield(state, -2, "selection");
 		}
 
+		static void pushLinks(lua_State* state, const LinkSettings& links) {
+			lua_newtable(state);
+			setField(state, "network_paths", links.network_paths);
+			lua_setfield(state, -2, "links");
+		}
+
 		static void pushAttention(lua_State* state, const AttentionSettings& attention) {
 			lua_newtable(state);
 			setField(state, "mark_tabs", attention.mark_tabs);
@@ -284,6 +290,7 @@ namespace wbshterm {
 			pushFont(state, config.font);
 			pushWindow(state, config.window);
 			pushSelection(state, config.selection);
+			pushLinks(state, config.links);
 			pushAttention(state, config.attention);
 			pushDropDown(state, config.dropdown);
 			pushProfiles(state, config.profiles);
@@ -354,6 +361,14 @@ namespace wbshterm {
 					selection.copy_on_select);
 				selection.ctrl_c_copies = fieldBool(state, -1, "ctrl_c_copies",
 					selection.ctrl_c_copies);
+			}
+
+			lua_pop(state, 1);
+		}
+
+		static void pullLinks(lua_State* state, LinkSettings& links) {
+			if (lua_getfield(state, -1, "links") == LUA_TTABLE) {
+				links.network_paths = fieldBool(state, -1, "network_paths", links.network_paths);
 			}
 
 			lua_pop(state, 1);
@@ -562,6 +577,7 @@ namespace wbshterm {
 			pullFont(state, config.font);
 			pullWindow(state, config.window);
 			pullSelection(state, config.selection);
+			pullLinks(state, config.links);
 			pullAttention(state, config.attention);
 			pullDropDown(state, config.dropdown);
 			pullProfiles(state, config.profiles);
