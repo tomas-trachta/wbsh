@@ -211,7 +211,7 @@ namespace wbsh::dateparse_detail {
 	}
 
 	static bool findLocalZone(const std::string& word, Token& token) {
-		for (int daylight = 1; daylight >= 0; --daylight) {
+		for (int daylight = 0; daylight <= 1; ++daylight) {
 			if (word != lowerAscii(timeZoneAbbreviation(daylight != 0, 0))) continue;
 
 			token = makeToken(TokenKind::LocalZone, daylight);

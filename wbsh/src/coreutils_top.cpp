@@ -41,6 +41,7 @@
 #include "numparse.h"
 #include "optscan.h"
 #include "textcells.h"
+#include "timefmt.h"
 
 namespace wbsh {
 	namespace top_detail {
@@ -396,12 +397,7 @@ namespace wbsh {
 	}
 
 	static std::string clockText() {
-		const std::time_t now = std::time(nullptr);
-		std::tm local{};
-		localtime_s(&local, &now);
-		char text[16];
-		std::strftime(text, sizeof(text), "%H:%M:%S", &local);
-		return text;
+		return formatLocalTime("%H:%M:%S", std::time(nullptr));
 	}
 
 	static std::string formatted(const char* format, ...) {

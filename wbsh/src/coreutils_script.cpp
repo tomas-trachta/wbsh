@@ -23,6 +23,7 @@
 #include "optscan.h"
 #include "pathconv.h"
 #include "pty_relay.h"
+#include "timefmt.h"
 
 namespace wbsh {
 
@@ -87,18 +88,9 @@ namespace wbsh {
 		" -p  pass stdin on to program, for use inside a pipeline\n";
 
 	static std::string localTimestamp() {
-		const std::time_t now = std::time(nullptr);
-		std::tm local{};
-		localtime_s(&local, &now);
-
-		char stamp[32];
-		char zone[8];
-		std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", &local);
-		std::strftime(zone, sizeof(zone), "%z", &local);
-
-		const std::string offset = zone;
-		if (offset.size() != 5) return stamp;
-		return std::string(stamp) + offset.substr(0, 3) + ":" + offset.substr(3);
+		std::string stamp;
+		formatGnuTime("%Y-%m-%d %H:%M:%S%:z", currentDateValue(), false, stamp);
+		return stamp;
 	}
 
 	static const std::vector<OptDef>& scriptOptionDefs() {

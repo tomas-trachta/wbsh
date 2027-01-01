@@ -42,6 +42,10 @@ namespace wbshterm {
 	std::string resolveLinkPath(const std::string& path, const std::string& directory,
 		const std::string& home);
 
+	/// Whether a resolved path lies on another computer. What WSL shows under
+	/// //wsl.localhost and //wsl$ does not.
+	bool isNetworkPath(const std::string& resolved);
+
 	/**
 	 * @brief The editor command line with {file}, {line} and {column}
 	 *        filled in; a missing line or column is 1.

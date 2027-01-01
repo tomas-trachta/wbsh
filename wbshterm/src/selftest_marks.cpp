@@ -116,6 +116,12 @@ namespace wbshterm {
 			report.check("~ is the user's home",
 				resolveLinkPath("~/x.txt", "C:/proj", "C:/Users/me") == "C:/Users/me/x.txt", "");
 
+			report.check("a path on another computer is told from a local or WSL one",
+				isNetworkPath(resolveLinkPath("\\\\server\\share\\x.txt", "C:/proj", ""))
+				&& isNetworkPath(resolveLinkPath("x.txt", "//server/share", ""))
+				&& !isNetworkPath(resolveLinkPath("x.txt", "C:/proj", ""))
+				&& !isNetworkPath("//wsl.localhost/Ubuntu/home/x.txt"), "");
+
 			FileLink link;
 			link.line = 9;
 			report.check("the editor command gets the file and line",

@@ -125,7 +125,11 @@ namespace wbshterm {
 			return true;
 		}
 
-		return findPathOnScreen(screen, point, link) && openPath(link.file, pathOf(link, screen));
+		if (!findPathOnScreen(screen, point, link)) return false;
+
+		const std::string path = pathOf(link, screen);
+		const bool allowed = config_.links.network_paths || !isNetworkPath(path);
+		return allowed && openPath(link.file, path);
 	}
 
 	// The file goes to the configured editor at its line when there is

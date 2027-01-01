@@ -22,6 +22,7 @@
 #include "executor.h"
 #include "gitprompt.h"
 #include "pathconv.h"
+#include "timefmt.h"
 
 #if !defined(WBSH_VERSION_MAJOR) || !defined(WBSH_VERSION_MINOR) || !defined(WBSH_VERSION_PATCH)
 #define WBSH_VERSION_MAJOR 0
@@ -171,11 +172,7 @@ namespace wbsh {
 		}
 
 		static std::string timeText(const std::string& format) {
-			const std::time_t now = std::time(nullptr);
-			char text[256];
-			const std::size_t length = std::strftime(text, sizeof(text), format.c_str(),
-				std::localtime(&now));
-			return std::string(text, length);
+			return formatLocalTime(format, std::time(nullptr));
 		}
 
 		// The console has no device name to give; bash says "tty" when

@@ -39,6 +39,7 @@
 #include "signalbox.h"
 #include "signals.h"
 #include "termreq.h"
+#include "timefmt.h"
 
 namespace wbsh {
 	namespace process_detail {
@@ -671,12 +672,7 @@ namespace wbsh {
 	}
 
 	static std::string currentClockText() {
-		const std::time_t now = std::time(nullptr);
-		std::tm local{};
-		localtime_s(&local, &now);
-		char text[64];
-		std::strftime(text, sizeof(text), "%a %b %e %H:%M:%S %Y", &local);
-		return text;
+		return formatLocalTime("%a %b %e %H:%M:%S %Y", std::time(nullptr));
 	}
 
 	static void printWatchHeader(const WatchOptions& options) {
@@ -745,11 +741,7 @@ namespace wbsh {
 	};
 
 	static int printBootTime(std::time_t boot) {
-		std::tm local{};
-		localtime_s(&local, &boot);
-		char text[32];
-		std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M:%S", &local);
-		std::fprintf(cmdOut(), "%s\n", text);
+		std::fprintf(cmdOut(), "%s\n", formatLocalTime("%Y-%m-%d %H:%M:%S", boot).c_str());
 		return 0;
 	}
 
@@ -769,10 +761,8 @@ namespace wbsh {
 			return 0;
 		}
 
-		std::tm local{};
-		localtime_s(&local, &now);
-		std::fprintf(cmdOut(), " %02d:%02d:%02d up %s,  load average: 0.00, 0.00, 0.00\n",
-			local.tm_hour, local.tm_min, local.tm_sec, uptimeText(uptime_ms).c_str());
+		std::fprintf(cmdOut(), " %s up %s,  load average: 0.00, 0.00, 0.00\n",
+			formatLocalTime("%H:%M:%S", now).c_str(), uptimeText(uptime_ms).c_str());
 		return 0;
 	}
 

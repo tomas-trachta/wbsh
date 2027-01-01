@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "civiltime.h"
 #include "pathconv.h"
 #include "utf8.h"
 
@@ -320,10 +321,6 @@ namespace wbsh::zipformat_detail {
 		return out + end.comment;
 	}
 
-	static bool localParts(std::time_t when, std::tm& parts) {
-		return localtime_s(&parts, &when) == 0;
-	}
-
 	static std::time_t dosTimeToEpoch(std::uint16_t date, std::uint16_t time) {
 		std::tm parts{};
 		parts.tm_year = (date >> 9) + 80;
@@ -333,7 +330,9 @@ namespace wbsh::zipformat_detail {
 		parts.tm_min = (time >> 5) & 0x3F;
 		parts.tm_sec = (time & 0x1F) * 2;
 		parts.tm_isdst = -1;
-		return std::mktime(&parts);
+
+		long long epoch = 0;
+		return epochOfLocalTime(parts, epoch) ? static_cast<std::time_t>(epoch) : -1;
 	}
 
 }  // namespace wbsh::zipformat_detail
@@ -480,7 +479,7 @@ namespace wbsh {
 		std::tm parts{};
 		entry.dos_date = kFirstDosDate;
 		entry.dos_time = 0;
-		if (localParts(when, parts) && parts.tm_year >= 80 && parts.tm_year < 208) {
+		if (localTimeParts(when, parts) && parts.tm_year >= 80 && parts.tm_year < 208) {
 			entry.dos_date = static_cast<std::uint16_t>(((parts.tm_year - 80) << 9)
 				| ((parts.tm_mon + 1) << 5) | parts.tm_mday);
 			entry.dos_time = static_cast<std::uint16_t>((parts.tm_hour << 11)

@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "asciitext.h"
+#include "civiltime.h"
 #include "commandio.h"
 #include "executor.h"
 #include "fnmatch.h"
@@ -387,13 +388,16 @@ namespace wbsh {
 		static std::int64_t startOfTomorrowTicks() {
 			const std::time_t now = std::time(nullptr);
 			std::tm local{};
-			localtime_s(&local, &now);
+			localTimeParts(now, local);
 			local.tm_hour = 0;
 			local.tm_min = 0;
 			local.tm_sec = 0;
 			local.tm_mday += 1;
 			local.tm_isdst = -1;
-			return static_cast<std::int64_t>(std::mktime(&local)) * kTicksPerSecond;
+
+			long long midnight = 0;
+			epochOfLocalTime(local, midnight);
+			return midnight * kTicksPerSecond;
 		}
 
 		static bool parserFail(Parser& p, const std::string& message) {
@@ -615,7 +619,7 @@ namespace wbsh {
 		static std::tm localTime(std::int64_t ticks) {
 			const std::time_t seconds = static_cast<std::time_t>(ticks / kTicksPerSecond);
 			std::tm local{};
-			localtime_s(&local, &seconds);
+			localTimeParts(seconds, local);
 			return local;
 		}
 
@@ -1214,10 +1218,9 @@ namespace wbsh {
 			local.tm_year -= 1900;
 			local.tm_mon -= 1;
 			local.tm_isdst = -1;
-			const std::time_t epoch = std::mktime(&local);
-			if (epoch == static_cast<std::time_t>(-1)) return false;
+			if (!epochOfLocalTime(local, seconds)) return false;
 
-			ticks = static_cast<std::int64_t>(epoch) * kTicksPerSecond;
+			ticks = seconds * kTicksPerSecond;
 			return true;
 		}
 

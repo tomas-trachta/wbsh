@@ -438,7 +438,8 @@ puts it back.
 The first run writes a commented config to
 `%APPDATA%\wbshterm\wbshterm.conf` and watches it: save the file and the
 terminal picks the change up within a second, no restart. `--config <path>`
-points at a different one.
+points at a different one. A line can end in a comment: a `#` with a blank on
+either side of it, outside quotes.
 
 ```ini
 [font]
@@ -1111,7 +1112,16 @@ Holding Ctrl over a link underlines all of it and shows a hand. A URL is
 found in plain text too, also one that wraps over several rows, and without
 the full stop, comma or closing bracket after it. A path is underlined when
 the file is there; one on a network drive is not looked for until it is
-clicked. AltGr does not count as Ctrl, and where a program takes the mouse,
+clicked. A path on another computer, `//server/share/...`, is not opened
+unless you allow it, because looking a file up there already signs in with
+your Windows account:
+
+```ini
+[links]
+network_paths = false
+```
+
+AltGr does not count as Ctrl, and where a program takes the mouse,
 Shift comes in as well (Ctrl+Shift+click).
 
 While the search box or the picker is open, no key reaches the shell behind

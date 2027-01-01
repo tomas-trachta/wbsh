@@ -211,6 +211,13 @@ namespace wbshterm {
 		return directory + (directory.back() == '/' ? "" : "/") + resolved;
 	}
 
+	bool isNetworkPath(const std::string& resolved) {
+		if (resolved.compare(0, 2, "//") != 0) return false;
+
+		const std::string name = wbsh::lowerAscii(resolved);
+		return name.compare(0, 16, "//wsl.localhost/") != 0 && name.compare(0, 7, "//wsl$/") != 0;
+	}
+
 	std::string editorCommandFor(const std::string& editor, const std::string& file,
 			const FileLink& link) {
 		std::string command = editor;

@@ -513,20 +513,21 @@ namespace wbsh {
 
 		using CompletionSpec = wbsh::CompletionSpec;
 		void setCompletionSpec(const std::string& cmd, CompletionSpec spec) {
-			const auto existing = completion_specs_.find(cmd);
-			spec.defined_at = existing != completion_specs_.end() ? existing->second.defined_at
-				: ++completion_specs_defined_;
-			completion_specs_[cmd] = std::move(spec);
+			CompletionTable& table = ownCompletionTable();
+			const auto existing = table.specs.find(cmd);
+			spec.defined_at = existing != table.specs.end() ? existing->second.defined_at
+				: ++table.defined;
+			table.specs[cmd] = std::move(spec);
 		}
 		void removeCompletionSpec(const std::string& cmd) {
-			completion_specs_.erase(cmd);
+			ownCompletionTable().specs.erase(cmd);
 		}
 		const CompletionSpec* completionSpec(const std::string& cmd) const {
-			auto it = completion_specs_.find(cmd);
-			return it == completion_specs_.end() ? nullptr : &it->second;
+			const auto it = completions_->specs.find(cmd);
+			return it == completions_->specs.end() ? nullptr : &it->second;
 		}
 		const std::unordered_map<std::string, CompletionSpec>& completionSpecs() const {
-			return completion_specs_;
+			return completions_->specs;
 		}
 
 		void registerBuiltin(std::string name, BuiltinFn fn);
@@ -1247,6 +1248,19 @@ namespace wbsh {
 		};
 		ScopeEntry* outermostLocal(const std::string& name);
 
+		struct CompletionTable {
+			std::unordered_map<std::string, CompletionSpec> specs;
+			unsigned long long defined = 0;
+		};
+		/// A subshell shares the table until one side changes it.
+		CompletionTable& ownCompletionTable() {
+			if (completions_.use_count() > 1) {
+				completions_ = std::make_shared<CompletionTable>(*completions_);
+			}
+
+			return *completions_;
+		}
+
 		struct SubshellScope {
 			Environment env;
 			std::unordered_map<std::string, const FunctionDef*> functions;
@@ -1259,6 +1273,7 @@ namespace wbsh {
 			std::vector<std::string> dir_stack;
 			std::vector<std::vector<ScopeEntry>> scope_stack;
 			int getopts_subindex = 1;
+			std::shared_ptr<CompletionTable> completions;
 			std::filesystem::path cwd;
 			std::vector<int> owned_jobs;
 		};
@@ -1523,8 +1538,7 @@ namespace wbsh {
 		std::vector<int> hidden_fds_;
 		bool in_exit_trap_ = false;
 		int  exit_trap_status_ = 0;
-		std::unordered_map<std::string, CompletionSpec> completion_specs_;
-		unsigned long long completion_specs_defined_ = 0;
+		std::shared_ptr<CompletionTable> completions_ = std::make_shared<CompletionTable>();
 		// findExecutable() memoizes name -> resolved path here (bash-style
 		// command hash) so repeated invocations of the same command skip
 		// re-walking PATH and re-probing the filesystem. Invalidated

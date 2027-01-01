@@ -387,3 +387,15 @@ make: *** [Makefile:2: d] Error 1
 directory kept
 [$$(x 
 [0]
+[0]
+spelled-out prerequisite kept
+pa$word$$x
+new$value
+paord$x
+[0]
+pa$word$$x
+o$ld
+paord$x
+[0]
+no warnings
+[0]

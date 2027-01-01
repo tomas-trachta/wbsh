@@ -290,7 +290,7 @@ namespace wbsh::timefmt_detail {
 
 	static std::string zoneText(const Moment& moment) {
 		if (moment.utc) return "UTC";
-		return timeZoneAbbreviation(moment.parts.tm_isdst > 0, moment.offset_seconds);
+		return timeZoneAbbreviationAt(moment.epoch);
 	}
 
 	static bool wordConversion(const Moment& moment, const Spec& spec, std::string& text) {

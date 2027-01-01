@@ -42,6 +42,7 @@
 #include "interrupt.h"
 #include "numparse.h"
 #include "pathconv.h"
+#include "timefmt.h"
 
 namespace wbsh {
 
@@ -757,16 +758,12 @@ namespace wbsh {
 	}
 
 	static void printLongListing(const TarEntry& entry) {
-		const std::time_t when = static_cast<std::time_t>(entry.mtime);
-		std::tm local{};
-		localtime_s(&local, &when);
-		char stamp[32];
-		std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M", &local);
-
+		const std::string stamp = formatLocalTime("%Y-%m-%d %H:%M",
+			static_cast<std::time_t>(entry.mtime));
 		const std::string owner = (entry.owner.empty() ? "0" : entry.owner) + "/"
 			+ (entry.group.empty() ? "0" : entry.group);
 		std::fprintf(cmdOut(), "%s %s %8llu %s %s", permissionText(entry).c_str(), owner.c_str(),
-			static_cast<unsigned long long>(entry.size), stamp, entry.name.c_str());
+			static_cast<unsigned long long>(entry.size), stamp.c_str(), entry.name.c_str());
 		if (entry.type == '2') std::fprintf(cmdOut(), " -> %s", entry.link.c_str());
 		if (entry.type == '1') std::fprintf(cmdOut(), " link to %s", entry.link.c_str());
 		std::fprintf(cmdOut(), "\n");

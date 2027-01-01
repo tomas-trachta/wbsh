@@ -8,15 +8,20 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
+#include <algorithm>
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
-#include <cwchar>
 #include <ctime>
+#include <memory>
 #include <string>
+
+#include "environment.h"
+#include "timezone.h"
 
 namespace wbsh::civiltime_detail {
 
+	static const long long kSecondsPerHour = 3600;
 	static const long long kSecondsPerDay = 86400;
 	static const long long kDaysPerCycle = 146097;
 	static const long long kYearsPerCycle = 400;
@@ -174,33 +179,79 @@ namespace wbsh::civiltime_detail {
 		DYNAMIC_TIME_ZONE_INFORMATION info{};
 		if (::GetDynamicTimeZoneInformation(&info) == TIME_ZONE_ID_INVALID) return {};
 
-		for (const ZoneName& zone : kZoneNames) {
-			if (std::wcscmp(zone.windows_key, info.TimeZoneKeyName) == 0) {
-				return daylight ? zone.daylight : zone.standard;
-			}
+		return windowsZoneAbbreviation(info.TimeZoneKeyName, daylight);
+	}
+
+	struct NamedZone {
+		std::string tz;
+		std::unique_ptr<TimeZone> zone;
+	};
+
+	static thread_local const Environment* t_environment = nullptr;
+
+	// The C runtime reads the TZ the shell was started with, which may no
+	// longer be the shell's.
+	static void leaveSystemZoneToWindows() {
+		if (std::getenv("TZ") == nullptr) return;
+
+		::_putenv_s("TZ", "");
+		::_tzset();
+	}
+
+	/// Null for the zone Windows is set to.
+	static const TimeZone* currentZone() {
+		static thread_local NamedZone known;
+		std::string tz;
+		if (t_environment == nullptr || !t_environment->exportedEntry("TZ", tz)) {
+			leaveSystemZoneToWindows();
+			return nullptr;
 		}
-		return {};
+
+		if (known.zone == nullptr || known.tz != tz) known = { tz, timeZoneNamed(tz) };
+		return known.zone.get();
 	}
 
-	static std::string environmentZoneAbbreviation(bool daylight) {
-		char text[64] = "";
-		std::size_t length = 0;
-		if (::_get_tzname(&length, text, sizeof(text), daylight ? 1 : 0) != 0) return {};
-		return text;
+	static bool zoneTimeParts(const TimeZone& zone, long long epoch, std::tm& parts) {
+		const ZoneOffset offset = zone.at(epoch);
+		if (!utcTimeParts(epoch + offset.seconds, parts)) return false;
+
+		parts.tm_isdst = offset.daylight ? 1 : 0;
+		return true;
 	}
 
-	static bool environmentNamesZone() {
-		const char* zone = std::getenv("TZ");
-		return zone != nullptr && zone[0] != '\0';
+	// Of the two instants a repeated hour names, and for an hour the clocks
+	// skip, tm_isdst decides; the standard time is meant without it.
+	static long long zoneEpochOf(const TimeZone& zone, long long wall_seconds, int daylight_hint) {
+		const long before = zone.at(wall_seconds - kSecondsPerDay).seconds;
+		const long after = zone.at(wall_seconds + kSecondsPerDay).seconds;
+		const long long early = wall_seconds - (std::max)(before, after);
+		const long long late = wall_seconds - (std::min)(before, after);
+
+		const bool early_fits = zone.at(early).seconds == wall_seconds - early;
+		const bool late_fits = zone.at(late).seconds == wall_seconds - late;
+		if (early_fits && late_fits) return daylight_hint > 0 ? early : late;
+		if (early_fits) return early;
+		return late;
 	}
 
-	static std::string offsetAbbreviation(long offset_seconds) {
-		const long minutes = std::labs(offset_seconds) / 60;
-		const char sign = offset_seconds < 0 ? '-' : '+';
-		char text[16];
-		if (minutes % 60 == 0) std::snprintf(text, sizeof(text), "%c%02ld", sign, minutes / 60);
-		else std::snprintf(text, sizeof(text), "%c%02ld%02ld", sign, minutes / 60, minutes % 60);
-		return text;
+	static bool epochOfZoneTime(const TimeZone& zone, std::tm& parts, long long& epoch) {
+		const int daylight_hint = parts.tm_isdst;
+		long long wall_seconds = 0;
+		if (!epochOfUtcTime(parts, wall_seconds)) return false;
+
+		epoch = zoneEpochOf(zone, wall_seconds, daylight_hint);
+		if (!zoneTimeParts(zone, epoch, parts)) return false;
+		if (daylight_hint < 0 || (daylight_hint > 0) == (parts.tm_isdst > 0)) return true;
+
+		epoch += daylight_hint > 0 ? -kSecondsPerHour : kSecondsPerHour;
+		return zoneTimeParts(zone, epoch, parts);
+	}
+
+	static std::string zoneAbbreviation(const TimeZone& zone, bool daylight) {
+		const std::time_t now = std::time(nullptr);
+		const long long half_year = 183 * kSecondsPerDay;
+		const ZoneOffset current = zone.at(now);
+		return current.daylight == daylight ? current.name : zone.at(now + half_year).name;
 	}
 
 }  // namespace wbsh::civiltime_detail
@@ -209,6 +260,10 @@ namespace wbsh {
 
 	using namespace civiltime_detail;
 
+	void followTimeZoneOf(const Environment& env) {
+		t_environment = &env;
+	}
+
 	bool utcTimeParts(long long epoch, std::tm& parts) {
 		parts = std::tm{};
 		setClock(floorMod(epoch, kSecondsPerDay), parts);
@@ -216,6 +271,9 @@ namespace wbsh {
 	}
 
 	bool localTimeParts(long long epoch, std::tm& parts) {
+		const TimeZone* const zone = currentZone();
+		if (zone != nullptr) return zoneTimeParts(*zone, epoch, parts);
+
 		std::tm utc{};
 		if (!utcTimeParts(epoch, utc)) return false;
 
@@ -237,6 +295,9 @@ namespace wbsh {
 	}
 
 	bool epochOfLocalTime(std::tm& parts, long long& epoch) {
+		const TimeZone* const zone = currentZone();
+		if (zone != nullptr) return epochOfZoneTime(*zone, parts, epoch);
+
 		if (!setDate(dayNumberOf(parts), parts)) return false;
 
 		const long long cycles = cyclesIntoRuntimeRange(parts.tm_year + kTmYearBase);
@@ -249,9 +310,40 @@ namespace wbsh {
 	}
 
 	std::string timeZoneAbbreviation(bool daylight, long offset_seconds) {
-		const std::string name = environmentNamesZone() ? environmentZoneAbbreviation(daylight)
+		const TimeZone* const zone = currentZone();
+		const std::string name = zone != nullptr ? zoneAbbreviation(*zone, daylight)
 			: systemZoneAbbreviation(daylight);
 		return name.empty() ? offsetAbbreviation(offset_seconds) : name;
+	}
+
+	std::string timeZoneAbbreviationAt(long long epoch) {
+		const TimeZone* const zone = currentZone();
+		if (zone != nullptr) return zone->at(epoch).name;
+
+		std::tm local{};
+		if (!localTimeParts(epoch, local)) return {};
+
+		std::tm as_utc = local;
+		long long wall_seconds = 0;
+		epochOfUtcTime(as_utc, wall_seconds);
+		return timeZoneAbbreviation(local.tm_isdst > 0, static_cast<long>(wall_seconds - epoch));
+	}
+
+	std::string offsetAbbreviation(long offset_seconds) {
+		const long minutes = std::labs(offset_seconds) / 60;
+		const char sign = offset_seconds < 0 ? '-' : '+';
+		char text[16];
+		if (minutes % 60 == 0) std::snprintf(text, sizeof(text), "%c%02ld", sign, minutes / 60);
+		else std::snprintf(text, sizeof(text), "%c%02ld%02ld", sign, minutes / 60, minutes % 60);
+		return text;
+	}
+
+	std::string windowsZoneAbbreviation(const std::wstring& key, bool daylight) {
+		for (const ZoneName& zone : kZoneNames) {
+			if (key == zone.windows_key) return daylight ? zone.daylight : zone.standard;
+		}
+
+		return {};
 	}
 
 }  // namespace wbsh

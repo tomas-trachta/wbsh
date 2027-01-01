@@ -40,6 +40,7 @@
 #include "pathconv.h"
 #include "posixregex.h"
 #include "recordreader.h"
+#include "sed_escapes.h"
 #include "utf8.h"
 
 namespace wbsh {
@@ -276,7 +277,9 @@ namespace wbsh {
 
 		options.syntax = p.extended ? RegexSyntax::Extended : RegexSyntax::Basic;
 		PosixRegex compiled;
-		if (!compiled.compile(pattern, options)) return fail(p, compiled.error());
+		if (!compiled.compile(decodeSedPattern(pattern, p.extended), options)) {
+			return fail(p, compiled.error());
+		}
 
 		p.program.regexes.push_back(compiled);
 		index = static_cast<int>(p.program.regexes.size()) - 1;
@@ -362,7 +365,9 @@ namespace wbsh {
 			return;
 		}
 
-		text.push_back(p.text[p.at++]);
+		char decoded = 0;
+		if (takeSedCharacter(p.text, p.at, decoded)) text.push_back(decoded);
+		else                                         text.push_back(p.text[p.at++]);
 	}
 
 	// a, i, c: "a\" + newline + text (POSIX), or "a text" (GNU one-liner).
@@ -405,8 +410,6 @@ namespace wbsh {
 
 	static void addReplacementEscape(std::vector<ReplacementPiece>& pieces, char c) {
 		switch (c) {
-		case 'n':  addLiteral(pieces, '\n');                  break;
-		case 't':  addLiteral(pieces, '\t');                  break;
 		case 'U':  addPiece(pieces, PieceKind::UpperAll, 0);  break;
 		case 'L':  addPiece(pieces, PieceKind::LowerAll, 0);  break;
 		case 'u':  addPiece(pieces, PieceKind::UpperNext, 0); break;
@@ -430,6 +433,12 @@ namespace wbsh {
 
 			if (c != '\\' || atEnd(p)) {
 				addLiteral(pieces, c);
+				continue;
+			}
+
+			char decoded = 0;
+			if (peek(p) != delimiter && takeSedCharacter(p.text, p.at, decoded)) {
+				addLiteral(pieces, decoded);
 				continue;
 			}
 
@@ -496,8 +505,13 @@ namespace wbsh {
 				continue;
 			}
 
-			const char next = p.text[p.at++];
-			out.push_back(next == 'n' ? '\n' : (next == 't' ? '\t' : next));
+			char decoded = 0;
+			if (peek(p) != delimiter && takeSedCharacter(p.text, p.at, decoded)) {
+				out.push_back(decoded);
+				continue;
+			}
+
+			out.push_back(p.text[p.at++]);
 		}
 
 		if (atEnd(p)) return fail(p, "unterminated `y' command");

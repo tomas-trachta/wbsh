@@ -34,6 +34,7 @@
 #include "interrupt.h"
 #include "numparse.h"
 #include "pathconv.h"
+#include "timefmt.h"
 
 namespace wbsh {
 
@@ -622,13 +623,7 @@ namespace wbsh {
 	}
 
 	static std::string listingTime(std::int64_t mtime) {
-		const std::time_t when = static_cast<std::time_t>(mtime);
-		std::tm local{};
-		if (localtime_s(&local, &when) != 0) return std::string();
-
-		char text[32];
-		std::strftime(text, sizeof(text), "%b %e %H:%M %Y", &local);
-		return text;
+		return formatLocalTime("%b %e %H:%M %Y", static_cast<std::time_t>(mtime));
 	}
 
 	static void listMember(const ArOptions& options, const ArMember& member) {

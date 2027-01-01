@@ -1,0 +1,21 @@
+=== from LF to CRLF and back
+patching file f
+   a  \r  \n   b  \r  \n
+patching file f
+   a  \n   b  \n
+=== one line of a file with both
+patching file f
+   a  \r  \n   B  \n   c  \r  \n
+=== endings that differ follow the file
+patching file f
+   a  \r  \n   B  \r  \n   m   o   r   e  \r  \n   c  \r  \n
+=== a patch saved with CRLF
+patching file f
+   a  \n   B  \n
+=== a new file
+patching file new
+   a  \r  \n   b  \n
+=== lines the hunk only names are left alone, also with fuzz
+patching file f
+Hunk #1 succeeded at 1 with fuzz 1.
+   1  \r  \n   2  \n   3  \n   Y  \n   5  \n   6  \n   7  \r  \n

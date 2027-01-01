@@ -63,6 +63,12 @@ namespace wbshterm {
 		bool ctrl_c_copies  = false;
 	};
 
+	struct LinkSettings {
+		/// Whether a click opens a printed path on another computer. Merely
+		/// looking such a file up signs in there with the Windows account.
+		bool network_paths = false;
+	};
+
 	struct TitleBarSettings {
 		bool custom   = true;
 		int  height   = 38;
@@ -189,6 +195,7 @@ namespace wbshterm {
 		StatusBarSettings statusbar;
 		ShellSettings  shell;
 		SelectionSettings selection;
+		LinkSettings links;
 		AttentionSettings attention;
 		DropDownSettings dropdown;
 		std::vector<Profile> profiles;

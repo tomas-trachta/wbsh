@@ -998,14 +998,6 @@ namespace wbsh {
 		return 0;
 	}
 
-	// As bash's tzset on an exported TZ, `%(...)T` uses the shell's TZ;
-	// without it the C runtime falls back to the system time zone.
-	static void useShellTimeZone(const Environment& env) {
-		const std::string zone = env.isExported("TZ") ? env.get("TZ") : std::string();
-		::_putenv_s("TZ", zone.c_str());
-		::_tzset();
-	}
-
 	static int builtin_printf(Executor& exec, const std::vector<std::string>& args) {
 		std::string target;
 		std::size_t first = 0;
@@ -1027,7 +1019,6 @@ namespace wbsh {
 		run.decimal_point = localeDecimalPoint(exec.env().numericLocale());
 		run.escapes.printf_style = true;
 		run.to_stdout = target.empty();
-		if (args[first].find('(') != std::string::npos) useShellTimeZone(exec.env());
 		appendFormatCycles(args[first], run);
 		storeOutputCounts(exec, run);
 
@@ -3959,13 +3950,7 @@ namespace wbsh {
 		const long long time = index < times.size() ? times[index] : 0;
 		if (time <= 0) return "??";
 
-		const std::time_t when = static_cast<std::time_t>(time);
-		const std::tm* local = std::localtime(&when);
-		const std::string format = exec.env().get("HISTTIMEFORMAT");
-		char text[256];
-		const std::size_t length = local == nullptr
-			? 0 : std::strftime(text, sizeof(text), format.c_str(), local);
-		return std::string(text, length);
+		return formatLocalTime(exec.env().get("HISTTIMEFORMAT"), static_cast<std::time_t>(time));
 	}
 
 	// Like exit and shift, bash drops the rest of the line after too many

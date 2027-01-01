@@ -136,6 +136,8 @@
     <ClInclude Include="src\recordreader.h" />
     <ClInclude Include="src\pipefilter.h" />
     <ClInclude Include="src\executor_internal.h" />
+    <ClInclude Include="src\sed_escapes.h" />
+    <ClInclude Include="src\timezone.h" />
     <ClInclude Include="src\dateparse_lexer.h" />
     <ClInclude Include="src\diff_internal.h" />
     <ClInclude Include="src\timereport.h" />
@@ -276,6 +278,8 @@
     <ClCompile Include="src\recordreader.cpp" />
     <ClCompile Include="src\pipefilter.cpp" />
     <ClCompile Include="src\executor_stages.cpp" />
+    <ClCompile Include="src\sed_escapes.cpp" />
+    <ClCompile Include="src\timezone.cpp" />
     <ClCompile Include="src\dateparse_lexer.cpp" />
     <ClCompile Include="src\coreutils_gitbash.cpp" />
     <ClCompile Include="src\timereport.cpp" />

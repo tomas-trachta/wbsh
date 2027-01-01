@@ -26,12 +26,14 @@
 #include <string>
 #include <vector>
 
+#include "civiltime.h"
 #include "commandio.h"
 #include "executor.h"
 #include "interrupt.h"
 #include "numparse.h"
 #include "optscan.h"
 #include "pathconv.h"
+#include "timefmt.h"
 
 namespace wbsh {
 	namespace fs = std::filesystem;
@@ -139,18 +141,15 @@ namespace wbsh {
 	static const int kFlockUsageStatus = 64;
 	static const DWORD kFlockPollMs = 50;
 
-	static std::tm timestampParts(bool relative, std::chrono::steady_clock::duration elapsed) {
+	static std::string elapsedText(const std::string& format,
+	                               std::chrono::steady_clock::duration elapsed) {
+		const long long seconds =
+			std::chrono::duration_cast<std::chrono::seconds>(elapsed).count();
 		std::tm parts{};
-		if (!relative) {
-			const std::time_t now = std::time(nullptr);
-			localtime_s(&parts, &now);
-			return parts;
-		}
+		utcTimeParts(seconds, parts);
 
-		const std::time_t seconds = static_cast<std::time_t>(
-			std::chrono::duration_cast<std::chrono::seconds>(elapsed).count());
-		gmtime_s(&parts, &seconds);
-		return parts;
+		char text[128];
+		return std::string(text, std::strftime(text, sizeof(text), format.c_str(), &parts));
 	}
 
 	static const std::vector<OptDef> kTsOptions = {
@@ -176,12 +175,11 @@ namespace wbsh {
 		while (std::getline(std::cin, line)) {
 			const auto now = std::chrono::steady_clock::now();
 			const auto since = incremental ? previous : started;
-			const std::tm parts = timestampParts(relative, now - since);
 			previous = now;
 
-			char text[128];
-			std::strftime(text, sizeof(text), format.c_str(), &parts);
-			std::fprintf(cmdOut(), "%s %s\n", text, line.c_str());
+			const std::string stamp = relative ? elapsedText(format, now - since)
+				: formatLocalTime(format, std::time(nullptr));
+			std::fprintf(cmdOut(), "%s %s\n", stamp.c_str(), line.c_str());
 			std::fflush(cmdOut());
 		}
 

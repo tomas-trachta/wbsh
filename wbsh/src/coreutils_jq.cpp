@@ -17,6 +17,7 @@
 #define NOMINMAX
 #include <windows.h>
 
+#include "civiltime.h"
 #include "commandio.h"
 #include "executor.h"
 #include "jq_eval.h"
@@ -709,6 +710,7 @@ namespace wbsh::jq_detail {
 
 	struct Run {
 		Session& session;
+		const Environment& env;
 		std::size_t stack_bytes = 0;
 		int status = 0;
 		StandardStreams streams = commandStreams();
@@ -723,12 +725,13 @@ namespace wbsh::jq_detail {
 	static DWORD WINAPI sessionThread(LPVOID param) {
 		Run& run = *static_cast<Run*>(param);
 		const CommandStreams streams(run.streams);
+		followTimeZoneOf(run.env);
 		run.status = run.session.run(run.stack_bytes);
 		return 0;
 	}
 
-	static int runOnLargeStack(Session& session) {
-		Run run{ session, kStackBytes - kStackReserve };
+	static int runOnLargeStack(Session& session, const Environment& env) {
+		Run run{ session, env, kStackBytes - kStackReserve };
 		HANDLE thread = ::CreateThread(nullptr, kStackBytes, sessionThread, &run,
 			STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
 		if (thread == nullptr) return session.run(kShellStackBytes);
@@ -767,7 +770,7 @@ namespace wbsh::jq_detail {
 		if (status != 0) return status;
 
 		Session session(exec, options, filter);
-		return runOnLargeStack(session);
+		return runOnLargeStack(session, exec.env());
 	}
 
 }  // namespace wbsh::jq_detail

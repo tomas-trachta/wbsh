@@ -295,6 +295,12 @@ namespace wbsh::make_detail {
 		}
 	}
 
+	// A prerequisite the rule spells out without a `%` is a file of its own,
+	// which stays when make is done.
+	static bool spelledOut(const PatternRule& rule, const std::string& name) {
+		return std::find(rule.prereqs.begin(), rule.prereqs.end(), name) != rule.prereqs.end();
+	}
+
 	static void enterIntermediate(Make& make, FileNode& probe) {
 		FileNode& file = enterFile(make, probe.name);
 		if (file.implicit_searched) return;
@@ -305,7 +311,7 @@ namespace wbsh::make_detail {
 		file.implicit_siblings = probe.implicit_siblings;
 		file.recipe = probe.recipe;
 		file.stem = probe.stem;
-		if (!file.mentioned && !file.not_intermediate) file.intermediate = true;
+		if (!probe.mentioned && !file.mentioned && !file.not_intermediate) file.intermediate = true;
 	}
 
 	static bool chainPrereqs(Make& make, const Candidate& candidate, int depth) {
@@ -321,6 +327,7 @@ namespace wbsh::make_detail {
 
 			FileNode probe;
 			probe.name = prereq;
+			probe.mentioned = spelledOut(make.pattern_rules[candidate.rule], prereq);
 			chained = findImplicitRule(make, probe, depth + 1);
 			if (!chained) break;
 			probes.push_back(probe);
