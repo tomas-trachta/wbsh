@@ -321,6 +321,8 @@ namespace wbsh {
 		bool closedInsideAlias(std::size_t first_splice) const;
 		void warnHeredocAtEof(const Token& delim);
 		bool atAliasPosition() const;
+		bool atRedirectionOperator() const;
+		bool isDescriptorNumber(const Token& word) const;
 		void warnCutOffHeredocs();
 
 		std::string src_;
