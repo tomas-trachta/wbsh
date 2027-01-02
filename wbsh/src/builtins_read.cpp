@@ -76,7 +76,8 @@ namespace wbsh::read_detail {
 		// In line mode the console hands over a whole line once Enter is
 		// pressed, so after the first key the rest is no longer waited for.
 		bool typing = false;
-		std::string ahead;
+		char ahead[kReadAheadBytes];
+		std::size_t ahead_size = 0;
 		std::size_t ahead_pos = 0;
 	};
 
@@ -245,9 +246,10 @@ namespace wbsh::read_detail {
 			return false;
 		}
 
+		const DWORD type = GetFileType(source.handle);
 		DWORD mode = 0;
-		source.console = GetConsoleMode(source.handle, &mode) != 0;
-		source.file = GetFileType(source.handle) == FILE_TYPE_DISK;
+		source.file = type == FILE_TYPE_DISK;
+		source.console = type == FILE_TYPE_CHAR && GetConsoleMode(source.handle, &mode) != 0;
 		if (opts.has_timeout) {
 			source.has_deadline = true;
 			source.deadline = GetTickCount64()
@@ -371,10 +373,9 @@ namespace wbsh::read_detail {
 	// A file is read a block at a time and the unused rest handed back
 	// by giveBackReadAhead(); a pipe or console only ever byte by byte.
 	static int nextFileByte(Source& source) {
-		if (source.ahead_pos >= source.ahead.size()) {
-			source.ahead.resize(kReadAheadBytes);
-			const int got = _read(source.fd, &source.ahead[0], kReadAheadBytes);
-			source.ahead.resize(got > 0 ? static_cast<std::size_t>(got) : 0);
+		if (source.ahead_pos >= source.ahead_size) {
+			const int got = _read(source.fd, source.ahead, kReadAheadBytes);
+			source.ahead_size = got > 0 ? static_cast<std::size_t>(got) : 0;
 			source.ahead_pos = 0;
 			if (got <= 0) return kByteEof;
 		}
@@ -383,10 +384,10 @@ namespace wbsh::read_detail {
 	}
 
 	static void giveBackReadAhead(Source& source) {
-		const std::size_t unused = source.ahead.size() - source.ahead_pos;
+		const std::size_t unused = source.ahead_size - source.ahead_pos;
 		if (unused != 0) _lseeki64(source.fd, -static_cast<long long>(unused), SEEK_CUR);
 
-		source.ahead.clear();
+		source.ahead_size = 0;
 		source.ahead_pos = 0;
 	}
 

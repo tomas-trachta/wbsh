@@ -98,13 +98,20 @@ namespace wbsh {
 		std::unordered_set<std::wstring> keys;
 	};
 
+	// Not CharUpperBuffW: that would load user32.dll at every start.
+	static std::wstring upperCased(const std::wstring& text) {
+		const int length = static_cast<int>(text.size());
+		std::wstring upper(text.size(), L'\0');
+		const int written = ::LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE,
+			text.data(), length, upper.data(), length, nullptr, nullptr, 0);
+		return written == length ? upper : text;
+	}
+
 	static std::wstring searchPathKey(const PathConv& path_conv, const std::string& dir) {
 		std::string posix = path_conv.toPosix(dir);
 		while (!posix.empty() && posix.back() == '/') posix.pop_back();
 
-		std::wstring key = utf8ToWide(posix);
-		::CharUpperBuffW(key.data(), static_cast<DWORD>(key.size()));
-		return key;
+		return upperCased(utf8ToWide(posix));
 	}
 
 	static SearchPath readSearchPath(const Environment& env, const PathConv& path_conv) {

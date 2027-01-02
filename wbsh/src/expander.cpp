@@ -210,7 +210,13 @@ namespace wbsh {
 		return text;
 	}
 
+	static bool startsUpperCase(const std::string& name) {
+		return !name.empty() && name[0] >= 'A' && name[0] <= 'Z';
+	}
+
 	static bool dynamicSpecialValue(Environment& env, const std::string& name, std::string& out) {
+		if (!startsUpperCase(name)) return false;
+
 		if (name == "RANDOM")  { out = std::to_string(env.randomNext());        return true; }
 		if (name == "SECONDS") { out = std::to_string(env.secondsSinceStart()); return true; }
 		if (name == "LINENO")  { out = std::to_string(env.currentLineno());     return true; }
@@ -289,6 +295,8 @@ namespace wbsh {
 			{ "&=", 2 }, { "^=", 2 }, { "|=", 2 },
 			{ "=", 1 },
 		};
+
+		static const char kAssignOpStarts[] = "<>+-*/%&^|=";
 
 		static long long truth(bool condition) {
 			return condition ? 1 : 0;
@@ -673,6 +681,8 @@ namespace wbsh {
 			}
 
 			const AssignOp* matchAssignOp() {
+				if (eof() || std::strchr(kAssignOpStarts, peek()) == nullptr) return nullptr;
+
 				for (const AssignOp& op : kAssignOps) {
 					if (pos_ + op.length > src_.size()) continue;
 					if (src_.compare(pos_, op.length, op.spelling) != 0) continue;
@@ -1616,6 +1626,8 @@ namespace wbsh {
 	}
 
 	std::string Expander::expandArithmeticText(const std::string& body, bool in_subscript) {
+		if (!aborting() && body.find_first_of("$`\\[") == std::string::npos) return body;
+
 		const bool outer = in_heredoc_;
 		in_heredoc_ = true;
 		std::string out;

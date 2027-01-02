@@ -1096,7 +1096,7 @@ namespace wbsh {
 			if (!announceLeaf(node)) return last_status_;
 			return finishLeafCommand(execDBracket(static_cast<const DBracketCond&>(node)));
 		case Node::Kind::ArithCommand:
-			if (!announceCommand("((" + static_cast<const ArithCommand&>(node).expr + "))")) {
+			if (!announceArithmetic(static_cast<const ArithCommand&>(node).expr)) {
 				return last_status_;
 			}
 			if (flowPending()) return last_status_;
@@ -1110,12 +1110,16 @@ namespace wbsh {
 
 	// A node parsed from a REPL line carries no source pointer of its own;
 	// the executor's copy of the source stands in for it then.
-	static std::string nodeSourceSlice(const Node& node, const std::string& fallback) {
+	static std::string_view nodeSourceText(const Node& node, const std::string& fallback) {
 		const std::string* source = node.source_text;
 		if (source == nullptr && !fallback.empty()) source = &fallback;
 		if (source == nullptr) return {};
 		if (node.src_end <= node.src_start || node.src_end > source->size()) return {};
-		return source->substr(node.src_start, node.src_end - node.src_start);
+		return std::string_view(*source).substr(node.src_start, node.src_end - node.src_start);
+	}
+
+	static std::string nodeSourceSlice(const Node& node, const std::string& fallback) {
+		return std::string(nodeSourceText(node, fallback));
 	}
 
 	// bash shows a job as it reprints the command.
@@ -1125,7 +1129,7 @@ namespace wbsh {
 	}
 
 	bool Executor::announceNode(const Node& node) {
-		return announceCommand(nodeSourceSlice(node, source_text_));
+		return announceCommand(nodeSourceText(node, source_text_));
 	}
 
 	// False when the DEBUG trap skipped the command or left a flow signal.
@@ -1420,27 +1424,26 @@ namespace wbsh {
 		return true;
 	}
 
+	// Nearly every command leaves a one-element PIPESTATUS where one
+	// already is, which needs no new array.
+	static bool overwriteSingleStatus(Environment& env, int status) {
+		static const std::string kPipeStatusVar = "PIPESTATUS";
+		Environment::IndexedArray* array = env.plainIndexedArray(kPipeStatusVar);
+		if (array == nullptr || array->size() != 1 || array->begin()->first != 0) return false;
+
+		array->begin()->second = std::to_string(status);
+		return true;
+	}
+
 	int Executor::finishLeafCommand(int status) {
-		setPipeStatus({ status });
+		if (!overwriteSingleStatus(env_, status)) setPipeStatus({ status });
 		status_judged_ = call_set_err_trap_;
 		call_set_err_trap_ = false;
 		return status;
 	}
 
-	// Nearly every command leaves a one-element PIPESTATUS where one
-	// already is, which needs no new array.
-	static bool overwriteSingleStatus(Environment& env, const std::vector<int>& statuses) {
-		if (statuses.size() != 1) return false;
-
-		Environment::IndexedArray* array = env.plainIndexedArray("PIPESTATUS");
-		if (array == nullptr || array->size() != 1 || array->begin()->first != 0) return false;
-
-		array->begin()->second = std::to_string(statuses.front());
-		return true;
-	}
-
 	void Executor::setPipeStatus(const std::vector<int>& statuses) {
-		if (overwriteSingleStatus(env_, statuses)) return;
+		if (statuses.size() == 1 && overwriteSingleStatus(env_, statuses.front())) return;
 
 		std::vector<std::string> values;
 		values.reserve(statuses.size());
@@ -4047,7 +4050,7 @@ namespace wbsh {
 	// A name no alias can have is reported and taken out of BASH_ALIASES.
 	void Executor::adoptAliasArray() {
 		const Environment::AssocArray* array = env_.getAssocArray("BASH_ALIASES");
-		if (array == nullptr) return;
+		if (array == nullptr || array->revision() == adopted_aliases_) return;
 
 		std::vector<std::string> illegal;
 		for (const auto& entry : *array) {
@@ -4062,11 +4065,20 @@ namespace wbsh {
 		const auto before = aliases_;
 		copyAssocInto(env_, "BASH_ALIASES", aliases_);
 		if (aliases_ != before) ++alias_generation_;
+		adopted_aliases_ = array->revision();
+	}
+
+	void Executor::adoptHashedCommands() {
+		const Environment::AssocArray* array = env_.getAssocArray("BASH_CMDS");
+		if (array == nullptr || array->revision() == adopted_commands_) return;
+
+		copyAssocInto(env_, "BASH_CMDS", hashed_);
+		adopted_commands_ = array->revision();
 	}
 
 	void Executor::adoptShellTableArrays() {
 		adoptAliasArray();
-		copyAssocInto(env_, "BASH_CMDS", hashed_);
+		adoptHashedCommands();
 	}
 
 	void Executor::traceXtrace(const std::vector<std::string>& argv) {
@@ -5693,7 +5705,7 @@ namespace wbsh {
 	}
 
 	bool Executor::evalLoopArith(const std::string& expr, long long& value) {
-		if (!expr.empty()) announceCommand("((" + expr + "))");
+		if (!expr.empty()) announceArithmetic(expr);
 		if (flowPending()) return false;
 
 		return evalTracedArith(expr, true, value);

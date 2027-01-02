@@ -24,6 +24,7 @@ namespace wbsh {
 	namespace assocmap_detail {
 		/// bash's hash_string (FNV-1), which orders its hash tables.
 		std::uint32_t bashHashString(const std::string& key);
+		std::uint64_t nextRevision();
 	}
 
 	class BashAssocMap {
@@ -67,6 +68,10 @@ namespace wbsh {
 		/// (64 for aliases, 256 for hashed commands); for an empty map only.
 		void useBuckets(std::uint32_t buckets) { buckets_ = buckets; }
 
+		/// A new number after every change and never one another map had for
+		/// other entries: the same revision means the same entries.
+		std::uint64_t revision() const { return revision_; }
+
 		bool operator==(const BashAssocMap& other) const { return items_ == other.items_; }
 		bool operator!=(const BashAssocMap& other) const { return !(*this == other); }
 
@@ -80,6 +85,7 @@ namespace wbsh {
 		std::unordered_map<std::string, Slot> slots_;
 		std::map<std::uint32_t, iterator> bucket_heads_;
 		std::uint32_t buckets_ = kInitialBuckets;
+		std::uint64_t revision_ = assocmap_detail::nextRevision();
 
 		std::uint32_t bucketOf(const std::string& key) const;
 		iterator insertNew(const std::string& key, std::string value);

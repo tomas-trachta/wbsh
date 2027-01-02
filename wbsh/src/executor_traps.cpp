@@ -11,6 +11,7 @@
 #include <iterator>
 #include <set>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -227,7 +228,7 @@ namespace wbsh {
 	}
 
 	void Executor::runChildExitTraps() {
-		if (running_child_traps_) return;
+		if (exited_children_ == 0 || running_child_traps_) return;
 
 		running_child_traps_ = true;
 		std::string action;
@@ -256,6 +257,8 @@ namespace wbsh {
 	}
 
 	bool Executor::trapActionFor(const char* name, std::string& action) const {
+		if (trap_handlers_.empty()) return false;
+
 		const auto it = trap_handlers_.find(name);
 		if (it == trap_handlers_.end() || it->second.empty()) return false;
 
@@ -300,8 +303,13 @@ namespace wbsh {
 
 	// BASH_COMMAND keeps naming the interrupted command while a trap runs;
 	// the DEBUG trap still runs before the trap action's commands.
-	bool Executor::announceCommand(std::string text) {
-		if (trap_depth_ == 0) env_.setCurrentCommand(std::move(text));
+	bool Executor::announceCommand(std::string_view text) {
+		if (trap_depth_ == 0) env_.setCurrentCommand(text);
+		return fireDebugTrap();
+	}
+
+	bool Executor::announceArithmetic(const std::string& expr) {
+		if (trap_depth_ == 0) env_.setCurrentArithmetic(expr);
 		return fireDebugTrap();
 	}
 
@@ -319,6 +327,8 @@ namespace wbsh {
 	// does; a function the DEBUG trap calls never runs the RETURN trap.
 	Executor::SuspendedTrap Executor::suspendTrap(const char* name, bool traced) {
 		SuspendedTrap trap{ name, {}, false };
+		if (trap_handlers_.empty()) return trap;
+
 		const auto it = trap_handlers_.find(name);
 		if (it == trap_handlers_.end()) return trap;
 

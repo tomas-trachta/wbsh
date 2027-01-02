@@ -18,14 +18,36 @@
  */
 
 #include <cerrno>
+#include <charconv>
 #include <climits>
 #include <cstdlib>
 #include <string>
+#include <system_error>
 
 namespace wbsh {
 
+	/// The usual case without strtoll's locale lookup: a decimal number and
+	/// nothing else. A leading zero would make it octal in base 0.
+	inline bool parsePlainDecimal(const std::string& s, long long& out) {
+		const std::size_t first_digit = !s.empty() && s[0] == '-' ? 1 : 0;
+		if (s.size() > first_digit + 1 && s[first_digit] == '0') return false;
+
+		const char* end = s.data() + s.size();
+		long long value = 0;
+		const std::from_chars_result result = std::from_chars(s.data(), end, value);
+		if (result.ec != std::errc() || result.ptr != end) return false;
+
+		out = value;
+		return true;
+	}
+
 	inline bool parseLL(const std::string& s, long long& out, int base = 10,
 	                    std::size_t* consumed = nullptr) {
+		if ((base == 10 || base == 0) && parsePlainDecimal(s, out)) {
+			if (consumed != nullptr) *consumed = s.size();
+			return true;
+		}
+
 		const char* begin = s.c_str();
 		char* end = nullptr;
 		errno = 0;

@@ -1466,6 +1466,8 @@ namespace wbsh {
 	}
 
 	std::string Lexer::withoutArithmeticDoubleQuotes(const std::string& text) {
+		if (text.find_first_of("\"\\'`$") == std::string::npos) return text;
+
 		Lexer lexer(text);
 		std::string out;
 		while (!lexer.eof()) lexer.copyArithmeticUnit(out);

@@ -85,7 +85,7 @@
       <CETCompat Condition="'$(Configuration)'=='Release' and '$(Platform)'=='x64' and '$(EnableASAN)'!='true'">true</CETCompat>
       <SubSystem>Console</SubSystem>
       <StackReserveSize>16777216</StackReserveSize>
-      <DelayLoadDLLs>shell32.dll;user32.dll;ws2_32.dll;winhttp.dll;wtsapi32.dll;dwmapi.dll;bcrypt.dll;userenv.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
+      <DelayLoadDLLs>shell32.dll;user32.dll;ws2_32.dll;winhttp.dll;wtsapi32.dll;dwmapi.dll;bcrypt.dll;userenv.dll;version.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
       <AdditionalDependencies>delayimp.lib;%(AdditionalDependencies)</AdditionalDependencies>
        <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
