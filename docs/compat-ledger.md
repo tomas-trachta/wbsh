@@ -7,7 +7,8 @@ counts only if its whole output is **byte-identical**, error messages, line
 numbers and the shell's name included.
 
 **2026-11-23, local: 68/86 byte-identical, 18 env-only, no real failures,
-no timeouts.** The first measurement, on 2026-11-13, was 11/86.
+no timeouts.** The first measurement, on 2026-11-13, was 11/86. CI gave the
+same 68 and 18 on 2027-01-01, for the code released as 1.3.3.
 
 - Shell: wbsh 1.1.3, `x64/Release/wbsh.exe` built 2026-11-23 from c9532f2
   plus the rest of the `fix/bash-compat` work.

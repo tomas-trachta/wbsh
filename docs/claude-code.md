@@ -55,7 +55,7 @@ Measured on 2026-12-26 with Git for Windows 2.56.1.2 (bash 5.3.20) and 2.35.1
 [#110308](https://github.com/anthropics/claude-code/issues/110308).
 
 **Commands start sooner.** `bash -c true` takes about half as long as in Git
-Bash ([benchmark](bench/2026-11-14-local.md)), and `$(...)` needs no `fork()`
+Bash ([benchmark](bench/2027-01-02-local.md)), and `$(...)` needs no `fork()`
 emulation.
 
 ## What to know
