@@ -151,7 +151,7 @@ run -j3 -O | grep -v "^rm" | sort; ls
 run -j3
 printf 'all: 4.out 5.out\n%%.out: q.mid ; @echo $@\n%%.mid: 1.in ; @echo $@ is made once\n' > Makefile
 run -j1
-run -j2
+run -j2 | sort
 cat > Makefile <<'MK'
 all: x y
 x: p y ; @echo x
