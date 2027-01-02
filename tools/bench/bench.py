@@ -18,6 +18,7 @@ Perf gate (see README.md, "Perf gate"):
         --gate tools/bench/baselines/local.json
     python tools/bench/bench.py ... --yardstick git-bash --write-baseline tools/bench/baselines/local.json
     python tools/bench/bench.py --from-json bench.json --yardstick git-bash --gate baseline.json
+    python tools/bench/bench.py --merge-baselines run1.json run2.json --write-baseline baseline.json
 
 Exit status: 0, or 1 when --gate finds a case that regressed beyond --threshold.
 """
@@ -131,6 +132,11 @@ def build_cases(scale: float) -> list[Bench]:
         Bench(
             "array_fill", f"{count(20000)} appends to an indexed array",
             f"a=()\nfor ((i = 0; i < {count(20000)}; i++)); do a+=(\"$i\"); done\necho ${{#a[@]}}\n",
+        ),
+        Bench(
+            "assign_with_aliases", f"{count(5000)} assignments with 300 aliases defined",
+            f"for ((i = 0; i < 300; i++)); do alias \"name$i=word $i\"; done\n"
+            f"for ((i = 0; i < {count(5000)}; i++)); do x=$i; done\necho $x\n",
         ),
         Bench(
             "builtin_pipeline", f"{count(25)} runs of `echo | tr | cut`",
@@ -407,6 +413,33 @@ def baseline_document(table, subject: Shell, yardstick: Shell | None, options) -
     }
 
 
+def slowest_recording(case: str, recordings: list[dict]) -> dict:
+    return max((recording["cases"][case] for recording in recordings if case in recording["cases"]),
+               key=lambda entry: entry["metric"])
+
+
+def merged_baseline(recordings: list[dict]) -> dict:
+    newest = max(recordings, key=lambda recording: recording["recorded"])
+    return {
+        **newest,
+        "machine": {**newest["machine"],
+                    "cpu": sorted({recording["machine"]["cpu"] for recording in recordings})},
+        "recordings": sorted(recording["recorded"] for recording in recordings),
+        "cases": {case: slowest_recording(case, recordings) for case in newest["cases"]},
+    }
+
+
+def merge_baselines(options) -> int:
+    recordings = [json.loads(Path(path).read_text(encoding="utf-8")) for path in options.merge_baselines]
+    yardsticks = {recording["yardstick"]["version"] for recording in recordings}
+    if len(yardsticks) != 1:
+        print(f"recordings with different yardsticks: {', '.join(sorted(yardsticks))}", file=sys.stderr)
+        return 2
+
+    save_baseline(options.write_baseline, merged_baseline(recordings))
+    return 0
+
+
 def regressed(verdict: Verdict, delta_ms: float, options) -> bool:
     return verdict.change > options.threshold and delta_ms > options.min_delta_ms
 
@@ -536,6 +569,8 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--list", action="store_true", help="list the cases and exit")
     parser.add_argument("--yardstick", metavar="NAME", help="shell whose time every case is divided by")
     parser.add_argument("--write-baseline", metavar="FILE", help="store this run as a perf-gate baseline")
+    parser.add_argument("--merge-baselines", nargs="+", metavar="FILE",
+                        help="combine recordings into --write-baseline, keeping each case's slowest")
     parser.add_argument("--gate", metavar="FILE", help="fail when a case regressed against this baseline")
     parser.add_argument("--from-json", metavar="FILE", help="judge an earlier --json run instead of measuring")
     parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD,
@@ -544,8 +579,10 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
                         help="absolute slowdown below which the gate never fails (default 3 ms)")
     parser.add_argument("--summary-md", help="append the gate table (e.g. $GITHUB_STEP_SUMMARY)")
     options = parser.parse_args(argv)
-    if not options.shell and not options.from_json and not options.list:
-        parser.error("--shell is required unless --from-json or --list is given")
+    if options.merge_baselines and not options.write_baseline:
+        parser.error("--merge-baselines needs --write-baseline")
+    if not options.shell and not options.from_json and not options.list and not options.merge_baselines:
+        parser.error("--shell is required unless --from-json, --merge-baselines or --list is given")
     if options.from_json and not options.gate:
         parser.error("--from-json needs --gate")
     return options
@@ -569,11 +606,14 @@ def write_outputs(options, shells, cases, results) -> None:
         Path(options.json).write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
 
 
+def save_baseline(path: str, document: dict) -> None:
+    Path(path).write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+    print(f"baseline written to {path}")
+
+
 def write_baseline(options, table, shells: list[Shell]) -> None:
     yardstick = next((shell for shell in shells if shell.name == options.yardstick), None)
-    document = baseline_document(table, shells[0], yardstick, options)
-    Path(options.write_baseline).write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
-    print(f"baseline written to {options.write_baseline}")
+    save_baseline(options.write_baseline, baseline_document(table, shells[0], yardstick, options))
 
 
 def gate_from_json(options) -> int:
@@ -599,6 +639,8 @@ def main(argv: list[str]) -> int:
         return 0
     if options.from_json:
         return gate_from_json(options)
+    if options.merge_baselines:
+        return merge_baselines(options)
 
     if options.low_priority:
         lower_own_priority()

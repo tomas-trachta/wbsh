@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "recorded": "2026-12-29T21:32:07Z",
+  "machine": {
+    "os": "Windows-2022Server-10.0.20348-SP0",
+    "logical_cpus": 4,
+    "python": "3.12.10",
+    "cpu": [
+      "AMD EPYC 7763 64-Core Processor",
+      "AMD EPYC 9V74 80-Core Processor"
+    ],
+    "memory_gib": 16.0,
+    "windows_build": "10.0.20348"
+  },
+  "protocol": {
+    "runs": 10,
+    "warmup": 1,
+    "scale": 1.0
+  },
+  "subject": {
+    "name": "wbsh",
+    "version": "5.2.37(1)-release"
+  },
+  "yardstick": {
+    "name": "git-bash",
+    "version": "5.3.20(1)-release"
+  },
+  "cases": {
+    "startup": {
+      "metric": 0.3931624305048601,
+      "subject_p50": 0.008998800000000529,
+      "yardstick_p50": 0.02288824999999406
+    },
+    "function_calls": {
+      "metric": 1.0599999483017435,
+      "subject_p50": 0.1435249999999968,
+      "yardstick_p50": 0.13540094999999042
+    },
+    "arith_loop": {
+      "metric": 1.012802972711583,
+      "subject_p50": 0.1659345500000029,
+      "yardstick_p50": 0.16383695000000387
+    },
+    "string_append": {
+      "metric": 1.0477108747554755,
+      "subject_p50": 0.08125265000001036,
+      "yardstick_p50": 0.07755254999999295
+    },
+    "array_fill": {
+      "metric": 0.9115510035818369,
+      "subject_p50": 0.09231709999998827,
+      "yardstick_p50": 0.10127474999998753
+    },
+    "builtin_pipeline": {
+      "metric": 0.026935310678132283,
+      "subject_p50": 0.022683649999990507,
+      "yardstick_p50": 0.8421529000000163
+    },
+    "external_spawn": {
+      "metric": 0.4468495904514121,
+      "subject_p50": 1.222387149999804,
+      "yardstick_p50": 2.7355673500001103
+    },
+    "cmdsubst_loop": {
+      "metric": 0.029191319571581057,
+      "subject_p50": 0.02808099999992919,
+      "yardstick_p50": 0.9619640500002333
+    },
+    "read_loop": {
+      "metric": 0.465840657757256,
+      "subject_p50": 0.06700100000000475,
+      "yardstick_p50": 0.14382814999999027
+    }
+  },
+  "recordings": [
+    "2026-12-28T01:36:22Z",
+    "2026-12-29T20:14:49Z",
+    "2026-12-29T21:32:07Z"
+  ]
+}

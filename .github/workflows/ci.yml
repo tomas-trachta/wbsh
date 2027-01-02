@@ -226,8 +226,8 @@ jobs:
 
   # Perf gate (tools/bench/README.md, "Perf gate"). Every case is timed as
   # a ratio to the runner's own Git Bash in the same interleaved run, and
-  # compared with the ratios stored for this runner image. Without a stored
-  # baseline the job records one and passes.
+  # compared with the ratios stored for this runner image and the maker of
+  # its CPU. Without a stored baseline the job records one and passes.
   bench:
     needs: windows
     if: ${{ !cancelled() }}
@@ -252,7 +252,9 @@ jobs:
       - name: Benchmarks and perf gate
         shell: pwsh
         run: |
-          $baseline = 'tools/bench/baselines/github-windows-2022.json'
+          $maker = (Get-CimInstance Win32_Processor | Select-Object -First 1).Manufacturer
+          $cpu = if ($maker -eq 'AuthenticAMD') { 'amd' } else { 'intel' }
+          $baseline = "tools/bench/baselines/github-windows-2022-$cpu.json"
           $arguments = @(
               '-I', 'tools/bench/bench.py',
               '--shell', 'wbsh=wbsh-bin\wbsh.exe',
