@@ -1,0 +1,18 @@
+hello
+direct
+changed
+direct is gone
+alias greet='echo inside'
+alias only='echo only inside'
+alias greet='echo changed'
+only is gone
+greet is gone
+later
+1 later
+0
+again
+/somewhere/tool
+/somewhere/tool
+forgotten in the subshell
+/somewhere/tool
+tool is gone

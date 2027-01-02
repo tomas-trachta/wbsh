@@ -40,6 +40,7 @@ left out of the statistics.
 | `arith_loop` | 50000 iterations of `(( x += i ))` |
 | `string_append` | 20000 appends of one character |
 | `array_fill` | 20000 appends to an indexed array |
+| `assign_with_aliases` | 5000 assignments with 300 aliases defined, as a shell framework leaves behind |
 | `builtin_pipeline` | 25 runs of `echo \| tr \| cut` |
 | `external_spawn` | 150 runs of `%SystemRoot%\System32\hostname.exe` |
 | `cmdsubst_loop` | 100 command substitutions `$(echo $i)` |
@@ -117,8 +118,10 @@ machines. It compares **ratios measured in the same run**:
 3. The baseline stores that ratio per case, together with the yardstick's
    `$BASH_VERSION`, the machine and the protocol
    (`tools/bench/baselines/<runner>.json`, one file per machine class:
-   `local.json` for the maintainer's desktop, `github-windows-2022.json` for
-   CI's runner image).
+   `local.json` for the maintainer's desktop, `github-windows-2022-intel.json`
+   and `github-windows-2022-amd.json` for CI's runner image). GitHub hands out
+   both makers' CPUs, and the same build's ratio differs by about half between
+   them (`function_calls` is 0.68 on Intel and 1.03 on AMD).
 4. A case regresses when its ratio is more than `--threshold` (0.20) above
    the baseline ratio **and** wbsh is at least `--min-delta-ms` (3 ms)
    slower than the baseline ratio predicts. The second condition keeps the
@@ -151,6 +154,7 @@ python -I tools/bench/bench.py --from-json bench.json --yardstick git-bash \
 | --- | --- |
 | `--yardstick NAME` | divide every case by this shell's p50; omit it to compare raw seconds (same machine only) |
 | `--write-baseline FILE` | store this run's per-case metric as a baseline |
+| `--merge-baselines FILE...` | combine recordings into `--write-baseline`, keeping each case's slowest |
 | `--gate FILE` | compare with FILE; exit 1 on a regression |
 | `--threshold F` | relative slowdown that fails (default 0.20) |
 | `--min-delta-ms MS` | absolute slowdown below which a case never fails (default 3) |
@@ -160,10 +164,21 @@ python -I tools/bench/bench.py --from-json bench.json --yardstick git-bash \
 In CI the `bench` job in `.github/workflows/ci.yml` runs 10 interleaved
 runs per cell against `wbsh.exe` from the build job. It always uploads
 `bench-baseline-candidate.json`. While
-`tools/bench/baselines/github-windows-2022.json` does not exist the job only
-records; to arm the gate, take the candidate from a green `main` run and
-commit it under that name. Re-record it deliberately when a change is meant
-to trade speed for something else, and say so in the commit.
+`tools/bench/baselines/github-windows-2022-<intel|amd>.json` does not exist
+for the runner's CPU the job only records. To make or renew one, merge the
+candidates of several green `main` runs on that maker's CPUs; each case keeps
+its slowest recording, so the runners' own noise does not fail the gate:
+
+```sh
+gh run download RUN -n bench-results -D runs/RUN    # once per run
+python -I tools/bench/bench.py \
+    --merge-baselines runs/*/bench-baseline-candidate.json \
+    --write-baseline tools/bench/baselines/github-windows-2022-intel.json
+```
+
+Renew both after a change that makes wbsh faster, so the gate holds the new
+speed, and deliberately when a change is meant to trade speed for something
+else; say so in the commit.
 
 Why not compare against the previous release binary in the same run? That
 is the cleanest A/B, but it needs a released `wbsh.exe` to download on every

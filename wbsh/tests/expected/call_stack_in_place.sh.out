@@ -1,0 +1,34 @@
+start: n=0 set= lines=[0] files=1
+inner: [show inner outer main] n=4 lines=[5 6 9 0] files=4
+outer: [show outer main] n=3 lines=[6 9 0] files=3
+inner: [show inner outer main] n=4 lines=[5 6 9 0] files=4
+after: n=0 set= lines=[0] files=1
+inner: [show inner outer main] n=4 lines=[5 6 11 0] files=4
+outer: [show outer main] n=3 lines=[6 11 0] files=3
+inner: [show inner outer main] n=4 lines=[5 6 11 0] files=4
+again: n=0 set=
+declare -a FUNCNAME
+sourced: n=0 set= lines=[22 0] files=2
+inner: [show inner outer source main] n=5 lines=[5 6 2 22 0] files=5
+outer: [show outer source main] n=4 lines=[6 2 22 0] files=4
+inner: [show inner outer source main] n=5 lines=[5 6 2 22 0] files=5
+sourced again: n=0 files=2
+after source: n=0 files=1
+sourced: n=3 set=yes lines=[25 26 0] files=3
+inner: [show inner outer source loads main] n=6 lines=[5 6 2 25 26 0] files=6
+outer: [show outer source loads main] n=5 lines=[6 2 25 26 0] files=5
+inner: [show inner outer source loads main] n=6 lines=[5 6 2 25 26 0] files=6
+sourced again: n=3 files=3
+loads: [show loads main] n=3 lines=[25 26 0] files=3
+after loads: n=0 files=1
+bottom: [show countdown countdown countdown countdown main] n=6 lines=[31 32 32 32 34 0] files=6
+assigned: n=0
+inner: [show inner main] n=3 lines=[5 38 0] files=3
+inner: [show inner main] n=3 lines=[5 41 0] files=3
+overwritten: lines=[0]
+inner: [show inner main] n=3 lines=[5 44 0] files=3
+subshell: n=0
+captured: inner: [show inner main] n=3 lines=[5 45 0] files=3
+debug in none
+inner: [show inner main] n=3 lines=[5 48 0] files=3
+debug in none

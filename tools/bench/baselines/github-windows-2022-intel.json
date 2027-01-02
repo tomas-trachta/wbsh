@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "recorded": "2027-01-01T20:24:15Z",
+  "machine": {
+    "os": "Windows-2022Server-10.0.20348-SP0",
+    "logical_cpus": 4,
+    "python": "3.12.10",
+    "cpu": [
+      "INTEL(R) XEON(R) PLATINUM 8573C",
+      "Intel(R) Xeon(R) 6973P-C"
+    ],
+    "memory_gib": 16.0,
+    "windows_build": "10.0.20348"
+  },
+  "protocol": {
+    "runs": 10,
+    "warmup": 1,
+    "scale": 1.0
+  },
+  "subject": {
+    "name": "wbsh",
+    "version": "5.2.37(1)-release"
+  },
+  "yardstick": {
+    "name": "git-bash",
+    "version": "5.3.20(1)-release"
+  },
+  "cases": {
+    "startup": {
+      "metric": 0.38470530909065087,
+      "subject_p50": 0.008803000000000338,
+      "yardstick_p50": 0.022882449999997334
+    },
+    "function_calls": {
+      "metric": 0.6859472060346963,
+      "subject_p50": 0.11241854999997258,
+      "yardstick_p50": 0.16388804999999707
+    },
+    "arith_loop": {
+      "metric": 0.5912459759028902,
+      "subject_p50": 0.1662380000000212,
+      "yardstick_p50": 0.2811655499999972
+    },
+    "string_append": {
+      "metric": 0.9983175861382861,
+      "subject_p50": 0.08381550000001425,
+      "yardstick_p50": 0.08395674999999869
+    },
+    "array_fill": {
+      "metric": 0.5907157317748838,
+      "subject_p50": 0.07018905000001041,
+      "yardstick_p50": 0.11882035000002134
+    },
+    "builtin_pipeline": {
+      "metric": 0.03067973758023951,
+      "subject_p50": 0.025039049999975305,
+      "yardstick_p50": 0.8161428999999885
+    },
+    "external_spawn": {
+      "metric": 0.4656861346866874,
+      "subject_p50": 1.1191585500000087,
+      "yardstick_p50": 2.4032464500000117
+    },
+    "cmdsubst_loop": {
+      "metric": 0.027160516548011254,
+      "subject_p50": 0.02449835000001599,
+      "yardstick_p50": 0.901983950000016
+    },
+    "read_loop": {
+      "metric": 0.3897628309597134,
+      "subject_p50": 0.05281794999999079,
+      "yardstick_p50": 0.13551305000001435
+    }
+  },
+  "recordings": [
+    "2026-12-28T21:52:22Z",
+    "2026-12-29T17:25:38Z",
+    "2027-01-01T19:15:03Z",
+    "2027-01-01T20:24:15Z"
+  ]
+}

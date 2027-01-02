@@ -191,10 +191,10 @@ q.mid is made once
 5.out
 [0]
 $ make -j2
-q.mid is made once
 4.out
 5.out
 [0]
+q.mid is made once
 $ make -j3
 [0]
 make: Circular y <- x dependency dropped.

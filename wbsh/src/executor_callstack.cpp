@@ -64,7 +64,8 @@ namespace wbsh {
 
 	// Every function call pushes and pops a frame, so while the three
 	// arrays still read as the stack they were published from, a call
-	// edits them in place instead of building them again.
+	// edits them in place instead of building them again. Outside
+	// functions FUNCNAME is declared but holds nothing, as in bash.
 	namespace callstack_detail {
 
 		enum class Column {
@@ -123,11 +124,21 @@ namespace wbsh {
 		}
 
 		template <typename Frame>
+		static Environment::IndexedArray* findColumn(Environment& env,
+		                                             const std::vector<Frame>& frames,
+		                                             Column column, bool in_function) {
+			if (column == Column::Name && !in_function) return env.plainValuelessArray(columnVar(column));
+
+			Environment::IndexedArray* array = env.plainIndexedArray(columnVar(column));
+			return array != nullptr && publishedAs(*array, frames, column) ? array : nullptr;
+		}
+
+		template <typename Frame>
 		static bool findPublished(Environment& env, const std::vector<Frame>& frames,
-		                          PublishedArrays& out_arrays) {
+		                          bool in_function, PublishedArrays& out_arrays) {
 			for (const Column column : kColumns) {
-				Environment::IndexedArray* array = env.plainIndexedArray(columnVar(column));
-				if (array == nullptr || !publishedAs(*array, frames, column)) return false;
+				Environment::IndexedArray* array = findColumn(env, frames, column, in_function);
+				if (array == nullptr) return false;
 
 				out_arrays[static_cast<std::size_t>(column)] = array;
 			}
@@ -141,27 +152,68 @@ namespace wbsh {
 			array.insert(std::move(node));
 		}
 
-		template <typename Frame>
-		static void publishPushed(const PublishedArrays& arrays, const Frame& frame) {
-			Digits digits{};
-			for (const Column column : kColumns) {
-				Environment::IndexedArray& array = *arrays[static_cast<std::size_t>(column)];
-				for (auto index = static_cast<long long>(array.size()); index-- > 0; ) {
-					moveKey(array, index, index + 1);
-				}
+		static Environment::IndexedArray& columnArray(const PublishedArrays& arrays, Column column) {
+			return *arrays[static_cast<std::size_t>(column)];
+		}
 
-				array.emplace(0, std::string(columnText(frame, column, digits)));
+		template <typename Frame>
+		static void pushColumn(const PublishedArrays& arrays, const Frame& frame, Column column) {
+			Environment::IndexedArray& array = columnArray(arrays, column);
+			for (auto index = static_cast<long long>(array.size()); index-- > 0; ) {
+				moveKey(array, index, index + 1);
+			}
+
+			Digits digits{};
+			array.emplace(0, std::string(columnText(frame, column, digits)));
+		}
+
+		static void popColumn(const PublishedArrays& arrays, Column column) {
+			Environment::IndexedArray& array = columnArray(arrays, column);
+			array.erase(0);
+
+			const auto count = static_cast<long long>(array.size());
+			for (long long index = 1; index <= count; ++index) moveKey(array, index, index - 1);
+		}
+
+		template <typename Frame>
+		static void fillNames(const PublishedArrays& arrays, const std::vector<Frame>& frames) {
+			Environment::IndexedArray& names = columnArray(arrays, Column::Name);
+			long long index = 0;
+			for (auto frame = frames.rbegin(); frame != frames.rend(); ++frame) {
+				names.emplace_hint(names.end(), index++, frame->name);
 			}
 		}
 
-		static void publishPopped(const PublishedArrays& arrays) {
-			for (Environment::IndexedArray* array : arrays) {
-				array->erase(0);
-				const auto count = static_cast<long long>(array->size());
-				for (long long index = 1; index <= count; ++index) {
-					moveKey(*array, index, index - 1);
-				}
+		template <typename Frame>
+		static void publishPushed(Environment& env, const PublishedArrays& arrays,
+		                          const std::vector<Frame>& frames, bool was_in_function) {
+			pushColumn(arrays, frames.back(), Column::Source);
+			pushColumn(arrays, frames.back(), Column::Line);
+			if (was_in_function) {
+				pushColumn(arrays, frames.back(), Column::Name);
+				return;
 			}
+
+			if (!frames.back().function) return;
+
+			fillNames(arrays, frames);
+			env.markValued(columnVar(Column::Name));
+		}
+
+		static void publishPopped(const PublishedArrays& arrays) {
+			popColumn(arrays, Column::Source);
+			popColumn(arrays, Column::Line);
+		}
+
+		static void publishPoppedName(Environment& env, const PublishedArrays& arrays,
+		                              bool still_in_function) {
+			if (still_in_function) {
+				popColumn(arrays, Column::Name);
+				return;
+			}
+
+			columnArray(arrays, Column::Name).clear();
+			env.markValueless(columnVar(Column::Name));
 		}
 
 	}  // namespace callstack_detail
@@ -176,19 +228,29 @@ namespace wbsh {
 
 	void Executor::pushCallFrame(CallFrame frame) {
 		callstack_detail::PublishedArrays arrays{};
-		const bool in_place = callstack_detail::findPublished(env_, call_stack_, arrays);
+		const bool was_in_function = inFunctionFrame();
+		const bool in_place = callstack_detail::findPublished(env_, call_stack_,
+			was_in_function, arrays);
+
 		call_stack_.push_back(std::move(frame));
-		if (in_place) callstack_detail::publishPushed(arrays, call_stack_.back());
+		if (in_place) callstack_detail::publishPushed(env_, arrays, call_stack_, was_in_function);
 		else publishCallStack();
 	}
 
 	void Executor::popCallFrame() {
 		callstack_detail::PublishedArrays arrays{};
+		const bool was_in_function = inFunctionFrame();
 		const bool in_place = call_stack_.size() > 1
-			&& callstack_detail::findPublished(env_, call_stack_, arrays);
+			&& callstack_detail::findPublished(env_, call_stack_, was_in_function, arrays);
+
 		if (!call_stack_.empty()) call_stack_.pop_back();
-		if (in_place && inFunctionFrame()) callstack_detail::publishPopped(arrays);
-		else publishCallStack();
+		if (!in_place) {
+			publishCallStack();
+			return;
+		}
+
+		callstack_detail::publishPopped(arrays);
+		if (was_in_function) callstack_detail::publishPoppedName(env_, arrays, inFunctionFrame());
 	}
 
 	void Executor::publishCallStack() {

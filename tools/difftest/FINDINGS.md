@@ -1,21 +1,19 @@
 # Difftest findings: the compatibility backlog
 
 Divergences between wbsh and GNU bash found with the differential corpus,
-with the corpus case that covers each. Last local run, 2026-11-14, against Git
-Bash 4.4.23 as the reference: **432 / 436 pass** (31 more cases need bash 5.x
-and are judged in CI against bash 5.3). The first run on 2026-11-12 passed 363.
+with the corpus case that covers each. Last run, 2027-01-01, in CI against GNU
+bash 5.3, on the code released as 1.3.3: **467 / 470 pass**. The first run, on
+2026-11-12 against Git Bash 4.4.23, passed 363 of 426.
 
 ## Still open
 
-1. **`globstar` is on by default in wbsh** (a deliberate choice), so a script
-   that relies on bash's default of off sees `**` recurse.
-   (glob/globstar_off)
-2. Cases that differ only because bash 4.4 is older than the bash 5.3 wbsh
-   follows; CI's bash 5.3 reference should accept them:
-   - `declare -p` prints control characters as `$'..'`
-     (builtins/declare_p_special_chars).
-   - `globskipdots` (glob/dot_patterns).
-   - An `eval` syntax error returns 2 (builtins/eval_syntax_error).
+1. Line numbers inside a multi-line `eval` string count from the line the
+   `eval` command ends on, as in bash 4.4; bash 5.3 counts from the line it
+   starts on. (builtins/eval_multiline_line_numbers)
+2. `jobs` after a bare `wait` still lists a background job that failed in
+   bash 5.3 (`[2]   Exit 1   false`), but not in wbsh. (builtins/wait_all_and_jobs)
+3. `${m[@]@K}` of an associative array lacks the trailing space bash prints.
+   (paramexp/transform_K_pairs)
 
 Cases whose expected output changed in bash 5.2 / 5.3 carry a `requires:`
 line, so a 4.4 reference skips them: `unset 'a[@]'` empties the array
@@ -25,15 +23,20 @@ not set" (paramexp/error_if_unset, 5.3).
 
 ## Known gaps outside the corpus
 
-- `$LINENO` inside a multi-line `$( )` is one lower than bash's.
-- A procsubst path (`\\.\pipe\...`) handed to `eval` loses its backslashes
-  (bash passes `/dev/fd/63`).
+- `unset 'BASH_ALIASES[x]'` removes the alias `x`; in bash the alias stays.
+- After `unset FUNCNAME` bash never sets it again; here the next function
+  call does.
 - `echo a | nosuchcmd` can give PIPESTATUS `141 127` where bash usually
   gives `0 127`: the first element runs in this shell after the later ones
   are started, so a reader that fails to start may be gone before it
   writes. bash has the same race but its writer is almost always first.
-- `TZ` is ignored: `%(...)T`, `date` and friends always use the system
-  time zone.
+
+## Fixed on 2027-01-02
+
+- An alias named like a file descriptor was expanded in front of a
+  redirection that follows a `( ... )` subshell: after `alias 2='cd -2'`,
+  `(true) 2> /dev/null` was a syntax error. oh-my-bash defines such aliases
+  (found by the [real-world corpus](../../docs/corpus/2027-01-02-local.md)).
 
 ## Fixed on 2026-11-14
 

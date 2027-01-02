@@ -17,6 +17,7 @@
 #include <ctime>
 #include <map>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -328,14 +329,15 @@ namespace wbsh {
 		/// an indexed array with no nameref, attribute, readonly flag or
 		/// scalar, so an edit means the same as setIndexedArrayFromList.
 		IndexedArray* plainIndexedArray(const std::string& name) {
-			const auto found = indexed_.find(name);
-			if (found == indexed_.end()) return nullptr;
-			if (!namerefs_.empty() && namerefs_.count(name) != 0) return nullptr;
 			if (!valueless_.empty() && valueless_.count(name) != 0) return nullptr;
-			if (readonly_.count(name) != 0 || vars_.count(name) != 0) return nullptr;
+			return unadornedArray(name);
+		}
+		/// The same for an array that is declared but holds nothing.
+		IndexedArray* plainValuelessArray(const std::string& name) {
+			if (valueless_.count(name) == 0) return nullptr;
 
-			const auto attrs = attributes_.find(name);
-			return attrs != attributes_.end() && attrs->second != 0 ? nullptr : &found->second;
+			IndexedArray* array = unadornedArray(name);
+			return array != nullptr && array->empty() ? array : nullptr;
 		}
 		const AssocArray* getAssocArray(const std::string& name) const {
 			auto it = assoc_.find(resolveRef(name));
@@ -502,9 +504,22 @@ namespace wbsh {
 		void         setCurrentLineno(int n) { current_lineno_ = n; }
 		/// `$BASH_COMMAND`: the command running or about to run.
 		const std::string& currentCommand() const { return current_command_; }
-		void         setCurrentCommand(std::string text) { current_command_ = std::move(text); }
+		void         setCurrentCommand(std::string_view text) { current_command_.assign(text); }
+		void         setCurrentArithmetic(std::string_view expr) {
+			current_command_.assign("((").append(expr).append("))");
+		}
 
 	private:
+		IndexedArray* unadornedArray(const std::string& name) {
+			const auto found = indexed_.find(name);
+			if (found == indexed_.end()) return nullptr;
+			if (!namerefs_.empty() && namerefs_.count(name) != 0) return nullptr;
+			if (readonly_.count(name) != 0 || vars_.count(name) != 0) return nullptr;
+
+			const auto attrs = attributes_.find(name);
+			return attrs != attributes_.end() && attrs->second != 0 ? nullptr : &found->second;
+		}
+
 		bool rejectIfReadonly(const std::string& name) const;
 		bool applyAttributes(const std::string& name, std::string& value) const;
 

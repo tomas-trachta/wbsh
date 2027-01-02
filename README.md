@@ -1,6 +1,6 @@
 # wbsh
 
-**A fast, native Bash for Windows.** One 4 MB executable: no MSYS, no Cygwin,
+**A fast, native Bash for Windows.** One 5.5 MB executable: no MSYS, no Cygwin,
 no WSL. Your scripts, git hooks and coding agents get a real Bash, and you get
 a modern line editor and about 180 built-in commands from the first launch.
 
@@ -11,8 +11,9 @@ a modern line editor and about 180 built-in commands from the first launch.
 ![wbsh in wbshterm, its companion terminal](./preview_terminal.png)
 
 - **Fast where Git Bash is slow.** There is no `fork()` emulation to pay for:
-  `$(...)` in a loop runs **30× faster** than in Git Bash, `while read` loops
-  5.5×, startup 2× ([benchmark](docs/bench/2026-11-14-local.md), same machine).
+  `$(...)` in a loop runs **29× faster** than in the current Git Bash, small
+  pipelines 36×, `while read` loops 3.5×, startup 2×
+  ([benchmark](docs/bench/2027-01-02-local.md), same machine).
 - **Real Bash, measured.** Its own lexer, parser and expander in C++17, not a
   wrapper. It passes **68 of GNU bash 5.3's 86 upstream test suites** byte for
   byte; the other 18 differ only where Windows lacks a Unix path or where
@@ -26,8 +27,8 @@ a modern line editor and about 180 built-in commands from the first launch.
   Unlike Git Bash, it neither cuts a `-c` command at 8,186 characters nor
   halves its backslashes ([details](docs/claude-code.md#what-changes)).
 - **Your framework loads.** oh-my-bash, bash-it, bash-completion, nvm,
-  sdkman, asdf and git's completion source cleanly in **968 of 1,034**
-  runs, against Git Bash's 969 ([corpus](docs/corpus/2026-11-24-local.md)).
+  sdkman, asdf and git's completion source cleanly in **969 of 1,034**
+  runs, level with Git Bash's 966 ([corpus](docs/corpus/2027-01-02-local.md)).
 - **A pleasant prompt.** Syntax highlighting as you type, history
   predictions as ghost text, git status in the prompt, completion for git,
   docker, npm, cargo and kubectl.
@@ -173,10 +174,10 @@ job that reproduces it is in [`.github/workflows/ci.yml`](.github/workflows/ci.y
 
 | metric | wbsh | data | CI job |
 | --- | --- | --- | --- |
-| Speed vs Git Bash (same machine) | faster on every case: `$(...)` loop 39 vs 1,175 ms (30×), `while read` 88 vs 483 ms (5.5×), built-in pipeline 344 vs 1,265 ms (3.7×), `-c true` 24 vs 51 ms (2.1×) | [docs/bench/](docs/bench/2026-11-14-local.md) | `bench` (perf gate) |
-| GNU bash 5.3 upstream suites | **68 / 86** byte-identical, 18 env-only, no real failures (2026-11-23) | [compat-ledger.md](docs/compat-ledger.md) | `bashtests` |
-| Differential corpus vs GNU bash | 420 / 426 cases identical (vs bash 4.4, 2026-11-12); CI floor 400 vs bash 5.3 | [FINDINGS.md](tools/difftest/FINDINGS.md), [baseline.txt](tools/difftest/baseline.txt) | `difftest` |
-| Real-world assets sourced cleanly | **968 / 1,034** runs (93.6 %; Git Bash 969) over oh-my-bash, bash-it, bash-completion, nvm, sdkman, asdf and git's completion scripts (2026-11-24) | [corpus snapshot](docs/corpus/2026-11-24-local.md) | local only |
+| Speed vs Git Bash 2.56.1 (bash 5.3, same machine) | `$(...)` loop 46 vs 1,330 ms (29×), built-in pipeline 45 vs 1,630 ms (36×), `while read` 112 vs 390 ms (3.5×), `-c true` 30 vs 65 ms (2.1×); plain loops and function calls 1.1 to 1.3× (wbsh 1.3.3, 2027-01-02) | [docs/bench/](docs/bench/2027-01-02-local.md) | `bench` |
+| GNU bash 5.3 upstream suites | **68 / 86** byte-identical, 18 env-only, no real failures (1.3.3, 2027-01-01) | [compat-ledger.md](docs/compat-ledger.md) | `bashtests` |
+| Differential corpus vs GNU bash | 467 / 470 cases identical to bash 5.3 (1.3.3, 2027-01-01); CI floor 400 | [FINDINGS.md](tools/difftest/FINDINGS.md), [baseline.txt](tools/difftest/baseline.txt) | `difftest` |
+| Real-world assets sourced cleanly | **969 / 1,034** runs (93.7 %; Git Bash 966) over oh-my-bash, bash-it, bash-completion, nvm, sdkman, asdf and git's completion scripts (1.3.3, 2027-01-02) | [corpus snapshot](docs/corpus/2027-01-02-local.md) | local only |
 
 [docs/comparison.md](docs/comparison.md) puts these next to Git Bash,
 MSYS2 and WSL, with every cell sourced and dated.
@@ -349,15 +350,16 @@ detailed in [docs/posix-differences.md](docs/posix-differences.md).
   and its own `help` text. Every difference is listed in
   [docs/compat-ledger.md](docs/compat-ledger.md).
 - **Frameworks.** oh-my-bash, bash-it, bash-completion, nvm, sdkman, asdf
-  and git's completion and prompt scripts load, within one run of Git Bash
-  over 1,034 files. The plugins that fail are almost all for tools that
-  are not installed, and fail under Git Bash too. See the
-  [corpus snapshot](docs/corpus/2026-11-24-local.md).
-- **No `fork()`.** Subshells and command substitutions run in-process,
-  pipeline stages of shell code in a child wbsh, and external programs
-  start with `CreateProcess`. Scripts that depend on fork semantics
-  (sharing file offsets with a forked child, `$BASHPID` of a forked copy of
-  the shell) can behave differently.
+  and git's completion and prompt scripts load, as many of the 1,034 runs as
+  under Git Bash. The plugins that fail are almost all for tools that
+  are not installed, and fail under Git Bash too. kubectl's completion
+  under oh-my-bash fails in 1.3.3 and is fixed since. See the
+  [corpus snapshot](docs/corpus/2027-01-02-local.md).
+- **No `fork()`.** Subshells, command substitutions and the common filters
+  of a pipeline run in-process, other pipeline stages of shell code in a
+  child wbsh, and external programs start with `CreateProcess`. Scripts
+  that depend on fork semantics (sharing file offsets with a forked child,
+  `$BASHPID` of a forked copy of the shell) can behave differently.
 - **Windows file system.** Case-insensitive names; no `/usr`, `/bin` or
   `/etc`; `/dev`, `/proc` and FIFOs are emulated and visible only to wbsh
   and its commands; file names cannot contain `: * ? " < > |`; symlinks
@@ -373,8 +375,6 @@ detailed in [docs/posix-differences.md](docs/posix-differences.md).
 - **Distribution.** Releases are not code-signed yet (prepared, see
   [docs/signing.md](docs/signing.md)); ARM64 builds are produced by CI but
   unproven on ARM64 hardware; the winget listing is pending.
-- **Interactive mode only for the REPL.** `wbsh -i script.sh` and `wbsh -i -c`
-  do not set `i` in `$-`.
 
 ---
 

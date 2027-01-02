@@ -549,9 +549,9 @@ namespace wbsh {
 		word.text = src_.substr(start_pos, pos_ - start_pos);
 		if (expandsAlias(word, start_pos, command_start)) return;
 
-		const bool fd_number = isDigitsOnly(word.segments) && fitsInInt(word.text);
-		const bool names_fd = fd_number || isFdVariableWord(word.text);
-		if (names_fd && (peek() == '<' || peek() == '>')) word.kind = TokKind::IoNumber;
+		const bool names_fd = isDescriptorNumber(word)
+			|| (atRedirectionOperator() && isFdVariableWord(word.text));
+		if (names_fd) word.kind = TokKind::IoNumber;
 
 		markHeredocDelimiter(word);
 		trackDBracket(word, command_start);
@@ -574,16 +574,25 @@ namespace wbsh {
 		return false;
 	}
 
+	bool Lexer::atRedirectionOperator() const {
+		return peek() == '<' || peek() == '>';
+	}
+
+	bool Lexer::isDescriptorNumber(const Token& word) const {
+		return atRedirectionOperator() && isDigitsOnly(word.segments) && fitsInInt(word.text);
+	}
+
 	// A plain word, quoted nowhere, in command position, after an alias
 	// whose text ends in a blank, or first in an alias's text. An alias
-	// never expands inside its own text.
+	// never expands inside its own text. As in bash, the 2 of `2>` is a
+	// descriptor and never an alias, while the {fd} of `{fd}>` can be one.
 	bool Lexer::expandsAlias(const Token& word, std::size_t start_pos, bool command_start) {
 		const bool after_blank_alias = blank_alias_end_ != std::string::npos
 			&& start_pos >= blank_alias_end_;
 		if (after_blank_alias) blank_alias_end_ = std::string::npos;
 		const bool first_in_alias = start_pos == alias_restart_;
 		alias_restart_ = std::string::npos;
-		if (aliases_ == nullptr || inCasePattern()) return false;
+		if (aliases_ == nullptr || inCasePattern() || isDescriptorNumber(word)) return false;
 
 		const bool candidate = command_start || after_blank_alias || first_in_alias;
 		if (!candidate && !atAliasPosition()) return false;
@@ -1457,6 +1466,8 @@ namespace wbsh {
 	}
 
 	std::string Lexer::withoutArithmeticDoubleQuotes(const std::string& text) {
+		if (text.find_first_of("\"\\'`$") == std::string::npos) return text;
+
 		Lexer lexer(text);
 		std::string out;
 		while (!lexer.eof()) lexer.copyArithmeticUnit(out);

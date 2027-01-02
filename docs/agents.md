@@ -1,7 +1,7 @@
 # wbsh and coding agents on Windows
 
 How to point each coding agent at wbsh, what has been verified about each one
-and how. Verified on **2026-12-26** with wbsh 1.2.3 on Windows 10 22H2, by
+and how. Verified on **2027-01-02** with wbsh 1.3.3 on Windows 10 22H2, by
 `tools/agents/check_agent_shapes.py`.
 
 No agent was run for this page. The harness rebuilds the command line,
@@ -83,7 +83,7 @@ Checks, run for every shape where they apply:
 - Claude Code's shell snapshot (below) carries aliases, functions, `shopt` and
   `set -o` state from `~/.bashrc` into the commands, and sourcing it is silent.
 
-### Results on 2026-12-26
+### Results on 2027-01-02
 
 ```
                                   claude-code  codex  bash-c  ec     script  stdin  cmd-ec  json

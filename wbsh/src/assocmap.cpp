@@ -5,6 +5,7 @@
 
 #include "assocmap.h"
 
+#include <atomic>
 #include <iterator>
 #include <vector>
 
@@ -27,6 +28,11 @@ namespace wbsh::assocmap_detail {
 		return hash;
 	}
 
+	std::uint64_t nextRevision() {
+		static std::atomic<std::uint64_t> latest{ 0 };
+		return latest.fetch_add(1, std::memory_order_relaxed) + 1;
+	}
+
 }  // namespace wbsh::assocmap_detail
 
 namespace wbsh {
@@ -47,6 +53,7 @@ namespace wbsh {
 
 	void BashAssocMap::copyFrom(const BashAssocMap& other) {
 		buckets_ = other.buckets_;
+		revision_ = other.revision_;
 		for (const value_type& item : other.items_) {
 			items_.push_back(item);
 			const iterator inserted = std::prev(items_.end());
@@ -71,6 +78,7 @@ namespace wbsh {
 	}
 
 	std::string& BashAssocMap::operator[](const std::string& key) {
+		revision_ = nextRevision();
 		const auto found = slots_.find(key);
 		if (found != slots_.end()) return found->second.item->second;
 
@@ -126,6 +134,7 @@ namespace wbsh {
 		const auto found = slots_.find(key);
 		if (found == slots_.end()) return 0;
 
+		revision_ = nextRevision();
 		unlinkFromBucket(found->second);
 		items_.erase(found->second.item);
 		slots_.erase(found);
@@ -134,6 +143,7 @@ namespace wbsh {
 
 	// As bash's hash_flush, the table keeps its size.
 	void BashAssocMap::clear() {
+		revision_ = nextRevision();
 		items_.clear();
 		slots_.clear();
 		bucket_heads_.clear();

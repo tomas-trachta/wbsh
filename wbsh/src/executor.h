@@ -32,12 +32,14 @@
 #include <windows.h>
 
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
 #include <set>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -286,11 +288,13 @@ namespace wbsh {
 		void setAlias(const std::string& name, std::string value) {
 			env_.setAssocElement("BASH_ALIASES", name, value);
 			aliases_[name] = std::move(value);
+			adopted_aliases_ = kNothingAdopted;
 			++alias_generation_;
 		}
 		void unsetAlias(const std::string& name) {
 			aliases_.erase(name);
 			env_.unsetElement("BASH_ALIASES", 0, name);
+			adopted_aliases_ = kNothingAdopted;
 			++alias_generation_;
 		}
 		bool isAlias(const std::string& name) const {
@@ -435,7 +439,7 @@ namespace wbsh {
 			publishSignalDispositions();
 		}
 		bool hasTrap(const std::string& sig) const {
-			return trap_handlers_.count(sig) != 0;
+			return !trap_handlers_.empty() && trap_handlers_.count(sig) != 0;
 		}
 
 		/// Acts on each signal another wbsh (or this one) posted, lowest
@@ -858,16 +862,19 @@ namespace wbsh {
 			hashed_.clear();
 			hash_hits_.clear();
 			env_.resetAssocArray("BASH_CMDS");
+			adopted_commands_ = kNothingAdopted;
 		}
 		/// `hash`: names remembered with the path they run from, as shown;
 		/// BASH_CMDS mirrors them.
 		void hashCommand(const std::string& name, std::string path) {
 			env_.setAssocElement("BASH_CMDS", name, path);
 			hashed_[name] = std::move(path);
+			adopted_commands_ = kNothingAdopted;
 			hash_hits_.erase(name);
 		}
 		bool unhashCommand(const std::string& name) {
 			env_.unsetElement("BASH_CMDS", 0, name);
+			adopted_commands_ = kNothingAdopted;
 			hash_hits_.erase(name);
 			return hashed_.erase(name) != 0;
 		}
@@ -880,6 +887,7 @@ namespace wbsh {
 		/// Takes up what a script assigned to BASH_ALIASES or BASH_CMDS.
 		void adoptShellTableArrays();
 		void adoptAliasArray();
+		void adoptHashedCommands();
 		const std::map<std::string, std::string>& hashedCommands() const { return hashed_; }
 
 		// Pre-expanded assignment forms used by execSimpleCommand. Built from
@@ -1039,7 +1047,8 @@ namespace wbsh {
 		bool fireDebugTrap();
 		// Sets BASH_COMMAND to @p text and runs the DEBUG trap before it;
 		// false when that trap says to skip the command.
-		bool announceCommand(std::string text);
+		bool announceCommand(std::string_view text);
+		bool announceArithmetic(const std::string& expr);
 		bool announceNode(const Node& node);
 		bool announceLeaf(const Node& node);
 		std::string loopHeaderText(const ForClause& clause) const;
@@ -1500,6 +1509,12 @@ namespace wbsh {
 		std::unordered_map<std::string, std::string> function_files_;
 		std::vector<CallFrame> call_stack_;
 		std::unordered_map<std::string, std::string> aliases_;
+		/// The revisions of BASH_ALIASES and BASH_CMDS the tables were last
+		/// copied from. Copying them at every assignment is slow with the
+		/// hundreds of aliases a shell framework defines.
+		static const std::uint64_t kNothingAdopted = 0;
+		std::uint64_t adopted_aliases_ = kNothingAdopted;
+		std::uint64_t adopted_commands_ = kNothingAdopted;
 		HistoryList history_;
 		std::chrono::steady_clock::time_point history_started_;
 		std::size_t history_saved_ = 0;

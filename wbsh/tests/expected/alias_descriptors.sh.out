@@ -1,0 +1,22 @@
+=== 1. the number of a redirection is not an alias
+out
+both
+leading
+duplicated
+cat rc=0
+here
+=== 2. a number that is a command still is
+TWO
+SEVEN x
+spaced rc=0
+=== 3. nor after or inside another alias
+target
+echo TWO target
+piped
+quiet rc=1
+=== 4. a {name} in front of a redirection can be one
+=== 5. in compound commands and substitutions
+then
+loop
+brace
+sub
